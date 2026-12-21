@@ -1,0 +1,330 @@
+'use client';
+
+import {useEffect, useId} from "react";
+import {useForm, useWatch} from "react-hook-form";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import Img from "@/components/Img";
+import ThemeImg from "@/components/ThemeImg";
+import ContactInput from "@/components/ContactInput";
+import CenterModal from "@/components/app/CenterModal";
+import {OwnerFormCancelButton, OwnerFormModalHeader, OwnerFormSectionTitle, formFieldLabelClassName} from "@/components/owner/OwnerFormModalParts";
+import OwnerSelect, {selectChevronClassName, selectGroupClassName} from "@/components/owner/OwnerSelect";
+import {bodySmallClassName, captionClassName, labelSmallClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
+import ownerCenterUsersApi from "@/lib/api/owner/ownerCenterUsersApi";
+import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
+import {invalidateOwnerCenterUsers} from "@/hooks/useOwnerCenterUserSummaryQuery";
+import useOwnerMembershipProductsQuery from "@/hooks/useOwnerMembershipProductsQuery";
+import useOwnerPtProductsQuery from "@/hooks/useOwnerPtProductsQuery";
+import {CenterTrainerStatus} from "@/enums/statuses";
+import {FormatPaymentMethod, PaymentMethod} from "@/enums/types";
+import {PAYMENT_INSTALLMENT_MONTHS} from "@/lib/util/constants";
+import {extractNumber, formatWon, isDateText} from "@/lib/util/utils";
+
+export const userFormModes = {
+    add: 'add',
+    edit: 'edit',
+};
+
+const texts = {
+    [userFormModes.add]: {title: '회원 정보 추가', submitLabel: '회원 추가'},
+    [userFormModes.edit]: {title: '회원 정보 수정', submitLabel: '변경사항 저장'},
+};
+
+const emptyValues = {
+    name: '', contact: '', email: '', joinYear: '', joinMonth: '', joinDay: '',
+    membershipProductId: '', ptProductId: '', trainerId: '', method: '', installmentMonths: '0',
+};
+
+const contactMinLength = 10;
+
+const inputBoxClassName = 'rounded-[10px] border border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-[var(--prot-color-surface-default)] dark:border-[var(--prot-dark-border-control)] dark:bg-[var(--prot-dark-surface-elevated)]';
+const inputTextClassName = `min-w-0 bg-transparent font-normal outline-none ${bodySmallClassName} ${primaryTextClassName}`;
+const textInputClassName = `mt-[6px] h-[35.08px] w-full px-[12px] ${inputBoxClassName} ${inputTextClassName} placeholder:text-[color:var(--prot-color-text-muted-contrast)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)]`;
+const dateInputClassName = `h-[44px] min-w-0 flex-1 px-[8px] text-center ${inputBoxClassName} ${inputTextClassName} placeholder:text-[color:var(--prot-color-text-primary)] dark:placeholder:text-[color:var(--prot-dark-text-primary)]`;
+
+const selectClassName = `mt-[6px] flex w-full items-center rounded-[10px] text-left border border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-[var(--prot-color-surface-default)] font-normal ${captionClassName} ${primaryTextClassName} dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]`;
+
+const trainerListParams = {status: CenterTrainerStatus.ACTIVE, per_page: 100};
+
+const getCurrentTrainerId = centerUser => (centerUser && centerUser.pt_ticket !== null ? String(centerUser.pt_ticket.trainer_id) : '');
+
+const getFormValues = centerUser => {
+    if (!centerUser) return emptyValues;
+
+    const [joinYear, joinMonth, joinDay] = centerUser.joined_on.split('-');
+    return {...emptyValues, name: centerUser.name, contact: centerUser.contact, email: centerUser.email ?? '', joinYear, joinMonth, joinDay, trainerId: getCurrentTrainerId(centerUser)};
+};
+
+const findProduct = (products, productId) => products.find(product => String(product.id) === productId);
+
+const hasPaidProduct = selectedProducts => selectedProducts.some(product => product !== undefined && product.price > 0);
+
+const getActiveTrainerOptions = centerTrainers => centerTrainers
+    .filter(centerTrainer => centerTrainer.trainer.deleted_at === null)
+    .map(centerTrainer => ({value: String(centerTrainer.trainer_id), label: centerTrainer.trainer.name}));
+
+const getTrainerOptions = (activeTrainerOptions, centerUser) => {
+    const currentTrainerId = getCurrentTrainerId(centerUser);
+    if (currentTrainerId === '' || activeTrainerOptions.some(option => option.value === currentTrainerId)) return activeTrainerOptions;
+
+    return [{value: currentTrainerId, label: centerUser.pt_ticket.trainer.name}, ...activeTrainerOptions];
+};
+
+const paymentMethodOptions = Object.values(PaymentMethod).map(method => ({value: method, label: FormatPaymentMethod[method]}));
+const installmentOptions = PAYMENT_INSTALLMENT_MONTHS.map(months => ({value: String(months), label: months === 0 ? '일시불' : `${months}개월`}));
+
+const toJoinedOn = (joinYear, joinMonth, joinDay) => {
+    if (joinYear === '' && joinMonth === '' && joinDay === '') return null;
+
+    return `${joinYear}-${joinMonth.padStart(2, '0')}-${joinDay.padStart(2, '0')}`;
+};
+
+const toCenterUserParams = (values, initialTrainerId, isPaid) => {
+    const isTrainerSent = values.trainerId !== '' && (values.ptProductId !== '' || values.trainerId !== initialTrainerId);
+
+    return {
+        name: values.name.trim(),
+        contact: values.contact,
+        email: values.email.trim() === '' ? null : values.email.trim(),
+        joined_on: toJoinedOn(values.joinYear, values.joinMonth, values.joinDay),
+        membership_product_id: values.membershipProductId === '' ? null : Number(values.membershipProductId),
+        pt_product_id: values.ptProductId === '' ? null : Number(values.ptProductId),
+        trainer_id: isTrainerSent ? Number(values.trainerId) : null,
+        method: isPaid ? values.method : null,
+        installment_months: isPaid && values.method === PaymentMethod.CARD ? Number(values.installmentMonths) : 0,
+    };
+};
+
+const getRegistrationLabels = centerUser => ({
+    membership: centerUser?.membership ? centerUser.membership.name : undefined,
+    ptTicket: centerUser?.pt_ticket ? centerUser.pt_ticket.name : undefined,
+});
+
+function SelectField({id, label, shownLabel, value, options, emptyOptionLabel, onChange, isDisabled = false, className}) {
+    return (
+        <div className={`min-w-0 flex-1 ${selectGroupClassName}`}>
+            <label htmlFor={id} className={formFieldLabelClassName}>{label}</label>
+            <OwnerSelect id={id} label={label} value={value} options={options} emptyOptionLabel={emptyOptionLabel} onChange={onChange} isDisabled={isDisabled} className={`${selectClassName} ${className}`}>
+                {shownLabel !== undefined && <span className="min-w-0 truncate">{shownLabel}</span>}
+                <ThemeImg className={`ml-auto size-[18px] flex-none ${selectChevronClassName}`} src="/images/owner-common/icon_select.svg" darkSrc="/images/owner-common/icon_select_dark.svg" width={18} height={18} alt=""/>
+            </OwnerSelect>
+        </div>
+    );
+}
+
+export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
+    const fieldId = useId();
+    const queryClient = useQueryClient();
+    const {control, register, reset, setValue, handleSubmit} = useForm({defaultValues: emptyValues});
+    const [name, contact, joinYear, joinMonth, joinDay] = useWatch({control, name: ['name', 'contact', 'joinYear', 'joinMonth', 'joinDay']});
+    const joinedOn = toJoinedOn(joinYear, joinMonth, joinDay);
+    const isEdit = mode === userFormModes.edit;
+    const [membershipProductId, ptProductId, trainerId, method, installmentMonths] = useWatch({control, name: ['membershipProductId', 'ptProductId', 'trainerId', 'method', 'installmentMonths']});
+    const isContactLocked = isEdit && centerUser !== null && centerUser.user_id !== null;
+    const registrationLabels = getRegistrationLabels(centerUser);
+    const initialTrainerId = getCurrentTrainerId(centerUser);
+
+    const membershipProductsQuery = useOwnerMembershipProductsQuery({enabled: isOpen});
+    const ptProductsQuery = useOwnerPtProductsQuery({enabled: isOpen});
+    const trainersQuery = useQuery({
+        queryKey: ['owner', 'center-trainers', 'options', trainerListParams],
+        queryFn: () => ownerCenterTrainersApi.index(trainerListParams).then(response => response.data.data),
+        enabled: isOpen,
+    });
+    const membershipProducts = membershipProductsQuery.isSuccess ? membershipProductsQuery.data : [];
+    const ptProducts = ptProductsQuery.isSuccess ? ptProductsQuery.data : [];
+    const activeTrainerOptions = getActiveTrainerOptions(trainersQuery.isSuccess ? trainersQuery.data : []);
+    const trainerOptions = getTrainerOptions(activeTrainerOptions, centerUser);
+    const selectedMembershipProduct = findProduct(membershipProducts, membershipProductId);
+    const selectedPtProduct = findProduct(ptProducts, ptProductId);
+    const isPaid = hasPaidProduct([selectedMembershipProduct, selectedPtProduct]);
+
+    const membershipOptions = membershipProducts.map(product => ({value: String(product.id), label: `${product.name} / ${formatWon(product.price)}`}));
+    const ptOptions = ptProducts
+        .filter(product => activeTrainerOptions.some(option => option.value === String(product.trainer_id)))
+        .filter(product => trainerId === '' || String(product.trainer_id) === trainerId)
+        .map(product => ({value: String(product.id), label: `${product.name} (${product.trainer.name}) / ${formatWon(product.price)}`}));
+    const selectedTrainerOption = trainerOptions.find(option => option.value === trainerId);
+    const selectedInstallmentOption = installmentOptions.find(option => option.value === installmentMonths);
+
+    const saveMutation = useMutation({
+        mutationFn: values => {
+            const params = toCenterUserParams(values, initialTrainerId, isPaid);
+            return isEdit ? ownerCenterUsersApi.update(centerUser.id, params) : ownerCenterUsersApi.store(params);
+        },
+        onSuccess: async () => {
+            await Promise.all([
+                invalidateOwnerCenterUsers(queryClient),
+                queryClient.invalidateQueries({queryKey: ['owner', 'center-trainers']}),
+                queryClient.invalidateQueries({queryKey: ['owner', 'payments']}),
+            ]);
+            onClose();
+        },
+    });
+    const isSubmitDisabled = name.trim() === '' || contact.length < contactMinLength || (joinedOn !== null && !isDateText(joinedOn)) || (isPaid && method === '') || saveMutation.isPending;
+
+    const resetPaymentIfFree = selectedProducts => {
+        if (hasPaidProduct(selectedProducts)) return;
+        setValue('method', '');
+        setValue('installmentMonths', '0');
+    };
+    const changeMembershipProduct = productId => {
+        setValue('membershipProductId', productId);
+        resetPaymentIfFree([findProduct(membershipProducts, productId), selectedPtProduct]);
+    };
+    const changePtProduct = productId => {
+        const product = findProduct(ptProducts, productId);
+        setValue('ptProductId', productId);
+        if (product !== undefined) setValue('trainerId', String(product.trainer_id));
+        resetPaymentIfFree([selectedMembershipProduct, product]);
+    };
+    const changeTrainer = nextTrainerId => {
+        setValue('trainerId', nextTrainerId);
+        if (selectedPtProduct === undefined || String(selectedPtProduct.trainer_id) === nextTrainerId) return;
+        setValue('ptProductId', '');
+        resetPaymentIfFree([selectedMembershipProduct, undefined]);
+    };
+    const changeMethod = nextMethod => {
+        setValue('method', nextMethod);
+        if (nextMethod !== PaymentMethod.CARD) setValue('installmentMonths', '0');
+    };
+
+    const closeModal = () => {
+        if (!saveMutation.isPending) onClose();
+    };
+    const keepNumbers = fieldName => event => setValue(fieldName, extractNumber(event.target.value));
+    const {title, submitLabel} = texts[mode];
+    const titleId = `${fieldId}-title`;
+
+    useEffect(() => {
+        if (isOpen) reset(getFormValues(centerUser));
+    }, [isOpen, centerUser, reset]);
+
+    return (
+        <CenterModal
+            isOpen={isOpen}
+            onClose={closeModal}
+            dimClassName="bg-[rgba(0,0,0,0.45)]"
+            labelledBy={titleId}
+            panelClassName="max-w-[451.05px] rounded-[var(--prot-shared-cornerradius-18,18px)] bg-[var(--prot-color-surface-default)] shadow-[0px_24px_60px_0px_rgba(23,23,23,0.28)] dark:bg-[var(--prot-dark-background-main)] dark:shadow-none"
+        >
+            <OwnerFormModalHeader titleId={titleId} title={title} onClose={closeModal}/>
+
+            <div className="flex flex-col gap-[19px] pt-[18.35px] pr-[20.32px] pb-[23.41px] pl-[19.78px]">
+                <section className="flex flex-col gap-[12px]">
+                    <OwnerFormSectionTitle className="gap-[6px]">기본 정보</OwnerFormSectionTitle>
+                    <div className="flex flex-col gap-[12px]">
+                        <div className="grid grid-cols-2 gap-[11.69px]">
+                            <div className="min-w-0">
+                                <label htmlFor={`${fieldId}-name`} className={formFieldLabelClassName}>이름</label>
+                                <input id={`${fieldId}-name`} type="text" autoComplete="off" placeholder={mode === userFormModes.add ? '박서연' : undefined} {...register('name')} className={textInputClassName}/>
+                            </div>
+                            <div className="min-w-0">
+                                <label htmlFor={`${fieldId}-contact`} className={formFieldLabelClassName}>연락처</label>
+                                <ContactInput
+                                    readOnly={isContactLocked}
+                                    control={control}
+                                    name="contact"
+                                    id={`${fieldId}-contact`}
+                                    placeholder={mode === userFormModes.add ? '010-5566-3344' : undefined}
+                                    labelClassName="block"
+                                    className={textInputClassName}
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <label htmlFor={`${fieldId}-email`} className={formFieldLabelClassName}>이메일</label>
+                            <div className={`mt-[6px] flex h-[35.08px] items-center gap-[8px] px-[12px] ${inputBoxClassName}`}>
+                                <ThemeImg className="size-[15.03px] flex-none" src="/images/owner-common/icon_mail.svg" darkSrc="/images/owner-common/icon_mail_dark.svg" width={15} height={15} alt=""/>
+                                <input id={`${fieldId}-email`} type="email" autoComplete="off" {...register('email')} className={`h-full flex-1 ${inputTextClassName}`}/>
+                            </div>
+                        </div>
+                        <div role="group" aria-labelledby={`${fieldId}-join`}>
+                            <span id={`${fieldId}-join`} className={formFieldLabelClassName}>가입일</span>
+                            <div className="mt-[6px] flex gap-[6px]">
+                                <input type="text" inputMode="numeric" maxLength={4} aria-label="가입 연도" placeholder="연도" {...register('joinYear', {onChange: keepNumbers('joinYear')})} className={dateInputClassName}/>
+                                <input type="text" inputMode="numeric" maxLength={2} aria-label="가입 월" placeholder="월" {...register('joinMonth', {onChange: keepNumbers('joinMonth')})} className={dateInputClassName}/>
+                                <input type="text" inputMode="numeric" maxLength={2} aria-label="가입 일" placeholder="일" {...register('joinDay', {onChange: keepNumbers('joinDay')})} className={dateInputClassName}/>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section className="flex flex-col gap-[12px]">
+                    <OwnerFormSectionTitle className="gap-[6px]">회원권</OwnerFormSectionTitle>
+                    <div className="flex items-center gap-[12px]">
+                        <SelectField
+                            id={`${fieldId}-membership`}
+                            label="회원권 종류"
+                            shownLabel={selectedMembershipProduct !== undefined ? selectedMembershipProduct.name : registrationLabels.membership}
+                            value={membershipProductId}
+                            options={membershipOptions}
+                            emptyOptionLabel={registrationLabels.membership !== undefined ? '현재 회원권 유지' : '선택 안 함'}
+                            onChange={changeMembershipProduct}
+                            className="h-[34px] gap-[12px] px-[8px]"
+                        />
+                        <SelectField
+                            id={`${fieldId}-pt`}
+                            label="PT 종류"
+                            shownLabel={selectedPtProduct !== undefined ? selectedPtProduct.name : registrationLabels.ptTicket}
+                            value={ptProductId}
+                            options={ptOptions}
+                            emptyOptionLabel={registrationLabels.ptTicket !== undefined ? '현재 PT 이용권 유지' : '선택 안 함'}
+                            onChange={changePtProduct}
+                            className="h-[34px] gap-[12px] px-[8px]"
+                        />
+                        <SelectField
+                            id={`${fieldId}-trainer`}
+                            label="담당 트레이너"
+                            shownLabel={selectedTrainerOption !== undefined ? selectedTrainerOption.label : undefined}
+                            value={trainerId}
+                            options={trainerOptions}
+                            emptyOptionLabel="선택 안 함"
+                            onChange={changeTrainer}
+                            className="h-[35.08px] gap-[9px] px-[9px]"
+                        />
+                    </div>
+                    {isPaid && (
+                        <div className="flex flex-col gap-[8px]">
+                            <div className="flex items-center gap-[12px]">
+                                <SelectField
+                                    id={`${fieldId}-method`}
+                                    label="결제 방식"
+                                    shownLabel={method !== '' ? FormatPaymentMethod[method] : undefined}
+                                    value={method}
+                                    options={paymentMethodOptions}
+                                    emptyOptionLabel="선택"
+                                    onChange={changeMethod}
+                                    className="h-[34px] gap-[12px] px-[8px]"
+                                />
+                                <SelectField
+                                    id={`${fieldId}-installment`}
+                                    label="할부"
+                                    shownLabel={selectedInstallmentOption.label}
+                                    value={installmentMonths}
+                                    options={installmentOptions}
+                                    emptyOptionLabel={null}
+                                    onChange={nextMonths => setValue('installmentMonths', nextMonths)}
+                                    isDisabled={method !== PaymentMethod.CARD}
+                                    className="h-[34px] gap-[12px] px-[8px]"
+                                />
+                                <div className="min-w-0 flex-1"/>
+                            </div>
+                            <p className={`${captionClassName} ${secondaryTextClassName}`}>저장하면 선택한 상품이 등록되고 결제 내역에 기록돼요.</p>
+                        </div>
+                    )}
+                </section>
+            </div>
+
+            <div className="flex h-[60.62px] items-start justify-end border-t-[0.571px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-supporting-fafbfd)] pt-[13.27px] pr-[17.13px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-background-secondary)]">
+                <div className="flex items-center gap-[var(--prot-shared-itemspacing-8,8px)]">
+                    <OwnerFormCancelButton onClick={closeModal}/>
+                    <button type="button" onClick={handleSubmit(values => saveMutation.mutate(values))} disabled={isSubmitDisabled} className={`flex h-[36px] flex-none cursor-pointer disabled:cursor-default disabled:opacity-40 items-center justify-center gap-[var(--prot-shared-itemspacing-4,4px)] rounded-[10px] bg-[var(--prot-color-brand-primary)] pr-[var(--prot-shared-paddingright-12,12px)] pl-[14px] font-bold whitespace-nowrap ${labelSmallClassName} text-[color:var(--prot-color-surface-default)] drop-shadow-[0px_4px_6px_rgba(245,67,54,0.2)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none`}>
+                        {submitLabel}
+                        <Img className="size-[16px] flex-none" src="/images/owner-users/icon_add.svg" width={16} height={16} alt=""/>
+                    </button>
+                </div>
+            </div>
+        </CenterModal>
+    );
+}

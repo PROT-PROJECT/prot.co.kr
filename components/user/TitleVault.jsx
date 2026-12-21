@@ -1,0 +1,117 @@
+'use client';
+
+import {useState} from "react";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import Skeleton from "@/components/app/Skeleton";
+import {
+    GrowthScreenHeader,
+    captionClassName,
+    growthBottomBarClassName,
+    growthBottomButtonClassName,
+    growthCardClassName,
+    growthScreenClassName,
+    primaryTextClassName,
+    secondaryTextClassName,
+} from "@/components/user/GrowthScreenParts";
+import TitleNameplate from "@/components/user/TitleNameplate";
+import useGrowthQuery, {growthQueryKey} from "@/hooks/useGrowthQuery";
+import growthApi from "@/lib/api/growthApi";
+import {formatNumber, getDirectionParticle} from "@/lib/util/utils";
+import {FormatMemberTitle} from "@/enums/types";
+
+const mainClassName = 'px-[20px] pb-[calc(100px+env(safe-area-inset-bottom))]';
+
+const selectedRowClassName = 'border border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-surface-brand-subtle)] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[var(--prot-dark-brand-tint)]';
+
+const accentTextClassName = 'font-semibold text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-brand-primary)]';
+
+export default function TitleVault() {
+    const queryClient = useQueryClient();
+    const {data: growth, isLoading, isError} = useGrowthQuery();
+    const [selectedTitle, setSelectedTitle] = useState(null);
+
+    const changeMutation = useMutation({
+        mutationFn: () => growthApi.updateRepresentativeTitle({representative_title: selectedTitle}),
+        onSuccess: (res) => {
+            queryClient.setQueryData(growthQueryKey, res.data.data);
+            setSelectedTitle(null);
+        },
+    });
+
+    return (
+        <div className={growthScreenClassName}>
+            <GrowthScreenHeader
+                title="칭호 보관함"
+                titleClassName={`font-bold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}
+                fallbackHref="/mypage/growth"
+                paddingTopClassName="pt-[9px]"
+            />
+
+            {isError ? null : isLoading ? <TitleVaultSkeleton/> : (
+                <>
+                    <main className={mainClassName}>
+                        <div className="mt-[18px] flex items-center justify-between gap-[12px] pr-[3px] pl-[2px]">
+                            <h2 className={`font-bold whitespace-nowrap text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] ${primaryTextClassName}`}>모은 칭호</h2>
+                            <p className={`whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${accentTextClassName}`}>{`${growth.earned_title_count} / ${growth.title_count}개`}</p>
+                        </div>
+                        <p className={`mt-[6px] ml-[2px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>획득한 칭호를 마이페이지에 표시해요.</p>
+
+                        <TitleList titles={growth.xp_titles} representativeTitle={growth.representative_title} selectedTitle={selectedTitle} onSelect={setSelectedTitle}/>
+                    </main>
+                    <div className={`${growthBottomBarClassName} pb-[calc(28px+env(safe-area-inset-bottom))]`}>
+                        <button type="button" onClick={() => changeMutation.mutate()} disabled={selectedTitle === null || changeMutation.isPending} className={`rounded-[26px] ${growthBottomButtonClassName}`}>
+                            {selectedTitle === null ? '대표 칭호 변경' : `${FormatMemberTitle[selectedTitle]}${getDirectionParticle(FormatMemberTitle[selectedTitle])} 변경`}
+                        </button>
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}
+
+function TitleList({titles, representativeTitle, selectedTitle, onSelect}) {
+    const rows = titles.map(title => {
+        const isRepresentative = title.title === representativeTitle;
+        const isSelected = title.title === selectedTitle;
+        const isSelectable = title.is_earned === 1 && !isRepresentative;
+
+        return (
+            <li key={title.title}>
+                <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    disabled={!isSelectable}
+                    onClick={() => onSelect(title.title)}
+                    className={`flex h-[62px] w-full cursor-pointer items-center justify-between gap-[12px] rounded-[18px] px-[13px] py-[7px] text-left disabled:cursor-default ${isSelected ? selectedRowClassName : growthCardClassName}`}
+                >
+                    <TitleNameplate title={title.title}/>
+                    <span className={`flex min-w-0 flex-1 flex-col items-end gap-[3px] text-right whitespace-nowrap ${captionClassName}`}>
+                        <TitleStatus isEarned={title.is_earned === 1} isRepresentative={isRepresentative} isSelected={isSelected}/>
+                        <span className={`font-medium ${secondaryTextClassName}`}>{`${formatNumber(title.threshold)} XP`}</span>
+                    </span>
+                </button>
+            </li>
+        );
+    });
+
+    return <ul className="mt-[13px] flex flex-col gap-[6px]">{rows}</ul>;
+}
+
+function TitleStatus({isEarned, isRepresentative, isSelected}) {
+    if (isRepresentative) return <span className={accentTextClassName}>현재 대표</span>;
+    if (isSelected) return <span className={accentTextClassName}>선택됨</span>;
+
+    return <span className={`font-normal ${secondaryTextClassName}`}>{isEarned ? '획득' : '미획득'}</span>;
+}
+
+function TitleVaultSkeleton() {
+    return (
+        <main aria-busy="true" className={mainClassName}>
+            <Skeleton className="mt-[22px] h-[24px] w-[96px] rounded-[6px]"/>
+            <Skeleton className="mt-[13px] h-[14px] w-[220px] rounded-[4px]"/>
+            <div className="mt-[16px] flex flex-col gap-[6px]">
+                {[1, 2, 3, 4, 5, 6, 7].map(key => <Skeleton key={key} className="h-[62px] w-full rounded-[18px]"/>)}
+            </div>
+        </main>
+    );
+}

@@ -1,0 +1,24 @@
+def uploadStoreFile = System.getenv('PROT_UPLOAD_STORE_FILE')
+
+android {
+    defaultConfig {
+        versionCode((System.getenv('PROT_VERSION_CODE') ?: '1') as Integer)
+    }
+    signingConfigs {
+        release {
+            if (uploadStoreFile) {
+                storeFile file(uploadStoreFile)
+                storePassword System.getenv('PROT_UPLOAD_STORE_PASSWORD')
+                keyAlias System.getenv('PROT_UPLOAD_KEY_ALIAS')
+                keyPassword System.getenv('PROT_UPLOAD_STORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (uploadStoreFile) {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+}

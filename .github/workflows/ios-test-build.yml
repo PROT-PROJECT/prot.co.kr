@@ -1,0 +1,75 @@
+name: iOS Test Build (unsigned IPA)
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'native/user/ios/**'
+      - 'native/trainer/ios/**'
+      - 'capacitor.config.ts'
+      - 'native/offline.html'
+      - '.github/workflows/ios-test-build.yml'
+  workflow_dispatch:
+    inputs:
+      app:
+        description: '빌드할 앱 (both 는 회원앱, 트레이너앱 둘 다)'
+        type: choice
+        options: [both, user, trainer]
+        default: both
+      server_url:
+        description: '앱이 띄울 서버 주소 (https 만)'
+        type: string
+        default: 'https://app.dev.prot.co.kr'
+
+concurrency:
+  group: ios-test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.app != 'both' && format('["{0}"]', inputs.app) || '["user","trainer"]') }}
+    env:
+      PROT_SERVER_URL: ${{ inputs.server_url || 'https://app.dev.prot.co.kr' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          XCODE_APP="$(ls -d /Applications/Xcode_26*.app | grep -E '/Xcode_26(\.[0-9]+)*\.app$' | sort -V | tail -1)"
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install packages
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Sync iOS project
+        run: npm run cap:${{ matrix.app }} -- sync ios
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project native/${{ matrix.app }}/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" PROVISIONING_PROFILE_SPECIFIER="" build
+
+      - name: Package IPA
+        run: |
+          mkdir -p ipa/Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app ipa/Payload/
+          (cd ipa && zip -qry "../prot-${{ matrix.app }}-unsigned.ipa" Payload)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prot-${{ matrix.app }}-ipa
+          path: prot-${{ matrix.app }}-unsigned.ipa
+          retention-days: 14

@@ -1,0 +1,145 @@
+.page {
+    --notice-background: var(--prot-color-supporting-fcfcfc);
+    --notice-text: var(--prot-color-text-primary);
+    --notice-title: var(--prot-color-supporting-333333);
+    --notice-text-secondary: var(--prot-light-text-secondary);
+    --notice-countdown-background: var(--prot-color-supporting-f5f4f4);
+    --notice-accent: var(--prot-light-brand-cta-accessible);
+    --notice-secondary-border: var(--prot-color-supporting-0f172a-alpha-7);
+    --notice-secondary-background: var(--prot-color-surface-default);
+    --notice-primary-background: var(--prot-color-brand-primary);
+    --notice-primary-text: var(--prot-color-text-inverse);
+    --notice-primary-filter: drop-shadow(0px 6px 8px rgba(245, 67, 54, 0.2));
+
+    position: fixed;
+    inset: 0;
+    display: flex;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);
+    background: var(--notice-background);
+    font-family: 'Pretendard', sans-serif;
+    color: var(--notice-text);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 342px;
+    margin: auto;
+    text-align: center;
+}
+
+.title {
+    margin: 20px 0 0;
+    font-size: var(--prot-heading-fontsize);
+    line-height: var(--prot-heading-lineheight);
+    font-weight: 700;
+    color: var(--notice-title);
+}
+
+.description {
+    margin: 8px 0 0;
+    font-size: var(--prot-body-fontsize);
+    line-height: var(--prot-body-lineheight);
+    font-weight: 400;
+    color: var(--notice-text-secondary);
+}
+
+.countdown {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 36px;
+    margin: 20px 0 0;
+    padding: 0 16px;
+    border-radius: 100px;
+    background: var(--notice-countdown-background);
+    font-size: var(--prot-bodysmall-fontsize);
+    line-height: var(--prot-bodysmall-lineheight);
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--notice-text-secondary);
+}
+
+.countdownIcon {
+    flex: none;
+    color: var(--notice-accent);
+}
+
+.countdown strong {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--notice-accent);
+}
+
+.buttons {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin-top: 36px;
+}
+
+.button {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 52px;
+    margin: 0;
+    padding: 0 8px;
+    border-radius: 100px;
+    font-family: inherit;
+    font-size: var(--prot-label-fontsize);
+    line-height: var(--prot-label-lineheight);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.secondaryButton {
+    border: 1px solid var(--notice-secondary-border);
+    background: var(--notice-secondary-background);
+    font-weight: 600;
+    color: var(--notice-text);
+}
+
+.primaryButton {
+    border: 0;
+    background: var(--notice-primary-background);
+    font-weight: 600;
+    color: var(--notice-primary-text);
+    filter: var(--notice-primary-filter);
+}
+
+@media (prefers-color-scheme: dark) {
+    :global(html:not([data-theme="light"])) .page {
+        --notice-background: var(--prot-dark-background-main);
+        --notice-text: var(--prot-dark-text-primary);
+        --notice-title: var(--prot-dark-text-primary);
+        --notice-text-secondary: var(--prot-dark-text-secondary);
+        --notice-countdown-background: var(--prot-dark-surface-elevated);
+        --notice-accent: var(--prot-dark-brand-primary);
+        --notice-secondary-border: var(--prot-dark-surface-selected);
+        --notice-secondary-background: var(--prot-dark-surface-elevated);
+        --notice-primary-background: var(--prot-dark-brand-primary);
+        --notice-primary-text: var(--prot-dark-text-onAction);
+        --notice-primary-filter: none;
+    }
+}
+
+:global(html[data-theme="dark"]) .page {
+    --notice-background: var(--prot-dark-background-main);
+    --notice-text: var(--prot-dark-text-primary);
+    --notice-title: var(--prot-dark-text-primary);
+    --notice-text-secondary: var(--prot-dark-text-secondary);
+    --notice-countdown-background: var(--prot-dark-surface-elevated);
+    --notice-accent: var(--prot-dark-brand-primary);
+    --notice-secondary-border: var(--prot-dark-surface-selected);
+    --notice-secondary-background: var(--prot-dark-surface-elevated);
+    --notice-primary-background: var(--prot-dark-brand-primary);
+    --notice-primary-text: var(--prot-dark-text-onAction);
+    --notice-primary-filter: none;
+}

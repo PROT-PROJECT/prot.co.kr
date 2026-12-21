@@ -1,0 +1,52 @@
+{
+  "name": "suhorang_next",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "cap:user": "node native/cap.mjs user",
+    "cap:trainer": "node native/cap.mjs trainer"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/camera": "^8.2.7",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/geolocation": "^8.2.5",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/push-notifications": "^8.1.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capgo/capacitor-ibeacon": "^8.1.52",
+    "@reduxjs/toolkit": "^2.16.0",
+    "@tailwindcss/postcss": "^4.3.4",
+    "@tanstack/react-query": "^5.90.20",
+    "@tosspayments/tosspayments-sdk": "^2.10.0",
+    "axios": "^1.7.7",
+    "jquery": "^3.7.1",
+    "js-cookie": "^3.0.5",
+    "jsqr": "^1.4.0",
+    "laravel-echo": "^2.6.3",
+    "next": "16.5.0",
+    "nuqs": "^2.9.0",
+    "postcss": "^8.5.33",
+    "pusher-js": "^8.6.0",
+    "qrcode": "^1.5.4",
+    "quill": "^2.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.72.0",
+    "react-quill-new": "^3.8.3",
+    "react-redux": "^9.3.1",
+    "redux-persist": "^6.0.0",
+    "sanitize-html": "^2.18.0",
+    "swiper": "^14.4.0",
+    "tailwindcss": "^4.3.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "typescript": "^5.9.3"
+  }
+}

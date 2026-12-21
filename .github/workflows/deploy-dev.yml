@@ -1,0 +1,50 @@
+name: Deploy Dev Frontend (app.dev.prot.co.kr)
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-dev-frontend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: [self-hosted, prot-front]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build release and switch current
+        env:
+          BASE: /var/www/app.dev.prot.co.kr
+          ENV_FILE: /var/www/shared/front-dev/.env.local
+          APP: app.dev.prot.co.kr
+          PORT: "3001"
+        run: |
+          set -e
+          export RUNNER_TRACKING_ID=
+          REL=$BASE/releases/${GITHUB_SHA:0:7}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT; CUR=$BASE/current
+          mkdir -p "$REL"
+          rsync -a --delete --exclude .git ./ "$REL/"
+          ln -sfn "$ENV_FILE" "$REL/.env.local"
+          if [ -d "$CUR/node_modules" ] && cmp -s "$CUR/package-lock.json" "$REL/package-lock.json"; then
+            cp -al "$CUR/node_modules" "$REL/node_modules"
+          else
+            (cd "$REL" && npm ci --no-audit --no-fund)
+          fi
+          (cd "$REL" && NODE_OPTIONS=--max-old-space-size=1536 npm run build && test -f .next/BUILD_ID)
+          PREV=$(readlink "$CUR" || true)
+          ln -sfn "$REL" "$CUR"
+          pm2 reload "$APP" --update-env || pm2 start npm --name "$APP" --cwd "$CUR" -- start -- -p "$PORT"
+          pm2 save
+          sleep 5
+          if [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/")" != "200" ]; then
+            [ -n "$PREV" ] && ln -sfn "$PREV" "$CUR" && pm2 reload "$APP" --update-env
+            echo "새 빌드가 200 을 주지 않아 이전 릴리스로 되돌림"; exit 1
+          fi
+          ls -1dt $BASE/releases/* | tail -n +4 | xargs -r rm -rf
+          echo "deployed: $(basename "$REL")"

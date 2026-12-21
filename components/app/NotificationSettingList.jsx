@@ -1,0 +1,149 @@
+'use client';
+
+import {useState} from "react";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import MarketingPolicy, {MARKETING_POLICY_TITLE} from "@/components/app/MarketingPolicy";
+import PolicyOverlay from "@/components/app/PolicyOverlay";
+import Skeleton from "@/components/app/Skeleton";
+import SwitchTrack from "@/components/app/SwitchTrack";
+import {policyLinkButtonClassName} from "@/components/app/commonClassNames";
+import useAuth from "@/hooks/useAuth";
+import notificationSettingsApi from "@/lib/api/notificationSettingsApi";
+import trainerNotificationSettingsApi from "@/lib/api/trainer/trainerNotificationSettingsApi";
+import {FormatNotificationSettingType, NotificationSettingType} from "@/enums/types";
+import {PUSH_PERMISSION_DENIED_ALERT, PUSH_SETUP_FAILED_ALERT} from "@/lib/util/constants";
+import {showAlert} from "@/lib/util/dialog";
+import {checkPushPermission, registerPush} from "@/lib/util/pushNotifications";
+
+const notificationSettingSources = {
+    user: {api: notificationSettingsApi, queryKey: ['notification-settings'], guard: 'api'},
+    trainer: {api: trainerNotificationSettingsApi, queryKey: ['trainer', 'notification-settings'], guard: 'trainer'},
+};
+
+const pushPermissionQueryKey = ['device-push-permission'];
+
+const skeletonRowCount = 6;
+
+const promotionRowIndex = 2;
+
+const rowClassName = 'group flex items-start justify-between border-t-[0.789px] border-[var(--prot-color-supporting-0f172a-alpha-7)] pt-[17.781px] pr-[17.2px] pb-[18.004px] pl-[17.19px] first:border-t-0 first:pt-[17.19px] last:pb-[17.192px] dark:border-[var(--prot-dark-border-default)]';
+
+const labelPositionClassName = 'mt-[0.576px] group-first:mt-[0.562px]';
+
+function NotificationSettingCard({children, isBusy = false}) {
+    return (
+        <ul aria-busy={isBusy || undefined} className="mt-[17.868px] mr-[19.99px] ml-[20.01px] rounded-[var(--prot-shared-cornerradius-24-852195739746094,24.852px)] border-[1.381px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] drop-shadow-[0px_1.381px_1.381px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:drop-shadow-none">
+            {children}
+        </ul>
+    );
+}
+
+function NotificationSettingRow({label, isEnabled, onToggle, disabled = false, children = null}) {
+    return (
+        <li className={rowClassName}>
+            <div className={`${labelPositionClassName} flex min-w-0 flex-col items-start`}>
+                <span className="font-semibold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{label}</span>
+                {children}
+            </div>
+            <button type="button" role="switch" aria-checked={isEnabled} aria-label={label} onClick={onToggle} disabled={disabled} className="relative flex-none cursor-pointer rounded-full touch-target disabled:cursor-default disabled:opacity-40">
+                <SwitchTrack isOn={isEnabled} size="medium"/>
+            </button>
+        </li>
+    );
+}
+
+function NotificationSettingSkeleton({rowCount}) {
+    return (
+        <NotificationSettingCard isBusy>
+            {Array.from({length: rowCount}, (_, index) => (
+                <li key={index} className={rowClassName}>
+                    <div className={`${labelPositionClassName} flex flex-col`}>
+                        <Skeleton className="my-[4px] h-[16px] w-[100px] rounded-[4px]"/>
+                        {index === promotionRowIndex && <Skeleton className="mt-[5px] mb-[3px] h-[14px] w-[170px] rounded-[4px]"/>}
+                    </div>
+                    <Skeleton className="h-[25.998px] w-[44.002px] flex-none rounded-full"/>
+                </li>
+            ))}
+        </NotificationSettingCard>
+    );
+}
+
+export default function NotificationSettingList({variant}) {
+    const source = notificationSettingSources[variant];
+    const queryClient = useQueryClient();
+    const {refreshUser} = useAuth(source.guard);
+    const [isMarketingPolicyOpen, setIsMarketingPolicyOpen] = useState(false);
+
+    const {data: settings, isLoading, isError} = useQuery({
+        queryKey: source.queryKey,
+        queryFn: () => source.api.index().then(response => response.data.data),
+    });
+
+    const {data: isPushPermitted, isLoading: isPushPermissionLoading} = useQuery({
+        queryKey: pushPermissionQueryKey,
+        queryFn: checkPushPermission,
+        staleTime: 0,
+        gcTime: 0,
+        throwOnError: true,
+    });
+
+    const {mutate: changeSetting, isPending, variables} = useMutation({
+        mutationFn: async (params) => {
+            const isPushTurningOn = params.type === NotificationSettingType.PUSH && params.is_enabled === 1;
+            const isPushGranted = isPushTurningOn ? await registerPush() : null;
+
+            const changedSettings = await source.api.update(params).then(response => response.data.data);
+            return {changedSettings, isPushGranted};
+        },
+        onSuccess: ({changedSettings, isPushGranted}, params) => {
+            queryClient.setQueryData(source.queryKey, changedSettings);
+            if (isPushGranted !== null) queryClient.setQueryData(pushPermissionQueryKey, isPushGranted);
+
+            if (params.type === NotificationSettingType.PROMOTION) {
+                refreshUser();
+            }
+
+            if (isPushGranted === false) showAlert(PUSH_PERMISSION_DENIED_ALERT);
+        },
+        onError: (error, params) => {
+            if (params.type === NotificationSettingType.PUSH) queryClient.invalidateQueries({queryKey: pushPermissionQueryKey});
+
+            if (error.isAxiosError) return;
+
+            console.error(error);
+            showAlert(PUSH_SETUP_FAILED_ALERT);
+        },
+    });
+
+    if (isLoading || isPushPermissionLoading) return <NotificationSettingSkeleton rowCount={skeletonRowCount}/>;
+
+    if (isError) return null;
+
+    return (
+        <>
+            <NotificationSettingCard>
+                {settings.map(setting => {
+                    const isDeviceBlocked = setting.type === NotificationSettingType.PUSH && isPushPermitted === false;
+                    const isShownEnabled = setting.is_enabled === 1 && !isDeviceBlocked;
+                    const isChanging = isPending && variables.type === setting.type;
+                    const isEnabled = isChanging ? variables.is_enabled === 1 : isShownEnabled;
+
+                    return (
+                        <NotificationSettingRow
+                            key={setting.type}
+                            label={FormatNotificationSettingType[setting.type]}
+                            isEnabled={isEnabled}
+                            disabled={isPending}
+                            onToggle={() => changeSetting({type: setting.type, is_enabled: isShownEnabled ? 0 : 1})}
+                        >
+                            {setting.type === NotificationSettingType.PROMOTION && (
+                                <button type="button" aria-haspopup="dialog" onClick={() => setIsMarketingPolicyOpen(true)} className={`mt-[2px] ${policyLinkButtonClassName}`}>{MARKETING_POLICY_TITLE} 보기</button>
+                            )}
+                        </NotificationSettingRow>
+                    );
+                })}
+            </NotificationSettingCard>
+            {isMarketingPolicyOpen && <PolicyOverlay Policy={MarketingPolicy} label={MARKETING_POLICY_TITLE} onClose={() => setIsMarketingPolicyOpen(false)}/>}
+        </>
+    );
+}

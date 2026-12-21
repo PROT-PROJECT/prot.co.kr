@@ -1,0 +1,339 @@
+'use client';
+
+import {useEffect, useRef, useState} from "react";
+import {useForm} from "react-hook-form";
+import {useRouter} from "next/navigation";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import EmptyNotice from "@/components/app/EmptyNotice";
+import {BookingTimeConflictModal} from "@/components/app/ExceptionModals";
+import BookingConfirmSheet from "@/components/user/BookingConfirmSheet";
+import BookingDoneModal from "@/components/user/BookingDoneModal";
+import ChoiceButton from "@/components/app/ChoiceButton";
+import InitialLinkCard, {InitialLinkCardSkeleton} from "@/components/user/InitialLinkCard";
+import ScheduleDateSelect, {ScheduleDateSelectSkeleton} from "@/components/user/ScheduleDateSelect";
+import ScheduleRequestInput from "@/components/user/ScheduleRequestInput";
+import ScheduleSubmitBar from "@/components/user/ScheduleSubmitBar";
+import ScheduleTimeSelect from "@/components/user/ScheduleTimeSelect";
+import PaymentCouponSheet, {getAppliedCouponId, PaymentCouponSummary} from "@/components/user/PaymentCouponSheet";
+import TossPaymentSheet from "@/components/user/TossPaymentSheet";
+import useBookingOptionsQuery from "@/hooks/useBookingOptionsQuery";
+import useTrainerQuery from "@/hooks/useTrainerQuery";
+import ptBookingsApi from "@/lib/api/ptBookingsApi";
+import trainersApi from "@/lib/api/trainersApi";
+import userCouponsApi from "@/lib/api/userCouponsApi";
+import {FormatPtPurpose, PtPurpose} from "@/enums/types";
+import {PT_BOOKING_NOT_FREE_TIME_MESSAGE, TOSS_PAYMENT_CANCELED_CODES} from "@/lib/util/constants";
+import {showAlert} from "@/lib/util/dialog";
+import {findCurrentCenterTrainer, formatCancelDeadline, formatCancelPolicy, formatCareerYears, formatMinutesOfDay, formatMonthDayWeekday, formatPtProductPrice, getGivenNameInitial, getMinutesOfDay, getScheduleSelection, isRejectedWith, toggleEnumValue} from "@/lib/util/utils";
+
+const purposes = Object.values(PtPurpose);
+
+const defaultValues = {
+    date: null,
+    time: null,
+    purposes: [],
+    description: '',
+};
+
+const sectionTitleClassName = 'font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
+
+const trainerCardClassName = 'mx-[20px] mt-[4px]';
+
+const formClassName = 'mt-[19.34px] px-[17px]';
+
+const findBookingChoice = (bookingOptions, choiceParams) => {
+    const product = [...bookingOptions.trial_products, ...bookingOptions.products].find(option => option.id === choiceParams.pt_product_id);
+    return product && {
+        name: product.name,
+        lessonMinutes: product.lesson_minutes,
+        priceLabel: formatPtProductPrice(product.price),
+        requiresPayment: product.requires_payment === 1,
+    };
+};
+
+export default function BookingScheduleForm({trainerId, choiceParams, paymentReturn}) {
+    const queryClient = useQueryClient();
+    const router = useRouter();
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+    const [payment, setPayment] = useState(null);
+    const [isPaymentOpen, setIsPaymentOpen] = useState(false);
+    const [isCouponSheetOpen, setIsCouponSheetOpen] = useState(false);
+    const [selectedCouponId, setSelectedCouponId] = useState(undefined);
+    const [isTimeConflictOpen, setIsTimeConflictOpen] = useState(false);
+    const {register, setValue, watch} = useForm({defaultValues});
+    const selectedDate = watch('date');
+    const selectedTime = watch('time');
+    const selectedPurposes = watch('purposes');
+    const description = watch('description');
+
+    const isQuietSlotsFetchRef = useRef(false);
+
+    const {data: trainer, isLoading: isTrainerLoading, isError: isTrainerError, isSuccess: isTrainerSuccess} = useTrainerQuery(trainerId);
+    const {data: bookingOptions, isLoading: isOptionsLoading, isError: isOptionsError} = useBookingOptionsQuery(trainerId, {skipAlert: true});
+    const {data: slotDays, isPending: isSlotsPending, isError: isSlotsError, isFetching: isSlotsFetching, refetch: refetchSlots} = useQuery({
+        queryKey: ['availability-slots', Number(trainerId), choiceParams],
+        queryFn: () => trainersApi.slots(trainerId, choiceParams, isQuietSlotsFetchRef.current ? {skipAlert: true, skipErrorPage: true} : {}).then(response => response.data.data),
+        staleTime: 0,
+        enabled: isTrainerSuccess,
+    });
+
+    const invalidateAfterBooking = () => {
+        queryClient.invalidateQueries({queryKey: ['pt-bookings']});
+        queryClient.invalidateQueries({queryKey: ['availabilities', Number(trainerId)]});
+        queryClient.invalidateQueries({queryKey: ['availability-slots', Number(trainerId)], refetchType: 'none'});
+        queryClient.invalidateQueries({queryKey: ['pt-booking-options', Number(trainerId)], refetchType: 'none'});
+    };
+
+    const handleBookingError = (error) => {
+        setIsConfirmOpen(false);
+        setIsPaymentOpen(false);
+        setIsCouponSheetOpen(false);
+        if (isRejectedWith(error, PT_BOOKING_NOT_FREE_TIME_MESSAGE)) setIsTimeConflictOpen(true);
+        queryClient.invalidateQueries({queryKey: ['pt-booking-options', Number(trainerId)]});
+        queryClient.invalidateQueries({queryKey: ['user-coupons', 'for-payment']});
+        isQuietSlotsFetchRef.current = true;
+        refetchSlots().then(() => {
+            isQuietSlotsFetchRef.current = false;
+        });
+    };
+
+    const bookingRequestConfig = {skipAlertMessages: [PT_BOOKING_NOT_FREE_TIME_MESSAGE]};
+
+    const bookingMutation = useMutation({
+        mutationFn: (params) => ptBookingsApi.store(params, bookingRequestConfig).then(response => response.data.data),
+        onSuccess: invalidateAfterBooking,
+        onError: handleBookingError,
+    });
+
+    const orderMutation = useMutation({
+        mutationFn: ({params}) => ptBookingsApi.storeOrder(params, bookingRequestConfig).then(response => response.data.data),
+        onSuccess: (order, {params, productPriceLabel}) => {
+            setIsConfirmOpen(false);
+            setIsCouponSheetOpen(false);
+            setPayment({order, params, productPriceLabel});
+            setIsPaymentOpen(true);
+        },
+        onError: handleBookingError,
+    });
+
+    const confirmMutation = useMutation({
+        mutationFn: (params) => ptBookingsApi.confirmOrder(params, bookingRequestConfig).then(response => response.data.data),
+        onSuccess: () => {
+            invalidateAfterBooking();
+            queryClient.invalidateQueries({queryKey: ['user-coupons']});
+            queryClient.invalidateQueries({queryKey: ['points']});
+            queryClient.invalidateQueries({queryKey: ['coupons']});
+        },
+        onError: handleBookingError,
+    });
+
+    const handledPaymentReturnRef = useRef(false);
+
+    useEffect(() => {
+        if (paymentReturn === null || handledPaymentReturnRef.current) return;
+
+        handledPaymentReturnRef.current = true;
+
+        if (paymentReturn.isSuccess) {
+            confirmMutation.mutate({payment_key: paymentReturn.paymentKey, order_id: paymentReturn.orderId, amount: paymentReturn.amount});
+        } else if (!TOSS_PAYMENT_CANCELED_CODES.includes(paymentReturn.code)) {
+            showAlert({title: '결제하지 못했어요', description: paymentReturn.message});
+        }
+
+        router.replace(`/trainers/${trainerId}/booking/schedule?pt_product_id=${choiceParams.pt_product_id}`, {scroll: false});
+    }, [paymentReturn, confirmMutation, router, trainerId, choiceParams]);
+
+    const isFirstLoadFailed = (isTrainerError && trainer === undefined) || (isOptionsError && bookingOptions === undefined) || (isSlotsError && slotDays === undefined);
+
+    const choice = isOptionsLoading || isFirstLoadFailed ? undefined : findBookingChoice(bookingOptions, choiceParams);
+    const isPaying = orderMutation.isPending || isPaymentOpen || confirmMutation.isPending || confirmMutation.isSuccess;
+    const isSubmitting = bookingMutation.isPending || bookingMutation.isSuccess || isPaying;
+    const isChoiceUnavailable = !isOptionsLoading && !isFirstLoadFailed && choice === undefined && !isSubmitting;
+
+    const isPaymentChoice = choice !== undefined && choice.requiresPayment;
+    const {data: paymentCoupons, isFetching: isCouponsFetching, refetch: refetchCoupons} = useQuery({
+        queryKey: ['user-coupons', 'for-payment', choiceParams.pt_product_id],
+        queryFn: () => userCouponsApi.forPayment({pt_product_id: choiceParams.pt_product_id}).then(response => response.data.data),
+        staleTime: 0,
+        enabled: isPaymentChoice,
+    });
+
+    const isDatesLoading = isSlotsPending;
+    const bookableDays = isDatesLoading || isFirstLoadFailed ? [] : slotDays;
+    const {selectedDay, times, availableTime, hasSchedule} = getScheduleSelection(bookableDays, selectedDate, selectedTime);
+    const hasSelectedDay = selectedDay !== undefined;
+
+    useEffect(() => {
+        if (!isConfirmOpen || isSubmitting || hasSchedule) return;
+
+        if (!hasSelectedDay) setValue('date', null);
+        setValue('time', null);
+        setIsConfirmOpen(false);
+    }, [isConfirmOpen, isSubmitting, hasSchedule, hasSelectedDay, setValue]);
+
+    if (isFirstLoadFailed) return null;
+
+    const currentCenter = isTrainerLoading ? undefined : findCurrentCenterTrainer(trainer.centers).center;
+    const trainerValues = isTrainerLoading ? undefined : {
+        initial: getGivenNameInitial(trainer.name),
+        name: `${trainer.name} 트레이너`,
+        centerName: currentCenter.name,
+        careerLabel: trainer.trainer_profile.career_years === null ? '' : formatCareerYears(trainer.trainer_profile.career_years),
+        allowsReschedule: trainer.trainer_profile.allows_booking_reschedule === 1,
+    };
+
+    const trainerCard = isTrainerLoading ? (
+        <InitialLinkCardSkeleton linkLabel="시간표 보기" variant="trainer" className={trainerCardClassName}/>
+    ) : (
+        <InitialLinkCard initial={trainerValues.initial} name={trainerValues.name} description={trainerValues.centerName} href={`/trainers/${trainerId}/schedule`} linkLabel="시간표 보기" variant="trainer" className={trainerCardClassName}/>
+    );
+
+    if (isChoiceUnavailable) {
+        return (
+            <>
+                {trainerCard}
+                <EmptyNotice className={formClassName}>예약할 수 없는 상품이에요. 상품을 다시 골라 주세요</EmptyNotice>
+            </>
+        );
+    }
+
+    const canBook = hasSchedule && choice !== undefined && !isSubmitting;
+    const isCouponsReady = !isPaymentChoice || (paymentCoupons !== undefined && !isCouponsFetching);
+    const dateLabel = hasSchedule ? formatMonthDayWeekday(selectedDay.date) : '';
+    const dateTimeLabel = hasSchedule ? `${dateLabel} ${availableTime}` : '';
+    const timeLabel = hasSchedule && choice !== undefined ? `${availableTime} - ${formatMinutesOfDay(getMinutesOfDay(availableTime) + choice.lessonMinutes)}` : '';
+    const slotCancelDeadline = hasSchedule ? selectedDay.cancel_deadlines.find(cancelDeadline => cancelDeadline.start_time === availableTime) : undefined;
+    const bookedBooking = bookingMutation.isSuccess ? bookingMutation.data : confirmMutation.data;
+    const isBooked = bookedBooking !== undefined;
+
+    const selectDate = (date) => {
+        setValue('date', date);
+        setValue('time', null);
+    };
+
+    const togglePurpose = (purpose) => setValue('purposes', toggleEnumValue(selectedPurposes, purpose, purposes));
+
+    const openConfirm = () => {
+        setIsConfirmOpen(true);
+        if (isPaymentChoice) refetchCoupons();
+    };
+
+    const submit = () => {
+        const params = {
+            trainer_id: Number(trainerId),
+            ...choiceParams,
+            date: selectedDay.date,
+            start_time: availableTime,
+            purposes: selectedPurposes,
+            description,
+            cancel_policy: selectedDay.cancel_policy,
+            cancel_hours: selectedDay.cancel_hours,
+        };
+
+        if (choice.requiresPayment) {
+            orderMutation.mutate({params: {...params, user_coupon_id: getAppliedCouponId(paymentCoupons, selectedCouponId)}, productPriceLabel: choice.priceLabel});
+            return;
+        }
+
+        bookingMutation.mutate(params);
+    };
+
+    const applyCoupon = (couponId) => {
+        setSelectedCouponId(couponId);
+
+        if (couponId === payment.params.user_coupon_id) {
+            setIsCouponSheetOpen(false);
+            return;
+        }
+
+        orderMutation.mutate({params: {...payment.params, user_coupon_id: couponId}, productPriceLabel: payment.productPriceLabel});
+    };
+
+    const getPaymentReturnUrl = (result) => `${window.location.origin}/trainers/${trainerId}/booking/schedule?pt_product_id=${choiceParams.pt_product_id}&payment_result=${result}`;
+
+    return (
+        <>
+            {trainerCard}
+
+            <div className={`${formClassName} flex flex-col gap-y-[32px]`}>
+                {isDatesLoading ? (
+                    <ScheduleDateSelectSkeleton/>
+                ) : (
+                    <ScheduleDateSelect dates={bookableDays.map(day => ({date: day.date, isClosed: day.slots.length === 0}))} selectedDate={selectedDay ? selectedDay.date : null} onSelect={selectDate}/>
+                )}
+                <ScheduleTimeSelect times={times} selectedTime={availableTime} onSelect={time => setValue('time', time)} onRefresh={() => refetchSlots()} isRefreshing={isSlotsPending || isSlotsFetching}/>
+
+                <section>
+                    <h2 className={sectionTitleClassName}>운동 목적</h2>
+                    <div role="group" aria-label="운동 목적" className="mt-[12px] grid grid-cols-2 gap-[8px]">
+                        {purposes.map(purpose => (
+                            <ChoiceButton key={purpose} role="checkbox" isSelected={selectedPurposes.includes(purpose)} onSelect={() => togglePurpose(purpose)}>
+                                {FormatPtPurpose[purpose]}
+                            </ChoiceButton>
+                        ))}
+                    </div>
+                </section>
+
+                <ScheduleRequestInput registration={register('description')} length={description.length}/>
+            </div>
+
+            <ScheduleSubmitBar summary={dateTimeLabel} price={choice === undefined ? '' : choice.priceLabel} canSubmit={canBook} onSubmit={openConfirm} aria-haspopup="dialog" aria-expanded={isConfirmOpen}>
+                예약하기
+            </ScheduleSubmitBar>
+
+            {!isTrainerLoading && choice !== undefined && (
+                <BookingConfirmSheet
+                    isOpen={isConfirmOpen}
+                    onClose={() => setIsConfirmOpen(false)}
+                    onConfirm={submit}
+                    canConfirm={hasSchedule && !isSubmitting && isCouponsReady}
+                    initial={trainerValues.initial}
+                    trainerName={trainerValues.name}
+                    centerName={trainerValues.centerName}
+                    dateLabel={dateLabel}
+                    timeLabel={timeLabel}
+                    productName={choice.name}
+                    allowsReschedule={trainerValues.allowsReschedule}
+                    cancelPolicyLabel={hasSchedule ? formatCancelPolicy(selectedDay.cancel_policy, selectedDay.cancel_hours) : ''}
+                    cancelDeadlineLabel={hasSchedule ? formatCancelDeadline(slotCancelDeadline.cancel_deadline_at, selectedDay.cancel_policy) : ''}
+                    isCancelDeadlinePassed={hasSchedule && slotCancelDeadline.is_cancel_deadline_passed === 1}
+                />
+            )}
+            {!isTrainerLoading && (
+                <BookingDoneModal isOpen={isBooked} initial={trainerValues.initial} trainerName={trainerValues.name} careerLabel={trainerValues.careerLabel} ptBookingId={isBooked ? bookedBooking.id : null}/>
+            )}
+            {payment !== null && (
+                <TossPaymentSheet
+                    isOpen={isPaymentOpen}
+                    onClose={() => setIsPaymentOpen(false)}
+                    order={payment.order}
+                    productPriceLabel={payment.productPriceLabel}
+                    isOrderPending={orderMutation.isPending}
+                    successUrl={getPaymentReturnUrl('success')}
+                    failUrl={getPaymentReturnUrl('fail')}
+                >
+                    <PaymentCouponSummary
+                        coupons={paymentCoupons}
+                        appliedCouponId={payment.params.user_coupon_id}
+                        discountAmount={payment.order.discount_amount}
+                        paymentAmount={payment.order.amount}
+                        onOpen={() => setIsCouponSheetOpen(true)}
+                        isDisabled={orderMutation.isPending}
+                    />
+                </TossPaymentSheet>
+            )}
+            {payment !== null && (
+                <PaymentCouponSheet
+                    isOpen={isCouponSheetOpen}
+                    onClose={() => setIsCouponSheetOpen(false)}
+                    coupons={paymentCoupons}
+                    appliedCouponId={payment.params.user_coupon_id}
+                    productPriceLabel={payment.productPriceLabel}
+                    onApply={applyCoupon}
+                    isApplyPending={orderMutation.isPending}
+                />
+            )}
+            <BookingTimeConflictModal isOpen={isTimeConflictOpen} onClose={() => setIsTimeConflictOpen(false)}/>
+        </>
+    );
+}

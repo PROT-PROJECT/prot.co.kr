@@ -1,0 +1,138 @@
+.input-editor .ql-editor img {
+    cursor: pointer;
+}
+
+.input-editor .ql-toolbar button.ql-html {
+    width: auto;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 18px;
+    color: var(--input-editor-theme-icon-color, #444);
+}
+
+.input-editor.is-html-mode .ql-toolbar button.ql-html {
+    color: #06c;
+}
+
+.input-editor.is-html-mode .ql-toolbar .ql-formats > :not(.ql-html) {
+    pointer-events: none;
+    opacity: 0.3;
+}
+
+.input-editor.is-html-mode .ql-editor,
+.input-editor.is-html-mode .ql-tooltip {
+    visibility: hidden;
+}
+
+.input-editor .ql-toolbar.ql-snow,
+.input-editor .ql-container {
+    font-family: inherit;
+}
+
+.input-editor .ql-container {
+    font-size: var(--prot-body-fontsize);
+}
+
+.input-editor .ql-editor {
+    line-height: 1.5;
+}
+
+.input-editor .ql-snow .ql-picker.ql-size .ql-picker-label::before,
+.input-editor .ql-snow .ql-picker.ql-size .ql-picker-item::before {
+    content: '보통';
+}
+
+.input-editor .ql-snow .ql-picker.ql-size .ql-picker-label[data-value=small]::before,
+.input-editor .ql-snow .ql-picker.ql-size .ql-picker-item[data-value=small]::before {
+    content: '작게';
+}
+
+.input-editor .ql-snow .ql-picker.ql-size .ql-picker-label[data-value=large]::before,
+.input-editor .ql-snow .ql-picker.ql-size .ql-picker-item[data-value=large]::before {
+    content: '크게';
+}
+
+.input-editor .ql-snow .ql-picker.ql-size .ql-picker-label[data-value=huge]::before,
+.input-editor .ql-snow .ql-picker.ql-size .ql-picker-item[data-value=huge]::before {
+    content: '아주 크게';
+}
+
+.input-editor .ql-snow .ql-tooltip::before {
+    content: '링크:';
+}
+
+.input-editor .ql-snow .ql-tooltip[data-mode=link]::before {
+    content: '링크 입력:';
+}
+
+.input-editor .ql-snow .ql-tooltip a.ql-action::after {
+    content: '수정';
+}
+
+.input-editor .ql-snow .ql-tooltip.ql-editing a.ql-action::after {
+    content: '저장';
+}
+
+.input-editor .ql-snow .ql-tooltip a.ql-remove::before {
+    content: '삭제';
+}
+
+.input-editor .ql-toolbar.ql-snow,
+.input-editor .ql-container.ql-snow,
+.input-editor .ql-toolbar.ql-snow .ql-picker.ql-expanded .ql-picker-label,
+.input-editor .ql-toolbar.ql-snow .ql-picker.ql-expanded .ql-picker-options {
+    border-color: var(--input-editor-border-color, var(--input-editor-theme-border-color, #ccc));
+}
+
+.input-editor .ql-snow .ql-stroke,
+.input-editor .ql-snow .ql-stroke-miter {
+    stroke: var(--input-editor-theme-icon-color, #444);
+}
+
+.input-editor .ql-snow .ql-fill,
+.input-editor .ql-snow .ql-stroke.ql-fill {
+    fill: var(--input-editor-theme-icon-color, #444);
+}
+
+.input-editor .ql-snow .ql-picker {
+    color: var(--input-editor-theme-icon-color, #444);
+}
+
+.input-editor .ql-snow .ql-picker-options {
+    background-color: var(--input-editor-theme-popup-background, #fff);
+}
+
+.input-editor .ql-snow .ql-color-picker.ql-color .ql-picker-item {
+    background-color: var(--input-editor-theme-text-color, #000);
+}
+
+.input-editor .ql-toolbar.ql-snow .ql-color-picker .ql-picker-item.ql-selected,
+.input-editor .ql-toolbar.ql-snow .ql-color-picker .ql-picker-item:hover {
+    border-color: var(--input-editor-theme-text-color, #000);
+}
+
+.input-editor .ql-snow .ql-tooltip {
+    border-color: var(--input-editor-theme-border-color, #ccc);
+    background-color: var(--input-editor-theme-popup-background, #fff);
+    box-shadow: 0 0 5px var(--input-editor-theme-shadow-color, #ddd);
+    color: var(--input-editor-theme-icon-color, #444);
+}
+
+.input-editor .ql-snow .ql-tooltip a,
+.input-editor .ql-snow .ql-editor a {
+    color: var(--input-editor-theme-link-color, #06c);
+}
+
+.input-editor .ql-snow .ql-editor code {
+    background-color: var(--input-editor-theme-code-background, #f0f0f0);
+}
+
+.input-editor .ql-snow .ql-tooltip a.ql-action::after {
+    border-right-color: var(--input-editor-theme-border-color, #ccc);
+}
+
+.input-editor .ql-snow .ql-tooltip input[type=text] {
+    border-color: var(--input-editor-theme-border-color, #ccc);
+    background-color: transparent;
+    color: var(--input-editor-theme-text-color, #000);
+}

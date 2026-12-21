@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <title>PROT</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --background: #fcfcfc;
+            --title: #333333;
+            --description: #606060;
+            --icon: #333333;
+            --button-shadow: drop-shadow(0px 6px 8px rgba(245, 67, 54, 0.2));
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background: #141414;
+                --title: #f5f5f5;
+                --description: #b8b8b8;
+                --icon: #f5f5f5;
+                --button-shadow: none;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+        }
+
+        body {
+            background: var(--background);
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            word-break: keep-all;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        main {
+            display: flex;
+            min-height: 100dvh;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: calc(8px + env(safe-area-inset-top)) 14px env(safe-area-inset-bottom);
+        }
+
+        svg {
+            display: block;
+            flex: none;
+            color: var(--icon);
+        }
+
+        h1 {
+            margin-top: 12px;
+            width: 100%;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 32px;
+            color: var(--title);
+        }
+
+        p {
+            margin-top: 8px;
+            width: 100%;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 400;
+            line-height: 24px;
+            color: var(--description);
+        }
+
+        button {
+            display: flex;
+            margin-top: 37px;
+            width: 250px;
+            height: 52px;
+            flex: none;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 26px;
+            background: #f54336;
+            padding: 0 8px;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 20px;
+            color: #ffffff;
+            white-space: nowrap;
+            filter: var(--button-shadow);
+            cursor: pointer;
+        }
+
+        button:active {
+            opacity: 0.6;
+        }
+
+        [hidden] {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <svg id="icon-network" width="60" height="60" viewBox="0 0 60 60" fill="currentColor" aria-hidden="true">
+        <path d="M30.001 50C31.3817 50 32.501 48.8807 32.501 47.5C32.501 46.1193 31.3817 45 30.001 45C28.6203 45 27.501 46.1193 27.501 47.5C27.501 48.8807 28.6203 50 30.001 50Z"/>
+        <path d="M31.1007 27.5007L26.3507 22.7757L20.2007 16.6757L16.3257 12.8007L11.7757 8.22571C11.5426 7.99261 11.2659 7.80771 10.9613 7.68156C10.6568 7.55541 10.3304 7.49048 10.0007 7.49048C9.67106 7.49048 9.34464 7.55541 9.04009 7.68156C8.73553 7.80771 8.45881 7.99261 8.22571 8.22571C7.75495 8.69647 7.49048 9.33495 7.49048 10.0007C7.49048 10.6665 7.75495 11.3049 8.22571 11.7757L11.6757 15.2007L15.3257 18.8507L20.9007 24.4507L24.7757 28.3007L31.6257 35.1507L38.6007 42.1507L48.2257 51.7757C48.4581 52.01 48.7346 52.196 49.0393 52.3229C49.3439 52.4499 49.6707 52.5152 50.0007 52.5152C50.3307 52.5152 50.6575 52.4499 50.9622 52.3229C51.2668 52.196 51.5433 52.01 51.7757 51.7757C52.01 51.5433 52.196 51.2668 52.3229 50.9622C52.4499 50.6575 52.5152 50.3307 52.5152 50.0007C52.5152 49.6707 52.4499 49.3439 52.3229 49.0393C52.196 48.7346 52.01 48.4581 51.7757 48.2257L31.1007 27.5007ZM54.3007 19.8257C47.7893 13.5111 39.0711 9.98618 30.0007 10.0007C26.2269 10.0109 22.4792 10.6271 18.9007 11.8257L22.9507 15.8757C27.8552 14.6502 32.9912 14.6958 37.8732 16.0082C42.7551 17.3205 47.2217 19.8563 50.8507 23.3757C51.3142 23.8224 51.932 24.0731 52.5757 24.0757C52.9125 24.0744 53.2455 24.0051 53.5548 23.8719C53.8641 23.7388 54.1433 23.5445 54.3757 23.3007C54.8164 22.8249 55.0549 22.1964 55.0409 21.548C55.0269 20.8997 54.7615 20.2821 54.3007 19.8257ZM9.55071 16.6257C8.19264 17.5991 6.90602 18.6685 5.70071 19.8257C5.2788 20.2948 5.04989 20.9062 5.05988 21.537C5.06988 22.1679 5.31805 22.7717 5.7546 23.2272C6.19116 23.6827 6.78381 23.9563 7.41368 23.9932C8.04355 24.03 8.66405 23.8273 9.15071 23.4257C10.3968 22.2468 11.7344 21.1685 13.1507 20.2007L9.55071 16.6257ZM42.5007 32.8507C42.7322 33.0869 43.0084 33.2749 43.313 33.4036C43.6177 33.5323 43.9449 33.5993 44.2757 33.6007C44.7643 33.5989 45.2416 33.4539 45.6486 33.1837C46.0557 32.9136 46.3747 32.5301 46.5662 32.0806C46.7577 31.6311 46.8133 31.1354 46.7261 30.6547C46.6389 30.174 46.4128 29.7293 46.0757 29.3757C43.9906 27.2151 41.4941 25.4937 38.7333 24.313C35.9725 23.1323 33.0033 22.5161 30.0007 22.5007H29.6007L35.4757 28.3757C38.1434 29.2802 40.5533 30.8154 42.5007 32.8507ZM18.5757 25.6507C16.8287 26.6682 15.2304 27.9217 13.8257 29.3757C13.3649 29.863 13.1165 30.5135 13.1353 31.1839C13.1541 31.8544 13.4384 32.4899 13.9257 32.9507C14.413 33.4115 15.0635 33.6599 15.7339 33.6411C16.4044 33.6224 17.0399 33.338 17.5007 32.8507C18.9572 31.4027 20.6476 30.211 22.5007 29.3257L18.5757 25.6507ZM21.3257 38.5007C20.8483 38.9615 20.5735 39.5931 20.5618 40.2565C20.556 40.585 20.615 40.9114 20.7353 41.2171C20.8557 41.5228 21.035 41.8018 21.2632 42.0382C21.4914 42.2746 21.7639 42.4637 22.0651 42.5948C22.3664 42.7258 22.6905 42.7963 23.019 42.8021C23.6824 42.8138 24.3233 42.5615 24.8007 42.1007C26.0877 40.9137 27.743 40.2041 29.4902 40.0903C31.2373 39.9766 32.9706 40.4656 34.4007 41.4757L28.1007 35.1757C25.5537 35.5595 23.1875 36.7208 21.3257 38.5007Z"/>
+    </svg>
+    <svg id="icon-retry" width="60" height="60" viewBox="0 0 60 60" fill="currentColor" aria-hidden="true" hidden>
+        <path d="M44.1232 15.8747C42.0278 13.7604 39.4842 12.1438 36.6802 11.1442C33.8763 10.1446 30.8836 9.7877 27.9232 10.0997C18.7482 11.0247 11.1982 18.4747 10.1732 27.6497C8.79822 39.7747 18.1732 49.9997 29.9982 49.9997C33.7735 49.9997 37.4713 48.9285 40.662 46.9106C43.8526 44.8926 46.4052 42.0107 48.0232 38.5997C48.8232 36.9247 47.6232 34.9997 45.7732 34.9997C44.8482 34.9997 43.9732 35.4997 43.5732 36.3247C42.1217 39.4473 39.6391 41.9747 36.543 43.4818C33.4469 44.9888 29.9262 45.3836 26.5732 44.5997C21.0232 43.3747 16.5482 38.8497 15.3732 33.2997C14.8793 31.1054 14.885 28.8281 15.39 26.6362C15.8949 24.4444 16.8861 22.3941 18.2903 20.637C19.6946 18.88 21.4758 17.4611 23.5024 16.4853C25.529 15.5095 27.749 15.0018 29.9982 14.9997C34.1482 14.9997 37.8482 16.7247 40.5482 19.4497L36.7732 23.2247C35.1982 24.7997 36.2982 27.4997 38.5232 27.4997H47.4982C48.8732 27.4997 49.9982 26.3747 49.9982 24.9997V16.0247C49.9982 13.7997 47.2982 12.6747 45.7232 14.2497L44.1232 15.8747Z"/>
+    </svg>
+    <h1 id="title">인터넷 연결이 끊겼어요</h1>
+    <p id="description">모바일 데이터 및 Wi-Fi를 확인해주세요!</p>
+    <button type="button" id="retry-button">다시 시도</button>
+</main>
+<script>
+    const START_URL = __PROT_APP_START_URL__;
+
+    const networkIcon = document.getElementById('icon-network');
+    const retryIcon = document.getElementById('icon-retry');
+    const title = document.getElementById('title');
+    const description = document.getElementById('description');
+
+    const showReason = () => {
+        const isOffline = !navigator.onLine;
+        networkIcon.hidden = !isOffline;
+        retryIcon.hidden = isOffline;
+        title.textContent = isOffline ? '인터넷 연결이 끊겼어요' : '다시 시도해주세요';
+        description.textContent = isOffline ? '모바일 데이터 및 Wi-Fi를 확인해주세요!' : '예상치 못한 오류가 발생했어요';
+    };
+
+    let isOpening = false;
+    const openStartUrl = () => {
+        if (isOpening) return;
+
+        isOpening = true;
+        location.replace(START_URL);
+    };
+
+    showReason();
+    window.addEventListener('offline', showReason);
+    window.addEventListener('online', openStartUrl);
+    document.getElementById('retry-button').addEventListener('click', openStartUrl);
+
+    const splashScreen = window.Capacitor?.Plugins?.SplashScreen;
+    if (splashScreen !== undefined) splashScreen.hide();
+</script>
+</body>
+</html>

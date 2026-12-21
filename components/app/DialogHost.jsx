@@ -1,0 +1,101 @@
+'use client';
+
+import {useEffect, useState} from "react";
+import {usePathname} from "next/navigation";
+import ConfirmModal from "@/components/app/ConfirmModal";
+import {NoticeModal} from "@/components/app/ExceptionModals";
+import PolicyOverlay from "@/components/app/PolicyOverlay";
+import {policyLinkButtonClassName} from "@/components/app/commonClassNames";
+import {APP_ALERT_EVENT, APP_CONFIRM_EVENT} from "@/lib/util/dialog";
+
+const closeTransitionMs = 300;
+
+const emptyAlert = {title: '', description: null};
+const emptyConfirm = {title: '', description: null, confirmLabel: '', cancelLabel: '', isDestructive: false, policy: null};
+
+function useModalQueue() {
+    const [items, setItems] = useState([]);
+    const [closingItems, setClosingItems] = useState([]);
+    const firstItem = items.length > 0 ? items[0] : null;
+
+    const add = (item, isDuplicate = () => false) => setItems(currentItems => (currentItems.some(isDuplicate) ? currentItems : [...currentItems, item]));
+
+    const close = (itemsToClose) => {
+        setClosingItems(currentItems => [...currentItems, ...itemsToClose]);
+        setTimeout(() => {
+            setItems(currentItems => currentItems.filter(item => !itemsToClose.includes(item)));
+            setClosingItems(currentItems => currentItems.filter(item => !itemsToClose.includes(item)));
+        }, closeTransitionMs);
+    };
+
+    return {items, firstItem, isOpen: firstItem !== null && !closingItems.includes(firstItem), add, close};
+}
+
+export default function DialogHost() {
+    const alertQueue = useModalQueue();
+    const confirmQueue = useModalQueue();
+    const pathname = usePathname();
+    const [policyOpenedConfirm, setPolicyOpenedConfirm] = useState(null);
+
+    useEffect(() => {
+        const receiveAlert = (event) => {
+            event.preventDefault();
+            const {title, description} = event.detail;
+            alertQueue.add({title, description}, queuedAlert => queuedAlert.title === title && queuedAlert.description === description);
+        };
+        const receiveConfirm = (event) => {
+            event.preventDefault();
+            confirmQueue.add(event.detail);
+        };
+
+        window.addEventListener(APP_ALERT_EVENT, receiveAlert);
+        window.addEventListener(APP_CONFIRM_EVENT, receiveConfirm);
+        return () => {
+            window.removeEventListener(APP_ALERT_EVENT, receiveAlert);
+            window.removeEventListener(APP_CONFIRM_EVENT, receiveConfirm);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (confirmQueue.items.length === 0) return;
+        confirmQueue.items.forEach(confirm => confirm.resolve(false));
+        confirmQueue.close(confirmQueue.items);
+    }, [pathname]);
+
+    const closeAlert = () => {
+        if (!alertQueue.isOpen) return;
+        alertQueue.close([alertQueue.firstItem]);
+    };
+
+    const answerConfirm = (isConfirmed) => {
+        if (!confirmQueue.isOpen) return;
+        confirmQueue.firstItem.resolve(isConfirmed);
+        confirmQueue.close([confirmQueue.firstItem]);
+    };
+
+    const shownAlert = alertQueue.firstItem ?? emptyAlert;
+    const shownConfirm = confirmQueue.firstItem ?? emptyConfirm;
+    const isPolicyOpen = confirmQueue.isOpen && policyOpenedConfirm === confirmQueue.firstItem;
+
+    return (
+        <>
+            <NoticeModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description}/>
+            <ConfirmModal
+                isOpen={confirmQueue.isOpen}
+                onClose={() => answerConfirm(false)}
+                title={shownConfirm.title}
+                description={shownConfirm.description}
+                confirmLabel={shownConfirm.confirmLabel}
+                onConfirm={() => answerConfirm(true)}
+                cancelLabel={shownConfirm.cancelLabel}
+                onCancel={() => answerConfirm(false)}
+                isDestructive={shownConfirm.isDestructive}
+            >
+                {shownConfirm.policy !== null && (
+                    <button type="button" aria-haspopup="dialog" onClick={() => setPolicyOpenedConfirm(confirmQueue.firstItem)} className={policyLinkButtonClassName}>{shownConfirm.policy.label} 보기</button>
+                )}
+            </ConfirmModal>
+            {isPolicyOpen && <PolicyOverlay Policy={shownConfirm.policy.Policy} label={shownConfirm.policy.label} onClose={() => setPolicyOpenedConfirm(null)}/>}
+        </>
+    );
+}
