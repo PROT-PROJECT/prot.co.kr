@@ -12,7 +12,7 @@ import useAppPlatform from "@/hooks/useAppPlatform";
 import useIsAppActive from "@/hooks/useIsAppActive";
 import {todayWorkoutQueryKey} from "@/hooks/useTodayWorkoutQuery";
 import workoutsApi from "@/lib/api/workoutsApi";
-import {addRssiSample, checkBeaconAuthorization, getCenterBeacon, getNearestBeacon, hasBeaconAuthorization, isCheckInRssi, isWaitingWorkoutCheckIn, loadBeaconPlugin, requestBeaconAuthorization, subscribeBeaconAuthorization, subscribeWorkoutCheckIn, takeWorkoutCheckInRequest} from "@/lib/util/beacon";
+import {addRssiSample, checkBeaconAuthorization, getCenterBeacon, getNearestBeacon, hasBeaconAuthorization, isCheckInRssi, isWaitingWorkoutCheckIn, loadBeaconPlugin, requestBeaconAuthorization, subscribeBeaconAuthorization, subscribeWorkoutCheckIn, subscribeWorkoutCheckInMissed, takeWorkoutCheckInRequest} from "@/lib/util/beacon";
 import {BACKGROUND_REQUEST_CONFIG, BACKGROUND_REQUEST_HANDLING_401_CONFIG, CHECK_IN_NO_MEMBERSHIP_MESSAGE} from "@/lib/util/constants";
 import {formatDate, isNetworkOrServerError, isRejectedWith} from "@/lib/util/utils";
 
@@ -64,11 +64,18 @@ export default function AppBeaconCheckIn() {
     const checkInAttemptRef = useRef(null);
     const retryTimerRef = useRef(null);
 
-    const {showCheckedIn, showNoMembership, resultModals} = useCheckInResultModals();
+    const {showCheckedIn, showNoMembership, showBeaconNotFound, resultModals} = useCheckInResultModals();
     const rewardToast = useToast();
     const {checkIn} = useCheckIn({requestConfig: BACKGROUND_REQUEST_CONFIG});
 
     useEffect(() => () => clearTimeout(retryTimerRef.current), []);
+
+    // [운동 시작] 뒤 센터 비콘이 잡히지 않으면 출석하지 못했다고 알린다. 비콘이 있는 센터의 앱에서, 오늘 출석이 아직 없을 때만
+    const onBeaconMissedRef = useRef(null);
+    onBeaconMissedRef.current = () => {
+        if (isEnabled && isApp && checkInStatus !== undefined && !isCheckedInToday) showBeaconNotFound();
+    };
+    useEffect(() => subscribeWorkoutCheckInMissed(() => onBeaconMissedRef.current()), []);
 
     const sendCheckIn = ({detectedBeacon, retryKey = null, isDuringWorkout = false}) => {
         if (!isEnabled) return;
