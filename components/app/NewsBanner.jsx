@@ -49,9 +49,9 @@ function NewsBannerCard({banner, indicators}) {
             )}
             {/* 배경 사진과 오버레이 위에 그린다 */}
             <div className="relative flex min-h-0 flex-1 flex-col">
-                {/* Figma 레이블은 글자가 왼쪽으로 치우쳐 있다 (왼쪽 7.3px, 오른쪽 3.31px) */}
+                {/* Figma 레이블은 좌우 여백이 다른데(왼쪽 7.3px, 오른쪽 3.31px) 글자가 치우쳐 보여 같게 둔다 (사용자 지시 12-22) */}
                 {/* Figma 는 제목 상자가 레이블과 4.33px 겹쳐 레이블과 제목 글자가 붙어 보여서, 제목 자리는 그대로 두고 레이블만 6px 위로 올린다 (사용자 지시 11-26) */}
-                <span className={`-mt-[6px] self-start rounded-[var(--prot-shared-cornerradius-6,6px)] pt-[1px] pr-[3.31px] pb-[0.33px] pl-[7.3px] font-bold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${hasImg ? photoLabelClassName : plainLabelClassName}`}>{banner.label}</span>
+                <span className={`-mt-[6px] self-start rounded-[var(--prot-shared-cornerradius-6,6px)] pt-[1px] px-[6px] pb-[0.33px] font-bold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${hasImg ? photoLabelClassName : plainLabelClassName}`}>{banner.label}</span>
                 <p className={`mt-[1.67px] line-clamp-2 font-extrabold whitespace-pre-line text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${hasImg ? photoTextClassName : plainTextClassName}`}>{banner.title}</p>
                 {banner.period !== null && (
                     <p className={`mt-auto truncate font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${hasImg ? photoTextClassName : plainPeriodClassName}`}>{banner.period}</p>
