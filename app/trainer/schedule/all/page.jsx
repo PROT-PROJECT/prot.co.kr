@@ -6,7 +6,7 @@ import AllScheduleBoard from "@/components/trainer/AllScheduleBoard";
 // 트레이너앱 전체 일정. Figma 전체일정(1:9603), 다크(31:29495) 390x844 기준. 전체일정(1:11007)은 같은 화면이다
 // 좌표는 상태바(47px) 아래 본문 컨테이너(y 47) 기준이다
 // 들어오는 연결: 일정 달력 아이콘(1:9570 → 1:9603), 홈 전체(→ 1:11007). 뒤로가기는 Figma 연결이 없어 돌아갈 기록이 없으면 일정으로 간다
-// 월 달력, 전체/예정/완료 칩과 일정 목록은 AllScheduleBoard 가 그린다
+// 날짜 줄, 전체/예정/완료 칩과 일정 목록은 AllScheduleBoard 가 그린다
 export default function Page() {
     return (
         // Figma 본문 영역이 탭바 쪽 아래 128px 위에서 끝나서, 끝까지 스크롤했을 때 마지막 행이 같은 자리에 오게 비운다

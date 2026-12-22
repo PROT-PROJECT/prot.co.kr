@@ -1,3 +1,4 @@
+import {captionClassName} from "@/components/trainer/trainerClassNames";
 import {FormatUserStatus, UserStatus} from "@/enums/statuses";
 
 // 트레이너 기준 회원 상태 뱃지 (이용중, 만료 임박, 신규, 만료). Figma 회원관리 목록 카드의 상태 뱃지다
@@ -14,6 +15,6 @@ const statusBadgeClassNames = {
 // status: 트레이너 기준 회원 상태 (UserStatus::getTrainerValues 중 하나)
 export default function UserStatusBadge({status}) {
     return (
-        <span className={`flex h-[18px] flex-none items-center rounded-[var(--prot-shared-cornerradius-6,6px)] px-[5px] text-center font-semibold whitespace-nowrap text-[10px] leading-[14px] ${statusBadgeClassNames[status]}`}>{FormatUserStatus[status]}</span>
+        <span className={`flex h-[24px] flex-none items-center rounded-[var(--prot-shared-cornerradius-6,6px)] px-[8px] py-[3px] text-center font-bold whitespace-nowrap ${captionClassName} ${statusBadgeClassNames[status]}`}>{FormatUserStatus[status]}</span>
     );
 }

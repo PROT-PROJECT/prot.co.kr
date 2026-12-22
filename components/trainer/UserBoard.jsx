@@ -73,7 +73,7 @@ function UserRowSkeleton() {
             <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
                 <span className="flex items-center gap-[6px]">
                     <Skeleton className="my-[3px] h-[14px] w-[48px] rounded-[4px]"/>
-                    <Skeleton className="h-[18px] w-[36px] rounded-[var(--prot-shared-cornerradius-6,6px)]"/>
+                    <Skeleton className="h-[24px] w-[46px] rounded-[var(--prot-shared-cornerradius-6,6px)]"/>
                 </span>
                 <Skeleton className="my-[3px] h-[14px] w-[72px] rounded-[4px]"/>
             </span>
@@ -148,9 +148,8 @@ export default function UserBoard() {
             <div className={`mx-[20px] mt-[8px] flex items-start justify-between gap-[12px] px-[4px] pt-[6px] font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>
                 {/* 총 인원(14px 글자, 20px 줄)은 목록을 받기 전에는 막대로 그린다 */}
                 {isListLoading ? <Skeleton className="my-[3px] h-[14px] w-[40px] rounded-[4px]"/> : <span className="whitespace-nowrap">{countPage === null ? '' : `총 ${getTotal(data)}명`}</span>}
-                <button type="button" aria-label="정렬 바꾸기" onClick={() => setForm({sort: isNameSort ? '' : 'name'})} className="flex cursor-pointer items-center gap-[4px] whitespace-nowrap touch-target">
+                <button type="button" aria-label="정렬 바꾸기" onClick={() => setForm({sort: isNameSort ? '' : 'name'})} className="relative cursor-pointer whitespace-nowrap touch-target">
                     {isNameSort ? '이름순' : '최근활동순'}
-                    <span aria-hidden="true">⇅</span>
                 </button>
             </div>
 

@@ -12,7 +12,6 @@ import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
 import useTrainerPendingBookingCountQuery from "@/hooks/useTrainerPendingBookingCountQuery";
 import trainerAvailabilitiesApi from "@/lib/api/trainer/trainerAvailabilitiesApi";
 import {addDays, formatDate, formatMonthDay, formatSameDayEndTime, formatTime, getMinutesOfDay, getMonthDayWeekday, getWeekStartDate, isDateText} from "@/lib/util/utils";
-import PeriodArrow from "@/components/trainer/PeriodArrow";
 import useSwipe from "@/hooks/useSwipe";
 import useQueryForm from "@/hooks/useQueryForm";
 
@@ -91,7 +90,7 @@ const formatWeekRange = (startedOn, endedOn) => {
 
 export default function TrainerWeekSchedule() {
     const today = formatDate(new Date());
-    // 보고 있는 주는 주소(?date=)에 둔다. 좌우로 밀거나 화살표를 눌러 이전, 다음 주로 간다 (디자인 피드백)
+    // 보고 있는 주는 주소(?date=)에 둔다. 좌우로 밀면 이전, 다음 주로 간다 (디자인 피드백)
     const {form, setForm} = useQueryForm({date: today});
     const shownDate = isDateText(form.date) ? form.date : today;
     const showWeek = (offset) => setForm({date: addDays(getWeekStartDate(shownDate), offset * 7)});
@@ -139,7 +138,7 @@ export default function TrainerWeekSchedule() {
 
             <main>
                 {/* 범례 */}
-                <div className="mt-[22.01px] flex flex-wrap items-center gap-[13px] px-[24px]">
+                <div className="mt-[22.01px] flex flex-wrap gap-[13px] px-[24px]">
                     <span className="flex h-[13px] items-center gap-[5px]">
                         <span className="h-[10px] w-[14px] flex-none rounded-[3px] border border-dashed border-[var(--prot-color-status-success)] bg-[var(--prot-color-status-success-alpha-12)] dark:border-[var(--prot-dark-feedback-success)] dark:bg-[var(--prot-dark-feedback-successSurface)]"/>
                         <span className={legendTextClassName}>가능</span>
@@ -147,10 +146,6 @@ export default function TrainerWeekSchedule() {
                     <span className="flex h-[13px] items-center gap-[5px]">
                         <span className="h-[10px] w-[14px] flex-none rounded-[3px] bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]"/>
                         <span className={legendTextClassName}>마감</span>
-                    </span>
-                    <span className="-my-[9px] ml-auto flex">
-                        <PeriodArrow label="이전 주" onClick={() => showWeek(-1)}/>
-                        <PeriodArrow label="다음 주" isNext onClick={() => showWeek(1)}/>
                     </span>
                 </div>
 

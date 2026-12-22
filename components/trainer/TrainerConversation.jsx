@@ -62,7 +62,7 @@ const sentBubbleClassName = `${bubbleClassName} ${sentRoundClassName} bg-[var(--
 // 제목 줄 바탕. Figma 는 바탕 없이 화면 바탕이 보이고 그 아래로 대화가 지나가지 않는다. 스크롤되는 대화를 가리도록 화면 바탕과 같은 색을 둔다
 const headerBackgroundClassName = 'bg-[var(--prot-color-supporting-fcfcfc)] dark:bg-[var(--prot-dark-background-main)]';
 
-// 입력 줄의 + 버튼. 입력칸(43.997px) 가운데에 오게 내린다
+// 입력 줄의 첨부, 사진, 카메라 아이콘 버튼. 입력칸(43.997px) 가운데에 오게 내린다
 const barIconButtonClassName = 'relative mt-[9.999px] block size-[23.999px] before:absolute before:-inset-x-[5px] before:-inset-y-[10px] flex-none cursor-pointer disabled:cursor-default';
 
 // 받은 메시지 줄의 프로필 (상대 이름 첫 글자, 트레이너앱 이니셜 규칙)
@@ -90,8 +90,8 @@ export default function TrainerConversation({conversationId}) {
     return (
         // Figma 대화는 화면보다 짧아서 입력 줄(78.572px)과 24px 만 비운다
         <div className="pb-[102.572px]">
-            {/* 제목 줄 아래 여백은 12px 다 (디자인 피드백. Figma 의 61px 는 지나치게 넓었다). 제목은 화면 가운데보다 0.5px 오른쪽에 있고, 상대 이름이 길면 말줄임한다 */}
-            <header className={`sticky top-[env(safe-area-inset-top)] z-10 grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-start gap-x-[8px] px-[12px] pt-[12.12px] pb-[12px] ${headerBackgroundClassName}`}>
+            {/* 제목 줄은 Figma 대화 영역이 시작하는 y 99 까지다. 제목은 화면 가운데보다 0.5px 오른쪽에 있고, 상대 이름이 길면 말줄임한다 */}
+            <header className={`sticky top-[env(safe-area-inset-top)] z-10 grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-start gap-x-[8px] px-[12px] pt-[12.12px] pb-[60.88px] ${headerBackgroundClassName}`}>
                 <BackButton fallbackHref="/trainer/messages" className="mt-[2.88px] ml-[7px]"/>
                 {isLoading && (
                     <div aria-busy="true" className="relative left-[0.5px] py-[4px]">
@@ -288,14 +288,6 @@ function MessageInputBar({isBlocked, onSend}) {
     const galleryInputRef = useRef(null);
     const camera = useConversationCamera({appName: 'PROT 트레이너', onPhoto: photo => onSend({type: MessageType.PHOTO, photo_img: photo})});
 
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    // 카메라: 앱은 기기 카메라, 웹 브라우저는 사진 촬영 입력 (useConversationCamera). 여는 동안은 누를 수 없다
-    const menuItems = [
-        {label: '첨부', onClick: () => fileInputRef.current.click(), src: '/images/trainer-messages/icon_attach.svg', darkSrc: '/images/trainer-messages/icon_attach_dark.svg'},
-        {label: '사진', onClick: () => galleryInputRef.current.click(), src: '/images/user-messages/icon_picture.svg', darkSrc: '/images/user-messages/icon_picture_dark.svg'},
-        {label: '카메라', onClick: camera.openCamera, disabled: camera.isCameraOpen, src: '/images/trainer-messages/icon_camera.svg', darkSrc: '/images/trainer-messages/icon_camera_dark.svg'},
-    ];
-
     const handleSubmit = (event) => {
         event.preventDefault();
         onSend({type: MessageType.TEXT, body});
@@ -317,25 +309,22 @@ function MessageInputBar({isBlocked, onSend}) {
             {/* 사진은 백엔드가 받는 형식(jpg, jpeg, png, gif, webp)만 고를 수 있게 한다. 사진 고르기와 사진 촬영 입력이 같다 */}
             <input ref={galleryInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} onChange={event => handleFileChange(event, MessageType.PHOTO)} className="hidden"/>
             <input ref={camera.captureInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} capture="environment" onChange={event => handleFileChange(event, MessageType.PHOTO)} className="hidden"/>
-            {/* 첨부, 사진, 카메라는 + 버튼 하나로 묶는다 (디자인 피드백). 차단한 동안은 숨긴다 */}
+            {/* 차단한 동안은 첨부, 사진, 카메라 버튼을 숨긴다 */}
             {!isBlocked && (
-                <div className="relative flex-none">
-                    <button type="button" aria-label="첨부 메뉴" aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen(open => !open)} className={`${barIconButtonClassName} ${primaryTextClassName}`}>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${isMenuOpen ? 'rotate-45' : ''}`}>
-                            <path d="M12 5v14M5 12h14"/>
-                        </svg>
+                <>
+                    <button type="button" aria-label="첨부" onClick={() => fileInputRef.current.click()} className={barIconButtonClassName}>
+                        <ThemeImg src="/images/trainer-messages/icon_attach.svg" darkSrc="/images/trainer-messages/icon_attach_dark.svg" width={23.999} height={23.999} alt=""/>
                     </button>
-                    {isMenuOpen && (
-                        <div className="absolute bottom-[56px] left-0 flex w-[132px] flex-col rounded-[14px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] py-[4px] shadow-lg dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]">
-                            {menuItems.map(item => (
-                                <button key={item.label} type="button" onClick={() => { setIsMenuOpen(false); item.onClick(); }} disabled={item.disabled} className={`flex h-[44px] cursor-pointer items-center gap-[10px] px-[14px] font-semibold disabled:cursor-default ${bodySmallClassName} ${primaryTextClassName}`}>
-                                    <ThemeImg src={item.src} darkSrc={item.darkSrc} width={20} height={20} alt=""/>
-                                    {item.label}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                    {/* 사진 그림은 회원앱 대화 입력 줄의 사진 그림이다 (그림 뒤 바탕이 입력 줄 바탕과 같은 흰색, 다크 #242424 다) */}
+                    <button type="button" aria-label="사진" onClick={() => galleryInputRef.current.click()} className={barIconButtonClassName}>
+                        <ThemeImg src="/images/user-messages/icon_picture.svg" darkSrc="/images/user-messages/icon_picture_dark.svg" width={23.999} height={23.999} alt=""/>
+                    </button>
+                    {/* 카메라: 앱은 기기 카메라, 웹 브라우저는 사진 촬영 입력 (휴대폰 브라우저는 카메라, PC 는 사진 고르기가 열린다, useConversationCamera) */}
+                    {/* 기기 카메라를 여는 동안은 누를 수 없다 (카메라가 두 번 뜨지 않게) */}
+                    <button type="button" aria-label="카메라" onClick={camera.openCamera} disabled={camera.isCameraOpen} className={barIconButtonClassName}>
+                        <ThemeImg src="/images/trainer-messages/icon_camera.svg" darkSrc="/images/trainer-messages/icon_camera_dark.svg" width={23.999} height={23.999} alt=""/>
+                    </button>
+                </>
             )}
             {/* 입력칸은 Figma 에 안내 문구가 없어 비워 둔다. 차단한 동안만 회원앱 대화와 같이 가운데에 안내 문구를 두고 쓰던 글은 숨긴다 */}
             <input
