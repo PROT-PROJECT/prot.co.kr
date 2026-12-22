@@ -1,0 +1,58 @@
+name: Rollback Frontend
+
+# Actions 탭 → Rollback Frontend → Run workflow.
+# release 를 비우면 현재 바로 이전 릴리스로 되돌린다 (releases 폴더에는 최근 3개가 남는다).
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: '되돌릴 환경'
+        type: choice
+        options: [dev, prod]
+        default: dev
+      release:
+        description: '되돌릴 릴리스 폴더 이름 (비우면 직전 릴리스)'
+        type: string
+        default: ''
+
+concurrency:
+  group: rollback-frontend-${{ inputs.env }}
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: [self-hosted, prot-front]
+    permissions:
+      contents: read
+    steps:
+      - name: Switch current to previous release
+        env:
+          TARGET_ENV: ${{ inputs.env }}
+          TARGET_RELEASE: ${{ inputs.release }}
+        run: |
+          set -e
+          if [ "$TARGET_ENV" = prod ]; then
+            BASE=/var/www/app.prot.co.kr; APP=app.prot.co.kr; PORT=3000
+          else
+            BASE=/var/www/app.dev.prot.co.kr; APP=app.dev.prot.co.kr; PORT=3001
+          fi
+          CUR=$BASE/current
+          NOW=$(readlink "$CUR")
+          if [ -n "$TARGET_RELEASE" ]; then
+            case "$TARGET_RELEASE" in */*|..*) echo "release 이름이 올바르지 않습니다" >&2; exit 1;; esac
+            TARGET=$BASE/releases/$TARGET_RELEASE
+          else
+            # 최신순으로 나열한 뒤 현재 릴리스 다음 것
+            TARGET=$(ls -1dt $BASE/releases/* | grep -Fvx "$NOW" | head -n 1)
+          fi
+          [ -d "$TARGET" ] && [ -f "$TARGET/.next/BUILD_ID" ] || { echo "되돌릴 릴리스가 없습니다: $TARGET" >&2; exit 1; }
+          echo "rollback: $(basename "$NOW") -> $(basename "$TARGET")"
+          ln -sfn "$TARGET" "$CUR"
+          pm2 reload "$APP" --update-env
+          sleep 5
+          if [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/")" != "200" ]; then
+            ln -sfn "$NOW" "$CUR"; pm2 reload "$APP" --update-env
+            echo "되돌린 릴리스가 200 을 주지 않아 원래대로 복구" >&2; exit 1
+          fi
+          echo "rolled back to $(basename "$TARGET")"
