@@ -11,7 +11,10 @@ import useLessonDetailSheet from "@/hooks/useLessonDetailSheet";
 import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
 import useTrainerPendingBookingCountQuery from "@/hooks/useTrainerPendingBookingCountQuery";
 import trainerAvailabilitiesApi from "@/lib/api/trainer/trainerAvailabilitiesApi";
-import {addDays, formatDate, formatMonthDay, formatSameDayEndTime, formatTime, getMinutesOfDay, getMonthDayWeekday} from "@/lib/util/utils";
+import {addDays, formatDate, formatMonthDay, formatSameDayEndTime, formatTime, getMinutesOfDay, getMonthDayWeekday, getWeekStartDate, isDateText} from "@/lib/util/utils";
+import PeriodArrow from "@/components/trainer/PeriodArrow";
+import useSwipe from "@/hooks/useSwipe";
+import useQueryForm from "@/hooks/useQueryForm";
 
 // 트레이너앱 일정의 머리줄(제목, 그 주 날짜, 예약 신청과 전체일정 아이콘)과 주간 시간표. Figma 일정_트레이너(1:9306), 다크(31:29198)
 // 그 주(오늘이 든 주의 월 ~ 일) 가능 칸과 수업 마감 칸은 GET /api/trainer/availabilities?date=오늘 (설계 07 화면별 API 68)
@@ -88,10 +91,15 @@ const formatWeekRange = (startedOn, endedOn) => {
 
 export default function TrainerWeekSchedule() {
     const today = formatDate(new Date());
+    // 보고 있는 주는 주소(?date=)에 둔다. 좌우로 밀거나 화살표를 눌러 이전, 다음 주로 간다 (디자인 피드백)
+    const {form, setForm} = useQueryForm({date: today});
+    const shownDate = isDateText(form.date) ? form.date : today;
+    const showWeek = (offset) => setForm({date: addDays(getWeekStartDate(shownDate), offset * 7)});
+    const swipeHandlers = useSwipe(() => showWeek(-1), () => showWeek(1));
     const {isChecked, hasCenter, canLoadCenterData} = useTrainerCenterStatus();
     const {data: week, isError: isWeekError} = useQuery({
-        queryKey: weekQueryKey(today),
-        queryFn: () => trainerAvailabilitiesApi.index({date: today}).then(response => response.data.data),
+        queryKey: weekQueryKey(shownDate),
+        queryFn: () => trainerAvailabilitiesApi.index({date: shownDate}).then(response => response.data.data),
         enabled: canLoadCenterData,
     });
     const {data: pendingBookingCount, isError: isPendingBookingCountError} = useTrainerPendingBookingCountQuery(canLoadCenterData);
@@ -131,7 +139,7 @@ export default function TrainerWeekSchedule() {
 
             <main>
                 {/* 범례 */}
-                <div className="mt-[22.01px] flex flex-wrap gap-[13px] px-[24px]">
+                <div className="mt-[22.01px] flex flex-wrap items-center gap-[13px] px-[24px]">
                     <span className="flex h-[13px] items-center gap-[5px]">
                         <span className="h-[10px] w-[14px] flex-none rounded-[3px] border border-dashed border-[var(--prot-color-status-success)] bg-[var(--prot-color-status-success-alpha-12)] dark:border-[var(--prot-dark-feedback-success)] dark:bg-[var(--prot-dark-feedback-successSurface)]"/>
                         <span className={legendTextClassName}>가능</span>
@@ -140,12 +148,16 @@ export default function TrainerWeekSchedule() {
                         <span className="h-[10px] w-[14px] flex-none rounded-[3px] bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]"/>
                         <span className={legendTextClassName}>마감</span>
                     </span>
+                    <span className="-my-[9px] ml-auto flex">
+                        <PeriodArrow label="이전 주" onClick={() => showWeek(-1)}/>
+                        <PeriodArrow label="다음 주" isNext onClick={() => showWeek(1)}/>
+                    </span>
                 </div>
 
                 {/* 근무 중인 헬스장이 없으면 시간표 위에 안내와 헬스장 추가하기 링크를 둔다 */}
                 {isChecked && !hasCenter && <NoCenterNotice className="mt-[4px] px-[24px]"/>}
 
-                <div aria-busy={isWeekLoading ? 'true' : undefined} className="relative mx-[20px] mt-[4px] overflow-clip rounded-[var(--prot-shared-cornerradius-18,18px)] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] shadow-[0px_1px_2px_0px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:shadow-none">
+                <div {...swipeHandlers} aria-busy={isWeekLoading ? 'true' : undefined} className="relative mx-[20px] mt-[4px] overflow-clip rounded-[var(--prot-shared-cornerradius-18,18px)] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] shadow-[0px_1px_2px_0px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:shadow-none">
                     {/* 요일 머리 줄. Figma 는 줄을 46px 로 그리고 요일 칸(56px)을 줄 아래로 10px 내려 그려서 날짜 숫자가 줄 아래 선에 닿아보였다. 줄을 요일 칸 높이(56px)에 아래 선(0.571px)을 더한 높이로 둔다 (사용자 지시 12-01) */}
                     <div className={`${gridColumnsClassName} h-[56.571px] border-b-[0.571px] ${lineClassName}`}>
                         <div/>

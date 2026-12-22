@@ -1,3 +1,4 @@
+import {Suspense} from "react";
 import TrainerTabBar from "@/components/trainer/TrainerTabBar";
 import AvailabilityRegister from "@/components/trainer/AvailabilityRegister";
 import TrainerWeekSchedule from "@/components/trainer/TrainerWeekSchedule";
@@ -15,7 +16,9 @@ export default function Page() {
         // Figma 본문 영역은 화면 아래 90.41px 위에서 끝나고 그 안 아래 여백이 109.59px 이라, 끝까지 스크롤하면 시간표가 화면 아래 200px 위에 온다
         // 바탕색, 글자색, 화면 높이는 레이아웃이 정한다
         <div className="pb-[200px]">
-            <TrainerWeekSchedule/>
+            <Suspense fallback={null}>
+                <TrainerWeekSchedule/>
+            </Suspense>
 
             <TrainerTabBar selectedTabKey="schedule"/>
             {/* + 버튼은 탭바 위에 그린다 (Figma 레이어 순서) */}

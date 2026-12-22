@@ -73,7 +73,7 @@ function UserRowSkeleton() {
             <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
                 <span className="flex items-center gap-[6px]">
                     <Skeleton className="my-[3px] h-[14px] w-[48px] rounded-[4px]"/>
-                    <Skeleton className="h-[24px] w-[46px] rounded-[var(--prot-shared-cornerradius-6,6px)]"/>
+                    <Skeleton className="h-[18px] w-[36px] rounded-[var(--prot-shared-cornerradius-6,6px)]"/>
                 </span>
                 <Skeleton className="my-[3px] h-[14px] w-[72px] rounded-[4px]"/>
             </span>
@@ -86,10 +86,11 @@ export default function UserBoard() {
     const dragScrollRef = useDragScroll();
 
     // 검색하면 결과 목록이 키보드에 가리지 않게 키보드를 내린다
-    const {form, setForm, searchTerm, onWordChange, search} = useQueryForm({status: '', word: ''}, {closeKeyboardOnSearch: true});
+    const {form, setForm, searchTerm, onWordChange, search} = useQueryForm({status: '', word: '', sort: ''}, {closeKeyboardOnSearch: true});
     // 주소에 없는 상태 값이 들어오면 전체로 보고 빈 값으로 보낸다 (그대로 보내면 서버가 422 로 거절한다)
     const selectedStatus = statusKeys.includes(form.status) ? form.status : '';
-    const params = {...form, status: selectedStatus};
+    const isNameSort = form.sort === 'name';
+    const params = {...form, status: selectedStatus, sort: isNameSort ? 'name' : ''};
     const {isChecked, hasCenter, canLoadCenterData} = useTrainerCenterStatus();
     const {data, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
         queryKey: ['trainer', 'users', params],
@@ -121,6 +122,13 @@ export default function UserBoard() {
                         aria-label="이름 검색"
                         className={`min-w-0 flex-1 bg-transparent font-medium text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] outline-none placeholder:text-[color:var(--prot-light-text-tertiary)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)] ${primaryTextClassName}`}
                     />
+                    {searchTerm !== '' && (
+                        <button type="button" aria-label="검색어 지우기" onClick={() => { onWordChange({target: {value: ''}}); setForm({word: ''}); }} className={`-mr-[8px] flex size-[32px] flex-none cursor-pointer items-center justify-center ${secondaryTextClassName}`}>
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                                <path d="M2 2l10 10M12 2 2 12"/>
+                            </svg>
+                        </button>
+                    )}
                 </label>
             </form>
 
@@ -140,7 +148,10 @@ export default function UserBoard() {
             <div className={`mx-[20px] mt-[8px] flex items-start justify-between gap-[12px] px-[4px] pt-[6px] font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>
                 {/* 총 인원(14px 글자, 20px 줄)은 목록을 받기 전에는 막대로 그린다 */}
                 {isListLoading ? <Skeleton className="my-[3px] h-[14px] w-[40px] rounded-[4px]"/> : <span className="whitespace-nowrap">{countPage === null ? '' : `총 ${getTotal(data)}명`}</span>}
-                <span className="whitespace-nowrap">최근활동순</span>
+                <button type="button" aria-label="정렬 바꾸기" onClick={() => setForm({sort: isNameSort ? '' : 'name'})} className="flex cursor-pointer items-center gap-[4px] whitespace-nowrap touch-target">
+                    {isNameSort ? '이름순' : '최근활동순'}
+                    <span aria-hidden="true">⇅</span>
+                </button>
             </div>
 
             {isListLoading && (

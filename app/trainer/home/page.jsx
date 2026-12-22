@@ -43,11 +43,12 @@ export default function Page() {
             </header>
 
             <main>
+                <TrainerHomeSummary/>
+
+                {/* 진행 중, 다음 수업 카드는 오늘 PT 등 요약 칸 아래에 둔다 (디자인 피드백) */}
                 <div className="mt-[12px]">
                     <TrainerNextLessonCard/>
                 </div>
-
-                <TrainerHomeSummary/>
 
                 <TrainerTodaySchedule/>
             </main>
