@@ -1,6 +1,8 @@
 'use client';
 
+import {useEffect} from "react";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import Img from "@/components/Img";
 import {inverseTextClassName} from "@/components/user/WorkoutScreenParts";
 import WorkoutTimerShade from "@/components/user/WorkoutTimerShade";
@@ -22,12 +24,35 @@ const captionClassName = 'text-[length:var(--prot-caption-fontsize)] leading-[va
 const buttonTextClassName = 'font-semibold whitespace-nowrap text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)]';
 
 // workout: 오늘 운동 API 의 workout, measuredAt: 그 값을 받은 시각(밀리초), className: 홈 안 자리 (위 간격)
+
+const PAUSED_FOR_RECORD_KEY = 'workout_paused_for_record';
+
 export default function WorkoutTimerCard({workout, measuredAt, className}) {
     const isPaused = workout.paused_at !== null;
     const elapsedSeconds = useElapsedSeconds(workout.elapsed_seconds, measuredAt, !isPaused);
 
     // 일시정지, 다시 시작은 나의 운동, 루틴 진행과 같은 훅이다 (운동 진행 상황과 오늘 운동 캐시를 응답으로 바꾼다)
     const pauseMutation = useWorkoutPauseMutation(workout.id);
+    const router = useRouter();
+
+    // 운동 종료를 누르면 기록을 적는 동안 시간이 늘지 않게 일시정지하고, 저장하지 않고 돌아오면 다시 잰다
+    useEffect(() => {
+        if (sessionStorage.getItem(PAUSED_FOR_RECORD_KEY) !== String(workout.id)) return;
+        sessionStorage.removeItem(PAUSED_FOR_RECORD_KEY);
+        if (isPaused) pauseMutation.mutate(true);
+    }, []);
+
+    const finish = () => {
+        const recordPath = `/workout/record?workout_id=${workout.id}`;
+        if (isPaused) return router.push(recordPath);
+
+        pauseMutation.mutate(false, {
+            onSuccess: () => {
+                sessionStorage.setItem(PAUSED_FOR_RECORD_KEY, String(workout.id));
+                router.push(recordPath);
+            },
+        });
+    };
 
     const cardHref = workout.routine_id === null ? '/workout' : `/routine/workout?workout_id=${workout.id}`;
 
@@ -37,7 +62,6 @@ export default function WorkoutTimerCard({workout, measuredAt, className}) {
             <WorkoutTimerShade isMoving={!isPaused}/>
             {/* 카드를 누르면 하던 운동으로 간다. 글자와 그림은 누르기를 이 링크로 넘기고, 버튼 줄만 위에 둔다 */}
             <Link href={cardHref} aria-label="운동 이어서 하기" className="absolute inset-0 cursor-pointer"/>
-            <Img className="pointer-events-none absolute top-[63px] right-[16px]" src="/images/user-workout/symbol_card.svg" width={54} height={49} alt=""/>
 
             <div className="pointer-events-none relative flex items-start justify-between gap-[12px]">
                 {/* Figma 뱃지는 카드 왼쪽에서 19.39px 에 있다. 멈춘 모습은 Figma 에 없어 글자만 '일시정지' 로 바꾼다 */}
@@ -49,10 +73,13 @@ export default function WorkoutTimerCard({workout, measuredAt, className}) {
                 <span className={`mt-[0.66px] -mr-[4.8px] font-semibold whitespace-nowrap dark:opacity-85 ${captionClassName} ${inverseTextClassName}`}>시작 {formatTime(workout.started_at)}</span>
             </div>
 
-            {/* Figma 시간은 카드 가운데(위 64px)에 있다. 숫자 폭을 같게 둬서 1초마다 글자가 흔들리지 않게 한다 */}
-            <p role="timer" className={`pointer-events-none relative mt-[25px] text-center font-bold tabular-nums whitespace-nowrap text-[length:var(--prot-displaylarge-fontsize)] leading-[var(--prot-displaylarge-lineheight)] ${inverseTextClassName} ${isPaused ? 'opacity-60' : ''}`}>
-                {formatClockTime(elapsedSeconds)}
-            </p>
+            {/* 캐릭터는 시간 왼쪽에 두고 운동 중에만 움직인다. 숫자 폭을 같게 둬서 1초마다 글자가 흔들리지 않게 한다 */}
+            <div className="pointer-events-none relative mt-[25px] flex items-center justify-center gap-[10px]">
+                <Img className={`flex-none ${isPaused ? '' : 'animate-[workout-lift_1.2s_ease-in-out_infinite] motion-reduce:animate-none'}`} src="/images/user-workout/symbol_card.svg" width={54} height={49} alt=""/>
+                <p role="timer" className={`font-bold tabular-nums whitespace-nowrap text-[length:var(--prot-displaylarge-fontsize)] leading-[var(--prot-displaylarge-lineheight)] ${inverseTextClassName} ${isPaused ? 'opacity-60' : ''}`}>
+                    {formatClockTime(elapsedSeconds)}
+                </p>
+            </div>
 
             {/* Figma 두 버튼은 같은 폭(153px)이다. 안쪽 여백이 달라(16px, 8px) flex 로 나누면 폭이 달라져서 두 칸 격자로 나눈다 */}
             <div className="relative z-[1] mt-[48.59px] grid grid-cols-2 gap-[8px]">
@@ -69,12 +96,14 @@ export default function WorkoutTimerCard({workout, measuredAt, className}) {
                     </svg>
                     <span className={buttonTextClassName}>{isPaused ? '계속하기' : '일시정지'}</span>
                 </button>
-                <Link
-                    href={`/workout/record?workout_id=${workout.id}`}
-                    className={`flex h-[40px] min-w-0 cursor-pointer items-center justify-center rounded-[100px] bg-[var(--prot-color-surface-default)] px-[8px] text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)] ${buttonTextClassName}`}
+                <button
+                    type="button"
+                    onClick={finish}
+                    disabled={pauseMutation.isPending}
+                    className={`flex h-[40px] min-w-0 cursor-pointer items-center justify-center rounded-[100px] bg-[var(--prot-color-surface-default)] px-[8px] text-[color:var(--prot-light-brand-cta-accessible)] disabled:cursor-default dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)] ${buttonTextClassName}`}
                 >
                     운동 종료
-                </Link>
+                </button>
             </div>
         </section>
     );

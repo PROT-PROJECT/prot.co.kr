@@ -145,7 +145,7 @@ export default function CheckInBoard({month, tab, checkInCode}) {
     const initialMonth = getValidMonth(month);
 
     return (
-        <main className="pb-[calc(46px+env(safe-area-inset-bottom))]">
+        <main className="pb-[calc(80px+env(safe-area-inset-bottom))]">
             <Suspense fallback={<CalendarCard month={initialMonth} attendedDates={[]} isBusy/>}>
                 <CheckInCalendar/>
             </Suspense>

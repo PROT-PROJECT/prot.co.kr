@@ -93,7 +93,7 @@ function TrainerSlots({slots}) {
 // specialties: TrainerSpecialty 값 목록 (빈 목록은 넘기지 않는다)
 function TrainerSpecialtyChips({specialties}) {
     return (
-        <span className="mt-[6px] flex flex-wrap gap-[4px]">
+        <span className="mt-[6px] flex min-h-[20px] flex-wrap gap-[4px]">
             {specialties.map(specialty => (
                 <span key={specialty} className={specialtyChipClassName}>{FormatTrainerSpecialty[specialty]}</span>
             ))}
@@ -125,8 +125,8 @@ export default function TrainerCard({trainer}) {
                     <span className={nameClassName}>{trainer.name}</span>
                     <SatisfiedUserCount count={trainer.satisfied_user_count}/>
                 </span>
-                {careerYears !== null && <span className={`mt-[6px] truncate ${captionClassName} ${secondaryTextClassName}`}>{formatCareerYears(careerYears)}</span>}
-                {specialties !== null && specialties.length > 0 && <TrainerSpecialtyChips specialties={specialties}/>}
+                <span className={`mt-[6px] truncate ${captionClassName} ${secondaryTextClassName}`}>{careerYears === null ? '\u00a0' : formatCareerYears(careerYears)}</span>
+                <TrainerSpecialtyChips specialties={specialties ?? []}/>
                 <span className={slotRowClassName}>
                     <TrainerSlots slots={trainer.next_slots}/>
                 </span>
