@@ -1,8 +1,6 @@
 'use client';
 
-import {useEffect} from "react";
 import Link from "next/link";
-import {useRouter} from "next/navigation";
 import Img from "@/components/Img";
 import {inverseTextClassName} from "@/components/user/WorkoutScreenParts";
 import WorkoutTimerShade from "@/components/user/WorkoutTimerShade";
@@ -17,7 +15,7 @@ import {FormatWorkoutStatus, WorkoutStatus} from "@/enums/statuses";
 // 카드 음영은 운동 중에만 좌우로 움직이고, 멈춘 동안과 동작 줄이기를 켠 기기에서는 서 있다 (Figma PROT / 운동 타이머 / 그라데이션 설명, WorkoutTimerShade)
 // Figma 에 없는 것: 멈춘 모습은 뱃지를 '일시정지' 로, 시간을 흐리게, 왼쪽 버튼을 [계속하기] 로 바꾼다
 // 카드를 누르면 루틴으로 한 운동은 루틴 진행으로 간다. 루틴 없이 시작한 운동은 갈 화면이 없어 누름이 없다 (나의 운동 화면 삭제, 12-22)
-// [운동 종료] 는 Figma 대로 운동 기록(860:17030)으로 간다. 운동은 그 화면에서 운동 부위, 유형을 저장할 때 끝난다
+// [운동 종료] 는 Figma 대로 운동 기록(860:17030)으로 간다. 그 화면이 일시정지하고, 운동 부위, 유형을 저장할 때 운동이 끝난다
 
 const captionClassName = 'text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)]';
 
@@ -25,35 +23,12 @@ const buttonTextClassName = 'font-semibold whitespace-nowrap text-[length:var(--
 
 // workout: 오늘 운동 API 의 workout, measuredAt: 그 값을 받은 시각(밀리초), className: 홈 안 자리 (위 간격)
 
-const PAUSED_FOR_RECORD_KEY = 'workout_paused_for_record';
-
 export default function WorkoutTimerCard({workout, measuredAt, className}) {
     const isPaused = workout.paused_at !== null;
     const elapsedSeconds = useElapsedSeconds(workout.elapsed_seconds, measuredAt, !isPaused);
 
     // 일시정지, 다시 시작은 나의 운동, 루틴 진행과 같은 훅이다 (운동 진행 상황과 오늘 운동 캐시를 응답으로 바꾼다)
     const pauseMutation = useWorkoutPauseMutation(workout.id);
-    const router = useRouter();
-
-    // 운동 종료를 누르면 기록을 적는 동안 시간이 늘지 않게 일시정지하고, 저장하지 않고 돌아오면 다시 잰다
-    useEffect(() => {
-        if (sessionStorage.getItem(PAUSED_FOR_RECORD_KEY) !== String(workout.id)) return;
-        sessionStorage.removeItem(PAUSED_FOR_RECORD_KEY);
-        if (isPaused) pauseMutation.mutate(true);
-    }, []);
-
-    const finish = () => {
-        const recordPath = `/workout/record?workout_id=${workout.id}`;
-        if (isPaused) return router.push(recordPath);
-
-        pauseMutation.mutate(false, {
-            onSuccess: () => {
-                sessionStorage.setItem(PAUSED_FOR_RECORD_KEY, String(workout.id));
-                router.push(recordPath);
-            },
-        });
-    };
-
     const cardHref = workout.routine_id === null ? null : `/routine/workout?workout_id=${workout.id}`;
 
     return (
@@ -94,14 +69,12 @@ export default function WorkoutTimerCard({workout, measuredAt, className}) {
                     </svg>
                     <span className={buttonTextClassName}>{isPaused ? '계속하기' : '일시정지'}</span>
                 </button>
-                <button
-                    type="button"
-                    onClick={finish}
-                    disabled={pauseMutation.isPending}
-                    className={`flex h-[40px] min-w-0 cursor-pointer items-center justify-center rounded-[100px] bg-[var(--prot-color-surface-default)] px-[8px] text-[color:var(--prot-light-brand-cta-accessible)] disabled:cursor-default dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)] ${buttonTextClassName}`}
+                <Link
+                    href={`/workout/record?workout_id=${workout.id}`}
+                    className={`flex h-[40px] min-w-0 cursor-pointer items-center justify-center rounded-[100px] bg-[var(--prot-color-surface-default)] px-[8px] text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)] ${buttonTextClassName}`}
                 >
                     운동 종료
-                </button>
+                </Link>
             </div>
         </section>
     );
