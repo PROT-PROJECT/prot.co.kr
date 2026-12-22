@@ -2,8 +2,8 @@ import Link from "next/link";
 import ThemeImg from "@/components/ThemeImg";
 import MessageIcon from "@/components/app/MessageIcon";
 
-// 회원앱, 트레이너앱 마이 머리줄 오른쪽의 메시지, 알림 아이콘
-// 회원앱 마이(1:5194)는 Figma 의 알림 아이콘 왼쪽에 메시지 아이콘을 더했고(고객 요청 12-11), 트레이너앱 마이(1:8441)는 Figma 에 없지만 사용자 지시(12-11)로 같은 모양을 둔다
+// 트레이너앱 마이 머리줄 오른쪽의 메시지, 알림 아이콘 (회원앱은 UserHeaderIcons)
+// 트레이너앱 마이(1:8441)는 Figma 에 없지만 사용자 지시(12-11)로 둔다
 // messagesHref, notificationsHref: 대화 목록, 알림 주소
 // MessageDot, NotificationDot: 읽지 않은 대화, 알림이 있을 때만 그리는 점 컴포넌트. 앱마다 받는 API 가 달라 부르는 곳이 넘기고, 자리는 className 으로 준다
 export default function MypageHeaderIcons({messagesHref, notificationsHref, MessageDot, NotificationDot}) {

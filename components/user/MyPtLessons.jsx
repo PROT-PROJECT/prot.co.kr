@@ -77,11 +77,14 @@ function ExerciseChips({journal}) {
     return (
         <div className={exerciseRowClassName}>
             <ul className={exerciseListClassName}>
-                {journal.exercises.map(journalExercise => (
+                {journal.exercises.slice(0, 3).map(journalExercise => (
                     <li key={journalExercise.id} className={exerciseChipClassName}>
                         <span className="min-w-0 truncate">{journalExercise.exercise.name}</span>
                     </li>
                 ))}
+                {journal.exercises.length > 3 && (
+                    <li className={exerciseChipClassName}>+{journal.exercises.length - 3}</li>
+                )}
             </ul>
         </div>
     );

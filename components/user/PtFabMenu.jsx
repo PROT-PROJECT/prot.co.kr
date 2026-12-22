@@ -11,7 +11,7 @@ import {openEasingClassName} from "@/components/app/overlayEasing";
 // Figma 는 + 버튼(31:50448)을 누르면 1:6634 로, 1:6634 의 + 버튼(31:50456)을 누르면 1:6119 로 이동(SMART_ANIMATE 0.3초)한다
 // 두 프레임은 딤과 메뉴만 다른 같은 화면이라 화면 이동이 아니라 화면 안 상태로 펼치고 접는다
 // SMART_ANIMATE(0.3초, 펼칠 때 접을 때 모두 EASE_OUT)는 Figma 가 이름이 같은 레이어끼리 잇는 대로 옮긴다
-// PT 신청 줄은 + 버튼 위 82px → 136px, 상담 신청 줄은 41px → 68px 로 올라오며 나타나고, 신청 내역 줄과 딤은 이어지는 레이어가 없어 제자리에서 나타난다
+// PT 신청 줄은 + 버튼 위 82px → 136px, 상담 신청 줄은 41px → 68px 로 올라오며 나타나고, 신청 내역 줄도 다른 두 줄처럼 올라오며 나타난다 (디자인 피드백. Figma 는 제자리). 딤은 제자리에서 나타난다
 // 딤(1:6768)에는 Figma 연결이 없지만 바텀시트처럼 딤을 눌러도 접는다 (모바일 앱에서 기대하는 조작, 퍼블리싱 결정 마이피티). 펼친 동안 뒤 화면 스크롤과 누르기를 막는다
 // 펼친 메뉴의 마이루틴(1:6770)은 Figma 에서 투명(opacity 0)이라 넣지 않았다
 // 이동: 신청 내역 → 신청내역(1:6796, /pt/requests), PT 신청 → 트레이너 전체 탐색(1:7887, /trainers), 상담 신청 → 상담신청_회원(1:6850, /pt/consult)
@@ -25,7 +25,7 @@ const itemClassName = `flex cursor-pointer items-center justify-end gap-[8px] tr
 
 // 접혔을 때 줄 자리. 펼친 자리에서 Figma 접힌 자리까지 아래로 내린 거리다
 const closedOffsetClassNames = {
-    requests: 'translate-y-0',
+    requests: 'translate-y-[81px]',
     ptRequest: 'translate-y-[54px]',
     consult: 'translate-y-[27px]',
 };

@@ -31,7 +31,7 @@ const descriptionTextClassName = 'font-normal text-[length:var(--prot-caption-fo
 // PROT / Card (Kind=Gym details 41). 다크 시안은 그림자가 더 진하고 위쪽 안쪽 그림자가 있다
 const infoCardClassName = 'mx-[21.57px] mt-[8.58px] flex flex-col rounded-[var(--prot-shared-cornerradius-18,18px)] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] drop-shadow-[0px_1px_1px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.05)] dark:drop-shadow-[0px_4px_6px_rgba(20,20,20,0.2)]';
 
-const infoRowClassName = 'flex items-start gap-[var(--prot-shared-itemspacing-12,12px)] border-b-[0.571px] border-[var(--prot-color-supporting-0f172a-alpha-7)] px-[var(--prot-shared-paddingleft-16,16px)] pt-[var(--prot-shared-paddingtop-14,14px)] pb-[14px] last:border-b-0 dark:border-[var(--prot-dark-border-default)]';
+const infoRowClassName = 'flex min-h-[88px] items-center gap-[var(--prot-shared-itemspacing-12,12px)] border-b-[0.571px] border-[var(--prot-color-supporting-0f172a-alpha-7)] px-[var(--prot-shared-paddingleft-16,16px)] pt-[var(--prot-shared-paddingtop-14,14px)] pb-[14px] last:border-b-0 dark:border-[var(--prot-dark-border-default)]';
 
 const infoIconBoxClassName = 'flex size-[32px] flex-none items-center justify-center rounded-[var(--prot-shared-cornerradius-10,10px)] bg-[var(--prot-color-surface-canvas)] p-[8px] dark:bg-[var(--prot-dark-background-secondary)]';
 
@@ -48,6 +48,11 @@ export const centerInfoIcons = {
 const facilityCellClassName = 'flex min-w-0 flex-col items-center gap-[var(--prot-shared-itemspacing-4,4px)] rounded-[var(--prot-shared-cornerradius-12,12px)] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] pt-[9.571px] pb-[9.571px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]';
 
 // Figma 는 줄 높이를 62.29px 로 잡고 67.14px 칸을 넘치게 그려서, 보이는 줄 간격이 3.143px 이다. 같은 자리에 오도록 줄 높이는 칸 높이를 따르고 간격을 3.143px 로 둔다
+
+// 시설 이름은 대표가 직접 넣는 값이라 아는 말이 들어 있으면 그림을 고르고 모르면 ✓ 다
+const facilityIcons = [[/PT|헬스|웨이트/i, '🏋️'], [/샤워/, '🚿'], [/사우나|찜질/, '🧖'], [/주차/, '🅿️'], [/락커|라커|사물함/, '🔐'], [/GX|요가|필라테스|그룹/i, '🤸'], [/수영/, '🏊'], [/골프/, '⛳'], [/와이파이|wi-?fi/i, '📶'], [/수건|타월|운동복/, '👕']];
+const getFacilityIcon = (name) => facilityIcons.find(([pattern]) => pattern.test(name))?.[1] ?? '✓';
+
 const facilityGridClassName = 'mt-[7.72px] grid grid-cols-4 gap-x-[8px] gap-y-[3.143px]';
 
 // PROT / Card (Kind=Content 17)
@@ -96,7 +101,7 @@ function CenterDetailContent({center, titleId, isOpen}) {
                         {center.facilities.map(facility => (
                             <li key={facility.id} className={facilityCellClassName}>
                                 <span className="flex size-[24px] flex-none items-center justify-center rounded-[var(--prot-shared-cornerradius-8,8px)] bg-[var(--prot-color-brand-primary-alpha-4)] dark:bg-[var(--prot-dark-brand-tint)]">
-                                    <span className="text-center font-extrabold whitespace-nowrap text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]">✓</span>
+                                    <span className="text-center font-extrabold whitespace-nowrap text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]">{getFacilityIcon(facility.name)}</span>
                                 </span>
                                 {/* 시설 이름은 대표가 넣는 값(최대 20자)이라 길면 줄을 바꾼다 */}
                                 <span className="w-full text-center font-bold wrap-anywhere text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{facility.name}</span>

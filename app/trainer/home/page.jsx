@@ -28,7 +28,7 @@ export default function Page() {
                 {/* 근무 센터 선택 버튼은 위 13px 에 있다 (종 아이콘보다 1.11px 아래) */}
                 <TrainerCenterSelect className="mt-[1.11px]"/>
                 <div className="flex flex-none items-start gap-[8px]">
-                    {/* Figma 메시지 아이콘은 점이 그림 안에 있는 봉투지만, 회원앱 홈과 같이 사용자 지시(12-11)로 마이의 말풍선(MessageIcon)을 옆 종 아이콘과 같은 24px, 같은 색으로 그린다 */}
+                    {/* Figma 메시지 아이콘은 점이 그림 안에 있는 봉투지만, 사용자 지시(12-11)로 마이의 말풍선(MessageIcon)을 옆 종 아이콘과 같은 24px, 같은 색으로 그린다 */}
                     {/* 점은 읽지 않은 대화가 있을 때만 회원앱 홈과 같은 자리(위 1px, 왼쪽 20px)에 그린다 */}
                     <Link href="/trainer/messages" aria-label="메시지" className="relative mt-[1px] block size-[24px] cursor-pointer before:absolute before:-inset-y-[10px] before:-left-[10px] before:-right-[4px]">
                         <MessageIcon className={`size-[24px] ${primaryTextClassName}`}/>

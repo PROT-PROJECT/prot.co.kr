@@ -20,7 +20,7 @@ export default function NotificationSettingsScreen({fallbackHref, variant}) {
 
             <main>
                 <NotificationSettingList variant={variant}/>
-                <p className="mt-[13.278px] mr-[24.23px] ml-[24px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]">야간(21:00~08:00)에는 마케팅 알림이 발송되지 않아요.<br/>기기 설정에서 PROT 알림이 켜져 있어야 수신됩니다.</p>
+                <p className="mt-[13.278px] mx-[24px] text-center font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]">야간(21:00~08:00)에는 마케팅 알림이 발송되지 않아요.<br/>기기 설정에서 PROT 알림이 켜져 있어야 수신됩니다.</p>
             </main>
         </div>
     );
