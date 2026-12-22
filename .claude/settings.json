@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(gh api *merge*)",
+      "Bash(gh pr merge:*)",
+      "mcp__ccd_pr__set_auto_merge"
+    ]
+  }
+}
