@@ -21,14 +21,15 @@ export default function Page() {
         <div className="pb-[120px]">
             {/* 수정본에서 인사말 제목이 없어져 화면 제목은 스크린 리더에만 둔다 */}
             <h1 className="sr-only">홈</h1>
-            <header className="flex items-start justify-between gap-[12px] pt-[11.89px] pr-[17.81px] pl-[20px]">
+            {/* 스크롤해도 머리줄은 위에 남고, 위 안전 영역까지 바탕색으로 덮는다 (회원앱 홈과 같다) */}
+            <header className="sticky top-0 z-20 -mt-[env(safe-area-inset-top)] flex items-start justify-between gap-[12px] bg-[var(--prot-color-supporting-fcfcfc)] pt-[calc(env(safe-area-inset-top)+11.89px)] pr-[17.81px] pb-[10px] pl-[20px] dark:bg-[var(--prot-dark-background-main)]">
                 {/* 근무 센터 선택 버튼은 위 13px 에 있다 (머리줄 아이콘보다 조금 아래) */}
                 <TrainerCenterSelect className="mt-[1.11px]"/>
                 <HeaderIcons className="mt-[0.89px]" messagesHref="/trainer/messages" notificationsHref="/trainer/notifications" MessageDot={TrainerMessageDot} NotificationDot={TrainerNotificationDot}/>
             </header>
 
             <main>
-                <div className="mt-[12px]">
+                <div className="mt-[2px]">
                     <TrainerNextLessonCard/>
                 </div>
 
