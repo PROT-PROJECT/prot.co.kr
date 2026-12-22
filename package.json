@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "cap:user": "node native/cap.mjs user",
-    "cap:trainer": "node native/cap.mjs trainer"
+    "cap:trainer": "node native/cap.mjs trainer",
+    "lint": "eslint app components hooks lib enums"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
@@ -47,6 +48,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
     "typescript": "^5.9.3"
   }
 }
