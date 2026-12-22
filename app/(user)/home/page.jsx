@@ -71,7 +71,8 @@ function HomeContent({serverMe = null, serverNotices = null, serverTodayWorkout 
         // Figma 본문 영역은 아래 98px 까지지만 탭바 뒤 띠가 120px 이라, 낮은 화면에서 끝까지 스크롤하면 마지막 공지가 띠에 가린다. 띠 높이만큼 비운다
         // 바탕색, 글자색, 화면 높이는 레이아웃이 정한다
         <div className="pb-[120px]">
-            <header className="flex items-start justify-between pt-[12px] pr-[18.81px] pl-[19px]">
+            {/* 스크롤해도 머리줄은 위에 남는다. 상태바 밑으로 내용이 비치지 않게 AppFrame 이 비운 위 안전 영역까지 바탕색으로 덮는다 */}
+            <header className="sticky top-0 z-20 -mt-[env(safe-area-inset-top)] flex items-start justify-between bg-[var(--prot-color-supporting-fcfcfc)] pt-[calc(env(safe-area-inset-top)+12px)] pr-[18.81px] pb-[10px] pl-[19px] dark:bg-[var(--prot-dark-background-main)]">
                 <div className="mt-[1px] flex items-center gap-[4px]">
                     <Img src="/images/user-home/logo_prot.svg" width={24} height={24} alt=""/>
                     <span className="font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">PROT</span>
@@ -81,7 +82,7 @@ function HomeContent({serverMe = null, serverNotices = null, serverTodayWorkout 
 
             <main className="pr-[21px] pl-[19px]">
                 {/* 운동 카드. 오늘 운동 상태로 그리고, 운동 중이면 운동 타이머 카드로 바뀐다. Figma 카드는 머리줄 아래 18px 에 있다 */}
-                <HomeWorkoutCard className="mt-[18px]" serverTodayWorkout={serverTodayWorkout} serverMe={serverMe}/>
+                <HomeWorkoutCard className="mt-[8px]" serverTodayWorkout={serverTodayWorkout} serverMe={serverMe}/>
 
                 {/* 출석과 칭호 요약. 누적 출석, 출석 진행, XP 칭호 명패와 다음 칭호 게이지다 */}
                 <HomeGrowthCard className="mt-[20px]"/>

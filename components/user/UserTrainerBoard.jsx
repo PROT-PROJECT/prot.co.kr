@@ -24,7 +24,7 @@ import {getTotal, toggleEnumValue} from "@/lib/util/utils";
 // 화면마다 다른 자리와 문구. all: 트레이너 전체 탐색(1:7887), mine: 등록한 트레이너(1:8371)
 const layouts = {
     all: {searchClassName: 'mt-[11px]', sectionClassName: 'mt-[16px]', title: '예약 가능', hasCategoryChips: true, emptyNotice: '아직 활동 중인 트레이너가 없어요'},
-    mine: {searchClassName: 'mt-[8px]', sectionClassName: 'mt-[24px]', title: '등록한 트레이너', hasCategoryChips: false, emptyNotice: '아직 등록한 트레이너가 없어요'},
+    mine: {searchClassName: 'mt-[8px]', sectionClassName: 'mt-[14px]', title: '등록한 트레이너', hasCategoryChips: false, emptyNotice: '아직 등록한 트레이너가 없어요'},
 };
 
 // 분야 칩. 전체(분야 조건 없음, 06 프론트 연동 3) 뒤에 MemberTrainerSpecialties 를 둔다 (Figma 1:7887 의 전체, 다이어트, 재활, 바디프로필)

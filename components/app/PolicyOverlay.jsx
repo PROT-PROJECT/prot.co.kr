@@ -4,7 +4,7 @@ import {useRef} from "react";
 import useOverlayLock from "@/hooks/useOverlayLock";
 
 // 약관 글을 보던 화면 위에 겹쳐 띄운다. 가입 화면 약관 동의의 보기와 위치 동의 모달의 약관 보기가 쓴다
-// 화면을 옮기면 가입 화면에 입력한 값과 인증 상태가 사라져서 옮기지 않는다. 뒤로가기, 확인했어요, 기기 뒤로가기는 닫기다
+// 화면을 옮기면 가입 화면에 입력한 값과 인증 상태가 사라져서 옮기지 않는다. 뒤로가기, 기기 뒤로가기는 닫기다
 // 공용 모달과 같은 z-50 이라 화면 순서로 겹친다. 위치 동의 모달 뒤에 그려서 그 위에 뜨고, 레이아웃의 알림(DialogHost)과 세션 만료 모달은 이 글 위에 뜬다
 // Policy: 띄울 약관 글 컴포넌트 (UserTermsPolicy 등. onClose 를 받아 PolicyDocument 로 그린다), label: 스크린리더가 읽는 약관 이름, onClose: 닫기
 export default function PolicyOverlay({Policy, label, onClose}) {

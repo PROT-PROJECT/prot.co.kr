@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
@@ -15,6 +15,7 @@ import {
     workoutPrimaryButtonClassName,
 } from "@/components/user/WorkoutScreenParts";
 import useElapsedSeconds from "@/hooks/useElapsedSeconds";
+import useWorkoutPauseMutation from "@/hooks/useWorkoutPauseMutation";
 import {todayWorkoutQueryKey} from "@/hooks/useTodayWorkoutQuery";
 import useWorkoutQuery, {workoutQueryKey} from "@/hooks/useWorkoutQuery";
 import workoutsApi from "@/lib/api/workoutsApi";
@@ -24,6 +25,7 @@ import {FormatWorkoutType, FormatWorkoutTypeRange, WorkoutType} from "@/enums/ty
 
 /*
  * 회원앱 운동 기록 본문. Figma 수정본 운동 기록 · 부위·유형 선택(860:17030), 다크(860:17153)
+ * 기록을 적는 동안 시간이 늘지 않게 진행 중인 운동은 열 때 일시정지하고, 저장하지 않고 나가면 다시 잰다. 이미 멈춘 운동은 그대로 둔다
  * 값은 운동 진행 상황(GET /api/workouts/{id})의 운동 시간(elapsed_seconds, 멈춘 시간을 뺐다)과 저장한 부위, 유형(types)이다
  *   진행 중이면 이번 운동 시간이 1초씩 늘고, 저장한 적이 있으면 그 부위, 유형을 고른 채로 연다
  * 부위, 유형 행을 누르면 고르거나 풀고, [운동 기록 저장] 은 하나 이상 골랐을 때 POST /api/workouts/{id}/record 로 저장한다 (진행 중이면 서버가 운동을 끝낸다)
@@ -60,11 +62,29 @@ function WorkoutTypeForm({workout, measuredAt}) {
     const isRunning = workout.ended_at === null && workout.paused_at === null;
     const elapsedSeconds = useElapsedSeconds(workout.elapsed_seconds, measuredAt, isRunning);
 
+    const {mutateAsync: togglePause} = useWorkoutPauseMutation(workout.id);
+    // 이 화면이 건 일시정지 요청. 저장하지 않고 나갈 때 이 요청이 성공한 뒤에 다시 잰다
+    const pauseRequestRef = useRef(null);
+    const isSavedRef = useRef(false);
+
+    useEffect(() => {
+        if (!isRunning) return;
+        // 실패 문구는 axiosInstance 가 알림으로 띄운다
+        pauseRequestRef.current = togglePause(false).then(() => true, () => false);
+
+        return () => {
+            pauseRequestRef.current.then(isPaused => {
+                if (isPaused && !isSavedRef.current) togglePause(true).catch(() => {});
+            });
+        };
+    }, []);
+
     // 저장하면 끝난 운동을 진행 상황 캐시에 넣고, 홈 운동 카드(운동 완료)와 체크인 최근 출석(운동 부위, 운동 시간, 운동을 끝낸 시각으로 서버가 남긴 퇴장)을 다시 받게 한다
     // 오늘 운동은 비워서(resetQueries) 홈에 돌아갔을 때 이전 '운동 중' 카드가 잠깐 보이지 않게 한다 (useTodayWorkoutQuery)
     const recordMutation = useMutation({
         mutationFn: () => workoutsApi.record(workout.id, {types: selectedTypes}),
         onSuccess: (res) => {
+            isSavedRef.current = true;
             queryClient.setQueryData(workoutQueryKey(workout.id), res.data.data);
             queryClient.resetQueries({queryKey: todayWorkoutQueryKey});
             queryClient.invalidateQueries({queryKey: ['check-ins']});
