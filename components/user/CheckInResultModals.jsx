@@ -33,23 +33,17 @@ function useAutoClose(isOpen, onClose) {
     }, [isOpen]);
 }
 
-const particleColors = ['#e05243', '#ffb020', '#3ecf8e', '#4da3ff', '#ff7ab6'];
-const particles = Array.from({length: 24}, (_, index) => {
-    const angle = index / 24 * Math.PI * 2;
-    const distance = index % 2 === 0 ? 130 : 90;
-    return {x: Math.round(Math.cos(angle) * distance), y: Math.round(Math.sin(angle) * distance * 0.7), color: particleColors[index % particleColors.length]};
-});
-
+// SVG 안의 애니메이션(디스크, 체크, 색종이)은 열 때마다 처음부터 돌도록 주소를 바꿔 새로 불러온다. 닫히는 동안에는 그대로 남긴다
 function CelebrationGraphic({isOpen}) {
+    const [playId, setPlayId] = useState(0);
+
+    useEffect(() => {
+        if (isOpen) setPlayId(Date.now());
+    }, [isOpen]);
+
     return (
         <span className="relative h-[126.348px] w-[272.965px] flex-none">
-            <Img className="pointer-events-none absolute inset-0" src="/images/user-check-in/confetti.svg" width={273} height={127} alt=""/>
-            {isOpen && particles.map((particle, index) => (
-                <span key={index} aria-hidden="true" className="pointer-events-none absolute top-[60px] left-1/2 size-[7px] rounded-[2px] opacity-0 animate-[celebration-burst_1.1s_ease-out_0.1s] motion-reduce:hidden" style={{'--x': `${particle.x}px`, '--y': `${particle.y}px`, backgroundColor: particle.color}}/>
-            ))}
-            <span className={`absolute top-[38px] left-[calc(50%-8.48px)] -translate-x-1/2 ${badgeClassName}`}>
-                <Img className="flex-none" src="/images/user-check-in/icon_check.svg" width={36} height={36} alt=""/>
-            </span>
+            {playId > 0 && <Img key={playId} className="pointer-events-none absolute -top-[24px] left-1/2 h-[166px] w-[342px] max-w-none -translate-x-1/2" src={`/images/user-check-in/workout-start.svg#${playId}`} alt=""/>}
         </span>
     );
 }
