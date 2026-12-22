@@ -16,7 +16,7 @@ import {FormatWorkoutStatus, WorkoutStatus} from "@/enums/statuses";
 // 수정본은 진행 막대가 없어지고 시간이 가운데로 왔다. 다크 시안에는 예전 진행 막대와 오른쪽 위 원 장식이 남아 있어 밝은 시안 구조를 따르고 색만 다크 값을 쓴다 (퍼블리싱 결정.md)
 // 카드 음영은 운동 중에만 좌우로 움직이고, 멈춘 동안과 동작 줄이기를 켠 기기에서는 서 있다 (Figma PROT / 운동 타이머 / 그라데이션 설명, WorkoutTimerShade)
 // Figma 에 없는 것: 멈춘 모습은 뱃지를 '일시정지' 로, 시간을 흐리게, 왼쪽 버튼을 [계속하기] 로 바꾼다
-// 카드를 누르면 루틴으로 한 운동은 루틴 진행, 루틴 없이 시작한 운동은 나의 운동(/workout)으로 간다 (버튼 둘은 빼고)
+// 카드를 누르면 루틴으로 한 운동은 루틴 진행으로 간다. 루틴 없이 시작한 운동은 갈 화면이 없어 누름이 없다 (나의 운동 화면 삭제, 12-22)
 // [운동 종료] 는 Figma 대로 운동 기록(860:17030)으로 간다. 운동은 그 화면에서 운동 부위, 유형을 저장할 때 끝난다
 
 const captionClassName = 'text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)]';
@@ -54,14 +54,14 @@ export default function WorkoutTimerCard({workout, measuredAt, className}) {
         });
     };
 
-    const cardHref = workout.routine_id === null ? '/workout' : `/routine/workout?workout_id=${workout.id}`;
+    const cardHref = workout.routine_id === null ? null : `/routine/workout?workout_id=${workout.id}`;
 
     return (
         // PROT / Card (운동 타이머). 다크 시안도 브랜드색 카드에 음영을 깔고 그림자만 없다
         <section className={`relative overflow-hidden rounded-[var(--prot-shared-cornerradius-20,20px)] bg-[var(--prot-color-brand-primary)] px-[18px] pt-[18px] pb-[18.41px] shadow-[0px_10px_24px_0px_rgba(239,27,39,0.1)] dark:shadow-none ${className}`}>
             <WorkoutTimerShade isMoving={!isPaused}/>
             {/* 카드를 누르면 하던 운동으로 간다. 글자와 그림은 누르기를 이 링크로 넘기고, 버튼 줄만 위에 둔다 */}
-            <Link href={cardHref} aria-label="운동 이어서 하기" className="absolute inset-0 cursor-pointer"/>
+            {cardHref !== null && <Link href={cardHref} aria-label="운동 이어서 하기" className="absolute inset-0 cursor-pointer"/>}
             <Img className="pointer-events-none absolute top-[63px] right-[16px]" src="/images/user-workout/symbol_card.svg" width={54} height={49} alt=""/>
 
             <div className="pointer-events-none relative flex items-start justify-between gap-[12px]">

@@ -6,7 +6,7 @@ import UserTabBar from "@/components/user/UserTabBar";
 // 좌표는 상태바(44px) 아래 본문 컨테이너(y 47) 기준이다. 루틴 카드는 GET /api/routines 값이다 (UserRoutineList)
 // 이동: 뒤로가기는 이전 화면으로 돌아가고, 기록이 없으면 Figma 연결 대상인 마이피티(1:6119, /pt) 로 간다
 // 루틴 시작은 운동을 시작하고 루틴 시작시_회원(1:7253, /routine/workout?workout_id=) 으로 간다
-// 나의 운동(/workout)의 나의 루틴 카드(860:17078)가 이 화면으로 온다. 수정본 홈의 [운동 시작] 은 운동 시작 모달을 띄운다 (12-04)
+// 이 화면으로 오는 곳은 루틴 시작 알림이다. 홈의 [운동 시작] 은 운동 시작 모달을 띄운다 (나의 운동 화면 삭제, 12-22)
 // Figma 머리줄 오른쪽 20px 아이콘(1:7137)은 투명(opacity 0)이라 넣지 않았다
 // Figma 수정본 탭바는 홈이 고른 탭(Bottom Navigation, Selected=홈)이고 홈 탭을 누르면 홈으로 간다. 공용 탭바가 하위 화면의 고른 탭을 링크로 그린다
 export default function Page() {

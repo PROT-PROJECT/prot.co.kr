@@ -33,7 +33,7 @@ import {FormatBodyPart} from "@/enums/types";
 // 수정본 머리줄 오른쪽 [운동 종료](860:21110)는 Figma 대로 운동 기록(860:17030, /workout/record)으로 간다. 남은 세트는 기록 없이 그 화면에서 저장할 때 운동이 끝난다
 // 마지막 세트를 마치면 서버가 운동을 끝낸다(ended_at). 그때는 운동 기록으로 가서 오늘 한 운동 부위, 유형을 남기게 하고, 끝난 운동으로 돌아오지 않게 기록을 바꿔(replace) 이동한다. 끝난 운동인지는 ended_at 으로 나눈다
 //   Figma 수정 요청(852:17832)의 '운동 종료 때 오늘 한 운동을 묻고 체크인에 운동 시간과 운동 기록 남기기' 를 따른다. 예전에는 홈으로 갔다 (사용자 지시 11-24, 정해야할것 연동-20)
-// 루틴 없이 시작한 운동(routine null, 홈 [운동 시작])을 이 주소로 열면 나의 운동(/workout)으로 보낸다
+// 루틴 없이 시작한 운동(routine null, 홈 [운동 시작])을 이 주소로 열면 홈(/home)으로 보낸다
 // Figma 머리줄 오른쪽 22px 아이콘(1:7260)은 투명(opacity 0)이라 넣지 않았다. 세트 진행 줄 오른쪽(1:7308)과 위치 줄 끝(1:7282, 1:7283)의 빈 칸도 그려지는 것이 없어 넣지 않았다
 
 const progressClassNames = {
@@ -214,11 +214,11 @@ export default function WorkoutProgress({workoutId}) {
         if (nextWorkout.paused_at === null && restTimer.isPaused) restTimer.resume();
     });
 
-    // 루틴 없이 시작한 운동은 이 화면에 그릴 루틴이 없어 나의 운동으로 보낸다
+    // 루틴 없이 시작한 운동은 이 화면에 그릴 루틴이 없어 홈으로 보낸다
     const isRoutineless = workout !== undefined && workout.routine === null;
 
     useEffect(() => {
-        if (isRoutineless) router.replace('/workout');
+        if (isRoutineless) router.replace('/home');
     }, [isRoutineless, router]);
 
     if (isLoading || isRoutineless) return <WorkoutProgressSkeleton/>;

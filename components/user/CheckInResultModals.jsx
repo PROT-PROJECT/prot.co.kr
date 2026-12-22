@@ -1,7 +1,6 @@
 'use client';
 
 import {useEffect, useId, useRef, useState} from "react";
-import Link from "next/link";
 import Img from "@/components/Img";
 import ThemeImg from "@/components/ThemeImg";
 import CenterModal from "@/components/app/CenterModal";
@@ -154,16 +153,33 @@ export function CheckInDoneModal({isOpen, onClose, reward}) {
     );
 }
 
+function FailedGraphic() {
+    return (
+        <span className={`${badgeClassName} dark:bg-none dark:bg-[var(--prot-dark-background-secondary)] dark:drop-shadow-none`}>
+            <ThemeImg className="flex-none" src="/images/user-check-in/icon_x.svg" darkSrc="/images/user-check-in/icon_x_dark.svg" width={36} height={36} alt=""/>
+        </span>
+    );
+}
+
+// 운동을 시작했는데 센터 비콘이 잡히지 않았을 때 (AppBeaconCheckIn)
+export function BeaconNotFoundModal({isOpen, onClose}) {
+    return (
+        <CheckInResultModal
+            isOpen={isOpen}
+            onClose={onClose}
+            graphic={<FailedGraphic/>}
+            title="체크인 할 수 없어요"
+            description="헬스장 내의 비콘에 가까운 장소에서 재시도 해주세요!"
+        />
+    );
+}
+
 export function NoMembershipModal({isOpen, onClose}) {
     return (
         <CheckInResultModal
             isOpen={isOpen}
             onClose={onClose}
-            graphic={(
-                <span className={`${badgeClassName} dark:bg-none dark:bg-[var(--prot-dark-background-secondary)] dark:drop-shadow-none`}>
-                    <ThemeImg className="flex-none" src="/images/user-check-in/icon_x.svg" darkSrc="/images/user-check-in/icon_x_dark.svg" width={36} height={36} alt=""/>
-                </span>
-            )}
+            graphic={<FailedGraphic/>}
             title="등록된 회원권이 없어요"
             description="안내데스크에서 회원권을 확인 해주세요!"
         />
@@ -172,13 +188,12 @@ export function NoMembershipModal({isOpen, onClose}) {
 
 export function WorkoutStartModal({isOpen, onClose}) {
     return (
-        <ResultModal
+        <CheckInResultModal
             isOpen={isOpen}
             onClose={onClose}
             graphic={<CelebrationGraphic isOpen={isOpen}/>}
             title="운동 시작!"
             description="멋진 미래를 꿈꾸며 오늘도 힘내세요!"
-            action={<Link href="/workout" className={actionButtonClassName}>운동 타이머 보기</Link>}
         />
     );
 }
@@ -194,10 +209,12 @@ export function useCheckInResultModals() {
             setOpenedModal('checkedIn');
         },
         showNoMembership: () => setOpenedModal('noMembership'),
+        showBeaconNotFound: () => setOpenedModal('beaconNotFound'),
         resultModals: (
             <>
                 <CheckInDoneModal isOpen={openedModal === 'checkedIn'} onClose={closeModal} reward={checkInReward}/>
                 <NoMembershipModal isOpen={openedModal === 'noMembership'} onClose={closeModal}/>
+                <BeaconNotFoundModal isOpen={openedModal === 'beaconNotFound'} onClose={closeModal}/>
             </>
         ),
     };
