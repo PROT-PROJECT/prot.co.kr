@@ -6,18 +6,19 @@ import EmptyNotice from "@/components/app/EmptyNotice";
 import LessonDetailSheet from "@/components/trainer/LessonDetailSheet";
 import NoCenterNotice from "@/components/trainer/NoCenterNotice";
 import Skeleton from "@/components/app/Skeleton";
+import useSwipe from "@/hooks/useSwipe";
 import ScheduleRow, {ScheduleRowSkeleton, toScheduleRow} from "@/components/trainer/ScheduleRow";
 import useLessonDetailSheet from "@/hooks/useLessonDetailSheet";
 import useQueryForm from "@/hooks/useQueryForm";
 import useTrainerLessonsQuery from "@/hooks/useTrainerLessonsQuery";
 import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
 import {LessonStatus} from "@/enums/statuses";
-import {addDays, formatDate, formatMonthDayWeekday, getMonthDayWeekday, getTotal} from "@/lib/util/utils";
+import {addDays, formatDate, formatMonthDayWeekday, getMonthDayWeekday, getTotal, isDateText} from "@/lib/util/utils";
 
 // 전체 일정 화면의 날짜 줄, 상태 칩(전체, 예정, 완료)과 일정 목록. Figma 전체일정(1:9603), 다크(31:29495)
 // Figma 프로토타입에 날짜, 칩 연결은 없다. 시안에 고른 모습과 고르지 않은 모습이 모두 있어 눌러 고를 수 있게 한다
 // 고른 날짜와 칩은 목록을 바꾸는 조건이라 주소(?date=, ?status=)에 둬서 뒤로가기, 새로고침에도 유지한다. 주소에 없으면 오늘, 전체다
-// 날짜 칸 7개는 오늘부터 센다 (설계 08 프론트 연동 7). 일정은 GET /api/trainer/lessons?date=&status= (전체는 status 없음, 예정 SCHEDULED, 완료 COMPLETED)
+// 날짜 칸 7개는 오늘부터 센다 (설계 08 프론트 연동 7). 날짜 줄을 좌우로 밀면 7일씩 이전, 다음으로 넘긴다. 일정은 GET /api/trainer/lessons?date=&status= (전체는 status 없음, 예정 SCHEDULED, 완료 COMPLETED)
 // 건수 요약은 응답 counts (칩과 상관없이 그날 전체 건수). Figma 의 가운뎃점은 쉼표로 쓴다 (정해야할것 연동-6)
 // 행은 홈 오늘의 일정과 같은 일정 행이다 (ScheduleRow, toScheduleRow, 정해야할것 트레이너연동-5). 누르면 그 수업의 수업 상세 시트(LessonDetailSheet)를 띄운다 (Figma 에 없음, 사용자 지시 12-11)
 // Figma 는 목록을 506px 높이의 안쪽 스크롤로 그렸고 첫 행(08:00)이 위로 77.58px 스크롤된 모습이다. 문서 스크롤로 바꾸고 모든 행을 그린다
@@ -52,18 +53,22 @@ const summaryClassName = `mt-[4.58px] min-w-0 truncate font-semibold ${bodySmall
 
 const listClassName = 'mt-[20.142px] flex flex-col gap-[8px] px-[20px]';
 
-// 오늘부터 7일 (Y-m-d)
-const getDays = () => {
-    const today = formatDate(new Date());
+// 오늘부터 7일씩 끊은 칸 가운데 date 가 든 7일 (Y-m-d)
+const getDays = (today, date) => {
+    const passed = Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
+    const start = addDays(today, Math.floor(passed / dayCount) * dayCount);
 
-    return Array.from({length: dayCount}, (_, index) => addDays(today, index));
+    return Array.from({length: dayCount}, (_, index) => addDays(start, index));
 };
 
 export default function AllScheduleBoard() {
-    const days = getDays();
-    const {form, setForm} = useQueryForm({date: days[0], status: 'all'});
-    // 주소에 7일 밖의 날짜나 없는 칩이 들어오면 오늘, 전체를 고른다
-    const selectedDate = days.includes(form.date) ? form.date : days[0];
+    const today = formatDate(new Date());
+    const {form, setForm} = useQueryForm({date: today, status: 'all'});
+    // 주소에 날짜가 아닌 값이나 없는 칩이 들어오면 오늘, 전체를 고른다
+    const selectedDate = isDateText(form.date) ? form.date : today;
+    const days = getDays(today, selectedDate);
+    const showDays = (offset) => setForm({date: addDays(selectedDate, offset * dayCount)});
+    const swipeHandlers = useSwipe(() => showDays(-1), () => showDays(1));
     const selectedStatus = statuses.find(status => status.key === form.status) ?? statuses[0];
     const {isChecked, hasCenter, canLoadCenterData} = useTrainerCenterStatus();
     const lessonSheet = useLessonDetailSheet();
@@ -77,7 +82,7 @@ export default function AllScheduleBoard() {
 
     return (
         <main>
-            <div role="radiogroup" aria-label="날짜" className="mt-[19px] grid grid-cols-7 gap-[6px] px-[20px]">
+            <div {...swipeHandlers} role="radiogroup" aria-label="날짜" className="mt-[19px] grid grid-cols-7 gap-[6px] px-[20px]">
                 {days.map(date => {
                     const isSelected = date === selectedDate;
                     const {day, weekday} = getMonthDayWeekday(date);

@@ -37,7 +37,7 @@ import {formatDate, formatMonthDayWeekday, formatTrainerConversationName, format
  *   수업일지 작성완료가 만든 수업일지 도착 카드(JOURNAL_ARRIVED)는 Figma 에 없어 같은 모양으로 '수업일지를 회원에게 보냈어요' 로 그린다 (퍼블리싱 결정 트레이너앱.md)
  * 보내기: POST .../messages. 글(TEXT), 첨부(FILE, 아무 파일. 막힌 형식은 서버 문구), 사진과 카메라(PHOTO)
  *   낙관적 UI 다 (useSendConversationMessage, 사용자 지시 12-08). 보낸 메시지가 보낸 말풍선 자리에 바로 생기고, 보내지 못하면 아래에 다시 보내기와 삭제가 붙는다
- *   사진은 기기의 사진 고르기(갤러리)로 고른다 (Figma 에 없어 회원앱 대화의 사진 버튼을 더했다, 사용자 지시 12-11)
+ *   사진은 첨부로 기기의 사진을 고르면 보낸다 (Figma 입력 줄에는 첨부, 카메라만 있다)
  *   카메라는 앱에서 기기 카메라(Capacitor Camera 플러그인)로 찍어 바로 보낸다. 웹 브라우저와 플러그인이 없는 예전 앱 빌드는 사진 촬영 입력(capture)을 연다 (정해야할것 트레이너연동-20, useConversationCamera)
  * 좌표는 상태바(44px) 아래 본문 컨테이너(y 47) 기준이다
  * Figma 는 제목 줄과 아래 입력 줄 사이만 안쪽 스크롤로 그렸다. 회원앱 대화와 같이 문서 스크롤로 두고 제목 줄은 위에 붙이고(sticky) 입력 줄은 아래에 고정한다
@@ -62,7 +62,7 @@ const sentBubbleClassName = `${bubbleClassName} ${sentRoundClassName} bg-[var(--
 // 제목 줄 바탕. Figma 는 바탕 없이 화면 바탕이 보이고 그 아래로 대화가 지나가지 않는다. 스크롤되는 대화를 가리도록 화면 바탕과 같은 색을 둔다
 const headerBackgroundClassName = 'bg-[var(--prot-color-supporting-fcfcfc)] dark:bg-[var(--prot-dark-background-main)]';
 
-// 입력 줄의 첨부, 사진, 카메라 아이콘 버튼. 입력칸(43.997px) 가운데에 오게 내린다
+// 입력 줄의 첨부, 카메라 아이콘 버튼. 입력칸(43.997px) 가운데에 오게 내린다
 const barIconButtonClassName = 'relative mt-[9.999px] block size-[23.999px] before:absolute before:-inset-x-[5px] before:-inset-y-[10px] flex-none cursor-pointer disabled:cursor-default';
 
 // 받은 메시지 줄의 프로필 (상대 이름 첫 글자, 트레이너앱 이니셜 규칙)
@@ -277,15 +277,14 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
 // 메시지 입력 줄. 화면에 고정되는 요소라 앱 폭 안에 둔다. Figma 대로 흰 바탕(다크는 elevated)과 위 구분선이 있다
 // 보내기는 회원앱 대화와 같은 useSendConversationMessage 다. 보낸 메시지가 대화에 바로 생겨서 입력칸을 바로 비우고, 보내는 동안에도 이어서 보낼 수 있다 (낙관적 UI)
 // isBlocked: 내가 이 회원을 차단했는지. 차단한 동안은 회원앱 대화와 같이 입력, 보내기를 막고 입력칸에 안내 문구를 둔다
-//   첨부, 사진, 카메라 버튼은 숨겨서 입력칸을 넓힌다. 세 버튼을 두면 입력칸이 좁아 안내 문구(14px 183.5px)가 390px 폭에서도 잘린다 (12-11)
+//   첨부, 카메라 버튼은 숨겨서 입력칸을 넓힌다. 세 버튼을 두면 입력칸이 좁아 안내 문구(14px 183.5px)가 390px 폭에서도 잘린다 (12-11)
 //   회원이 나를 차단한 것은 알리지 않아서 보내면 서버 문구('메시지를 보낼 수 없는 회원입니다.')가 알림으로 뜨고 그 메시지는 보내지 못한 메시지로 남는다
-// 사진은 기기의 사진 고르기(갤러리)로 고른 사진을 사진(PHOTO)으로 보낸다. Figma 입력 줄에는 첨부, 카메라만 있어 회원앱 대화의 사진 버튼을 첨부와 카메라 사이에 더했다 (사용자 지시 12-11)
-//   첨부는 아무 파일이나 파일(FILE)로 보내서, 첨부로 고른 사진은 말풍선에 사진 대신 파일 이름이 보인다
+// 입력 줄에는 Figma 대로 첨부, 카메라만 두고, 첨부로 고른 사진(jpg, jpeg, png, gif, webp)은 사진(PHOTO)으로 보낸다
+//   첨부로 고른 사진은 사진으로, 그 밖의 파일은 파일(FILE)로 보낸다
 // onSend(params): 보내기
 function MessageInputBar({isBlocked, onSend}) {
     const [body, setBody] = useState('');
     const fileInputRef = useRef(null);
-    const galleryInputRef = useRef(null);
     const camera = useConversationCamera({appName: 'PROT 트레이너', onPhoto: photo => onSend({type: MessageType.PHOTO, photo_img: photo})});
 
     const handleSubmit = (event) => {
@@ -295,6 +294,13 @@ function MessageInputBar({isBlocked, onSend}) {
     };
 
     // 파일, 사진을 고르면 바로 보낸다. 같은 파일을 다시 고를 수 있게 고른 값을 비운다
+    // Figma 입력 줄에는 첨부와 카메라만 있어서, 첨부로 고른 것이 백엔드가 받는 형식의 사진이면 사진으로 보낸다
+    const handleAttachmentChange = (event) => {
+        const name = event.target.files[0]?.name.toLowerCase() ?? '';
+        const isPhoto = IMAGE_UPLOAD_ACCEPT.split(',').some(extension => name.endsWith(extension));
+        handleFileChange(event, isPhoto ? MessageType.PHOTO : MessageType.FILE);
+    };
+
     const handleFileChange = (event, type) => {
         const file = event.target.files[0];
         event.target.value = '';
@@ -305,19 +311,13 @@ function MessageInputBar({isBlocked, onSend}) {
 
     return (
         <form onSubmit={handleSubmit} className={`${fixedBottomClassName} z-10 flex h-[calc(78.572px+env(safe-area-inset-bottom))] items-start gap-[10px] border-t-[0.659px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] pt-[11.911px] pr-[15.993px] pb-[env(safe-area-inset-bottom)] pl-[16.01px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]`}>
-            <input ref={fileInputRef} type="file" onChange={event => handleFileChange(event, MessageType.FILE)} className="hidden"/>
-            {/* 사진은 백엔드가 받는 형식(jpg, jpeg, png, gif, webp)만 고를 수 있게 한다. 사진 고르기와 사진 촬영 입력이 같다 */}
-            <input ref={galleryInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} onChange={event => handleFileChange(event, MessageType.PHOTO)} className="hidden"/>
+            <input ref={fileInputRef} type="file" onChange={handleAttachmentChange} className="hidden"/>
             <input ref={camera.captureInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} capture="environment" onChange={event => handleFileChange(event, MessageType.PHOTO)} className="hidden"/>
-            {/* 차단한 동안은 첨부, 사진, 카메라 버튼을 숨긴다 */}
+            {/* 차단한 동안은 첨부, 카메라 버튼을 숨긴다 */}
             {!isBlocked && (
                 <>
                     <button type="button" aria-label="첨부" onClick={() => fileInputRef.current.click()} className={barIconButtonClassName}>
                         <ThemeImg src="/images/trainer-messages/icon_attach.svg" darkSrc="/images/trainer-messages/icon_attach_dark.svg" width={23.999} height={23.999} alt=""/>
-                    </button>
-                    {/* 사진 그림은 회원앱 대화 입력 줄의 사진 그림이다 (그림 뒤 바탕이 입력 줄 바탕과 같은 흰색, 다크 #242424 다) */}
-                    <button type="button" aria-label="사진" onClick={() => galleryInputRef.current.click()} className={barIconButtonClassName}>
-                        <ThemeImg src="/images/user-messages/icon_picture.svg" darkSrc="/images/user-messages/icon_picture_dark.svg" width={23.999} height={23.999} alt=""/>
                     </button>
                     {/* 카메라: 앱은 기기 카메라, 웹 브라우저는 사진 촬영 입력 (휴대폰 브라우저는 카메라, PC 는 사진 고르기가 열린다, useConversationCamera) */}
                     {/* 기기 카메라를 여는 동안은 누를 수 없다 (카메라가 두 번 뜨지 않게) */}

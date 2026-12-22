@@ -1,11 +1,11 @@
-// 메시지(대화 목록)로 가는 머리줄 말풍선 아이콘
-// 모양은 Figma 트레이너앱 수업 예약 승인 요청 상세 시트(1:9874) 메시지 버튼의 22px 아이콘(1:9909)이다
+// 메시지(대화 목록)로 가는 머리줄 편지 아이콘 (Figma 트레이너앱 홈 1:10657 머리줄)
 // 선은 글자색(currentColor)이라 화면마다 옆 종 아이콘과 같은 크기, 색을 className 으로 준다
 // 이름은 아이콘을 감싼 링크의 aria-label 이 맡아서 그림은 스크린 리더에서 숨긴다
 export default function MessageIcon({className}) {
     return (
-        <svg viewBox="0 0 22.0043 22.0043" fill="none" aria-hidden="true" className={`block ${className}`}>
-            <path d="M3.66606 4.58421C3.66606 4.09789 3.85925 3.63148 4.20314 3.2876C4.54702 2.94371 5.01343 2.75052 5.49975 2.75052H16.5019C16.9882 2.75052 17.4546 2.94371 17.7985 3.2876C18.1424 3.63148 18.3356 4.09789 18.3356 4.58421V12.8358C18.3356 13.3222 18.1424 13.7886 17.7985 14.1324C17.4546 14.4763 16.9882 14.6695 16.5019 14.6695H10.084L5.49975 18.3369V14.6695C5.01343 14.6695 4.54702 14.4763 4.20314 14.1324C3.85925 13.7886 3.66606 13.3222 3.66606 12.8358V4.58421Z" stroke="currentColor" strokeWidth="1.83369" strokeLinecap="round" strokeLinejoin="round"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`block ${className}`}>
+            <rect x="2.5" y="4.5" width="19" height="15" rx="3"/>
+            <path d="M3.5 7.5 12 13.5l8.5-6"/>
         </svg>
     );
 }
