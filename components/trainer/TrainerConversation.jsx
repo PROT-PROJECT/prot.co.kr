@@ -90,8 +90,8 @@ export default function TrainerConversation({conversationId}) {
     return (
         // Figma 대화는 화면보다 짧아서 입력 줄(78.572px)과 24px 만 비운다
         <div className="pb-[102.572px]">
-            {/* 제목 줄은 Figma 대화 영역이 시작하는 y 99 까지다. 제목은 화면 가운데보다 0.5px 오른쪽에 있고, 상대 이름이 길면 말줄임한다 */}
-            <header className={`sticky top-[env(safe-area-inset-top)] z-10 grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-start gap-x-[8px] px-[12px] pt-[12.12px] pb-[60.88px] ${headerBackgroundClassName}`}>
+            {/* 제목 줄 아래 여백은 Figma 대화 영역 시작(y 99)대로면 지나치게 넓어 12px 로 줄였다 (사용자 지시 12-22). 제목은 화면 가운데보다 0.5px 오른쪽에 있고, 상대 이름이 길면 말줄임한다 */}
+            <header className={`sticky top-[env(safe-area-inset-top)] z-10 grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-start gap-x-[8px] px-[12px] pt-[12.12px] pb-[12px] ${headerBackgroundClassName}`}>
                 <BackButton fallbackHref="/trainer/messages" className="mt-[2.88px] ml-[7px]"/>
                 {isLoading && (
                     <div aria-busy="true" className="relative left-[0.5px] py-[4px]">
