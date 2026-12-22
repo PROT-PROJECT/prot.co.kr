@@ -5,7 +5,6 @@ import UserTabBar from "@/components/user/UserTabBar";
 import AttendanceAdModal from "@/components/user/AttendanceAdModal";
 import HomeNotices, {homeNoticeParams} from "@/components/user/HomeNotices";
 import HomeGrowthCard from "@/components/user/HomeGrowthCard";
-import HomeMembershipBanner from "@/components/user/HomeMembershipBanner";
 import UserHeaderIcons from "@/components/user/UserHeaderIcons";
 import HomeWorkoutCard from "@/components/user/HomeWorkoutCard";
 import HydratedOnly from "@/components/app/HydratedOnly";
@@ -81,10 +80,8 @@ function HomeContent({serverMe = null, serverNotices = null, serverTodayWorkout 
             </header>
 
             <main className="pr-[21px] pl-[19px]">
-                {/* 운동 카드. 오늘 운동 상태로 그리고, 운동 중이면 운동 타이머 카드로 바뀐다. 위에는 회원권 남은 일수를 둔다 */}
-                <HomeMembershipBanner className="mt-[14px]"/>
-
-                <HomeWorkoutCard className="mt-[12px]" serverTodayWorkout={serverTodayWorkout} serverMe={serverMe}/>
+                {/* 운동 카드. 오늘 운동 상태로 그리고, 운동 중이면 운동 타이머 카드로 바뀐다. Figma 카드는 머리줄 아래 18px 에 있다 */}
+                <HomeWorkoutCard className="mt-[18px]" serverTodayWorkout={serverTodayWorkout} serverMe={serverMe}/>
 
                 {/* 출석과 칭호 요약. 누적 출석, 출석 진행, XP 칭호 명패와 다음 칭호 게이지다 */}
                 <HomeGrowthCard className="mt-[20px]"/>

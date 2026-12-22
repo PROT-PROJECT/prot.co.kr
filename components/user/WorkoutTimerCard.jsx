@@ -62,6 +62,7 @@ export default function WorkoutTimerCard({workout, measuredAt, className}) {
             <WorkoutTimerShade isMoving={!isPaused}/>
             {/* 카드를 누르면 하던 운동으로 간다. 글자와 그림은 누르기를 이 링크로 넘기고, 버튼 줄만 위에 둔다 */}
             <Link href={cardHref} aria-label="운동 이어서 하기" className="absolute inset-0 cursor-pointer"/>
+            <Img className="pointer-events-none absolute top-[63px] right-[16px]" src="/images/user-workout/symbol_card.svg" width={54} height={49} alt=""/>
 
             <div className="pointer-events-none relative flex items-start justify-between gap-[12px]">
                 {/* Figma 뱃지는 카드 왼쪽에서 19.39px 에 있다. 멈춘 모습은 Figma 에 없어 글자만 '일시정지' 로 바꾼다 */}
@@ -73,13 +74,10 @@ export default function WorkoutTimerCard({workout, measuredAt, className}) {
                 <span className={`mt-[0.66px] -mr-[4.8px] font-semibold whitespace-nowrap dark:opacity-85 ${captionClassName} ${inverseTextClassName}`}>시작 {formatTime(workout.started_at)}</span>
             </div>
 
-            {/* 캐릭터는 시간 왼쪽에 두고 운동 중에만 움직인다. 숫자 폭을 같게 둬서 1초마다 글자가 흔들리지 않게 한다 */}
-            <div className="pointer-events-none relative mt-[25px] flex items-center justify-center gap-[10px]">
-                <Img className={`flex-none ${isPaused ? '' : 'animate-[workout-lift_1.2s_ease-in-out_infinite] motion-reduce:animate-none'}`} src="/images/user-workout/symbol_card.svg" width={54} height={49} alt=""/>
-                <p role="timer" className={`font-bold tabular-nums whitespace-nowrap text-[length:var(--prot-displaylarge-fontsize)] leading-[var(--prot-displaylarge-lineheight)] ${inverseTextClassName} ${isPaused ? 'opacity-60' : ''}`}>
-                    {formatClockTime(elapsedSeconds)}
-                </p>
-            </div>
+            {/* Figma 시간은 카드 가운데(위 64px)에 있다. 숫자 폭을 같게 둬서 1초마다 글자가 흔들리지 않게 한다 */}
+            <p role="timer" className={`pointer-events-none relative mt-[25px] text-center font-bold tabular-nums whitespace-nowrap text-[length:var(--prot-displaylarge-fontsize)] leading-[var(--prot-displaylarge-lineheight)] ${inverseTextClassName} ${isPaused ? 'opacity-60' : ''}`}>
+                {formatClockTime(elapsedSeconds)}
+            </p>
 
             {/* Figma 두 버튼은 같은 폭(153px)이다. 안쪽 여백이 달라(16px, 8px) flex 로 나누면 폭이 달라져서 두 칸 격자로 나눈다 */}
             <div className="relative z-[1] mt-[48.59px] grid grid-cols-2 gap-[8px]">

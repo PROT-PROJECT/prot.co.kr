@@ -113,7 +113,7 @@
     }
 }
 
-/* 운동 시작, 출석 완료 모달의 색종이와 운동 타이머 캐릭터 */
+/* 운동 시작, 출석 완료 모달의 색종이 */
 @keyframes celebration-burst {
     from {
         transform: translate(0, 0) scale(0.4);
@@ -125,12 +125,6 @@
     to {
         transform: translate(var(--x), var(--y)) rotate(200deg) scale(1);
         opacity: 0;
-    }
-}
-
-@keyframes workout-lift {
-    50% {
-        transform: translateY(-4px) scale(1.06);
     }
 }
 
