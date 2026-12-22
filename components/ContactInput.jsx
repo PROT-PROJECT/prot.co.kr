@@ -1,6 +1,8 @@
 import {useController} from "react-hook-form";
 import {addHyphen, sanitizeContact} from "@/lib/util/utils";
 
+// className, labelClassName 은 Tailwind 화면에서 입력창과 감싸는 label 의 모양을 바꿀 때 준다 (기본은 기존 textfield)
+// autoComplete: 앱 로그인, 가입처럼 자기 번호를 넣는 칸이면 'tel-national' 을 줘서 휴대폰이 저장된 내 번호를 추천하게 한다. 다른 사람 번호를 넣는 칸(회원, 트레이너 등록)은 주지 않는다
 export default function ContactInput({control, name, rules = {}, readOnly = false, placeholder = "", id, className = "textfield", labelClassName, autoComplete}) {
     const {field} = useController({control, name, rules});
 

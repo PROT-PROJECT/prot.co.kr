@@ -1,3 +1,7 @@
+// 메시지(대화 목록)로 가는 머리줄 말풍선 아이콘
+// 모양은 Figma 트레이너앱 수업 예약 승인 요청 상세 시트(1:9874) 메시지 버튼의 22px 아이콘(1:9909)이다
+// 선은 글자색(currentColor)이라 화면마다 옆 종 아이콘과 같은 크기, 색을 className 으로 준다
+// 이름은 아이콘을 감싼 링크의 aria-label 이 맡아서 그림은 스크린 리더에서 숨긴다
 export default function MessageIcon({className}) {
     return (
         <svg viewBox="0 0 22.0043 22.0043" fill="none" aria-hidden="true" className={`block ${className}`}>

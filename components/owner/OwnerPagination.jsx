@@ -1,5 +1,11 @@
 'use client';
 
+// 대표 웹 목록 아래 페이지 번호. Figma 회원 상담 신청 내역(1:730) 등의 button 프레임 (30x30, 간격 6px)
+// 처음, 이전, 번호, 다음, 마지막 순서다. 고른 번호만 브랜드 색으로 칠한다
+// 페이지가 많아도 줄이 넘치지 않게 지금 페이지가 든 10개 묶음의 번호만 그린다 (components/Pagination.jsx 와 같은 단위)
+// 페이지를 바꾸면 목록 맨 위부터 보이게 화면을 맨 위로 올린다
+// page: 지금 페이지, lastPage: 마지막 페이지, onChangePage: 페이지를 바꿀 때 (번호를 넘긴다)
+
 const pageGroupSize = 10;
 
 const buttonClassName = 'flex size-[30px] cursor-pointer items-center justify-center rounded-[7px] border px-[8px] py-[5px] text-center text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] font-bold whitespace-nowrap';
@@ -9,6 +15,7 @@ const defaultClassName = 'border-[var(--prot-color-supporting-0f172a-alpha-7)] b
 const selectedClassName = 'border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-text-inverse)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-background-main)]';
 
 export default function OwnerPagination({page: requestedPage, lastPage, onChangePage, className = ''}) {
+    // 주소에 0, 음수, 마지막보다 큰 번호가 들어와도 번호 줄이 깨지지 않게 1 ~ lastPage 안으로 맞춘다
     const page = Math.min(Math.max(requestedPage, 1), lastPage);
     const groupStartPage = Math.floor((page - 1) / pageGroupSize) * pageGroupSize + 1;
     const groupEndPage = Math.min(groupStartPage + pageGroupSize - 1, lastPage);

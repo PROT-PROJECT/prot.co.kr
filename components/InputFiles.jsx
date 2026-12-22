@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 
+// defaultValue 를 넘기지 않을 때의 초기값. 기본값을 [] 로 쓰면 렌더할 때마다 새 배열이 되어 defaultValue 를 보는 useEffect 가
+// 매번 다시 돌고, 그 안의 setCountCall 이 다시 렌더를 불러 끝없이 렌더한다 (Maximum update depth exceeded)
 const EMPTY_DEFAULT_VALUE = [];
 
 const InputFiles = ({
@@ -20,6 +22,7 @@ const InputFiles = ({
     const [countCall, setCountCall] = useState(0);
     const userChanged = useRef(false);
 
+    // 파일 변경 시 처리
     const change = (event) => {
         const selectedFiles = Array.from(event.target.files);
         event.target.value = null;
@@ -40,6 +43,7 @@ const InputFiles = ({
         }
     };
 
+    // 파일 삭제 시 처리
     const remove = (file, index, isDefault) => {
         if (isDefault && file.id) {
             const updatedDefaults = [...defaultFiles];
@@ -82,10 +86,12 @@ const InputFiles = ({
                 </div>
             )}
 
+            {/* 파일이 없을 때 표시할 메시지 */}
             {(defaultFiles.length === 0 && files.length === 0) && (
                 <p className="m-noFile">파일을 첨부해주세요.</p>
             )}
 
+            {/* 파일 목록을 표시 */}
             {(defaultFiles.length > 0 || files.length > 0) && (
                 <div className="m-files-wrap">
                     <div className="m-files">

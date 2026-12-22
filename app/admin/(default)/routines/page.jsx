@@ -10,6 +10,17 @@ import {formatDate, formatDateTime, toSelectOptions} from "@/lib/util/utils";
 import {adminDotBadgeClassName} from "@/components/admin/adminClassNames";
 import {adminCenterFilter} from "@/components/admin/adminFilters";
 
+/*
+ * 관리자 루틴 (고객이 고른 시안 A 의 목록과 수정 패널). 트레이너가 회원에게 만든 루틴(트레이너앱의 회원 일지)이다
+ * 목록: GET /api/admin/routines (is_draft, center_id, body_part, difficulty, word, order_by, order_direction, page). 검색어는 루틴 이름(title)에서 찾는다
+ *   응답에 회원, 트레이너, 센터 객체가 없어(id 만) 회원, 트레이너 칸을 두지 않았다
+ * 상세: GET /api/admin/routines/{id} 는 운동(routine_exercises)과 세트를 같이 싣는다
+ * 수정: PATCH /api/admin/routines/{id} (title, body_part, difficulty, target_minutes). 부위, 난이도, 목표 시간은 보내지 않으면 지워져 고칠 수 있는 칸으로 둔다
+ *   이 세 칸은 저장한 루틴은 필수, 임시저장 루틴은 비울 수 있어 필수 표시를 두지 않고 안내로 알린다. 운동과 세트는 트레이너앱에서 고쳐 값만 보여 준다
+ * 삭제: DELETE /api/admin/routines (ids). soft delete 라 회원, 트레이너 목록에서 빠지고 이 루틴으로 남긴 운동 기록에는 제목이 남는다
+ * 기간(started_at, ended_at), 트레이너, 회원 조건은 목록 부품에 날짜, 검색 필터가 없어 두지 않았다
+ */
+
 const destroyDescription = '회원과 트레이너 목록에서 빠지고, 이 루틴으로 남긴 운동 기록에는 이름이 남아요.';
 
 const isDraft = routine => routine.is_draft === 1;
@@ -24,6 +35,7 @@ const getDifficultyLabel = routine => (routine.difficulty === null ? EMPTY_CELL_
 
 const getTargetMinutesLabel = routine => (routine.target_minutes === null ? EMPTY_CELL_LABEL : `${routine.target_minutes}분`);
 
+// 운동마다 순서대로 운동 이름과 세트 수
 function RoutineExercises({routine}) {
     if (routine.routine_exercises.length === 0) return '담은 운동이 없어요.';
     return (
@@ -108,6 +120,7 @@ function RoutineIndex() {
     );
 }
 
+// 조회 조건을 주소에서 읽어(useSearchParams) Suspense 로 감싼다
 export default function Page() {
     return (
         <Suspense>

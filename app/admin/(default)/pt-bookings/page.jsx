@@ -10,8 +10,19 @@ import {addHyphen, formatDate, formatDateTime, formatNullableDateTime, formatSch
 import {adminDotBadgeClassName} from "@/components/admin/adminClassNames";
 import {adminCenterFilter} from "@/components/admin/adminFilters";
 
+/*
+ * 관리자 PT 예약 (고객이 고른 시안 A 의 목록과 수정 패널)
+ * 목록: GET /api/admin/pt-bookings (status, center_id, order_by, order_direction, page). 검색어(word)를 받지 않아 검색칸을 두지 않는다
+ * 수정: PATCH /api/admin/pt-bookings/{id} (purposes, description). 상태, 예약 일시, 상품은 수락, 반려, 취소 흐름으로만 바뀌어 값만 보여 준다
+ *   운동 목적은 하나도 고르지 않으면 null 을 보내 비운다 (빈 배열은 키가 빠져 서버가 그대로 둔다)
+ * 삭제: DELETE /api/admin/pt-bookings (ids). 행을 지운다. 승인한 예약이나 수업이 생긴 예약(승인 뒤 회원이 취소한 예약 포함)이 하나라도 있으면 아무것도 지우지 않고 403 이다
+ *   승인 탭에서는 지울 수 있는 행이 없어 삭제 버튼을 두지 않고, 패널도 승인한 예약에는 두지 않는다. 수업이 생겼는지는 응답에 없어 서버 문구로 알린다
+ * 기간(started_at, ended_at), 트레이너, 회원 조건은 목록 부품에 날짜, 검색 필터가 없어 두지 않았다
+ */
+
 const destroyDescription = '수업이 생긴 예약은 삭제할 수 없어요. 삭제한 예약은 되돌릴 수 없어요.';
 
+// 대기는 처리할 일이라 경고 색, 승인은 성공 색, 반려와 취소는 끝난 신청이라 회색이다
 const statusBadgeTones = {
     [PtBookingStatus.PENDING]: badgeTones.warning,
     [PtBookingStatus.ACCEPTED]: badgeTones.success,
@@ -95,6 +106,7 @@ function PtBookingIndex() {
     );
 }
 
+// 조회 조건을 주소에서 읽어(useSearchParams) Suspense 로 감싼다
 export default function Page() {
     return (
         <Suspense>

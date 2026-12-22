@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+// 리덕스
 import { useDispatch, useSelector } from "react-redux";
 import { actions } from "@/app/store";
 

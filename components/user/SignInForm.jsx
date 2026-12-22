@@ -14,6 +14,14 @@ import authApi from "@/lib/api/authApi";
 import {SIGN_IN_NOT_REGISTERED, SIGN_IN_SIGNED_IN} from "@/lib/util/constants";
 import {getSignedInPath} from "@/lib/util/utils";
 
+// 로그인 휴대폰 번호 입력과 인증. Figma 로그인 · 기존 회원 프레임(1:4790), 다크(31:21582) 기준
+// 입력칸은 비어 있는 상태로 시작한다. Figma 에 그려진 번호는 입력 예시라 초기값으로 넣지 않는다
+// 휴대폰 번호 칸, 안내 카드, 아래 버튼은 회원가입(SignUpForm)과 같은 Figma 부품이라 같은 컴포넌트를 쓴다
+// 아래 버튼: 인증번호 받기(POST /api/contact-verifications) → 인증번호 칸이 나오고 로그인(/verify 뒤 POST /api/sign-in). 단계는 useContactVerification 이 맡는다
+// 휴대폰 번호를 11자리까지 넣으면 인증번호를 바로 보내고, 인증번호 6자리를 넣으면 바로 로그인한다. 아래 버튼도 그대로 누를 수 있다 (autoAdvance, 사용자 지시 12-07)
+// 로그인 결과 (01-B): 로그인이면 센터가 없는 회원은 센터 선택, 있으면 홈(로그인 전에 보던 화면). 가입 정보 없음, 탈퇴한 계정은 모달을 띄운다
+// 퍼블리싱 결정의 "인증번호 받기는 센터 선택으로 간다" 는 API 연동 전 처리라 로그인 결과로 바꿨다
+
 const defaultValues = {
     contact: '',
     code: '',
@@ -26,8 +34,10 @@ export default function SignInForm() {
     const {login} = useAuth();
 
     const [isNotRegisteredOpen, setIsNotRegisteredOpen] = useState(false);
+    // 탈퇴한 계정 모달. 닫는 전환 동안 카드가 남게 탈퇴한 계정 값은 지우지 않는다
     const [isRestoreOpen, setIsRestoreOpen] = useState(false);
     const [withdrawnUser, setWithdrawnUser] = useState(null);
+    // 로그인하고 다음 화면으로 넘어가는 중인지. useAuth.login 은 조금 기다린 뒤 이동해서, 그동안 버튼을 다시 누르면 이미 쓴 인증으로 다시 부르게 된다
     const [isLeaving, setIsLeaving] = useState(false);
 
     const signIn = (user, token) => {
@@ -51,6 +61,7 @@ export default function SignInForm() {
         },
     });
 
+    // 복구할 수 없는 계정, 요청이 많아 거절된 경우는 서버 문구가 알림으로 뜨고 모달에 머문다
     const restoreMutation = useMutation({
         mutationFn: () => authApi.restore({contact}),
         onSuccess: (response) => signIn(response.data.data.user, response.data.data.token),
@@ -71,6 +82,7 @@ export default function SignInForm() {
                 <VerificationCodeField id="sign-in-code" control={control} name="code" remainingSeconds={verification.remainingSeconds} isVerified={verification.isVerified} onResend={verification.sendCode} isResending={verification.isSending} className="mt-[14px]"/>
             )}
 
+            {/* Figma 의 아래 여백 20px 은 페이지 아래 여백에 합쳤다 */}
             <InfoCard variant="signIn" className="mt-[14px]">
                 받지 못한 경우 통신사 차단 설정을 확인해주세요.
             </InfoCard>

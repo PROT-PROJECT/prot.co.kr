@@ -2,6 +2,9 @@ import PolicyDocument, {PolicySection} from "@/components/app/PolicyDocument";
 import PolicyList from "@/components/app/PolicyList";
 import {PROT_EMAIL, PROT_PHONE, PROT_SUPPORT_HOURS, USER_POLICY_PATH} from "@/lib/util/constants";
 
+// 회원앱 계정 삭제 안내. 구글 플레이 회원앱(프로티) 데이터 보안에 적는 계정 삭제 주소다
+// 단계는 마이(회원 탈퇴 글자 버튼), 회원 탈퇴 화면(탈퇴 사유는 고르지 않아도 된다, 탈퇴하기), 탈퇴 확인 모달(해지하기) 순서다
+// 탈퇴한 뒤 7일 안에 같은 번호로 로그인하면 계정 복구 모달이 뜬다 (SignInResultModals 의 탈퇴한 계정)
 export default function Page() {
     return (
         <PolicyDocument title="계정 삭제 안내" fallbackHref={USER_POLICY_PATH}>

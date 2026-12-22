@@ -22,13 +22,25 @@ import {CHECK_IN_PATH} from "@/lib/util/constants";
 import {formatWorkoutDuration} from "@/lib/util/utils";
 import {FormatWorkoutType, FormatWorkoutTypeRange, WorkoutType} from "@/enums/types";
 
+/*
+ * 회원앱 운동 기록 본문. Figma 수정본 운동 기록 · 부위·유형 선택(860:17030), 다크(860:17153)
+ * 값은 운동 진행 상황(GET /api/workouts/{id})의 운동 시간(elapsed_seconds, 멈춘 시간을 뺐다)과 저장한 부위, 유형(types)이다
+ *   진행 중이면 이번 운동 시간이 1초씩 늘고, 저장한 적이 있으면 그 부위, 유형을 고른 채로 연다
+ * 부위, 유형 행을 누르면 고르거나 풀고, [운동 기록 저장] 은 하나 이상 골랐을 때 POST /api/workouts/{id}/record 로 저장한다 (진행 중이면 서버가 운동을 끝낸다)
+ *   하나도 고르지 않고 누르면 Figma 대로 목록 아래에 '운동 부위나 유형을 한 가지 이상 선택해 주세요.' 를 띄우고, 행을 다시 누르면 숨긴다 (860:17068)
+ *   저장하면 Figma 대로 체크인(1:5858)으로 간다. 이 화면에 돌아오지 않게 기록을 바꿔(replace) 이동한다
+ * 행이 고른 모습은 Figma 가 숨겨 둔 선택 표시(860:17041, 붉은 원에 ✓)만 바뀐다. 행 범위 안내의 가운뎃점은 쉼표로 쓴다 (연동-6)
+ */
+
 const workoutTypes = Object.values(WorkoutType);
 
 const headingClassName = 'text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)]';
 
+// workoutId: 주소의 운동 id
 export default function WorkoutTypeRecord({workoutId}) {
     const {data: workout, isLoading, isError, dataUpdatedAt} = useWorkoutQuery(workoutId);
 
+    // 실패 문구는 axiosInstance 가 알림으로 띄운다 (다른 회원의 운동 등). 머리줄의 뒤로가기로 나갈 수 있다
     if (isError) return null;
 
     if (isLoading) return <WorkoutTypeRecordSkeleton/>;
@@ -36,6 +48,7 @@ export default function WorkoutTypeRecord({workoutId}) {
     return <WorkoutTypeForm workout={workout} measuredAt={dataUpdatedAt}/>;
 }
 
+// workout: 운동 진행 상황, measuredAt: 그 값을 받은 시각(밀리초, 운동 시간)
 function WorkoutTypeForm({workout, measuredAt}) {
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -45,6 +58,8 @@ function WorkoutTypeForm({workout, measuredAt}) {
     const isRunning = workout.ended_at === null && workout.paused_at === null;
     const elapsedSeconds = useElapsedSeconds(workout.elapsed_seconds, measuredAt, isRunning);
 
+    // 저장하면 끝난 운동을 진행 상황 캐시에 넣고, 홈 운동 카드(운동 완료)와 체크인 최근 출석(운동 부위, 운동 시간, 운동을 끝낸 시각으로 서버가 남긴 퇴장)을 다시 받게 한다
+    // 오늘 운동은 비워서(resetQueries) 홈에 돌아갔을 때 이전 '운동 중' 카드가 잠깐 보이지 않게 한다 (useTodayWorkoutQuery)
     const recordMutation = useMutation({
         mutationFn: () => workoutsApi.record(workout.id, {types: selectedTypes}),
         onSuccess: (res) => {
@@ -55,6 +70,7 @@ function WorkoutTypeForm({workout, measuredAt}) {
         },
     });
 
+    // 체크인으로 바뀌기 전까지 다시 누르지 않게 성공한 뒤에도 막아 둔다
     const isSaving = recordMutation.isPending || recordMutation.isSuccess;
 
     const toggleType = (type) => {
@@ -77,6 +93,7 @@ function WorkoutTypeForm({workout, measuredAt}) {
                 <h2 className={`mt-[32px] font-bold ${headingClassName} ${primaryTextClassName}`}>오늘 어떤 운동 하셨나요?</h2>
                 <p className={`mt-[7px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>오늘 운동한 부위나 운동 유형을 모두 선택해 주세요.</p>
 
+                {/* 측정 시간. 테두리가 있어서 Figma 좌표(왼쪽 15px, 위 24px, 시간 위 19px)에서 테두리 1px 을 뺀다. 시간은 길어질 수 있어 오른쪽에 붙인다 */}
                 <div className={`mt-[25px] flex h-[72px] items-start justify-between gap-[12px] rounded-[16px] px-[14px] ${outlinedCardClassName}`}>
                     <span className={`mt-[23px] font-medium whitespace-nowrap ${labelClassName} ${secondaryTextClassName}`}>이번 운동 시간</span>
                     <span role="timer" className={`mt-[18px] font-bold tabular-nums whitespace-nowrap text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>{formatWorkoutDuration(elapsedSeconds)}</span>
@@ -103,6 +120,8 @@ function WorkoutTypeForm({workout, measuredAt}) {
     );
 }
 
+// 부위, 유형 한 줄 (Figma 하체 860:17038). 테두리가 있어서 Figma 좌표(이름 왼쪽 15px, 선택 표시 오른쪽 23px)에서 테두리 1px 을 뺀다
+// 이름과 범위 안내는 6px 띄워 이어 쓰고, 선택 표시(26px 원)는 오른쪽 끝에 둔다
 function WorkoutTypeRow({type, isSelected, onToggle}) {
     return (
         <button type="button" aria-pressed={isSelected} onClick={onToggle} className={`flex h-[50px] w-full cursor-pointer items-center gap-[6px] rounded-[12px] pr-[22px] pl-[14px] text-left ${outlinedCardClassName}`}>
@@ -117,6 +136,7 @@ function WorkoutTypeRow({type, isSelected, onToggle}) {
     );
 }
 
+// 받는 동안 자리. 제목, 설명, 측정 시간 카드, 부위, 유형 제목과 여섯 줄을 같은 자리와 크기로 그린다
 function WorkoutTypeRecordSkeleton() {
     return (
         <main aria-busy="true" className={workoutMainClassName}>

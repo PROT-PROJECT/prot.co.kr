@@ -24,35 +24,58 @@ import {IMAGE_UPLOAD_ACCEPT, MESSAGE_MAX_LENGTH} from "@/lib/util/constants";
 import {showConfirm} from "@/lib/util/dialog";
 import {formatDate, formatMonthDayWeekday, formatTwelveHourTime, formatUserConversationName, getGivenNameInitial, getUserConversationPartner} from "@/lib/util/utils";
 
+/*
+ * 회원앱 메시지 대화. Figma 메시지 · 김민수 트레이너 · 일지 도착(1:6532, 다크 31:25673), 메시지 · 김민수 트레이너 · 수업 종료(860:21314, 다크 860:21362) 390x844 기준
+ * 머리줄 이름과 차단 상태는 GET /api/conversations/{id}, 메시지는 GET /api/conversations/{id}/messages 로 받는다
+ * 메시지는 최신순 페이지로 와서 펼친 뒤 오래된 메시지부터 그리고, 맨 위까지 올리면 이전 메시지 페이지를 받는다
+ * 받기, 새 메시지 합치기, 자동 읽음(PATCH /api/conversations/{id}/read), 스크롤은 트레이너앱 대화와 같이 쓰는 useConversationQueries, useConversationMessages 가 맡는다
+ * 보내기는 낙관적 UI 다 (useSendConversationMessage, 사용자 지시 12-08). 보낸 메시지가 보낸 말풍선 자리에 바로 생기고, 보내지 못하면 아래에 다시 보내기와 삭제가 붙는다
+ * 좌표는 상태바(44px) 아래 본문 컨테이너(y 47) 기준이다
+ * Figma 는 제목 줄과 아래 입력 줄 사이만 안쪽 스크롤로 그렸다. 웹뷰에서는 문서 스크롤로 두고 제목 줄은 위에 붙이고(sticky) 입력 줄은 아래에 고정한다
+ * 뒤로가기는 Figma 연결이 없다. 이전 화면으로 돌아가고, 기록이 없으면 이 화면으로 오는 연결이 있는 대화 목록(1:6499)으로 간다
+ * Figma 뒤로가기 아이콘은 24px 이지만 BackButton 이 22px 이라 아이콘 가운데를 Figma 자리에 맞춘다
+ * 입력칸은 비워 두고 시작한다
+ * 머리줄 차단 왼쪽의 신고는 Figma 에 없다 (사용자 지시 12-14 Apple 1.2 심사 대응, ConversationReport)
+ */
+
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 const captionClassName = 'text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)]';
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 const tertiaryTextClassName = 'text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
+// 제목 줄, 입력 줄 바탕. Figma 는 바탕 없이 화면 바탕이 보이고 그 아래로 대화가 지나가지 않는다. 스크롤되는 대화를 가리도록 화면 바탕과 같은 색을 둔다
 const barBackgroundClassName = 'bg-[var(--prot-color-supporting-fcfcfc)] dark:bg-[var(--prot-dark-background-main)]';
 
+// 날짜 줄 (5월 12일 (수)). 메시지 날짜가 바뀌는 곳마다 그린다. Figma 는 첫 줄만 있어 그 뒤 날짜 줄은 메시지 사이 간격(22px)만큼 띄운다
 const dateLineClassName = `relative -left-[0.38px] text-center font-normal ${bodySmallClassName} ${tertiaryTextClassName}`;
 
+// 메시지 사이 간격. 날짜 줄 바로 아래 메시지는 Figma 첫 메시지 자리(28.36px)다
 const getMessageSpacingClassName = (isAfterDateLine) => (isAfterDateLine ? 'mt-[28.36px]' : 'mt-[22px]');
 
+// 받은 메시지 줄의 프로필 (상대 이름 첫 글자)
 const avatarClassName = 'mb-[0.43px] flex size-[32.004px] flex-none items-center justify-center rounded-[16.002px]';
 
+// 말풍선 모서리. 받은 말풍선은 왼쪽 아래, 보낸 말풍선은 오른쪽 아래가 작다
 const receivedBubbleRoundClassName = 'rounded-tl-[22.091px] rounded-tr-[22.091px] rounded-br-[22.091px] rounded-bl-[5.523px]';
 const sentBubbleRoundClassName = 'rounded-tl-[22.091px] rounded-tr-[22.091px] rounded-br-[5.523px] rounded-bl-[22.091px]';
 
+// 말풍선은 글자 길이에 따라 늘고, 길면 줄바꿈된다. 보낸 글의 줄바꿈은 그대로 보여 준다. 다크 시안은 그림자가 없다
 const receivedBubbleClassName = `min-w-0 whitespace-pre-line ${receivedBubbleRoundClassName} border-[1.381px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] pt-[15.686px] pr-[21.619px] pb-[15.552px] pl-[12.619px] font-normal drop-shadow-[0px_1.381px_1.381px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:drop-shadow-none ${bodySmallClassName} ${primaryTextClassName}`;
 const sentBubbleClassName = `min-w-0 whitespace-pre-line ${sentBubbleRoundClassName} bg-[var(--prot-color-brand-primary)] pt-[16px] pr-[26.776px] pb-[18px] pl-[14.224px] font-normal text-[color:var(--prot-color-text-inverse)] drop-shadow-[0px_1.381px_1.381px_rgba(23,23,23,0.04)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none ${bodySmallClassName}`;
 
+// 수업 안내 카드의 버튼 (PROT / Button, Size=Medium). 두 버튼이면 반씩 나눈다
 const lessonNoticeButtonClassName = `${mediumButtonClassName} flex-1 text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)]`;
 const lessonNoticePrimaryButtonClassName = `${lessonNoticeButtonClassName} ${mediumPrimaryButtonColorClassName}`;
 const lessonNoticeSecondaryButtonClassName = `${lessonNoticeButtonClassName} ${mediumSecondaryButtonColorClassName}`;
 
 const secondaryTextClassName = 'text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
+// conversationId: 주소의 대화 id
 export default function UserConversation({conversationId}) {
     const {conversationQuery, messagesQuery} = useConversationQueries({api: conversationsApi, conversationId, conversationQueryKey: getUserConversationQueryKey(conversationId)});
     const {data: conversation, isLoading} = conversationQuery;
     const [isReportOpen, setIsReportOpen] = useState(false);
+    // 입력 줄이 보내고, 메시지 목록이 보내지 못한 메시지를 다시 보내거나 지운다
     const messageSender = useSendConversationMessage({
         api: conversationsApi,
         conversationId,
@@ -61,7 +84,10 @@ export default function UserConversation({conversationId}) {
     });
 
     return (
+        // Figma 대화 영역 아래 끝에서 화면 아래까지 108.65px (입력 줄 78.57px 포함) 을 비운다
         <div className="pb-[108.65px]">
+            {/* 제목 줄은 Figma 대화 영역이 시작하는 y 68.35 까지다. 제목은 화면 가운데보다 2.09px 오른쪽에 있다 */}
+            {/* 상대 이름은 길면 말줄임한다 */}
             <header className={`sticky top-[env(safe-area-inset-top)] z-10 grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-start gap-x-[8px] px-[12px] pt-[12.13px] pb-[30.22px] ${barBackgroundClassName}`}>
                 <BackButton fallbackHref="/messages" className="mt-[2.87px] ml-[7px]"/>
                 {isLoading && (
@@ -69,9 +95,11 @@ export default function UserConversation({conversationId}) {
                         <Skeleton className="h-[18px] w-[120px] rounded-[4px]"/>
                     </div>
                 )}
+                {/* 다시 받기가 실패해도 받아 둔 값으로 그리도록 상태가 아니라 데이터가 있는지로 그린다 */}
                 {conversation && (
                     <>
                         <h1 className={`relative left-[2.09px] truncate font-bold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>{formatUserConversationName(conversation)}</h1>
+                        {/* 신고는 대표와의 대화에도 있고, 차단은 회원이 트레이너에게만 해서 대표와의 대화에서는 그리지 않는다 (12 상태 흐름 차단) */}
                         <div className="mt-[5.87px] flex items-center gap-[12px] justify-self-end">
                             <ConversationReportButton isOpen={isReportOpen} onClick={() => setIsReportOpen(true)}/>
                             {conversation.type === ConversationType.USER_TRAINER && <BlockButton conversation={conversation} conversationId={conversationId}/>}
@@ -82,6 +110,8 @@ export default function UserConversation({conversationId}) {
 
             <main className="pr-[15.88px] pl-[16px]">
                 {(isLoading || messagesQuery.isLoading) && <ConversationMessagesSkeleton/>}
+                {/* 처음 불러오기 실패는 axiosInstance 공통 처리가 맡는다. 참여하지 않은 대화(403)는 상세 요청이 알림을 띄우고, 없는 대화(404)와 서버 오류(5xx)는 다시시도 화면으로 옮긴다 */}
+                {/* 다시 받기가 실패해도 받아 둔 메시지가 사라지지 않게 상태가 아니라 데이터가 있는지로 그린다 */}
                 {conversation && messagesQuery.data && (
                     <ConversationMessages
                         conversation={conversation}
@@ -98,6 +128,7 @@ export default function UserConversation({conversationId}) {
                 )}
             </main>
 
+            {/* 처음 불러오기에 실패해 대화가 없으면(참여하지 않은 대화) 보낼 곳이 없어 입력 줄을 그리지 않는다. 받는 동안은 고정 요소라 그대로 그린다 */}
             {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.block_id !== null} onSend={messageSender.send}/>}
 
             <ConversationReportSheet isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} api={conversationsApi} conversationId={conversationId}/>
@@ -105,6 +136,11 @@ export default function UserConversation({conversationId}) {
     );
 }
 
+// 머리줄의 차단과 차단 해제. block_id 가 없으면 차단(POST /api/blocks), 있으면 차단 해제(DELETE /api/blocks/{id})
+// 차단한 동안은 Figma 차단해제 조각(1:6577) 대로 꺾인 화살표 아이콘과 '해제' 로 그린다
+// 차단한 동안은 두 쪽 모두 이 대화에 보낼 수 없다 (정해야할것 12-D). 회원 쪽 입력 줄은 막아둔다 (MessageInputBar)
+// 차단은 공용 확인 모달로 한 번 묻는다. 해제는 다시 차단할 수 있어 묻지 않는다 (확인 창은 Figma 에 없다, 사용자 지시 11-30)
+// 성공하면 대화 상세를 다시 받을 때까지 누를 수 없게 무효화를 기다린다
 function BlockButton({conversation, conversationId}) {
     const queryClient = useQueryClient();
     const isBlocked = conversation.block_id !== null;
@@ -160,6 +196,8 @@ function BlockButton({conversation, conversationId}) {
     );
 }
 
+// 메시지 목록. data: 메시지 무한 목록 (최신순 페이지), dataUpdatedAt: 무한 목록을 받은 시각, refetchPages: 무한 목록의 받아 둔 페이지를 모두 다시 받는다
+// onRetry, onDiscard: 보내지 못한 메시지를 다시 보내기, 지우기 (useSendConversationMessage)
 function ConversationMessages({conversation, conversationId, data, dataUpdatedAt, hasNextPage, isFetchingNextPage, fetchNextPage, refetchPages, onRetry, onDiscard}) {
     const queryClient = useQueryClient();
     const partnerInitial = getGivenNameInitial(getUserConversationPartner(conversation).name);
@@ -172,6 +210,7 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
         data,
         dataUpdatedAt,
         refetchPages,
+        // 대화 목록의 읽지 않은 수와 홈 메시지 아이콘의 점(HomeMessageDot)이 바뀐다
         onRead: () => Promise.all([
             queryClient.invalidateQueries({queryKey: userConversationsQueryKey, exact: true}),
             queryClient.invalidateQueries({queryKey: unreadConversationCountQueryKey}),
@@ -184,6 +223,7 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
 
     return (
         <>
+            {/* 맨 위까지 올리면 이전 메시지 페이지를 받는다 */}
             <InfinitePagination hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} fetchNextPage={fetchNextPage}/>
             {messages.map((message, index) => {
                 const isNewDate = index === 0 || formatDate(messages[index - 1].created_at) !== formatDate(message.created_at);
@@ -195,6 +235,8 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
                         {message.type === MessageType.LESSON_ENDED || message.type === MessageType.JOURNAL_ARRIVED ? (
                             <LessonNoticeCard message={message} trainerName={partnerName} spacingClassName={spacingClassName}/>
                         ) : message.isUnsent ? (
+                            // 보내는 중이거나 보내지 못한 메시지. 보낸 말풍선 자리에 그리고, 보내는 중이면 흐리게, 보내지 못했으면 아래에 다시 보내기와 삭제를 둔다
+                            // 트레이너를 차단한 동안은 다시 보내도 서버가 거절해서 다시 보내기를 막는다
                             <div className={spacingClassName}>
                                 <div className={`flex justify-end ${message.isSendFailed ? '' : sendingMessageClassName}`}>
                                     <UnsentMessageContent params={message.params} bubbleClassName={sentBubbleClassName} photoRoundClassName={sentBubbleRoundClassName}/>
@@ -202,10 +244,12 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
                                 {message.isSendFailed && <UnsentMessageActions className="mt-[6px]" isRetryDisabled={conversation.block_id !== null} onRetry={() => onRetry(message)} onDiscard={() => onDiscard(message)}/>}
                             </div>
                         ) : message.is_mine ? (
+                            // 보낸 메시지. Figma 는 보낸 말풍선에 시각을 그리지 않았다
                             <div className={`${spacingClassName} flex justify-end`}>
                                 <ConversationMessageContent message={message} bubbleClassName={sentBubbleClassName} photoRoundClassName={sentBubbleRoundClassName}/>
                             </div>
                         ) : (
+                            // 받은 메시지. 말풍선 옆에 보낸 시각을 그린다
                             <div className={`${spacingClassName} flex items-end gap-[8px]`}>
                                 <span className={`${avatarClassName} bg-[var(--prot-color-brand-primary)] font-extrabold text-[color:var(--prot-color-text-inverse)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-background-main)] ${bodySmallClassName}`}>{partnerInitial}</span>
                                 <ConversationMessageContent message={message} bubbleClassName={receivedBubbleClassName} photoRoundClassName={receivedBubbleRoundClassName}/>
@@ -219,6 +263,9 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
     );
 }
 
+// 수업 안내 카드 (PROT / Card / Patterns, Kind=Lesson journal message, Lesson complete message). 트레이너가 보낸 수업 종료(LESSON_ENDED), 수업일지 도착(JOURNAL_ARRIVED) 메시지다
+// 수업일지 도착은 Figma 860:22123(다크 860:22169), 수업 종료는 860:22138(다크 860:22184)이고, [수업일지 열기]는 수업일지확인(1:6274), [만족도 응답]은 수업 만족도(1:8275)로 간다
+// 응답한 뒤에도 같은 카드다. 수업 만족도 화면에서 지금 응답을 보고 바꿀 수 있다 (Figma 에 응답한 뒤 카드 모습이 없다)
 function LessonNoticeCard({message, trainerName, spacingClassName}) {
     const isJournal = message.type === MessageType.JOURNAL_ARRIVED;
 
@@ -237,6 +284,13 @@ function LessonNoticeCard({message, trainerName, spacingClassName}) {
     );
 }
 
+// 메시지 입력 줄. 화면에 고정되는 요소라 회원앱 폭 안에 둔다
+// 보내기는 POST /api/conversations/{id}/messages 에 글(TEXT, body), 사진은 고른 사진 파일(PHOTO, photo_img)을 보낸다
+// 보내기는 트레이너앱 대화와 같은 useSendConversationMessage 다. 보낸 메시지가 대화에 바로 생겨서 입력칸을 바로 비우고, 보내는 동안에도 이어서 보낼 수 있다 (낙관적 UI)
+// 트레이너를 차단한 대화는 입력칸, 보내기를 막고 입력칸에 보낼 수 없다는 안내를 쓴다. 쓰던 글은 가려서 안내가 보이게 하고, 차단을 풀면 다시 보인다. Figma 에 없는 모습이다 (사용자 지시 11-30)
+//   사진, 카메라 버튼은 숨겨서 입력칸을 넓힌다. 두 버튼을 두면 입력칸이 좁아 안내 문구(14px 207.7px)가 360px 폭에서 잘린다 (12-11)
+// 사진은 기기의 사진 고르기(갤러리), 카메라는 찍어서 바로 보낸다. Figma 입력 줄에는 사진 버튼만 있어 트레이너앱 대화의 카메라 버튼을 사진 버튼 오른쪽에 더했다 (사용자 지시 12-11, 정해야할것 확정된 것 회원-29)
+// isBlocked: 상대 트레이너를 차단한 대화인지 (대화를 받기 전에는 false), onSend(params): 보내기
 function MessageInputBar({isBlocked, onSend}) {
     const [body, setBody] = useState('');
     const photoInputRef = useRef(null);
@@ -249,6 +303,7 @@ function MessageInputBar({isBlocked, onSend}) {
         setBody('');
     };
 
+    // 사진을 고르거나 찍으면 바로 보낸다. 같은 사진을 다시 고를 수 있게 고른 값을 비운다
     const handlePhotoChange = (event) => {
         const photo = event.target.files[0];
         event.target.value = '';
@@ -258,18 +313,23 @@ function MessageInputBar({isBlocked, onSend}) {
 
     return (
         <form onSubmit={handleSubmit} className={`fixed inset-x-0 bottom-0 z-10 mx-auto flex h-[calc(78.574px+env(safe-area-inset-bottom))] max-w-[var(--app-max-width)] items-start gap-[10px] pt-[12.58px] pr-[15.99px] pb-[env(safe-area-inset-bottom)] pl-[16px] ${barBackgroundClassName}`}>
+            {/* 사진은 기기 사진 선택(파일 입력)으로 고르고, 백엔드가 받는 형식(jpg, jpeg, png, gif, webp)만 고를 수 있게 한다 */}
             <input ref={photoInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} onChange={handlePhotoChange} className="hidden"/>
+            {/* 카메라: 앱은 기기 카메라, 웹 브라우저와 플러그인이 없는 예전 앱 빌드는 사진 촬영 입력 (휴대폰 브라우저는 카메라, PC 는 사진 고르기가 열린다) */}
             <input ref={camera.captureInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} capture="environment" onChange={handlePhotoChange} className="hidden"/>
+            {/* 차단한 동안은 사진, 카메라 버튼을 숨긴다. 누르는 영역은 위아래로 44px 까지 넓히고, 옆은 이웃과 겹치지 않게 간격(10px)의 반만 넓힌다 */}
             {!isBlocked && (
                 <>
                     <button type="button" aria-label="사진" onClick={() => photoInputRef.current.click()} className="relative mt-[10px] block size-[24px] flex-none cursor-pointer before:absolute before:-inset-y-[10px] before:-left-[10px] before:-right-[5px]">
                         <ThemeImg src="/images/user-messages/icon_picture.svg" darkSrc="/images/user-messages/icon_picture_dark.svg" width={24} height={24} alt=""/>
                     </button>
+                    {/* 카메라 그림은 트레이너앱 대화 입력 줄의 카메라 그림이다. 기기 카메라를 여는 동안은 누를 수 없다 (카메라가 두 번 뜨지 않게) */}
                     <button type="button" aria-label="카메라" onClick={camera.openCamera} disabled={camera.isCameraOpen} className="relative mt-[10px] block size-[24px] flex-none cursor-pointer disabled:cursor-default before:absolute before:-inset-x-[5px] before:-inset-y-[10px]">
                         <ThemeImg src="/images/trainer-messages/icon_camera.svg" darkSrc="/images/trainer-messages/icon_camera_dark.svg" width={24} height={24} alt=""/>
                     </button>
                 </>
             )}
+            {/* 입력 안내 문구는 Figma 처럼 가운데에 두고, 입력한 글은 왼쪽부터 쓴다 (PROT / Input / Patterns, Kind=Secondary) */}
             <input
                 type="text"
                 aria-label="메시지"
@@ -280,6 +340,8 @@ function MessageInputBar({isBlocked, onSend}) {
                 maxLength={MESSAGE_MAX_LENGTH}
                 className={`h-[44px] min-w-0 flex-1 rounded-[138.068px] border-[1.381px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-canvas)] px-[8px] font-normal outline-none placeholder-shown:text-center placeholder:text-[color:var(--prot-light-text-tertiary)] dark:border-[var(--prot-dark-border-control)] dark:bg-[var(--prot-dark-surface-elevated)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)] ${bodySmallClassName} ${primaryTextClassName}`}
             />
+            {/* 글이 비어 있으면 보낼 수 없다 (서버 required) */}
+            {/* 누를 수 없을 때는 화면 프레임에 없어 Component PROT / Icon Button 의 Disabled 변형대로 불투명도 40% 로 그린다 */}
             <button type="submit" aria-label="보내기" disabled={isBlocked || body.trim() === ''} className="mt-[0.35px] flex size-[44.002px] flex-none cursor-pointer items-center justify-center rounded-[22.008px] bg-[var(--prot-color-brand-primary)] disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">
                 <ThemeImg className="flex-none" src="/images/user-messages/icon_send.svg" darkSrc="/images/user-messages/icon_send_dark.svg" width={20.006} height={20.006} alt=""/>
             </button>
@@ -287,6 +349,8 @@ function MessageInputBar({isBlocked, onSend}) {
     );
 }
 
+// 로딩 중 대화 자리. 날짜 줄과 받은 말풍선, 보낸 말풍선, 받은 말풍선을 그린다
+// 말풍선은 한 줄 높이(받은 말풍선 테두리 포함 54px, 보낸 말풍선 54px)와 같은 모서리로, 글자 줄은 글자 크기만큼의 상자에 줄 높이와의 차이를 위아래 여백으로 준다 (날짜 14/20, 시각 12/18)
 function ConversationMessagesSkeleton() {
     return (
         <div aria-busy="true">

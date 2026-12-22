@@ -29,6 +29,7 @@ export default function InfinitePagination({isFetchingNextPage, hasNextPage, fet
         <>
             {isFetchingNextPage && (
                 <div style={{textAlign: 'center', padding: '20px'}}>
+                    {/*<p>로딩중...</p>*/}
                 </div>
             )}
             <div ref={observerRef} style={{height: '1px', width: '100%'}}></div>

@@ -1,3 +1,5 @@
+// 대표 웹 로그인 왼쪽 소개 글. Figma 로그인 · 헬스장 코드(1:14414, 다크 31:32217)
+// 로그인(/owner/login)과 비밀번호 찾기(/owner/password-reset)가 같이 쓴다
 export default function AuthLoginHero() {
     return (
         <>

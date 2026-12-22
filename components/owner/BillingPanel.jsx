@@ -31,6 +31,21 @@ import {
     tableDotBadgeDotClassName,
 } from "@/components/owner/ownerClassNames";
 
+/*
+ * 설정 요금 결제의 이용요금 카드와 결제 내역 (고객 답 12-14, 설계서 17 이용요금.md). 센터가 프로티에 내는 월 이용요금을 토스페이먼츠 자동결제로 낸다. 회원이 센터에 내는 PT 결제와는 다른 돈이다
+ * Figma 에 시안이 없어 기존 대표 웹 부품(설정 카드, 상태 뱃지, 가운데 모달, 결제 표)으로 새로 만든 화면이다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면")
+ * 카드: GET /api/owner/subscription. 상태마다 안내 문구(getNotice), 값(getRows), 버튼이 다르다
+ *   이용요금이 등록되지 않은 센터는 프로티의 이메일과 전화번호를 보여준다. 요금제를 골라 신청하는 기능은 없다 (고객 답 12-14)
+ *   등록한 카드는 지울 수 없고 변경만 한다. 이용이 끝나면 서버가 카드를 지워 다시 등록한다
+ * 첫 결제와 이용이 끝난 뒤 다시 하는 결제(new_billing_day 가 있는 동안)는 카드를 등록하거나 변경할 때도, 등록한 카드로 지금 결제할 때도 먼저 결제 조건 동의 모달(BillingTermsModal)을 띄운다
+ *   첫 결제가 거절되고 며칠 뒤 다시 결제하면 매월 결제일이 달라지고 그 사이 금액도 바뀔 수 있어 매번 동의받는다. 매달 결제하고 있는 센터의 카드 변경과 밀린 요금 결제는 조건이 바뀌지 않아 바로 한다
+ * 카드 등록하고 결제하기, 카드 변경: 토스페이먼츠 카드 등록창(requestBillingAuth)을 연다
+ *   등록창을 마치면 토스가 이 화면 주소로 돌려보내며 인증 키를 붙인다 (page.jsx 가 cardReturn 으로 넘긴다). 그 키를 서버로 한 번만 보내고 주소에서 지운다
+ *   낼 이용요금이 있으면 서버가 카드를 등록하면서 바로 결제한다. 카드는 등록됐는데 결제가 거절될 수 있어 실패해도 구독을 다시 받는다
+ * 결제됐는지 모르면 서버가 확인하는 동안(has_confirming_payment) 5초마다 다시 받고(useOwnerSubscriptionQuery) 버튼을 막는다. 확인이 끝나면 결과를 알린다
+ * 거절 문구는 axiosInstance 가 공용 알림으로 띄운다
+ */
+
 const buttonClassName = `flex h-[40px] flex-none cursor-pointer items-center justify-center rounded-[10px] border px-[16px] font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-50 ${bodySmallClassName}`;
 
 const primaryButtonClassName = `${buttonClassName} border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]`;
@@ -39,23 +54,30 @@ const secondaryButtonClassName = `${buttonClassName} ${borderColorClassName} ${s
 
 const priceClassName = `font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`;
 
+// 안내 문구 상자. 결제 실패는 붉은 바탕이다
 const noticeClassName = `mt-[16px] flex flex-col gap-[4px] rounded-[12px] px-[14px] py-[12px] break-keep ${bodySmallClassName} ${primaryTextClassName}`;
 const defaultNoticeToneClassName = 'bg-[var(--prot-color-surface-canvas)] dark:bg-[var(--prot-dark-background-secondary)]';
 const failedNoticeToneClassName = 'bg-[var(--prot-color-supporting-fff8f7)] dark:bg-[var(--prot-dark-brand-tint)]';
 
+// 이름과 값 줄. 값은 결제 실패 사유처럼 길 수 있어 줄을 바꾼다
 const rowsClassName = `mt-[16px] grid grid-cols-[auto_minmax(0,1fr)] gap-x-[24px] gap-y-[8px] ${bodySmallClassName}`;
 
+// 카드 등록창이 돌려보낼 주소. 토스가 성공이면 customerKey, authKey 를, 실패면 code, message 를 뒤에 붙인다 (page.jsx 의 getCardReturn 이 읽는다)
 const getCardReturnUrl = (params) => `${location.origin}${getHrefWithSearchParams(OWNER_BILLING_PATH, params)}`;
 
+// 이용이 끝난 이유와 날짜
 const getEndedText = (subscription) => `${FormatSubscriptionEndReason[subscription.end_reason]}로 ${formatMonthDayOrFullDate(getLastUsedOn(subscription))}에 이용이 종료됐어요.`;
 
+// 결제하지 못한 사유가 있는 첫 결제, 다시 하는 결제의 안내. 카드를 변경하면 서버가 바로 결제한다
 const rejectedCardNotice = '이용요금을 결제하지 못했어요. 카드를 변경하시면 변경하신 카드로 바로 결제돼요.';
 
+// 상태별 안내 문구 {isFailed: 붉은 바탕인지, lines}. 안내할 것이 없으면 null
 const getNotice = (subscription) => {
     if (subscription.has_confirming_payment === 1) {
         return {isFailed: false, lines: ['결제 결과를 확인하고 있어요. 확인이 끝나면 이 화면에 바로 표시돼요.']};
     }
 
+    // 이 서버에 자동결제 키가 없으면 카드를 등록하거나 결제할 수 없다. 결제를 안내하는 문구 대신 문의를 안내한다
     if (subscription.monthly_price !== null && subscription.is_billing_enabled === 0) {
         return {isFailed: false, lines: [...(subscription.status === SubscriptionStatus.ENDED ? [getEndedText(subscription)] : []), '지금은 카드를 등록하거나 결제하실 수 없어요. 프로티에 문의해주세요.']};
     }
@@ -87,6 +109,7 @@ const getNotice = (subscription) => {
     return null;
 };
 
+// 상태에 맞는 값 줄 {label, value}. 값이 없는 줄은 뺀다
 const getRows = (subscription) => {
     const {status} = subscription;
     const isEnded = status === SubscriptionStatus.ENDED;
@@ -104,11 +127,13 @@ const getRows = (subscription) => {
     ].filter(row => row.value !== null);
 };
 
+// 결제를 마친 구독의 알림 문구
 const getPaidAlert = (subscription) => ({
     title: '이용요금을 결제했어요',
     description: `${formatMonthDayOrFullDate(subscription.period_ended_on)}까지 이용하실 수 있고 다음 결제일은 ${formatMonthDayOrFullDate(subscription.next_charge_on)}이에요.`,
 });
 
+// cardReturn: 카드 등록창에서 돌아온 결과 {isSuccess, ...} (page.jsx 의 getCardReturn). 등록창을 거치지 않고 열었으면 null
 export default function BillingPanel({cardReturn, className = ''}) {
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -121,6 +146,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
 
     const refreshSubscription = () => invalidateOwnerSubscription(queryClient);
 
+    // 결과를 모르는 결제(has_confirming_payment)는 알리지 않고 카드의 안내가 확인하고 있다고 보여준다
     const announceCard = ({subscription: nextSubscription, isCharged}) => {
         if (nextSubscription.has_confirming_payment === 1) return;
 
@@ -157,6 +183,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
         onError: refreshSubscription,
     });
 
+    // 토스페이먼츠 카드 등록창. 등록을 마치면 화면 전체가 돌아올 주소로 옮겨지고, 닫으면 USER_CANCEL 오류로 끝난다. 동의한 조건은 돌아와서 카드를 등록할 때 같이 보내게 주소에 싣는다
     const cardWindowMutation = useMutation({
         mutationFn: async (agreedTerms) => {
             const tossPayments = await loadTossPayments(process.env.NEXT_PUBLIC_TOSS_BILLING_CLIENT_KEY);
@@ -174,6 +201,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
 
     const isChargeRequesting = registerCardMutation.isPending || payMutation.isPending;
 
+    // 카드 등록창에서 돌아왔으면 인증 키를 한 번만 보낸다. 새로고침해도 다시 보내지 않고 인증 키가 주소에 남지 않게 주소에서 지운다
     useEffect(() => {
         if (cardReturn === null || isCardReturnHandledRef.current) return;
         isCardReturnHandledRef.current = true;
@@ -182,8 +210,12 @@ export default function BillingPanel({cardReturn, className = ''}) {
         else if (!TOSS_PAYMENT_CANCELED_CODES.includes(cardReturn.code)) showAlert({title: '카드를 등록하지 못했어요', description: cardReturn.message});
 
         router.replace(OWNER_BILLING_PATH, {scroll: false});
+        // 돌아온 결과는 화면을 열 때 한 번만 처리한다
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cardReturn]);
 
+    // 확인하던 결제가 끝나면 결과를 알리고, 이용할 수 있는지를 담은 센터 정보와 결제 내역을 다시 받는다
+    // 결제를 요청하는 중에 다시 받은 값이 잠깐 확인 중이었던 것은 그 요청의 응답이 알리므로 여기서 알리지 않는다. 지점을 바꿔 값이 비면 처음 상태로 되돌린다
     useEffect(() => {
         const isConfirming = subscription !== undefined && subscription.has_confirming_payment === 1;
         const isConfirmed = wasConfirmingRef.current && subscription !== undefined && !isConfirming;
@@ -195,6 +227,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
         showAlert(subscription.failure_message === null ? getPaidAlert(subscription) : {title: '이용요금을 결제하지 못했어요', description: subscription.failure_message});
     }, [subscription, isChargeRequesting, queryClient]);
 
+    // 결제 내역은 구독과 따로 받으므로 구독을 기다리지 않고 같이 그린다
     if (subscription === undefined) {
         return (
             <>
@@ -206,6 +239,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
         );
     }
 
+    // 결제할 이용요금이 없는 센터가 주소로 이 화면을 열면 OwnerUsageGuard 가 대시보드로 보낸다. 옮기는 동안 도입 문의 안내를 보여주지 않는다
     if (hasNoBilling(subscription)) return null;
 
     const {status} = subscription;
@@ -223,6 +257,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
 
     const needsAgreement = subscription.new_billing_day !== null;
 
+    // 화면을 오래 열어둔 사이 금액이나 날짜가 바뀌었을 수 있어 지금 조건을 다시 받으며 띄운다
     const openTermsModal = ({isPayNow}) => {
         setTermsModal({isOpen: true, isPayNow});
         refetch();
@@ -240,6 +275,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
         else payMutation.mutate({});
     };
 
+    // 카드 등록창은 모달 위에 떠서, 등록창을 닫으면 다시 열 수 있게 모달을 그대로 둔다
     const submitTerms = (agreedTerms) => {
         if (!termsModal.isPayNow) {
             cardWindowMutation.mutate(agreedTerms);
@@ -261,6 +297,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
         if (isConfirmed) undoCancelMutation.mutate();
     };
 
+    // 모달은 카드 밖에 그린다. 카드 모양(settingsCardClassName)의 drop-shadow 는 CSS filter 라서 안에 그리면 화면에 고정해야 할 모달이 카드 기준으로 놓인다
     return (
         <>
             <section aria-labelledby={titleId} aria-busy={isChargeRequesting || isConfirming} className={`p-[24px] ${settingsCardClassName} ${className}`}>
@@ -279,7 +316,9 @@ export default function BillingPanel({cardReturn, className = ''}) {
                         <p className={`mt-[12px] ${priceClassName}`}>
                             월 {formatNumber(subscription.monthly_price)}원 <span className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>(부가세 별도)</span>
                         </p>
+                        {/* 해지를 신청한 센터는 더 결제되지 않아 매월 결제 금액과 금액 변경 예정을 보여주지 않는다 */}
                         {!isCanceled && <p className={`mt-[2px] font-semibold ${bodySmallClassName} ${secondaryTextClassName}`}>매월 {formatNumber(subscription.charge_amount)}원 결제</p>}
+                        {/* 프로티가 이용 중에 금액을 바꾸면 30일 전에 문자로 알리고 여기에도 보여준다 (이용약관 제8조 5항) */}
                         {subscription.scheduled_price_on !== null && !isCanceled && (
                             <p className={`mt-[8px] font-semibold break-keep ${bodySmallClassName} ${primaryTextClassName}`}>
                                 {formatMonthDayOrFullDate(subscription.scheduled_price_on)} 결제부터 월 {formatNumber(subscription.scheduled_monthly_price)}원(부가세 별도), 매월 {formatNumber(subscription.scheduled_charge_amount)}원 결제로 변경돼요.
@@ -288,6 +327,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
                     </>
                 )}
 
+                {/* 결제를 요청하는 동안에는 토스페이먼츠의 답을 기다린다고 알린다 (길면 1분 안팎 걸린다) */}
                 {isChargeRequesting ? (
                     <div role="status" className={`${noticeClassName} ${defaultNoticeToneClassName}`}>
                         <p>{registerCardMutation.isPending ? '카드를 등록하고 있어요.' : '이용요금을 결제하고 있어요.'} 끝날 때까지 화면을 닫지 말아주세요.</p>
@@ -351,6 +391,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
     );
 }
 
+// 이름과 값 한 줄
 function BillingRow({label, children}) {
     return (
         <>
@@ -360,6 +401,7 @@ function BillingRow({label, children}) {
     );
 }
 
+// 받기 전 카드. 이용 중인 센터의 배치(금액 두 줄, 값 세 줄, 버튼 한 줄)와 같은 크기다
 function BillingCardSkeleton({titleId, className}) {
     return (
         <section aria-labelledby={titleId} aria-busy className={`p-[24px] ${settingsCardClassName} ${className}`}>

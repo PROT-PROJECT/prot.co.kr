@@ -17,16 +17,36 @@ import centersApi from "@/lib/api/centersApi";
 import {TRAINER_GYM_CODE_PATH} from "@/lib/util/constants";
 import {getDirectionParticle, getNextPageParam, getTotal} from "@/lib/util/utils";
 
+// 가입 흐름 센터 선택의 검색, 내 주변보기, 센터 목록, 계속 버튼. Figma 센터 선택(1:4053), 다크(31:21746) 기준
+// 트레이너앱 헬스장 추가 · 검색(1:9033, 다크 31:31608)도 같은 Figma 묶음이라 같이 쓴다 (variant="trainer"). 아래 버튼 문구와 이동 주소만 다르다
+// 목록은 누구나 부르는 센터 목록(GET /api/centers, 무한 스크롤)이다. 검색칸은 헬스장 이름으로 찾고(word) 검색어는 주소에 둔다 (useQueryForm. 길찾기에서 돌아와도 남는다)
+// 카드(GymCard, Gym details 4)는 Figma 에 펼친 선택 모습과 접힌 기본 모습이 모두 있어서 눌러 고를 수 있게 한다
+// 내 주변보기는 기기 위치(getDeviceLocation, 앱은 Capacitor Geolocation, 웹은 브라우저 위치)를 받아 목록 API 에 latitude, longitude 로 넣는다. 가까운 순으로 오고 카드에 거리가 나온다 (사용자 지시 11-25)
+//   처음 누르면 위치기반서비스 이용약관 동의(LocationAgreementModal)부터 받는다. 사람의 위치를 보내는 요청이라 is_device_location 을 같이 보내 서버가 위치정보 이용 사실을 남기게 한다
+// 계속 버튼 문구가 고른 센터 이름이라 고르지 않은 상태의 문구가 Figma 에 없어서, 목록 첫 센터가 골라진 상태로 시작하고 검색하면 다시 첫 센터다 (사용자 확인 11-25)
+// 검색 결과가 없으면 고를 센터가 없어 [계속] 문구로 두고 누를 수 없다 (사용자 확인 11-25)
+// 계속 버튼은 Figma 연결대로 길찾기(1:3831, /sign-up/center/map)로 가고 고른 센터를 주소의 center_id 로 넘긴다 (02 프론트 연동 때 바꿀 것)
+// 트레이너앱의 초대 코드 입력 버튼은 고른 센터를 center_id 로 붙여 헬스장 추가 · 코드 입력(1:8987, TRAINER_GYM_CODE_PATH)으로 바로 간다. 문구는 Figma 수정본대로 고른 센터와 상관없이 같다
+//   Figma 연결은 길찾기(12:20576)지만 목록 카드에 지도, 주소, 영업시간이 이미 보여서 길찾기를 거치지 않는다 (사용자 지시 12-07)
+// 회원앱 마이의 헬스장 변경(/mypage/center, 사용자 지시 11-25)도 가입 센터 선택과 같은 화면이라 같이 쓰고, 계속 버튼은 마이 헬스장 변경의 길찾기(/mypage/center/map)로 간다 (variant="userChange")
+// 주소의 검색어를 읽어서(useSearchParams) Suspense 로 감싸고, 감싸는 동안은 불러오는 중 모습을 그린다
+
+// 회원앱 계속 버튼 문구 (Figma: 스트롱핏 강남점으로 계속)
 const getUserSubmitLabel = gym => `${gym.name}${getDirectionParticle(gym.name)} 계속`;
 
+// 트레이너앱 아래 버튼 문구. 고른 센터와 상관없이 같다 (Figma 수정본 1:9033)
 const trainerSubmitLabel = '초대 코드 입력';
 
+// 화면마다 다른 아래 버튼 문구, 굵기, 글자 크기, 이동 주소(submitHref, 고른 센터를 center_id 로 붙인다). emptyLabel 은 고를 센터가 없어 누를 수 없을 때의 문구다
+// user: 회원앱 가입 센터 선택, userChange: 회원앱 마이 헬스장 변경 (Figma 센터 선택 1:4053 Label SemiBold 14px)
+// trainer: 트레이너앱 헬스장 추가 · 검색 (Figma 수정본 1:9033 LabelLarge Bold 16px)
 const variants = {
     user: {submitHref: '/sign-up/center/map', getSubmitLabel: getUserSubmitLabel, emptyLabel: '계속', buttonClassName: primaryButtonClassName, textSizeClassName: labelClassName},
     userChange: {submitHref: '/mypage/center/map', getSubmitLabel: getUserSubmitLabel, emptyLabel: '계속', buttonClassName: primaryButtonClassName, textSizeClassName: labelClassName},
     trainer: {submitHref: TRAINER_GYM_CODE_PATH, getSubmitLabel: () => trainerSubmitLabel, emptyLabel: trainerSubmitLabel, buttonClassName: boldPrimaryButtonClassName, textSizeClassName: labelLargeClassName},
 };
 
+// 불러오는 중에 그리는 카드 수 (Figma 목록 4장)
 const skeletonCardCount = 4;
 
 const imagePath = '/images/user-sign-up-flow';
@@ -39,6 +59,8 @@ const listClassName = 'mt-[10px] flex flex-col gap-[var(--prot-shared-itemspacin
 
 const submitBarClassName = `px-[var(--prot-shared-paddingleft-20,20px)] pt-[var(--prot-shared-paddingtop-14,14px)] pb-[calc(var(--prot-shared-paddingbottom-24,24px)+env(safe-area-inset-bottom))] ${fixedBottomClassName} ${bottomFadeClassName}`;
 
+// PROT / Controls (Kind=Search). 누르면 뜨는 화면이 Figma 에 없어서 입력칸으로 두고, 키보드의 검색(엔터)으로 센터 목록 API 에서 찾는다 (사용자 지시 11-25). 테두리 1px 를 뺀 안쪽 여백이다
+// value, onChange, onSubmit: 검색어와 검색 (불러오는 중 모습에서는 주지 않는다)
 function SearchBox({value, onChange, onSubmit}) {
     return (
         <form role="search" onSubmit={onSubmit}>
@@ -50,6 +72,9 @@ function SearchBox({value, onChange, onSubmit}) {
     );
 }
 
+// PROT / Badge (Kind=Badge 2). 누르면 기기 위치로 가까운 센터부터 보인다 (CenterSelectFormContent). 보이는 높이는 Figma 34px 이고 누르는 영역만 44px 로 넓힌다
+// Figma 수정본은 글자가 Label small SemiBold(12px)이고 크기가 107.714x34 다. 고정 문구라 Figma 폭을 그대로 쓴다
+// onClick: 눌렀을 때 (불러오는 중 모습에서는 주지 않아 누를 수 없다), isLocating: 기기 위치를 받는 중인지 (그동안 누를 수 없다)
 function NearbyButton({onClick, isLocating = false}) {
     return (
         <div className="mt-[12px] flex justify-end pt-[var(--prot-shared-paddingtop-4,4px)]">
@@ -61,6 +86,7 @@ function NearbyButton({onClick, isLocating = false}) {
     );
 }
 
+// 불러오는 중 모습. 검색칸, 내 주변보기는 그대로 그리고 카드와 계속 버튼 문구만 자리로 그린다 (첫 카드는 펼친 모습)
 function CenterListSkeleton() {
     return (
         <>
@@ -90,8 +116,12 @@ function CenterSelectFormSkeleton() {
 
 function CenterSelectFormContent({variant}) {
     const variantOption = variants[variant];
+    // 검색하면 결과 목록이 키보드에 가리지 않게 키보드를 내린다
     const {form, searchTerm, search, onWordChange} = useQueryForm({word: ''}, {closeKeyboardOnSearch: true});
+    // 고른 센터. 고르기 전과 검색한 뒤에는 목록 첫 센터다
     const [selectedCenter, setSelectedCenter] = useState(null);
+    // 내 주변보기로 받은 기기 위치 {latitude, longitude}. 받으면 목록에 위치를 넣어 가까운 순으로 받고 카드에 거리가 나온다 (검색어와 같이 쓴다)
+    //   검색어와 달리 주소에 두지 않는다. 사람의 위치가 주소와 방문 기록에 남지 않게 한다
     const [nearbyLocation, setNearbyLocation] = useState(null);
     const {isLocating, requestLocation, agreementModalProps} = useDeviceLocationRequest();
 
@@ -102,11 +132,13 @@ function CenterSelectFormContent({variant}) {
         getNextPageParam,
     });
 
+    // 검색하면 새 목록의 첫 센터가 골라진다
     const searchCenters = (event) => {
         setSelectedCenter(null);
         search(event);
     };
 
+    // 내 주변보기. 누를 때마다 위치를 다시 묻고, 새 목록의 첫 센터(가장 가까운 센터)가 골라진다. 받지 못하면 알림을 띄운다 (useDeviceLocationRequest)
     const showNearbyCenters = async () => {
         const location = await requestLocation();
         if (location === null) return;
@@ -120,6 +152,7 @@ function CenterSelectFormContent({variant}) {
             <>
                 <SearchBox value={searchTerm} onChange={onWordChange} onSubmit={searchCenters}/>
                 <NearbyButton onClick={showNearbyCenters} isLocating={isLocating}/>
+                {/* 목록을 받는 동안과 받은 뒤에 같은 자리에 둔다. 동의 모달이 열려 있을 때 목록이 와도 모달이 다시 만들어지지 않는다 */}
                 <LocationAgreementModal {...agreementModalProps}/>
                 <CenterListSkeleton/>
             </>
@@ -151,14 +184,17 @@ function CenterSelectFormContent({variant}) {
                 </>
             )}
 
+            {/* Figma 에서 화면 아래에 붙은 버튼 띠 */}
             <div className={submitBarClassName}>
                 {currentCenter ? (
+                    // 회원앱 문구는 고른 센터 이름을 따른다 (Figma: 스트롱핏 강남점으로 계속). 이름이 길면 말줄임한다
                     <Link href={`${variantOption.submitHref}?center_id=${currentCenter.id}`} className={`h-[52px] w-full ${variantOption.buttonClassName} ${variantOption.textSizeClassName}`}>
                         <span className="min-w-0 truncate">
                             {variantOption.getSubmitLabel(currentCenter)}
                         </span>
                     </Link>
                 ) : (
+                    // 고를 센터가 없으면 누를 수 없다. 회원앱은 고르지 않은 상태의 문구가 Figma 에 없어 계속으로 둔다
                     <button type="button" disabled className={`h-[52px] w-full ${disabledPrimaryButtonClassName} ${variantOption.textSizeClassName}`}>{variantOption.emptyLabel}</button>
                 )}
             </div>
@@ -166,6 +202,7 @@ function CenterSelectFormContent({variant}) {
     );
 }
 
+// variant: user(회원앱 가입), userChange(회원앱 마이 헬스장 변경), trainer(트레이너앱 헬스장 추가)
 export default function CenterSelectForm({variant = 'user'}) {
     return (
         <Suspense fallback={<CenterSelectFormSkeleton/>}>

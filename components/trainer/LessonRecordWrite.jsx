@@ -35,9 +35,32 @@ import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
 import {LESSON_JOURNAL_REVIEW_MAX_LENGTH, LESSON_RECORD_WRITE_PATH, LESSON_RECORDS_PATH} from "@/lib/util/constants";
 import {formatActualEndTime, formatBookingTimeRange, formatMonthDay, formatTime, toDraftRecordMap} from "@/lib/util/utils";
 
+/*
+ * 트레이너앱 지난 수업 일지 작성. Figma 수정본 지난 수업 일지 · 실제 수업 확인 및 작성(1005:7936, 다크 1005:8028), 다음 회원 및 기존 완료 기록(1005:8120, 다크 1005:8195)
+ * 작성할 수업 선택에서 고른 수업(주소 lesson_ids)을 순서대로 한 수업씩 쓴다. 지금 몇 번째인지는 주소 step, 저장한 수업은 주소 saved_ids 에 둔다 (새로고침해도 이어서 쓴다)
+ * 수업 값은 GET /api/trainer/lessons/{id} (useTrainerLessonQuery)
+ *   예약 시간이 끝나도록 시작하지 않은 수업(SCHEDULED)은 들어오자마자 진행 확인 시트(LessonRecordConfirmSheet)를 띄운다. 확인하면 '이 수업을 실제로 진행했어요' 카드와 실제 수업 시간 [수정]이 보인다
+ *   앱에서 시작하고 끝낸 수업은 '수업 완료' 칩과 기록된 수업 시간, '이미 완료한 수업이라 일지만 작성해요.' 카드다
+ * 운동 기록은 일지 운동 행(journal.exercises)이고 오른쪽 수치는 대표 기록(best_set: 수업일지에서 고친 값, 없으면 가장 무거운 세트)의 무게와 횟수다. 운동이 없으면 '이 수업에서 진행한 운동을 추가하세요.' 다
+ *   [운동 추가]는 Figma 에 지난 수업에 운동을 더하는 화면이 없어 회원 일지 작성의 운동추가, 세트 설정 화면을 그대로 쓴다 (사용자 지시 12-08, 정해야할것 트레이너-18)
+ *     운동추가(/trainer/lessons/records/write/{수업 id}/exercises)에서 고른 운동의 세트별 무게, 횟수를 세트 설정에서 넣고 저장하면 바로 일지에 더해져 운동 기록 줄에 보인다
+ *     이 화면으로 돌아올 때마다 고르던 운동을 비워 매번 처음부터 고른다. 진행을 확인하기 전에는 일지가 없어 누를 수 없다. 더한 운동을 빼는 동작은 없다
+ *   운동을 추가하러 갔다 돌아와도 쓰던 총평이 남게 총평은 지난 수업 일지 작성 흐름이 같이 쓰는 LessonRecordDraftProvider 에 둔다
+ * 수업 총평은 꼭 쓴다 (오늘 총평과 같은 300자). 비어 있거나 진행을 확인하지 않은 수업은 저장 버튼을 누를 수 없다
+ * [임시저장]: POST journal-drafts 뒤 알림 '임시저장했어요' 를 띄우고 이 화면에 머문다 (기존 수업일지 작성처럼 내역 시트는 열지 않는다)
+ *   임시저장한 수업(목록의 임시저장)을 열면 총평 칸을 가장 최근 임시저장 글로 채운다
+ * [저장하고 다음 수업], 마지막 수업은 [일지 저장]: PATCH journal (review, send 0) 으로 저장만 하고 회원에게는 보내지 않는다. 다음 수업으로 가고, 마지막이면 기록 완료로 간다
+ *   하나도 저장하지 않고 마지막 수업까지 건너뛰면 작성할 수업 선택으로 돌아간다 (이전 화면)
+ * 다음 수업을 받는 동안에는 앞 수업 값이 남지 않게(QueryProvider 의 keepPreviousData) 자리를 그린다
+ *   다음 수업 아래 안내는 앞 수업을 저장했으면 '첫 번째 일지는 저장됐어요.' 처럼 몇 번째 일지를 저장했는지 쓰고, 저장 없이 건너뛰었으면 첫 안내 그대로다
+ * 시간 사이 긴 줄표는 ' - ' 로 쓰고(연동-6), Figma 가운뎃점으로 나눈 날짜와 예약 시간은 쉼표 없이 '5월 12일 14:00 - 15:00 예약' 으로 잇는다 (사용자 지시 12-07)
+ */
+
+// '첫 번째', '두 번째' ... (열 번째 뒤로는 '11번째')
 const ordinalWords = ['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 const formatOrdinal = (count) => (count <= ordinalWords.length ? `${ordinalWords[count - 1]} 번째` : `${count}번째`);
 
+// 실제 수업 확인 카드. 진행을 확인하지 않은 수업은 예약 시간과 [진행 확인]을, 확인한 수업은 실제 수업 시간과 [수정]을, 앱에서 끝낸 수업은 수업 완료 칩을 그린다
 function LessonStateCard({lesson, onOpenConfirm}) {
     if (lesson.status === LessonStatus.COMPLETED && lesson.confirmed_at === null) {
         return (
@@ -72,18 +95,23 @@ function LessonStateCard({lesson, onOpenConfirm}) {
     );
 }
 
+// 수업 하나의 작성 칸. lesson: 트레이너 수업 상세, stepLabel: '1 / 2', notice: 아래 안내, isLast: 마지막 수업인지
+// onSkip: 건너뛰기, onSaved: 저장한 뒤
 function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) {
     const queryClient = useQueryClient();
     const reviewId = useId();
     const toast = useToast();
     const isUnconfirmed = lesson.status === LessonStatus.SCHEDULED;
     const {reviews, changeReview, clearJournalExercises} = useLessonRecordDraft();
+    // 이 흐름에서 고친 적 없는 수업은 저장된 총평으로 채운다
     const review = reviews[lesson.id] ?? (lesson.journal === null ? '' : lesson.journal.review ?? '');
     const setReview = (nextReview) => changeReview(lesson.id, nextReview);
+    // 이 화면으로 돌아올 때마다 운동 추가에서 고르던 운동을 비운다. 운동 추가는 매번 처음부터 고르고, 저장한 뒤 앞으로 가기로 세트 설정이 다시 열려도 같은 세트를 또 더할 수 없다
     useEffect(() => {
         clearJournalExercises(lesson.id);
     }, [lesson.id]);
     const [isReviewFocused, setIsReviewFocused] = useState(false);
+    // 임시저장만 있고 저장한 총평이 없는 수업은 가장 최근 임시저장 글로 칸을 채운다 (한 번만, 그 전에 쓴 글이 있으면 두고)
     const hasDraftToLoad = lesson.journal !== null && lesson.journal.drafts_count > 0 && lesson.journal.review === null;
     const {data: latestDraft} = useQuery({
         queryKey: [...trainerLessonQueryKey(lesson.id), 'latest-journal-draft'],
@@ -92,17 +120,22 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
         staleTime: 0,
     });
     const [isDraftLoaded, setIsDraftLoaded] = useState(false);
+    // 불러온 임시저장의 운동 행 값 [{id, comment, weight, reps}]. 수업일지 작성에서 임시저장한 운동 코멘트와 무게, 횟수다 (불러오지 않았으면 null)
+    // 이 화면은 총평만 고쳐서, 저장과 임시저장에 그대로 실어 보내야 임시저장한 운동 값이 빠지지 않는다
     const [draftExercises, setDraftExercises] = useState(null);
     useEffect(() => {
         if (latestDraft === undefined || isDraftLoaded) return;
         setIsDraftLoaded(true);
+        // 이 흐름에서 총평을 고친 적이 없을 때만 채운다 (운동 추가에 다녀와 화면이 다시 그려져도 쓰거나 지운 총평을 덮지 않는다)
         if (reviews[lesson.id] === undefined) setReview(latestDraft.content.review ?? '');
         setDraftExercises(latestDraft.content.exercises ?? null);
     }, [latestDraft, isDraftLoaded]);
     const journalParams = draftExercises === null ? {review} : {review, exercises: draftExercises};
+    // 진행을 확인하지 않은 수업은 들어오자마자 확인 시트를 띄운다
     const [isConfirmOpen, setIsConfirmOpen] = useState(isUnconfirmed);
     const canSave = !isUnconfirmed && review.trim() !== '';
 
+    // 저장한 수업 값을 먼저 캐시에 넣고 옮긴다 (기록 완료가 저장 전 값으로 그려지지 않게)
     const saveMutation = useMutation({
         mutationFn: () => trainerLessonsApi.updateJournal(lesson.id, {...journalParams, send: 0}).then(response => response.data.data),
         onSuccess: (savedLesson) => {
@@ -126,6 +159,8 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
         },
     });
 
+    // 진행 확인을 저장하면 받은 수업으로 화면을 바꾸고, 수업 상태가 끝남으로 바뀌어 수업 목록(홈 오늘의 일정, 전체일정, PT 내역)과 기록 목록도 다시 받는다
+    // 끝난 수업은 이번달 PT 수와 예상 정산, 회원 상세(남은 횟수, PT 내역), 홈 요약에도 들어가서 수업 종료(LessonEndBar)처럼 그 값도 다시 받는다
     const handleConfirmed = (confirmedLesson) => {
         setIsConfirmOpen(false);
         queryClient.setQueryData(trainerLessonQueryKey(lesson.id), confirmedLesson);
@@ -137,6 +172,7 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
     };
 
     const exercises = lesson.journal === null ? [] : lesson.journal.exercises;
+    // 운동 기록 줄은 불러온 임시저장에서 고친 무게, 횟수가 있으면 그 값을 보인다 (저장하면 그 값이 된다)
     const draftRecordMap = draftExercises === null ? {} : toDraftRecordMap(draftExercises, exercises);
     const isReviewActive = isReviewFocused || review !== '';
 
@@ -182,6 +218,7 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
 
                 <section className="flex flex-col gap-[8px]">
                     <label htmlFor={reviewId} className={`font-bold ${titleSmallClassName} ${primaryTextClassName}`}>수업 총평</label>
+                    {/* 비어 있을 때는 Figma 입력칸(1005:8120)처럼 낮은 칸, 쓰는 중이거나 쓴 뒤에는 글자 수가 붙은 칸(1005:7936)이다. 쓰는 동안만 빨간 테두리다 */}
                     <div className={`flex flex-col gap-[6px] border bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-surface-elevated)] ${isReviewActive ? 'min-h-[96px] rounded-[15.412px] px-[16px] py-[12px]' : 'min-h-[62px] rounded-[18px] p-[16px]'} ${isReviewFocused ? 'border-[var(--prot-color-brand-primary)] dark:border-[var(--prot-dark-brand-primary)]' : 'border-[var(--prot-color-border-default)] dark:border-[var(--prot-dark-surface-selected)]'}`}>
                         <textarea
                             id={reviewId}
@@ -200,6 +237,7 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
             </main>
 
             <LessonRecordBottomBar notice={notice}>
+                {/* 총평이 비어 있으면 서버 문구('저장할 내용이 없습니다.')가 알림으로 뜬다 (기존 수업일지 작성과 같다). 진행을 확인하기 전에는 일지가 없어 누를 수 없다 */}
                 <button type="button" onClick={() => draftMutation.mutate()} disabled={isUnconfirmed || draftMutation.isPending} className={`w-[120px] ${recordSecondaryButtonClassName}`}>임시저장</button>
                 {canSave ? (
                     <button type="button" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || saveMutation.isSuccess} className={recordPrimaryButtonClassName}>{isLast ? '일지 저장' : '저장하고 다음 수업'}</button>
@@ -222,6 +260,7 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
     );
 }
 
+// 받기 전 자리. 회원 이름, 예약 줄, 카드 자리를 같은 크기의 상자로 그린다
 function LessonRecordWriteSkeleton() {
     return (
         <div aria-busy="true" className={`${recordContentClassName} gap-[16px]`}>
@@ -244,6 +283,8 @@ export default function LessonRecordWrite() {
     const lessonId = lessonIds[step - 1];
     const {data: lesson, isError, isPlaceholderData} = useTrainerLessonQuery(lessonId, {enabled: lessonId !== undefined});
 
+    // 다음 수업으로 가거나, 마지막이면 저장한 일지가 있을 때 기록 완료로 간다. 수업 사이와 기록 완료로는 기록을 바꿔서 옮긴다
+    // 하나도 저장하지 않았으면 이 화면으로 들어온 작성할 수업 선택으로 돌아간다 (같은 화면이 기록에 두 번 쌓이지 않게)
     const moveNext = (nextSavedIds) => {
         if (step < lessonIds.length) {
             router.replace(`${LESSON_RECORD_WRITE_PATH}?lesson_ids=${lessonIds.join(',')}&step=${step + 1}&saved_ids=${nextSavedIds.join(',')}`);
@@ -256,9 +297,12 @@ export default function LessonRecordWrite() {
         goBack();
     };
 
+    // 주소에 고른 수업이 없으면(직접 연 주소) 그릴 것이 없다
     if (lessonId === undefined) return null;
+    // 불러오기 실패 문구(본인 수업이 아닙니다 등)는 axiosInstance 가 띄운다. 다음 수업을 받는 동안 남은 앞 수업 값(isPlaceholderData)은 그리지 않는다
     if (lesson === undefined || isPlaceholderData) return isError ? null : <LessonRecordWriteSkeleton/>;
 
+    // 앞 수업을 저장했으면 몇 번째 일지를 저장했는지, 아니면 첫 안내다
     const previousLessonId = lessonIds[step - 2];
     const notice = previousLessonId !== undefined && savedIds.includes(previousLessonId)
         ? `${formatOrdinal(savedIds.length)} 일지는 저장됐어요.`

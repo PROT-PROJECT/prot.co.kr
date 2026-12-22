@@ -1,6 +1,10 @@
 import ThemeImg from "@/components/ThemeImg";
 import {bodySmallClassName, primaryTextClassName} from "@/components/owner/ownerClassNames";
 
+// 대표 웹 센터 가입 왼쪽 소개 글. Figma 센터 가입 · 헬스장 정보(1:14450), 코드 발급 완료(1:14519) 의 같은 글
+// Figma 는 코드 발급 완료에서만 제목과 설명을 4px 아래(목록과의 간격 28.72px)에 그렸다. 첫 프레임(헬스장 정보) 값으로 통일했다
+// 목록 행은 22px 아이콘 옆에 제목(아이콘보다 2px 위), 설명이 있고, 행 사이는 Figma 행 간격 74px 에서 행 높이를 뺀 값이다
+
 const features = [
     {title: '트레이너가 작성한 수업 일지 실시간 확인', description: '회원별 컨디션, 중량, 메모까지'},
     {title: '회원의 문의, 건의, 불만 한 곳에서 응답', description: '24시간 내 응답률 자동 집계'},

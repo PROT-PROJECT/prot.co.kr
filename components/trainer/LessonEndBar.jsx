@@ -12,10 +12,25 @@ import {trainerLessonQueryKey} from "@/hooks/useTrainerLessonQuery";
 import useElapsedSeconds from "@/hooks/useElapsedSeconds";
 import {formatElapsedClock, formatHourMinutes, getMinutesUntil} from "@/lib/util/utils";
 
+// 수업 진행 중 화면 아래 고정 띠. Figma 수업일지 · 수업 진행 중(1:11577) 의 div(1:11594), 다크(31:27952)
+// 회원 이름과 회차, 수업 시간, 일시정지(PROT / Controls, Pause), 수업종료(PROT / Button, Primary Large) 와 수업종료가 띄우는 수업종료확정 모달(1:12125)
+// 값은 수업 상세 API 값이다: 회원 이름(center_user.name), '11회차'(round), 수업 시간(서버가 멈춘 시간을 빼고 잰 elapsed_seconds 에서 센다)
+// 일시정지: POST /api/trainer/lessons/{id}/pause, resume (정해야할것 확정된 것 08-D). 수업 시간이 멈추고 [계속하기] 로 바뀐다. 요청은 LessonProgress 가 한다
+//   멈춘 모습은 Figma 에 없어 회원앱 운동 일시정지와 같게 정했다: 버튼은 재생 아이콘과 '계속하기', 수업 시간은 60% 흐리게 서 있다 (회원 홈 운동 타이머 카드와 같다)
+// 수업 종료하기: PATCH /api/trainer/lessons/{id}/end (설계 08 화면별 API 59). Figma 연결이 없어 수업을 끝내면 일지를 쓰는 순서대로 수업일지 작성(1:12240, /trainer/lessons/{id}/journal/new)으로 가고,
+//   끝난 수업 화면으로 뒤로가기로 돌아오지 않게 기록을 바꿔서(replace) 이동한다
+//   끝나면 수업, 회원 상세(오늘의 PT), 홈, 이번달 수업 수(정산), 대화(수업 종료 카드가 생긴다) 쿼리를 무효화한다. 이미 끝난 수업이면 서버 문구가 알림으로 뜬다
+//   이 화면의 수업은 다시 받지 않고 다음에 열 때 받는다 (떠나기 전에 끝난 수업 안내가 잠깐 보이지 않게)
+//   보낸 수업 메모 저장이 끝난 뒤에 종료한다 (종료된 수업에는 메모가 남지 않는다)
+// 모달 둘째 줄은 예정 종료 시각(scheduled_ended_at)까지 남은 시간이다. 지났으면 넘긴 시간을 쓰고 아래 버튼은 '예정 시간까지 대기' 대신 '닫기' 다 (정해야할것 트레이너연동-18)
+
+// 수업 시간 '48:20'. 서버가 잰 수업 시간(elapsed_seconds)에서 받은 뒤로 1초마다 더하고, 멈춘 동안은 서 있다
+// lesson: 수업 상세, measuredAt: 그 값을 받은 시각(밀리초)
 function ElapsedClock({lesson, measuredAt}) {
     return formatElapsedClock(useElapsedSeconds(lesson.elapsed_seconds, measuredAt, lesson.paused_at === null));
 }
 
+// 모달 둘째 줄. 예정 종료 전이면 남은 시간, 예정 종료 시각의 1분 안이면 예정 시간, 지났으면 넘긴 시간. 모달을 열 때 다시 센다
 function EndTimeNotice({scheduledEndedAt}) {
     const minutesUntilEnd = getMinutesUntil(scheduledEndedAt);
     if (minutesUntilEnd > 0) {
@@ -26,6 +41,9 @@ function EndTimeNotice({scheduledEndedAt}) {
     return <>예정 시간을 <span className={brandTextClassName}>{formatHourMinutes(-minutesUntilEnd)}</span> 넘겼어요. 지금 종료할까요?</>;
 }
 
+// lesson: 수업 상세 API 의 수업 (진행 중), measuredAt: 수업 상세를 받은 시각(밀리초, 수업 시간을 센다)
+// onBeforeEnd: 수업종료 모달을 열 때와 종료하기 전에 할 일 (수업 메모 저장). 끝날 때 풀리는 Promise 를 돌려준다
+// onTogglePause: 일시정지, 계속하기를 누를 때, isPauseDisabled: 일시정지 요청이나 세트 완료 요청 중
 export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onTogglePause, isPauseDisabled}) {
     const isPaused = lesson.paused_at !== null;
     const [isOpen, setIsOpen] = useState(false);
@@ -40,6 +58,7 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
         onSuccess: () => {
             router.replace(`/trainer/lessons/${lesson.id}/journal/new`);
             return Promise.all([
+                // 수업 상세 키는 주소의 수업 id(글자)다
                 queryClient.invalidateQueries({queryKey: trainerLessonQueryKey(String(lesson.id)), refetchType: 'none'}),
                 queryClient.invalidateQueries({queryKey: ['trainer', 'lessons'], predicate: query => String(query.queryKey[2]) !== String(lesson.id)}),
                 queryClient.invalidateQueries({queryKey: ['trainer', 'users']}),
@@ -57,16 +76,21 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
 
     return (
         <>
+            {/* Figma shadow 띠. 밝은 시안은 아래에서 위로 흐려지는 띠, 다크 시안은 단색 띠다 */}
             <div className={`h-[calc(122px+env(safe-area-inset-bottom))] px-[20px] pt-[12px] pb-[env(safe-area-inset-bottom)] ${fixedBottomClassName} ${bottomFadeClassName}`}>
+                {/* 회원 이름은 API 값이라 길면 말줄임하고, 수업 시간은 줄어들지 않는다 */}
                 <div className="flex h-[28px] items-end justify-between gap-[12px] px-[8px]">
                     <p className="flex min-w-0 items-end gap-[4px]">
                         <span className={`truncate font-bold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] ${primaryTextClassName}`}>{lesson.center_user.name}</span>
                         <span className="flex-none font-normal whitespace-nowrap text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{lesson.round}회차</span>
                     </p>
+                    {/* 수업 시간은 멈춘 시간을 뺀다 (정해야할것 확정된 것 08-D). 멈춘 동안은 60% 흐리게 서 있다 */}
                     <span role="timer" className={`flex-none font-bold whitespace-nowrap text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-text-primary)] ${isPaused ? 'opacity-60' : ''}`}><ElapsedClock lesson={lesson} measuredAt={measuredAt}/></span>
                 </div>
 
+                {/* Figma 일시정지 버튼은 58px, 수업종료 버튼은 52px 높이로 위를 맞춰 놓았다 */}
                 <div className="mt-[8px] flex items-start gap-[8.141px] pl-[0.14px]">
+                    {/* 일시정지. 멈춘 동안은 재생 아이콘과 계속하기로 바뀐다 (회원앱 루틴 진행의 일시정지와 같은 아이콘) */}
                     <button type="button" onClick={onTogglePause} disabled={isPauseDisabled} className="flex h-[58px] w-[143px] flex-none cursor-pointer items-center justify-center gap-[4px] rounded-[100px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] disabled:cursor-default disabled:opacity-40 dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)]">
                         {isPaused
                             ? <ThemeImg className="flex-none" src="/images/user-routine/icon_play.svg" darkSrc="/images/user-routine/icon_play_dark.svg" width={20} height={20} alt=""/>
@@ -86,6 +110,7 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
                 cancelLabel={getMinutesUntil(lesson.scheduled_ended_at) <= 0 ? '닫기' : undefined}
                 isConfirmDisabled={endMutation.isPending || endMutation.isSuccess}
             >
+                {/* Figma 는 두 줄로 나눠 쓴 문구다. 회원 이름은 길면 줄이 늘어난다. 닫히며 흐려지는 동안에도 글을 남겨 모달 높이가 바뀌지 않게 한다 */}
                 <span className={`wrap-anywhere ${primaryTextClassName}`}>{lesson.center_user.name}</span> 회원의 {lesson.round}회차 PT가<br/>
                 <EndTimeNotice scheduledEndedAt={lesson.scheduled_ended_at}/>
             </LessonConfirmModal>

@@ -1,7 +1,9 @@
+/* InputEditor: 본문 이미지는 클릭하면 선택되므로 포인터 커서 */
 .input-editor .ql-editor img {
     cursor: pointer;
 }
 
+/* HTML 편집 버튼: 아이콘 대신 글자라 기본 버튼 폭(28px)을 풀어준다 */
 .input-editor .ql-toolbar button.ql-html {
     width: auto;
     font-size: 12px;
@@ -14,16 +16,22 @@
     color: #06c;
 }
 
+/* HTML 편집 중에는 가려진 에디터 내용이 바뀌지 않도록 다른 툴바 버튼과 본문 입력을 막는다 */
 .input-editor.is-html-mode .ql-toolbar .ql-formats > :not(.ql-html) {
     pointer-events: none;
     opacity: 0.3;
 }
 
+/* HTML 편집창은 바탕이 비쳐서(다크 모드에서 흰 상자로 보이지 않게) 그 아래 글 칸과 링크 툴팁을 숨긴다 */
 .input-editor.is-html-mode .ql-editor,
 .input-editor.is-html-mode .ql-tooltip {
     visibility: hidden;
 }
 
+/* 글 칸 글꼴. snow 테마 기본(Helvetica 13px, 줄 높이 1.42) 대신 둘러싼 화면 글꼴과 게시글 본문 크기(16px, 줄 높이 24px)로 쓴다
+   공지 본문은 회원앱, 트레이너앱 게시글에서 이 크기로 보여서 쓰는 동안에도 같은 크기로 보이게 한다
+   줄 높이는 길이(24px) 대신 배수(1.5)로 준다. 길이로 주면 글자 크기를 크게, 아주 크게로 바꾼 글자에도 24px 이 그대로 내려가 줄이 겹친다 (게시글도 같다, noticeBodyClassName)
+   서식 줄의 글자 크기 목록도 둘러싼 화면 글꼴로 쓴다 */
 .input-editor .ql-toolbar.ql-snow,
 .input-editor .ql-container {
     font-family: inherit;
@@ -37,6 +45,8 @@
     line-height: 1.5;
 }
 
+/* 글자 크기 목록과 링크 툴팁 글자. snow 테마가 영어 글자(Normal, Visit URL: 등)를 CSS content 로 넣어서 같은 자리에 한국어를 넣는다
+   링크 툴팁은 본문의 링크를 누르면 뜬다 (서식 줄에 링크 버튼은 없다) */
 .input-editor .ql-snow .ql-picker.ql-size .ql-picker-label::before,
 .input-editor .ql-snow .ql-picker.ql-size .ql-picker-item::before {
     content: '보통';
@@ -77,6 +87,10 @@
     content: '삭제';
 }
 
+/* 테두리, 아이콘, 펼친 목록 바탕 색. 기본값은 snow 테마 색이고, 다크 모드 값은 InputEditor 가 dark: 로 --input-editor-theme-* 변수에 넣는다
+   변수로 받는 것은 html 의 data-theme(화면 모드 선택)까지 따르는 tailwind.css 의 dark: 를 그대로 쓰려는 것이다
+   쓰는 쪽은 감싼 요소에 --input-editor-border-color 를 줘서 테두리 색을 바꿀 수 있다 (관리자 수정 패널의 오류 칸). 이 변수는 InputEditor 가 넣지 않아 감싼 요소 값이 그대로 내려온다
+   선택자에 .input-editor 를 붙여 snow 기본 색(.ql-snow .ql-stroke, .ql-toolbar.ql-snow .ql-picker.ql-expanded .ql-picker-label 등)보다 앞서고, 마우스를 올리거나 켠 버튼의 파란색(.ql-snow.ql-toolbar button:hover 등)보다는 뒤진다 */
 .input-editor .ql-toolbar.ql-snow,
 .input-editor .ql-container.ql-snow,
 .input-editor .ql-toolbar.ql-snow .ql-picker.ql-expanded .ql-picker-label,
@@ -102,6 +116,7 @@
     background-color: var(--input-editor-theme-popup-background, #fff);
 }
 
+/* 글자 색 목록의 기본 색(색 지우기) 칸과 고른 칸 테두리. snow 테마는 검정이라 다크 모드에서 바탕에 묻힌다. 다른 색 칸은 Quill 이 칸마다 그 색을 넣는다 */
 .input-editor .ql-snow .ql-color-picker.ql-color .ql-picker-item {
     background-color: var(--input-editor-theme-text-color, #000);
 }
@@ -111,6 +126,7 @@
     border-color: var(--input-editor-theme-text-color, #000);
 }
 
+/* 링크 툴팁. 바탕, 테두리, 글자 색을 드롭다운과 같은 변수로 받는다. 주소 칸은 툴팁 바탕을 그대로 쓴다 */
 .input-editor .ql-snow .ql-tooltip {
     border-color: var(--input-editor-theme-border-color, #ccc);
     background-color: var(--input-editor-theme-popup-background, #fff);
@@ -118,11 +134,14 @@
     color: var(--input-editor-theme-icon-color, #444);
 }
 
+/* 링크 글자 (툴팁과 글 칸). snow 테마의 파란색(#06c)은 다크 모드 바탕에서 잘 보이지 않아 다크 모드에서는 글자 색으로 바꾼다 (밑줄은 snow 테마 그대로) */
 .input-editor .ql-snow .ql-tooltip a,
 .input-editor .ql-snow .ql-editor a {
     color: var(--input-editor-theme-link-color, #06c);
 }
 
+/* 글 칸의 인라인 코드 바탕 (붙여 넣거나 HTML 편집으로 넣은 code). snow 테마의 옅은 회색(#f0f0f0)은 다크 모드의 밝은 글자가 묻혀서 다크 모드에서는 어두운 바탕으로 바꾼다
+   코드 블록은 snow 테마가 어두운 바탕에 밝은 글자로 그려 두 화면 모두 보인다 */
 .input-editor .ql-snow .ql-editor code {
     background-color: var(--input-editor-theme-code-background, #f0f0f0);
 }

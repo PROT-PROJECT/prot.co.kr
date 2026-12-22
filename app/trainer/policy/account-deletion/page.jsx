@@ -13,6 +13,8 @@ const separateRetentionRows = [
     {name: '법령에 따라 보존하는 거래 기록', details: [['보유 기간', '해당 의무가 있는 사업자가 대상 항목을 분리해서 보관합니다. 전자상거래 관련 법령이 적용되는 경우 표시, 광고 기록은 6개월, 계약이나 청약철회와 대금결제, 재화 공급 기록은 5년, 소비자 불만과 분쟁 처리 기록은 3년입니다.']]},
 ];
 
+// 트레이너앱 계정 삭제 안내. 구글 플레이 트레이너앱(프로티 트레이너) 데이터 보안에 적는 계정 삭제 주소다
+// 단계는 마이(트레이너 탈퇴 글자 버튼), 탈퇴 확인 모달(해지하기) 순서다. 트레이너는 탈퇴 사유 화면과 계정 복구 화면이 없다 (TrainerWithdrawButton)
 export default function Page() {
     return (
         <PolicyDocument title="계정 삭제 안내" fallbackHref={TRAINER_POLICY_PATH}>

@@ -8,6 +8,18 @@ import {ADMIN_SEARCH_WORD_MAX_LENGTH, EMPTY_CELL_LABEL} from "@/lib/util/constan
 import {formatWon, toSelectOptions} from "@/lib/util/utils";
 import {adminCenterFilter, adminTrainerFilter, adminVisibleTabs} from "@/components/admin/adminFilters";
 
+/*
+ * 관리자 PT 상품 (고객이 고른 시안 A 의 목록과 수정 패널)
+ * 목록: GET /api/admin/pt-products (center_id, trainer_id, type, is_visible, word, order_by, order_direction, page). word 는 상품명만 찾는다. 기본 정렬은 최근 등록순이다
+ *   여러 센터에 소속된 트레이너의 같은 이름 상품을 구분할 수 있게 센터 칸을 둔다 (관리자 응답의 center). 응답에 등록일(created_at)이 없어 등록일 칸은 두지 않았다
+ *   트레이너 필터는 트레이너 목록 API 가 탈퇴하지 않은 트레이너만 줘서 탈퇴한 트레이너의 상품은 고를 수 없다
+ * 노출: 공용 PATCH /api/admin/update (is_visible) 로 목록에서 바로 켜고 끈다
+ * 수정: PATCH /api/admin/pt-products/{id} (name, subtitle, lesson_count, lesson_minutes, price, valid_months, is_visible). subtitle 만 비워도 되고 보내지 않으면 지워진다
+ *   종류(type)는 받지 않고 판매 가격으로 다시 정한다 (0원이면 무료 체험). 센터, 트레이너는 바꾸지 않는다. 등록 API 가 없어 추가 버튼을 두지 않는다
+ * 삭제: DELETE /api/admin/pt-products (ids). soft delete 이고 막는 조건이 없다. 이미 만든 PT 이용권은 산 때의 이름, 횟수, 가격으로 남는다
+ * 순서 위/아래(공용 PATCH /api/admin/sequence, 같은 센터 같은 종류끼리)는 목록 부품에 순서 버튼이 없어 두지 않았다. 노출 순서 정렬로 지금 순서를 본다
+ */
+
 const destroyDescription = '이미 만든 PT 이용권은 산 때의 이름, 횟수, 가격으로 남아요.';
 
 const typeOptions = toSelectOptions(Object.values(PtProductType), FormatPtProductType);
@@ -93,6 +105,7 @@ function PtProductIndex() {
     );
 }
 
+// 조회 조건을 주소에서 읽어(useSearchParams) Suspense 로 감싼다
 export default function Page() {
     return (
         <Suspense>

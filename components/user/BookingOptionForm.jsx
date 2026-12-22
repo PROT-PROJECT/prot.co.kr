@@ -8,6 +8,20 @@ import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassNam
 import useBookingOptionsQuery from "@/hooks/useBookingOptionsQuery";
 import {formatPtProductPrice} from "@/lib/util/utils";
 
+// 예약(옵션) 화면의 PT 상품 고르기와 화면 아래 다음으로 띠. Figma 예약(옵션)_회원(1:7841), 다크(31:25015) 기준
+// 상품 카드는 GET /api/trainers/{trainer}/booking-options 의 두 묶음으로 그린다 (07 프론트 연동 때 바꿀 것)
+//   트레이너 등록 상품: trial_products (이 트레이너의 무료 체험 상품. 받았거나 신청 중이면 빈 묶음), PT 결제: products
+//   빈 묶음은 제목도 그리지 않는다
+// 상품은 하나만 고르고, 처음에는 아무것도 고르지 않은 상태로 시작한다. Figma 에 PT 1회권이 골라져 있는 것은 입력 예시로 본다
+// 다음으로는 상품을 고르면 Figma 연결대로 예약(일정)_회원(1:8162, /trainers/{id}/booking/schedule)으로 간다. 고른 상품은 주소의 pt_product_id 로 넘긴다
+// 고르기 전에는 누를 수 없고, 모습은 같은 버튼 세트(PROT / Button)의 Disabled 변형을 따른다
+// 서버가 막은 경우(403)는 문구를 알림으로 띄운다. 이 헬스장에서 예약할 수 없는 트레이너입니다는 axiosInstance 가 띄우고, 선택한 헬스장이 없습니다는 CenterGuard 가 내 정보를 다시 받은 뒤 띄운다 (헬스장 이용이 끝났으면 알림 없이 센터 선택으로 보낸다)
+
+// 카드 모양은 Figma 고르지 않은 카드(PT 무료 체험) 값으로 통일한다
+// Figma 골라진 카드(PT 1회권)는 높이 64px 에 라디오와 글자가 1 ~ 2px 다른 자리에 그려져있다
+// 묶음 제목 위 간격은 첫 묶음이 13px, 그 뒤 묶음이 26px 이다. 목록 위 간격은 Figma 묶음마다 다르다
+// Figma 에는 본문 스크롤 영역 안 PT 결제 카드 아래 502.67px 떨어진 자리에 '다회권 보유' 묶음이 있다. 보이는 화면에 없고 크게 떨어져있어 다른 안으로 보고 그리지 않는다 (사용자 지시 11-27, 퍼블리싱 결정.md 예약)
+// 그래서 이 화면에서는 가지고 있는 이용권(예약 옵션의 pt_tickets)을 고를 수 없다
 const groupLayouts = [
     {key: 'trial', title: '트레이너 등록 상품', listClassName: 'mt-[5px]'},
     {key: 'product', title: 'PT 결제', listClassName: 'mt-[4px]'},
@@ -21,6 +35,9 @@ const brandPriceClassName = 'text-[color:var(--prot-light-brand-cta-accessible)]
 
 const freePriceClassName = 'text-[color:var(--prot-color-status-success)] dark:text-[color:var(--prot-dark-feedback-success)]';
 
+// 상품 카드. 이름은 상품명, 설명은 부제와 1회 시간(신규 회원 1회 가능, 60분), 가격은 0원이면 무료(Figma 무료 색), 아니면 금액(Figma 후불 색)이다
+// Figma 의 가운뎃점 구분은 쉼표로 쓴다 (정해야할것 연동-6 과 같다). 부제는 비어 있을 수 있어 없으면 1회 시간만 쓴다
+// Figma 가격 문구 '후불', '무료' 가 무료 체험과 PT 1회권에 바뀌어있어 금액(price)으로 그리고 0원만 '무료' 로 쓴다. '후불' 은 쓰지 않는다 (사용자 지시 11-27, 정해야할것 확정된 것 정책-5)
 const toProductOption = (product) => ({
     key: `product-${product.id}`,
     query: `pt_product_id=${product.id}`,
@@ -36,26 +53,31 @@ const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading
 
 const groupTitleClassName = `pl-[4px] font-bold whitespace-nowrap text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)] ${bodySmallClassName}`;
 
+// 상품 이름, 설명은 API 값이라 길면 줄바꿈되고 카드가 아래로 늘어난다. 라디오와 가격은 위쪽 자리에 남는다
 const cardClassName = 'flex min-h-[63px] w-full cursor-pointer items-start gap-[var(--prot-shared-itemspacing-12,12px)] rounded-[var(--prot-shared-cornerradius-16,16px)] border pr-[14.29px] pb-[11px] pl-[13.66px] text-left drop-shadow-[0px_1px_1px_rgba(23,23,23,0.04)] dark:drop-shadow-none';
 
 const selectedCardClassName = 'border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-surface-canvas)] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[var(--prot-dark-background-secondary)]';
 
 const otherCardClassName = 'border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]';
 
+// 라디오. 고른 것은 붉은 원 안에 흰 점, 고르지 않은 것은 테두리 원이다. 고를 때 크기가 바뀌지 않게 고른 원에도 투명 테두리를 둔다
 const radioClassName = 'mt-[19.5px] flex size-[22px] flex-none items-center justify-center rounded-[var(--prot-shared-cornerradius-22,22px)] border';
 
 const selectedRadioClassName = 'border-transparent bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]';
 
 const otherRadioClassName = 'border-[var(--prot-color-supporting-0f172a-alpha-13)] dark:border-[var(--prot-dark-text-secondary)]';
 
+// 이름, 설명 글자 칸. Figma 이름과 설명 글자는 2px 겹쳐 있다 (위 끝 사이 18.34px)
 const textColumnClassName = `flex min-w-0 flex-1 flex-col pt-[11.66px] ${bodySmallClassName}`;
 
 const descriptionClassName = '-mt-[1.66px]';
 
 const priceClassName = `mt-[19.83px] flex-none font-extrabold whitespace-nowrap ${bodySmallClassName}`;
 
+// Figma Button (Kind=Primary, Size=Medium). 높이 48px, 글자는 수정본 원본대로 Label(14px)이다
 const nextButtonClassName = `h-[48px] w-full ${labelClassName}`;
 
+// trainerId: 예약할 트레이너 id (옵션 API 와 다음 화면 주소에 쓴다)
 export default function BookingOptionForm({trainerId}) {
     const [selectedOptionKey, setSelectedOptionKey] = useState('');
     const {data: bookingOptions, isLoading, isError} = useBookingOptionsQuery(trainerId);
@@ -65,6 +87,7 @@ export default function BookingOptionForm({trainerId}) {
     const groups = isLoading ? [] : groupLayouts
         .map(layout => ({...layout, options: getGroupOptions(bookingOptions, layout.key)}))
         .filter(group => group.options.length > 0);
+    // 다시 받은 옵션에 고른 상품이 없으면(그 사이 무료 체험을 신청한 경우) 고르지 않은 것으로 본다
     const selectedOption = groups.flatMap(group => group.options).find(option => option.key === selectedOptionKey);
 
     return (
@@ -100,6 +123,7 @@ export default function BookingOptionForm({trainerId}) {
                 </div>
             )}
 
+            {/* 하단 버튼 띠. 밝은 시안은 아래에서 위로 흐려지는 띠, 다크 시안은 단색 띠다. Figma 띠는 본문과 같이 스크롤되게 놓여 있지만 버튼 뒤 바탕이라 버튼과 같이 고정한다 */}
             <div className={`${fixedBottomClassName} ${bottomFadeClassName} pt-[44.67px] pr-[19.81px] pb-[calc(22px+env(safe-area-inset-bottom))] pl-[20.19px]`}>
                 {selectedOption ? (
                     <Link href={`/trainers/${trainerId}/booking/schedule?${selectedOption.query}`} className={`${nextButtonClassName} ${primaryButtonClassName}`}>다음으로</Link>
@@ -111,6 +135,8 @@ export default function BookingOptionForm({trainerId}) {
     );
 }
 
+// 옵션을 받기 전 자리. 묶음 수와 카드 수는 데이터마다 달라서 두 묶음(트레이너 등록 상품, PT 결제)에 카드 하나씩 그린다
+// 묶음 제목과 라디오는 고정 모습이라 그대로 두고, 이름, 설명, 가격 글자를 같은 줄 높이의 상자로 그린다
 function BookingOptionGroupsSkeleton() {
     return (
         <div aria-busy="true">

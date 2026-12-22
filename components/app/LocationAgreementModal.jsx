@@ -6,8 +6,12 @@ import {policyLinkButtonClassName} from "@/components/app/commonClassNames";
 import LocationTermsPolicy from "@/components/app/LocationTermsPolicy";
 import PolicyOverlay from "@/components/app/PolicyOverlay";
 
+// 위치기반서비스 이용약관 동의 모달. 동의하지 않은 계정이 내 주변보기나 내 위치로 이동을 처음 누를 때 뜬다 (useDeviceLocationRequest)
+// 위치정보법은 위치를 쓰기 전에 약관을 밝히고 동의를 받게 하고, 기기의 위치 권한 창은 이 동의를 대신하지 못한다
+// Figma 에 없어 공용 확인 모달(ConfirmModal)로 그리고, 약관 글은 화면을 옮기지 않고 위에 겹쳐 띄운다
 const policyTitle = '위치기반서비스 이용약관';
 
+// isOpen: 열림 여부, onClose: 동의하지 않고 닫기, onAgree: 동의하기, isAgreePending: 동의를 저장하는 중인지
 export default function LocationAgreementModal({isOpen, onClose, onAgree, isAgreePending}) {
     const [isPolicyOpen, setIsPolicyOpen] = useState(false);
 

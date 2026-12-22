@@ -9,6 +9,10 @@ import {cardClassName, primaryTextClassName, secondaryTextClassName} from "@/com
 import useAuth from "@/hooks/useAuth";
 import adminAuthApi from "@/lib/api/admin/adminAuthApi";
 
+// 관리자 로그인. Figma 시안이 없어 대표 웹 로그인(AuthLoginForm)의 입력칸, 칸 이름, 로그인 버튼 모양을 대표 웹 카드 안에 둔다
+// 로그인: POST /api/admin/login (email, password). 로그인 전에 보던 화면이나 첫 메뉴로 기록을 바꿔(replace) 간다 (useAuth.login)
+// 이메일이나 비밀번호가 틀리거나 잠기면 서버 문구를 axiosInstance 가 알림으로 띄운다
+// 로그인은 이메일과 비밀번호를 다 채우기 전에 누를 수 없다 (대표 웹 로그인과 같다)
 export default function Page() {
     const fieldId = useId();
     const {login} = useAuth('admin');
@@ -16,6 +20,7 @@ export default function Page() {
     const [email, password] = useWatch({control, name: ['email', 'password']});
     const isFilled = email.trim() !== '' && password !== '';
 
+    // 로그인하고 다음 화면으로 넘어가는 중인지. useAuth.login 은 조금 기다린 뒤 이동해서, 그동안 버튼을 다시 누르지 못하게 한다
     const [isLeaving, setIsLeaving] = useState(false);
 
     const loginMutation = useMutation({

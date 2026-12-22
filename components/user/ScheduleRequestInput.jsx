@@ -1,7 +1,10 @@
 import {useId} from "react";
 
+// 요청 사항 제목, 입력 칸과 글자 수. 예약(일정)_회원(1:8162)과 상담신청_회원(1:6850)이 같은 Figma 부품(PROT / Card, Kind=Content 8)을 쓴다
+
 const REQUEST_MAX_LENGTH = 200;
 
+// registration: react-hook-form 의 register('필드 이름') 결과, length: 지금 입력한 글자 수
 export default function ScheduleRequestInput({registration, length}) {
     const inputId = useId();
 
@@ -15,6 +18,7 @@ export default function ScheduleRequestInput({registration, length}) {
                     {...registration}
                     className="block h-[55px] w-full resize-none bg-transparent px-[15px] pt-[15px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] outline-none dark:text-[color:var(--prot-dark-text-secondary)]"
                 />
+                {/* 글자 수 오른쪽 끝은 밝은 시안에서 카드 오른쪽 36px, 다크 시안에서 20px 안쪽이다 */}
                 <span className="absolute top-[58px] right-[35px] font-extrabold whitespace-nowrap text-[11px] leading-[normal] text-[color:var(--prot-color-text-primary)] dark:top-[56.78px] dark:right-[19px] dark:text-[color:var(--prot-dark-text-primary)]">{`${length} / ${REQUEST_MAX_LENGTH}`}</span>
             </div>
         </section>

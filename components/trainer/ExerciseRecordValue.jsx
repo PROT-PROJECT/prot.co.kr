@@ -2,6 +2,11 @@ import {bodySmallClassName, captionClassName, primaryTextClassName} from "@/comp
 
 const unitClassName = `font-normal ${captionClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`;
 
+/*
+ * 운동 기록 수치 '80 kg | 8 회' (Figma PROT / 운동 기록 수치 986:19434). 수업일지 작성, 수정의 운동 행과 지난 수업 기록의 운동 기록 카드가 같이 쓴다
+ * 무게 칸은 최소 40px, 횟수 칸은 최소 25px 이고 오른쪽으로 붙인다. 숫자는 API 값이라 길면 칸이 늘어난다
+ * record: 대표 기록 {weight, reps} (best_set 이나 고친 값). 기록이 없으면(null) 그리지 않는다. 무게 0 은 세트 입력 카드처럼 단위 없이 맨몸이다
+ */
 export default function ExerciseRecordValue({record}) {
     if (record === null) return null;
 

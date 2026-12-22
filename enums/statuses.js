@@ -1,3 +1,5 @@
+// 관리자 회원, 트레이너 계정 상태. 정지된 채 탈퇴한 계정은 정지와 탈퇴에 모두 해당한다
+// 백엔드 App\Enums\AccountStatus
 export const AccountStatus = {
     ACTIVE: 'ACTIVE',
     SUSPENDED: 'SUSPENDED',
@@ -10,6 +12,7 @@ export const FormatAccountStatus = {
     [AccountStatus.WITHDRAWN]: '탈퇴',
 };
 
+// 백엔드 App\Enums\CenterTrainerStatus
 export const CenterTrainerStatus = {
     ACTIVE: 'ACTIVE',
     ON_LEAVE: 'ON_LEAVE',
@@ -22,6 +25,8 @@ export const FormatCenterTrainerStatus = {
     [CenterTrainerStatus.RESIGNED]: '퇴사',
 };
 
+// 상담 신청 상태. 미응답에서 수락이나 반려로 한 번만 바뀐다 (05 상태 흐름). 되돌리는 화면이 없어 관리자 수정만 바꾼다
+// 백엔드 App\Enums\ConsultationStatus
 export const ConsultationStatus = {
     PENDING: 'PENDING',
     ACCEPTED: 'ACCEPTED',
@@ -34,6 +39,8 @@ export const FormatConsultationStatus = {
     [ConsultationStatus.REJECTED]: '반려',
 };
 
+// 대화 신고의 처리 상태. 처리하기 전의 신고가 하나라도 있는 대화는 처리 전이다
+// 백엔드 App\Enums\ConversationReportStatus
 export const ConversationReportStatus = {
     PENDING: 'PENDING',
     HANDLED: 'HANDLED',
@@ -44,6 +51,7 @@ export const FormatConversationReportStatus = {
     [ConversationReportStatus.HANDLED]: '처리 완료',
 };
 
+// 백엔드 App\Enums\InquiryStatus
 export const InquiryStatus = {
     PENDING: 'PENDING',
     ANSWERED: 'ANSWERED',
@@ -54,6 +62,7 @@ export const FormatInquiryStatus = {
     [InquiryStatus.ANSWERED]: '답변완료',
 };
 
+// 백엔드 App\Enums\LessonStatus
 export const LessonStatus = {
     SCHEDULED: 'SCHEDULED',
     IN_PROGRESS: 'IN_PROGRESS',
@@ -68,6 +77,7 @@ export const FormatLessonStatus = {
     [LessonStatus.CANCELED]: '취소',
 };
 
+// 백엔드 App\Enums\NoticeStatus
 export const NoticeStatus = {
     PUBLISHED: 'PUBLISHED',
     SCHEDULED: 'SCHEDULED',
@@ -82,6 +92,7 @@ export const FormatNoticeStatus = {
     [NoticeStatus.DRAFT]: '임시저장',
 };
 
+// 백엔드 App\Enums\PaymentStatus
 export const PaymentStatus = {
     PAID: 'PAID',
     REFUNDED: 'REFUNDED',
@@ -92,6 +103,8 @@ export const FormatPaymentStatus = {
     [PaymentStatus.REFUNDED]: '환불',
 };
 
+// PT 예약 신청 상태. 대기에서 승인, 반려, 취소로 한 번만 바뀐다 (07 상태 흐름)
+// 백엔드 App\Enums\PtBookingStatus
 export const PtBookingStatus = {
     PENDING: 'PENDING',
     ACCEPTED: 'ACCEPTED',
@@ -106,6 +119,8 @@ export const FormatPtBookingStatus = {
     [PtBookingStatus.CANCELED]: '취소',
 };
 
+// 센터가 프로티에 내는 월 이용요금 결제 상태 (대표 웹 요금 결제, 관리자 이용요금 결제). 결제 확인 중은 토스페이먼츠의 답을 받지 못해 결제됐는지 확인하는 결제다
+// 백엔드 App\Enums\SubscriptionPaymentStatus
 export const SubscriptionPaymentStatus = {
     CONFIRMING: 'CONFIRMING',
     PAID: 'PAID',
@@ -120,6 +135,8 @@ export const FormatSubscriptionPaymentStatus = {
     [SubscriptionPaymentStatus.REFUNDED]: '환불',
 };
 
+// 센터 구독(월 이용요금) 상태. 결제 없이 이용하는 센터(is_exempt)는 이 값과 상관없이 이용한다
+// 백엔드 App\Enums\SubscriptionStatus
 export const SubscriptionStatus = {
     PENDING: 'PENDING',
     ACTIVE: 'ACTIVE',
@@ -136,6 +153,7 @@ export const FormatSubscriptionStatus = {
     [SubscriptionStatus.ENDED]: '이용 종료',
 };
 
+// 백엔드 App\Enums\UserStatus
 export const UserStatus = {
     ACTIVE: 'ACTIVE',
     EXPIRING: 'EXPIRING',
@@ -144,6 +162,7 @@ export const UserStatus = {
     NEW: 'NEW',
 };
 
+// 트레이너 기준 회원 상태 (백엔드 UserStatus::getTrainerValues). 휴면은 트레이너 기준 상태가 아니다. 트레이너앱 회원 목록, 대표 트레이너 회원 리스트 칩 순서다
 export const TrainerUserStatusValues = [UserStatus.ACTIVE, UserStatus.EXPIRING, UserStatus.EXPIRED, UserStatus.NEW];
 
 export const FormatUserStatus = {
@@ -154,6 +173,7 @@ export const FormatUserStatus = {
     [UserStatus.NEW]: '신규',
 };
 
+// 백엔드 App\Enums\WorkoutStatus (회원 홈 운동 카드 뱃지의 오늘 운동 상태)
 export const WorkoutStatus = {
     BEFORE: 'BEFORE',
     IN_PROGRESS: 'IN_PROGRESS',
