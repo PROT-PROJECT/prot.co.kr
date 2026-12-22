@@ -78,10 +78,10 @@ function PtTicketCard() {
             <div className="absolute -top-[30px] -right-[30px] -z-10 size-[140px] rounded-[140px] bg-[var(--prot-color-surface-default-alpha-10)] dark:bg-[var(--prot-dark-surface-elevated)]"/>
             {/* 이용권 이름은 PT 상품 이름이라 길면 줄을 바꾼다 */}
             <p className={`font-bold text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:opacity-85 ${ptTextClassName}`}>{ptTicket.name}</p>
-            {/* 남은 횟수 상자는 Figma 에서 폭 60px 이다. 세 자리 수가 와도 뒤 글자를 밀어내도록 최소 폭으로 둔다 */}
+            {/* Figma 의 남은 횟수 상자(폭 60px)는 두 자리 수 뒤가 크게 비어 숫자 폭에 뒤 글자를 붙인다 (사용자 지시 12-22) */}
             <div className="mt-[0.66px] flex items-start">
-                <span className={`min-w-[60px] flex-none font-extrabold whitespace-nowrap text-[length:var(--prot-display-fontsize)] leading-[var(--prot-display-lineheight)] ${ptTextClassName}`}>{ptTicket.remaining_count}</span>
-                <span className={`mt-[16.34px] ml-[8px] flex-none font-extrabold whitespace-nowrap text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] dark:opacity-70 ${ptTextClassName}`}>{`/ ${ptTicket.lesson_count}회`}</span>
+                <span className={`flex-none font-extrabold whitespace-nowrap text-[length:var(--prot-display-fontsize)] leading-[var(--prot-display-lineheight)] ${ptTextClassName}`}>{ptTicket.remaining_count}</span>
+                <span className={`mt-[16.34px] ml-[4px] flex-none font-extrabold whitespace-nowrap text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] dark:opacity-70 ${ptTextClassName}`}>{`/ ${ptTicket.lesson_count}회`}</span>
             </div>
             <div className="mt-[13.67px] h-[6px] overflow-clip rounded-[6px] bg-[var(--prot-color-surface-default-alpha-18)] dark:bg-[var(--prot-dark-surface-elevated)]">
                 <div className="h-full rounded-[6px] bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-surface-elevated)]" style={{width: `${ptTicket.remaining_count / ptTicket.lesson_count * 100}%`}}/>

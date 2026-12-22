@@ -2,8 +2,7 @@
 
 import BackButton from "@/components/app/BackButton";
 import PolicyList from "@/components/app/PolicyList";
-import {fixedBottomClassName, labelClassName, policyBoxClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
-import useGoBack from "@/hooks/useGoBack";
+import {policyBoxClassName} from "@/components/app/commonClassNames";
 import {
     POLICY_EFFECTIVE_DATE,
     PROT_ADDRESS,
@@ -96,11 +95,10 @@ export function PolicyCompanySection({title = '사업자 정보', officerLabel =
 }
 
 export default function PolicyDocument({title, fallbackHref, onClose = null, children}) {
-    const goBack = useGoBack(fallbackHref);
     const ContentTag = onClose === null ? 'main' : 'div';
 
     return (
-        <div className="pb-[96px]">
+        <div className="pb-[24px]">
             <header className="sticky top-0 z-10 -mt-[env(safe-area-inset-top)] bg-[var(--prot-color-supporting-fcfcfc)] px-[24px] pt-[calc(8px+env(safe-area-inset-top))] pb-[18px] dark:bg-[var(--prot-dark-background-main)]">
                 <div className="flex h-[36px] items-center">
                     <BackButton fallbackHref={fallbackHref} onBack={onClose}/>
@@ -112,12 +110,6 @@ export default function PolicyDocument({title, fallbackHref, onClose = null, chi
                 <p className={`mt-[4px] ${tertiaryTextClassName}`}>시행일 {POLICY_EFFECTIVE_DATE}</p>
                 <div className="mt-[20px] flex flex-col gap-[20px]">{children}</div>
             </ContentTag>
-
-            <div className={`bg-[var(--prot-color-supporting-fcfcfc)] px-[24px] pt-[20px] pb-[calc(24px+env(safe-area-inset-bottom))] dark:bg-[var(--prot-dark-background-main)] ${fixedBottomClassName}`}>
-                <button type="button" onClick={onClose ?? goBack} className={`h-[52px] w-full ${primaryButtonClassName} ${labelClassName}`}>
-                    확인했어요
-                </button>
-            </div>
         </div>
     );
 }
