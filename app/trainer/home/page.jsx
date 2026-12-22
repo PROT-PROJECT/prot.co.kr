@@ -1,8 +1,5 @@
-import Link from "next/link";
-import ThemeImg from "@/components/ThemeImg";
-import MessageIcon from "@/components/app/MessageIcon";
+import HeaderIcons from "@/components/app/HeaderIcons";
 import TrainerCenterSelect from "@/components/trainer/TrainerCenterSelect";
-import {primaryTextClassName} from "@/components/trainer/trainerClassNames";
 import {TrainerMessageDot, TrainerNotificationDot} from "@/components/trainer/TrainerHomeDots";
 import TrainerHomeSummary from "@/components/trainer/TrainerHomeSummary";
 import TrainerNextLessonCard from "@/components/trainer/TrainerNextLessonCard";
@@ -25,21 +22,9 @@ export default function Page() {
             {/* 수정본에서 인사말 제목이 없어져 화면 제목은 스크린 리더에만 둔다 */}
             <h1 className="sr-only">홈</h1>
             <header className="flex items-start justify-between gap-[12px] pt-[11.89px] pr-[17.81px] pl-[20px]">
-                {/* 근무 센터 선택 버튼은 위 13px 에 있다 (종 아이콘보다 1.11px 아래) */}
+                {/* 근무 센터 선택 버튼은 위 13px 에 있다 (머리줄 아이콘보다 조금 아래) */}
                 <TrainerCenterSelect className="mt-[1.11px]"/>
-                <div className="flex flex-none items-start gap-[8px]">
-                    {/* Figma 메시지 아이콘은 봉투다. 옆 종 아이콘과 같은 24px, 같은 색으로 그린다 */}
-                    {/* 점은 읽지 않은 대화가 있을 때만 회원앱 홈과 같은 자리(위 1px, 왼쪽 20px)에 그린다 */}
-                    <Link href="/trainer/messages" aria-label="메시지" className="relative mt-[1px] block size-[24px] cursor-pointer before:absolute before:-inset-y-[10px] before:-left-[10px] before:-right-[4px]">
-                        <MessageIcon className={`size-[24px] ${primaryTextClassName}`}/>
-                        <TrainerMessageDot className="top-[1px] left-[20px]"/>
-                    </Link>
-                    {/* Figma 종 아이콘은 24px 상자 가운데에서 0.37px 왼쪽에 둔 그림이다. 회원앱 홈의 같은 자리 그림(icon_bell.svg)과 같다 */}
-                    <Link href="/trainer/notifications" className="relative block size-[24px] cursor-pointer before:absolute before:-inset-y-[10px] before:-left-[4px] before:-right-[10px]">
-                        <ThemeImg src="/images/user-home/icon_bell.svg" darkSrc="/images/user-home/icon_bell_dark.svg" width={24} height={24} alt="알림"/>
-                        <TrainerNotificationDot className="top-[2px] right-[2px]"/>
-                    </Link>
-                </div>
+                <HeaderIcons className="mt-[0.89px]" messagesHref="/trainer/messages" notificationsHref="/trainer/notifications" MessageDot={TrainerMessageDot} NotificationDot={TrainerNotificationDot}/>
             </header>
 
             <main>

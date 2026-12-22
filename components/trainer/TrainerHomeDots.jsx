@@ -11,7 +11,7 @@ import trainerNotificationsApi from "@/lib/api/trainer/trainerNotificationsApi";
 // className: 점 자리. 홈과 마이의 아이콘 크기가 달라 부르는 곳이 정한다 (회원앱 HomeMessageDot, HomeNotificationDot 과 같다)
 
 // 메시지 아이콘 점. 읽지 않은 메시지가 있는 대화(unread_conversation_count)가 있을 때만 그린다
-// Figma 메시지 아이콘은 점이 그림 안에 있어 늘 보여서, 점 없는 말풍선(MessageIcon) 위에 이 점을 그린다 (정해야할것 연동-27)
+// Figma 메시지 아이콘은 점이 그림 안에 있어 늘 보여서, 점 없는 편지(MessageIcon) 위에 이 점을 그린다 (정해야할것 연동-27)
 export function TrainerMessageDot({className}) {
     const {data, isLoading, isError} = useTrainerHomeQuery();
 

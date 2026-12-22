@@ -1,7 +1,7 @@
 import Link from "next/link";
 import LogoutMenuButton from "@/components/app/LogoutMenuButton";
 import MenuRowContent from "@/components/app/MenuRowContent";
-import MypageHeaderIcons from "@/components/app/MypageHeaderIcons";
+import HeaderIcons from "@/components/app/HeaderIcons";
 import SupportMenuButton from "@/components/app/SupportMenuButton";
 import {menuRowClassName} from "@/components/app/commonClassNames";
 import {TrainerMessageDot, TrainerNotificationDot} from "@/components/trainer/TrainerHomeDots";
@@ -28,10 +28,10 @@ export default function Page() {
         // Figma 본문 영역은 아래 90px 까지지만 탭바 뒤 띠가 120px 이라 띠 높이만큼 비운다
         // 바탕색, 글자색, 화면 높이는 레이아웃이 정한다
         <div className="pb-[120px]">
-            <header className="flex items-start justify-between px-[20px] pt-[9px]">
+            <header className="flex items-start justify-between pt-[9px] pr-[18.81px] pl-[20px]">
                 <h1 className={`font-extrabold whitespace-nowrap text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] ${primaryTextClassName}`}>마이</h1>
-                {/* 메시지, 알림 아이콘은 회원앱 마이 머리줄과 같은 그림, 자리, 누르는 영역이다 */}
-                <MypageHeaderIcons messagesHref="/trainer/messages" notificationsHref="/trainer/notifications" MessageDot={TrainerMessageDot} NotificationDot={TrainerNotificationDot}/>
+                {/* 메시지, 알림 아이콘은 트레이너 홈, 회원앱과 같은 HeaderIcons 다 */}
+                <HeaderIcons className="mt-[3px]" messagesHref="/trainer/messages" notificationsHref="/trainer/notifications" MessageDot={TrainerMessageDot} NotificationDot={TrainerNotificationDot}/>
             </header>
 
             <main className="px-[20px]">
