@@ -512,6 +512,9 @@ export const FormatTrainerSpecialty = {
     [TrainerSpecialty.STRETCHING_YOGA]: '스트레칭/요가',
 };
 
+// 회원앱 분야 칩과 검색필터에 두는 분야 (Figma 1:7887 순서). 크로스핏, 스트레칭/요가는 회원앱에서 뺀다 (사용자 지시 12-22)
+export const MemberTrainerSpecialties = [TrainerSpecialty.DIET, TrainerSpecialty.REHAB, TrainerSpecialty.BODY_PROFILE];
+
 export const TrainerUserSource = {
     CODE: 'CODE',
     TICKET: 'TICKET',

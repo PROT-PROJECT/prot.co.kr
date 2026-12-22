@@ -10,7 +10,7 @@ import TrainerFilter from "@/components/user/TrainerFilter";
 import TrainerSearch from "@/components/user/TrainerSearch";
 import useQueryForm from "@/hooks/useQueryForm";
 import useTrainerListQuery from "@/hooks/useTrainerListQuery";
-import {FormatTrainerSpecialty, TrainerSpecialty} from "@/enums/types";
+import {FormatTrainerSpecialty, MemberTrainerSpecialties} from "@/enums/types";
 import {DEFAULT_TRAINER_SORT} from "@/lib/util/constants";
 import {getTotal, toggleEnumValue} from "@/lib/util/utils";
 
@@ -27,10 +27,9 @@ const layouts = {
     mine: {searchClassName: 'mt-[8px]', sectionClassName: 'mt-[24px]', title: '등록한 트레이너', hasCategoryChips: false, emptyNotice: '아직 등록한 트레이너가 없어요'},
 };
 
-// 분야 칩. 전체(분야 조건 없음, 06 프론트 연동 3) 뒤에 TrainerSpecialty 값을 모두 enum 순서로 둔다
-// Figma 는 전체, 다이어트, 재활, 바디프로필만 그렸지만 트레이너가 저장할 수 있는 분야를 모두 거를 수 있게 한다 (퍼블리싱 결정.md 트레이너 분야 칩)
+// 분야 칩. 전체(분야 조건 없음, 06 프론트 연동 3) 뒤에 MemberTrainerSpecialties 를 둔다 (Figma 1:7887 의 전체, 다이어트, 재활, 바디프로필)
 // 분야는 검색필터 전문분야처럼 여러 개 고를 수 있다. 분야 칩을 누르면 켜고 끄고, [전체] 를 누르거나 모두 끄면 분야 조건이 없다
-const allSpecialties = Object.values(TrainerSpecialty);
+const allSpecialties = MemberTrainerSpecialties;
 
 const ALL_CATEGORY_KEY = '';
 
