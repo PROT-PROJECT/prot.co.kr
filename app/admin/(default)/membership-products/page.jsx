@@ -7,6 +7,16 @@ import {ADMIN_SEARCH_WORD_MAX_LENGTH} from "@/lib/util/constants";
 import {formatWon} from "@/lib/util/utils";
 import {adminCenterFilter, adminVisibleTabs} from "@/components/admin/adminFilters";
 
+/*
+ * 관리자 회원권 상품 (고객이 고른 시안 A 의 목록과 수정 패널)
+ * 목록: GET /api/admin/membership-products (center_id, word, is_visible, order_by, order_direction, page). word 는 상품명만 찾는다. 기본 정렬은 최근 등록순이다
+ *   응답에 등록일(created_at)이 없어 등록일 칸을 두지 않았다
+ * 노출: 공용 PATCH /api/admin/update (is_visible) 로 목록에서 바로 켜고 끈다
+ * 수정: PATCH /api/admin/membership-products/{id} (name, months, price, is_visible 모두 필수). 센터는 바꾸지 않는다. 등록 API 가 없어 추가 버튼을 두지 않는다
+ * 삭제: DELETE /api/admin/membership-products (ids). soft delete 이고 막는 조건이 없다. 이미 등록한 회원권은 산 때의 이름, 기간, 가격으로 남는다
+ * 순서 위/아래(공용 PATCH /api/admin/sequence, 같은 센터 상품끼리)는 목록 부품에 순서 버튼이 없어 두지 않았다. 노출 순서 정렬로 지금 순서를 본다
+ */
+
 const destroyDescription = '이미 등록한 회원권은 산 때의 이름, 기간, 가격으로 남아요.';
 
 const columns = [
@@ -70,6 +80,7 @@ function MembershipProductIndex() {
     );
 }
 
+// 조회 조건을 주소에서 읽어(useSearchParams) Suspense 로 감싼다
 export default function Page() {
     return (
         <Suspense>

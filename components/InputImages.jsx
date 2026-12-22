@@ -1,5 +1,7 @@
 import React, {useState, useRef, useEffect} from 'react';
 
+// defaultValue 를 넘기지 않을 때의 초기값. 기본값을 [] 로 쓰면 렌더할 때마다 새 배열이 되어 defaultValue 를 보는 useEffect 가
+// 매번 다시 돌고, 그 안의 setCountCall 이 다시 렌더를 불러 끝없이 렌더한다 (Maximum update depth exceeded)
 const EMPTY_DEFAULT_VALUE = [];
 
 const InputImages = ({
@@ -33,11 +35,13 @@ const InputImages = ({
 
         let newFiles = [...files];
 
+        // 파일첨부 최대개수 검사
         if (max && selectedFiles.length > max) {
             alert(`최대 ${max}개의 파일만 업로드할 수 있습니다.`);
             return;
         }
 
+        // 파일 용량 검사
         if (maxSize > 0) {
             const maxBytes = maxSize * 1024 * 1024;
             const oversized = selectedFiles.find(file => file.size > maxBytes);
@@ -52,6 +56,7 @@ const InputImages = ({
 
         let countResize = 0;
 
+        // 여러개 첨부 허용한게 아니라면 파일 첨부할 때마다 기존 목록 초기화
         if(!multiple) {
             userChanged.current = true;
             setDefaultFiles([]);
@@ -71,6 +76,7 @@ const InputImages = ({
                 images[index].onload = () => {
                     const result = resizeImage(image);
 
+                    // 여러개 첨부 허용한게 아니라면 파일 첨부할 때마다 기존 목록 초기화
                     if(!multiple)
                         newFiles = [{
                             name: result.name,
@@ -129,10 +135,12 @@ const InputImages = ({
         canvas.height = height;
 
         const context = canvas.getContext('2d');
+        // JPEG는 투명도를 지원하지 않아 투명 영역이 검게 변하므로 흰 배경을 먼저 채움
         context.fillStyle = '#fff';
         context.fillRect(0, 0, width, height);
         context.drawImage(image, 0, 0, width, height);
 
+        // PNG 무손실 재인코딩은 사진을 원본보다 수 배로 키우므로 JPEG로 인코딩
         const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
         return dataURLToBlob(dataUrl);
     };

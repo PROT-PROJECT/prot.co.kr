@@ -23,6 +23,13 @@ import {
     secondaryTextClassName,
 } from "@/components/owner/ownerClassNames";
 
+// 해지 신청 모달. 요금 결제의 해지 신청으로 띄운다 (BillingPanel, 고객 답 12-14)
+// 이용 종료일, 안내를 받을 회원과 트레이너 수, 응답하지 않은 PT 예약 신청 수를 보여준 뒤 POST /api/owner/subscription/cancel 로 접수한다
+//   결제한 기간이 남은 센터는 그 마지막 날까지 이용하고, 기간이 지난 센터(결제일 아침, 다시 결제하는 중)는 신청하는 즉시 이용이 끝난다 (is_period_ended)
+//   접수하면 서버가 회원과 트레이너에게 바로 이용 종료일과 센터 정보 삭제 예정을 안내한다. 이용이 끝나면 응답하지 않은 PT 예약 신청을 반려하고 앱에서 받은 결제를 전액 환불한다
+// Figma 에 시안이 없어 기존 대표 웹 모달 부품으로 새로 만든 화면이다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면")
+
+// subscription: 지금 센터의 구독 (GET /api/owner/subscription). 닫는 전환이 끊기지 않게 해지할 수 없는 상태에도 그려두어서, 첫 결제 전이면 이용 기간이 null 이다
 export default function BillingCancelModal({isOpen, onClose, subscription}) {
     const titleId = useId();
     const queryClient = useQueryClient();

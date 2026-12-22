@@ -23,8 +23,10 @@ export default function InputAddress({ form, setForm, addressType, disabled = fa
             return;
         }
 
+        // 검색 컨테이너 먼저 보이기
         setIsSearching(true);
 
+        // DOM이 렌더링된 후에 embed 실행
         setTimeout(() => {
             const container = document.getElementById(`addressSearchContainer_${addressType}`);
             if (container) {
@@ -38,8 +40,10 @@ export default function InputAddress({ form, setForm, addressType, disabled = fa
                             [addressField]: fullAddress,
                         }));
 
+                        // 검색 완료 후 컨테이너 숨기기
                         setIsSearching(false);
                     },
+                    // 웹뷰에서 팝업 차단 문제 해결을 위해 embed 모드 사용
                     width: '100%',
                     height: '100%',
                     maxSuggestItems: 5
@@ -51,6 +55,7 @@ export default function InputAddress({ form, setForm, addressType, disabled = fa
 
     return (
         <div>
+            {/* 주소 입력 (주소 검색 버튼 포함) */}
             <div className="input-box" style={{display: 'flex', gap: '6px', alignItems: 'center'}}>
                 <input
                     type="text"
@@ -76,6 +81,7 @@ export default function InputAddress({ form, setForm, addressType, disabled = fa
             </div>
             <Error name={addressField} />
 
+            {/* 주소 검색 embed 컨테이너 */}
             {isSearching && (
                 <div style={{
                     position: 'fixed',
@@ -89,6 +95,7 @@ export default function InputAddress({ form, setForm, addressType, disabled = fa
                     flexDirection: 'column',
                     padding: '20px'
                 }}>
+                    {/* 닫기 버튼을 최상단에 고정 */}
                     <div style={{
                         display: 'flex',
                         justifyContent: 'flex-end',
@@ -114,6 +121,7 @@ export default function InputAddress({ form, setForm, addressType, disabled = fa
                         </button>
                     </div>
 
+                    {/* 주소 검색 컨테이너 */}
                     <div style={{
                         flex: 1,
                         maxHeight: '70vh',
@@ -132,6 +140,7 @@ export default function InputAddress({ form, setForm, addressType, disabled = fa
                 </div>
             )}
 
+            {/* 상세주소 입력 */}
             <div style={{marginTop: 6}}>
                 <input
                     type="text"

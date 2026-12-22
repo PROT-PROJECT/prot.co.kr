@@ -20,6 +20,13 @@ const reviewCardClassName = `flex flex-col gap-[var(--prot-shared-itemspacing-7-
 
 const reviewListClassName = 'mt-[8px] flex flex-col gap-[8px] pt-[4.01px]';
 
+/*
+ * 트레이너앱 내 프로필의 사진 카드, 이름과 만족한 회원 수, 소개, 트레이너 한마디, 자격증과 경력 (06 화면별 API 77). Figma 내 프로필_트레이너(1:8497, 다크 31:30996)
+ * 프로필은 GET /api/trainer/profile (마이 카드, 프로필 편집과 같은 useTrainerProfileQuery)
+ * 본문은 회원앱 트레이너 프로필, 프로필 편집 미리보기와 같은 TrainerProfileDetail 이다. 근무 중인 센터가 없는 트레이너도 열 수 있어서 그때는 사진 카드의 센터명 줄을 비운다
+ * 리뷰는 수업 만족도로 바뀌어 최근 리뷰 묶음이 없어졌다 (Figma 수정본 11-27)
+ * 프로필은 프로필 편집 저장이 무효화한다
+ */
 export default function TrainerMyProfile() {
     return (
         <>
@@ -34,6 +41,7 @@ function TrainerProfileSummary() {
 
     if (isLoading) return <TrainerProfileDetailSkeleton/>;
 
+    // 불러오기 실패 문구는 axiosInstance 가 알림으로 띄운다
     if (isError) return null;
 
     return <TrainerProfileDetail trainer={profile}/>;

@@ -1,9 +1,12 @@
 import ThemeImg from "@/components/ThemeImg";
 
+// 메뉴 행 안의 글자와 오른쪽 화살표 (PROT / Controls Kind=Menu row). 행 자체는 commonClassNames 의 menuRowClassName 을 쓴다
+// 회원앱 마이(1:5194), 트레이너앱 마이(1:8441)가 같이 쓴다
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
 const secondaryTextClassName = 'text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
+// label: 메뉴 이름, detail: 화살표 왼쪽 보조 문구 (트레이너 마이 회원 만족도의 신규 2)
 export default function MenuRowContent({label, detail}) {
     return (
         <>

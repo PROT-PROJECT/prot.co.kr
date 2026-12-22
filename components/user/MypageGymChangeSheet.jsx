@@ -5,6 +5,12 @@ import useGrantedDeviceLocation from "@/hooks/useGrantedDeviceLocation";
 import useInquiryCentersQuery from "@/hooks/useInquiryCentersQuery";
 import useSelectCenterMutation from "@/hooks/useSelectCenterMutation";
 
+// 회원앱 마이(1:5194) 센터 줄(센터명과 아래 화살표)을 누르면 띄우는 헬스장변경 시트(1:5503). Figma 에 없는 연결이고 사용자 지시(11-25)로 더했다 (퍼블리싱 결정.md 마이)
+// 목록은 문의 화면의 헬스장변경 시트와 같은 회원과 이어진 센터(GET /api/inquiries/centers, useInquiryCentersQuery)다. 시트를 열 때 받는다
+//   위치 권한을 이미 받은 사람이면 시트를 열 때 기기 위치도 받아 목록에 넣어 카드에 거리를 보인다 (useGrantedDeviceLocation. 권한 창은 띄우지 않는다)
+// 선택하기는 고른 센터로 지금 센터를 바꾸고(POST /api/center-users, useSelectCenterMutation) 마이에 남은 채 시트를 닫는다. 지금 센터를 그대로 골랐으면 요청 없이 닫는다
+// 목록에 없는 헬스장(처음 가는 헬스장, 대표가 미리 등록해 아직 이어지지 않은 헬스장)은 [다른 헬스장 찾기] 로 전체 센터에서 고른다 (/mypage/center)
+// isOpen: 열림 여부, onClose: 닫기, currentCenterId: 지금 센터 id (저장된 내 정보의 center_id)
 export default function MypageGymChangeSheet({isOpen, onClose, currentCenterId}) {
     const location = useGrantedDeviceLocation(isOpen);
     const {data: centers, isError} = useInquiryCentersQuery(location, {enabled: isOpen});

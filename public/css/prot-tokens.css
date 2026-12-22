@@ -1,3 +1,5 @@
+/* PROT 디자인 토큰. Figma(PROT Design Document) 의 변수 이름을 그대로 쓴다 (get_design_context 결과의 var(--prot-...) 와 바로 맞물리게) */
+
 @font-face {
     font-family: 'Pretendard';
     font-weight: 400;
@@ -30,6 +32,7 @@
 }
 
 :root {
+    /* Color */
     --prot-color-brand-primary: #f54336;
     --prot-color-brand-primary-alpha-4: rgba(245, 67, 54, 0.04);
     --prot-color-brand-primary-alpha-10: rgba(245, 67, 54, 0.1);
@@ -54,10 +57,12 @@
     --prot-color-status-success: #525252;
     --prot-color-status-success-alpha-10: rgba(82, 82, 82, 0.1);
 
+    /* Figma 스타일(PROT/Light/...) 중 변수로 정의되지 않은 색 */
     --prot-light-text-secondary: #606060;
     --prot-light-text-tertiary: #707070;
     --prot-light-brand-cta-accessible: #d9362b;
 
+    /* Dark. 다크 시안(Figma 각 페이지의 Dark 섹션)에서 쓰는 변수 */
     --prot-dark-background-main: #141414;
     --prot-dark-background-secondary: #1c1c1c;
     --prot-dark-surface-elevated: #242424;
@@ -73,9 +78,11 @@
     --prot-dark-feedback-success: #b8b8b8;
     --prot-dark-feedback-successSurface: #1c1c1c;
 
+    /* Elevation */
     --prot-elevation-level-6: 0 1px 2px rgba(23, 23, 23, 0.04);
     --prot-elevation-level-7: 0 10px 24px rgba(239, 27, 39, 0.1);
 
+    /* Typography */
     --prot-display-fontsize: 32px;
     --prot-display-lineheight: 40px;
     --prot-heading-fontsize: 24px;
@@ -96,16 +103,21 @@
     --prot-caption-lineheight: 18px;
 }
 
+/* 회원권 정보(1:5260) 에서 쓰는 색 */
 :root {
+    /* PROT/Color/supporting/F1F1F1. Figma 변수 이름은 eef1f7 인데 값은 #f1f1f1 이다 */
     --prot-color-supporting-eef1f7: #f1f1f1;
     --prot-color-surface-default-alpha-10: rgba(255, 255, 255, 0.1);
 }
 
+/* 게시글(1:4954), 알림(1:6366) 에서 쓰는 색 */
 :root {
     --prot-color-surface-brand-subtle: #feecea;
+    /* Figma 스타일 PROT/Dark/text/on-brand-contrast. 변수로 정의되지 않은 색 */
     --prot-dark-text-on-brand-contrast: #171717;
 }
 
+/* 시간표보기(1:7437) 에서 쓰는 색 */
 :root {
     --prot-color-supporting-f6f6f6: #f6f6f6;
     --prot-color-supporting-e9e9e9: #e9e9e9;
@@ -113,23 +125,31 @@
     --prot-color-brand-primary-alpha-2: rgba(245, 67, 54, 0.02);
 }
 
+/* 문의/건의(1:5379), 헬스장변경(1:5503), 문의 완료(1:5612) 에서 쓰는 색 */
 :root {
+    /* PROT/Color/supporting/E8E8E8. Figma 변수 이름은 e6e8ec 인데 값은 #e8e8e8 이다 */
     --prot-color-supporting-e6e8ec: #e8e8e8;
     --prot-color-text-primary-alpha-18: rgba(19, 19, 19, 0.18);
     --prot-color-brand-primary-alpha-13: rgba(245, 67, 54, 0.13);
 }
 
+/* 문의내역(1:5440) 에서 쓰는 색 */
 :root {
+    /* PROT/Color/supporting/EDEDED. Figma 변수 이름은 edede9 인데 값은 #ededed 이다 */
     --prot-color-supporting-edede9: #ededed;
+    /* PROT/Color/supporting/666666. Figma 변수 이름은 e0930b 인데 값은 #666666 이다 */
     --prot-color-supporting-e0930b: #666666;
 }
 
+/* 회원탈퇴(1:5627), 회원탈퇴_modal(1:5674) 에서 쓰는 색 */
 :root {
     --prot-color-brand-primary-alpha-8: rgba(245, 67, 54, 0.08);
+    /* Figma 스타일 PROT/Color/text/muted-contrast, PROT/Color/border/control. 변수로 정의되지 않은 색 */
     --prot-color-text-muted-contrast: #666666;
     --prot-color-border-control: #6e6e6e;
 }
 
+/* 루틴확인(1:6946), 루틴 시작시(1:7253) 에서 쓰는 색 */
 :root {
     --prot-color-supporting-ff9fa1: #ff9fa1;
     --prot-color-supporting-131313: #131313;
@@ -137,40 +157,49 @@
     --prot-color-brand-primary-alpha-20: rgba(245, 67, 54, 0.2);
 }
 
+/* 예약확정(1:8029) 에서 쓰는 색 */
 :root {
     --prot-color-status-warning: #666666;
     --prot-color-status-warning-alpha-6: rgba(102, 102, 102, 0.06);
     --prot-color-status-warning-alpha-20: rgba(102, 102, 102, 0.2);
 }
 
+/* 네트워크오류(1:4834), 다시시도(1:4852) 에서 쓰는 색 */
 :root {
     --prot-color-supporting-333333: #333333;
 }
 
+/* 마이피티(1:6119, 1:6634), 신청내역(1:6796), 수업일지확인(1:6274) 에서 쓰는 색 */
 :root {
     --prot-color-supporting-f2f2f2: #f2f2f2;
     --prot-color-supporting-000000-alpha-65: rgba(0, 0, 0, 0.65);
     --prot-color-supporting-fcf5f4: #fcf5f4;
     --prot-color-supporting-f8e1dd: #f8e1dd;
     --prot-color-supporting-c0271c: #c0271c;
+    /* PROT/Color/supporting/F1F1F1. Figma 변수 이름은 e4f6ec, fbf0da 인데 값은 #f1f1f1 이다 */
     --prot-color-supporting-e4f6ec: #f1f1f1;
     --prot-color-supporting-fbf0da: #f1f1f1;
+    /* PROT/Color/supporting/525252. Figma 변수 이름은 18a957 인데 값은 #525252 이다 */
     --prot-color-supporting-18a957: #525252;
 }
 
+/* 길찾기(1:3831) 지도 바탕색 */
 :root {
     --prot-color-supporting-676767-alpha-10: rgba(103, 103, 103, 0.1);
 }
 
+/* 트레이너 홈 일정 행(PROT / Card / Patterns Content 76) NEW 뱃지 바탕색 */
 :root {
     --prot-color-supporting-feedeb: #feedeb;
 }
 
+/* 트레이너 회원 목록(1:11689) 상태 뱃지(만료임박, 만료) 바탕색 */
 :root {
     --prot-color-status-warning-alpha-10: rgba(102, 102, 102, 0.1);
     --prot-color-text-secondary-alpha-10: rgba(100, 100, 100, 0.1);
 }
 
+/* 트레이너 일정(1:9306) 가능 칸과 범례, PT 예약 요청 상세(1:9874) 운동목적 칩, 메시지 버튼, 요청 사항 카드 */
 :root {
     --prot-color-status-success-alpha-12: rgba(82, 82, 82, 0.12);
     --prot-color-status-success-alpha-53: rgba(82, 82, 82, 0.53);
@@ -179,34 +208,41 @@
     --prot-color-surface-default-alpha-53: rgba(255, 255, 255, 0.53);
 }
 
+/* 트레이너 프로필 편집(1:8648), 소속센터 시트(1:8968) */
 :root {
     --prot-color-supporting-757575: #757575;
     --prot-color-surface-brand-subtle-alpha-53: rgba(254, 236, 234, 0.53);
     --prot-dark-feedback-error: #f54336;
+    /* Figma 스타일 PROT/Color/border/error. 변수로 정의되지 않은 색 */
     --prot-color-border-error: #b42318;
 }
 
+/* 트레이너 회원 일지 작성(1:12321) 운동 행 끌어서 옮기기 손잡이, 세트 설정(1:12818) 세트 행 입력칸의 투명 테두리 */
 :root {
     --prot-color-text-muted: #a0a0a0;
     --prot-color-supporting-000000-alpha-0: rgba(0, 0, 0, 0);
 }
 
+/* 트레이너 PT 상품 등록(1:15072), 수정(1:15020) 모달 제목 글자색과 아래 버튼 띠 바탕색. Figma 변수 이름은 fafbfd 인데 값은 #fbfbfb 이다 */
 :root {
     --prot-color-supporting-000000: #000000;
     --prot-color-supporting-fafbfd: #fbfbfb;
 }
 
+/* 대표 웹 상담 시간 설정 모달(1:15402) 휴무로 막힌 시간 입력칸의 바탕과 글자색. Figma 변수 이름은 e0e1e3 인데 값은 #e1e1e1 이다 */
 :root {
     --prot-color-supporting-fdfdfd: #fdfdfd;
     --prot-color-supporting-e0e1e3: #e1e1e1;
 }
 
+/* 대표 웹 대시보드(1:88) KPI 숫자 글자, 문의 답변 칸(1:2483) 첨부 1 글자의 반투명 흰 바탕 */
 :root {
     --prot-metric-fontsize: 28px;
     --prot-metric-lineheight: 36px;
     --prot-color-surface-default-alpha-70: rgba(255, 255, 255, 0.7);
 }
 
+/* 대표 웹 회원 관리(1:2556) 상태 뱃지(만료 임박, 만료) 바탕, 수정·삭제 메뉴(1:3413) 구분선, 회원 추가 모달(1:13673) 아래 버튼 글자, 메시지 패널(1:15136) 입력 띠 바탕(Figma 변수 이름은 f4f6fb 인데 값은 #f6f6f6 이다) */
 :root {
     --prot-color-supporting-f4f6fb: #f6f6f6;
     --prot-color-status-warning-alpha-12: rgba(102, 102, 102, 0.12);
@@ -217,6 +253,7 @@
     --prot-labelsmall-lineheight: 16px;
 }
 
+/* 대표 웹 공지·이벤트(1:13819) 공지, 예약 뱃지 바탕과 분류 탭, 종료 뱃지 바탕, 게시글 작성(1:14114) 고른 게시 상태, 노출 대상 칸 바탕과 첨부 이미지 자리. Figma 변수 이름은 f5f7fb 인데 값은 #f7f7f7 이다 */
 :root {
     --prot-color-supporting-fdeae7: #fdeae7;
     --prot-color-supporting-f5f7fb: #f7f7f7;
@@ -225,11 +262,13 @@
     --prot-color-supporting-6d6d6d: #6d6d6d;
 }
 
+/* 대표 웹 설정01_헬스장 정보(1:14584) 헬스장 사진 칸 바탕과 사진 등록 칸 바탕 */
 :root {
     --prot-color-supporting-464646: #464646;
     --prot-color-supporting-f0f0f0: #f0f0f0;
 }
 
+/* 대표 웹 로그인(1:14414), 센터 가입(1:14450), 코드 발급 완료(1:14519) 화면 바탕색, 소개 제목과 발급 코드 글자 */
 :root {
     --prot-color-supporting-f5f4f4: #f5f4f4;
     --prot-displaylarge-fontsize: 40px;

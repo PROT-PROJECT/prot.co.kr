@@ -1,12 +1,21 @@
 import {PaymentStatus} from "@/enums/statuses";
 import {addHyphen, formatDate, formatDateTime, formatNumber, formatPaymentMethod, formatWon} from "@/lib/util/utils";
 
+// 거래명세서 한 장 (A4 세로). 거래명세서 모달(PaymentStatementModal)의 미리보기와 인쇄용 사본이 같이 쓴다
+// 인쇄 양식 시안을 받지 못해 일반적인 거래명세서 짜임(공급자, 공급받는 자, 품목별 공급가액과 세액, 합계)으로 정했다 (사용자 결정 12-14, 정해야할것 10-B6)
+//   공급자는 결제를 받은 센터, 공급받는 자는 회원이다. 센터의 업태, 종목은 받지 않아 칸을 두지 않는다
+//   공급가액과 세액은 서버가 일반과세자 기준(부가세 10%)으로 계산해 내려준다
+//   환불한 결제는 환불 금액을 빼는 줄을 더해서 합계가 실제로 받은 금액이 된다
+// 종이에 찍는 화면이라 화면 모드와 상관없이 흰 바탕에 검은 글자다. body 에 그리는 인쇄용 사본도 같은 모양이 되게 글꼴과 줄바꿈 규칙을 여기서 정한다
+// 상호, 주소, 상품 이름이 길면 칸 안에서 줄을 바꾼다
+
 const cellClassName = 'border border-[#8a8a8a] px-[8px] py-[7px] align-middle';
 
 const headerCellClassName = `${cellClassName} bg-[#f3f3f3] text-center font-semibold`;
 
 const amountCellClassName = `${cellClassName} text-right whitespace-nowrap tabular-nums`;
 
+// 공급자, 공급받는 자 칸. rows: [{label, value}]
 function PartyTable({title, rows}) {
     return (
         <table className="h-full w-full table-fixed border-collapse">
@@ -28,6 +37,7 @@ function PartyTable({title, rows}) {
     );
 }
 
+// payment: 결제 상세 (GET /api/owner/payments/{payment}. 센터와 대표, 회원을 같이 받는다)
 export default function PaymentStatementSheet({payment}) {
     const {center, center_user: centerUser} = payment;
     const isRefunded = payment.status === PaymentStatus.REFUNDED;
@@ -44,6 +54,7 @@ export default function PaymentStatementSheet({payment}) {
         {label: '상호', value: center.name},
         {label: '대표자', value: center.owner.name},
         {label: '주소', value: center.address},
+        // 센터 전화번호는 없을 수 있다. 종이 양식처럼 빈칸으로 둔다
         {label: '전화번호', value: center.contact === null ? '' : addHyphen(center.contact)},
     ];
     const customerRows = [
@@ -73,6 +84,7 @@ export default function PaymentStatementSheet({payment}) {
                     <col className="w-[92px]"/>
                     <col/>
                     <col className="w-[48px]"/>
+                    {/* 가장 큰 금액(10자리)의 환불 값 '-9,999,999,999' 이 한 줄에 들어가는 폭 */}
                     <col className="w-[120px]"/>
                     <col className="w-[104px]"/>
                     <col className="w-[120px]"/>

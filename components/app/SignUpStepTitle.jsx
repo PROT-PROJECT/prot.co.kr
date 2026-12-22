@@ -1,3 +1,5 @@
+// 가입 단계 화면(센터 선택, 닉네임작성, 트레이너 등록)의 큰 제목과 설명 문구. 머리줄(SignUpStepHeader) 아래에 온다
+// children: 큰 제목 (줄바꿈은 <br/>), description: 설명 문구
 export default function SignUpStepTitle({children, description}) {
     return (
         <>

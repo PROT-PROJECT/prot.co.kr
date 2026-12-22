@@ -28,10 +28,23 @@ import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
 import {LESSON_RECORD_WRITE_PATH} from "@/lib/util/constants";
 import {findFirstInPages, formatBookingTimeRange, formatDate, formatMonthDay, getNextPageParam, getTotal} from "@/lib/util/utils";
 
+/*
+ * 트레이너앱 지난 수업 기록 (작성할 수업 선택). Figma 수정본 지난 수업 일지 · 작성할 수업 선택(1005:7633), 다크(1005:7718) 390x844 기준
+ * 목록은 GET /api/trainer/lesson-records: 예약 시간이 끝나도록 시작하지 않은 수업(진행 확인 필요), 끝났는데 일지를 저장하지 않은 수업(일지 미작성, 임시저장이 있으면 임시저장)이다
+ *   예약 시각이 최근인 수업부터 날짜별로 묶고, 첫 묶음 날짜 옆에 지금 센터 이름을 쓴다 (Figma 는 첫 묶음에만 센터 이름이 있다)
+ *   예약 시간은 '14:00 - 15:00' 이다 (Figma 긴 줄표는 ' - ', 연동-6). 진행 확인이 필요한 수업이 있을 때만 아래 안내('진행 확인이 필요한 수업')를 둔다
+ * 행을 누르면 고르고 다시 누르면 푼다. Figma 처럼 처음에는 아무것도 고르지 않은 채로 시작하고, 고른 수가 0 이면 [선택한 0건 작성]을 누를 수 없다
+ * [선택한 N건 작성]은 고른 수업을 목록 순서대로 수업 일지 작성(/trainer/lessons/records/write?lesson_ids=)으로 넘긴다
+ * 들어오는 곳: 홈 오늘의 일정 [지난 수업 기록], 회원 상세 오늘의 PT 의 예약 시간이 지났어요 모달 [지난 수업 기록]. 뒤로가기는 기록이 없으면 홈으로 간다
+ * 기록할 수업이 없으면 '기록할 지난 수업이 없어요' 한 줄이다 (Figma 에 없는 모습)
+ * 시간이 지나면 진행 확인이 필요한 수업이 늘어나서 들어올 때마다 다시 받는다 (staleTime 0)
+ */
+
 export const lessonRecordsQueryKey = ['trainer', 'lesson-records'];
 
 const listClassName = 'mt-[20px] flex flex-col gap-[8px]';
 
+// 수업 행 한 줄 (Figma 정태호 회원 · 진행 확인 필요 1005:7699)
 function RecordRow({record, isChecked, onToggle}) {
     return (
         <button type="button" role="checkbox" aria-checked={isChecked} onClick={onToggle} className={`flex w-full cursor-pointer items-center gap-[12px] text-left ${recordCardClassName}`}>
@@ -48,6 +61,7 @@ function RecordRow({record, isChecked, onToggle}) {
     );
 }
 
+// 날짜 묶음 제목. centerName: 첫 묶음에만 쓰는 지금 센터 이름 (첫 묶음이 아니면 null). 묶음 사이는 Figma 처럼 20px 다 (행 간격 8px + 12px)
 function RecordDateTitle({date, centerName}) {
     return (
         <div className={`flex items-center justify-between gap-[12px] ${centerName === null ? 'mt-[12px]' : ''}`}>
@@ -57,6 +71,7 @@ function RecordDateTitle({date, centerName}) {
     );
 }
 
+// 날짜 묶음이 시작하는 행 id. 쪽이 바뀌어도 같은 날짜면 묶음을 잇는다
 const getGroupStartIds = (data) => {
     const groupStartIds = new Set();
     let previousDate = null;
@@ -69,8 +84,10 @@ const getGroupStartIds = (data) => {
     return groupStartIds;
 };
 
+// 받은 수업 가운데 진행 확인이 필요한 수업이 있는지
 const hasUnconfirmedRecord = (data) => findFirstInPages(data, record => record.record_status === LessonRecordStatus.UNCONFIRMED) !== undefined;
 
+// 받기 전 자리. 첫 묶음 제목과 행 두 개를 같은 크기의 상자로 그린다
 function RecordListSkeleton() {
     return (
         <div aria-busy="true" className={listClassName}>
@@ -103,11 +120,15 @@ export default function LessonRecordSelect() {
 
     const toggleRecord = (recordId) => setSelectedIds(ids => (ids.includes(recordId) ? ids.filter(id => id !== recordId) : [...ids, recordId]));
 
+    // 고른 수업 가운데 지금 받은 목록에 있는 것만 목록 순서대로 센다 (고른 순서가 아니다). 여러 쪽에 걸친 순서를 보려고 id 만 이어 붙인다
+    // 앱 복귀 등으로 다시 받은 목록에서 빠진 수업(그사이 다른 화면에서 기록함)은 버튼 건수와 넘기는 수업에서 뺀다
     const orderedSelectedIds = records === undefined ? [] : records.pages.flatMap(page => page.data.map(record => record.id)).filter(id => selectedIds.includes(id));
     const writeSelected = () => router.push(`${LESSON_RECORD_WRITE_PATH}?lesson_ids=${orderedSelectedIds.join(',')}`);
 
     const renderList = () => {
+        // 근무 중인 센터가 없으면 서버가 거절해서 부르지 않고 다른 목록 화면과 같은 안내와 헬스장 추가하기 링크를 둔다 (확정된 것 트레이너연동-6, 사용자 지시 12-11)
         if (isChecked && !hasCenter) return <NoCenterNotice className="mt-[40px]"/>;
+        // 불러오기 실패 문구는 axiosInstance 가 띄운다. 센터를 확인하기 전에도 자리를 그린다
         if (records === undefined) return isError ? null : <RecordListSkeleton/>;
         if (getTotal(records) === 0) return <EmptyNotice className="mt-[40px]">기록할 지난 수업이 없어요</EmptyNotice>;
 

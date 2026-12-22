@@ -10,6 +10,17 @@ import {formatDateRange, formatDateTime, formatNumber, formatWon, toSelectOption
 import {adminDotBadgeClassName} from "@/components/admin/adminClassNames";
 import {adminCenterFilter} from "@/components/admin/adminFilters";
 
+/*
+ * 관리자 이용요금 결제. 센터가 프로티에 내는 월 이용요금의 결제 기록이다 (고객 답 12-14, 설계서 17 이용요금.md). 회원이 센터에 내는 PT, 회원권 결제는 결제 화면(payments)이다
+ * 목록: GET /api/admin/subscription-payments (status, center_id, order_by, order_direction, page). 결제를 시도할 때마다 한 건이라 실패한 결제도 나온다. 기본 정렬은 최근 시도순이다
+ *   started_at, ended_at(결제를 시도한 날 기간)은 목록 부품에 기간 필터가 없어 두지 않았다
+ *   센터 필터는 센터 목록 API 가 지우지 않은 센터만 줘서 지운 센터의 결제는 고를 수 없다
+ * 상세: GET /api/admin/subscription-payments/{id}
+ * 환불: PATCH /api/admin/subscription-payments/{id}/refund (refund_amount, refund_reason). 해지만으로는 환불하지 않고 센터가 따로 요청한 환불을 프로티가 확인해 처리한다
+ *   한 결제는 한 번만 환불한다. 결제 완료가 아닌 결제(is_refundable 0)는 환불 칸과 버튼을 두지 않는다. 결제 금액보다 크면 서버가 거절한다
+ *   결제 기록은 고치거나 지울 수 없다
+ */
+
 const url = '/api/admin/subscription-payments';
 
 const statusTabs = [
@@ -19,6 +30,7 @@ const statusTabs = [
 
 const isRefundable = payment => payment.is_refundable === 1;
 
+// 정기결제는 예약 명령(subscriptions:charge)이 결제일과 재시도일에 한 결제이고, 직접 결제는 대표가 대표 웹에서 한 결제다 (첫 결제, 밀린 이용요금, 이용이 끝난 뒤 다시 하는 결제)
 const getTypeLabel = payment => (payment.is_scheduled === 1 ? '정기결제' : '직접 결제');
 
 const getPeriodText = payment => formatDateRange(payment.period_started_on, payment.period_ended_on, '.');
@@ -26,6 +38,7 @@ const getPeriodText = payment => formatDateRange(payment.period_started_on, paym
 const getFailureText = payment => (payment.failure_code === null ? payment.failure_message : `${payment.failure_message} (${payment.failure_code})`);
 
 const columns = [
+    // 결제되지 않은 결제는 결제를 시도한 시각이다
     {key: 'created_at', label: '결제일', width: '140fr', render: payment => <span className={`block ${tableMainTextClassName}`}>{formatDateTime(payment.paid_at ?? payment.created_at, '.')}</span>},
     getAdminCenterColumn('170fr'),
     {key: 'period_started_on', label: '이용 기간', width: '190fr', render: payment => <span className={`block ${tableMainTextClassName}`}>{getPeriodText(payment)}</span>},
@@ -63,6 +76,7 @@ const panel = {
                 {label: '환불 사유', getValue: payment => payment.refund_reason, isHidden: payment => payment.refund_reason === null},
             ],
         },
+        // 전액 환불이 많아 처음 값은 결제 금액이다
         {
             type: 'number', key: 'refund_amount', label: '환불 금액', required: true, suffix: '원', min: 1,
             getItemValue: payment => payment.amount,
@@ -104,6 +118,7 @@ function SubscriptionPaymentIndex() {
     );
 }
 
+// 조회 조건을 주소에서 읽어(useSearchParams) Suspense 로 감싼다
 export default function Page() {
     return (
         <Suspense>

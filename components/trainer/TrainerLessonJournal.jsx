@@ -20,6 +20,26 @@ import useTrainerLessonQuery, {trainerLessonQueryKey} from "@/hooks/useTrainerLe
 import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
 import {formatMonthDay, formatMonthDayWeekday, getNameInitial} from "@/lib/util/utils";
 
+/*
+ * 트레이너앱 수업일지 확인. Figma 수업일지확인(1:12048, 제목 PT 상세 내역), 다크(31:28208)
+ * 화면 값: GET /api/trainer/lessons/{id} (설계 08 화면별 API 63, useTrainerLessonQuery)
+ *   회원 카드는 center_user.name, 날짜 줄은 scheduled_started_at '5월 12일 (수)' 와 수업 시간 '운동 58분'(duration_minutes)
+ *   운동 카드는 일지 운동(journal.exercises)의 이름, 대표 기록(best_set: 수업일지에서 고친 값, 없으면 가장 무거운 세트), 코멘트. 기록한 세트가 없으면 무게 줄을, 코멘트가 없으면 코멘트 상자를 그리지 않는다
+ *   오늘 총평과 작성자 줄 '김민수 트레이너 · 5월 12일 작성' 은 journal.review, written_at 이고 이름과 이니셜은 저장된 내 정보다 (트레이너앱 이니셜은 이름 첫 글자, 정해야할것 연동-12)
+ * 일지를 아직 작성하지 않은 수업(일지가 없거나 saved_at 이 비어 있음)은 운동 기록과 총평 대신 안내 한 줄을 두고, 연필은 수업일지 작성으로 간다
+ *   작성으로는 기록을 바꿔(replace) 가서, 작성완료가 이 화면으로 돌아올 때 같은 화면이 기록에 두 번 쌓이지 않게 한다
+ * 지난 수업 기록(Figma 수정본 기록 완료 1005:8380 [확인 후 보내기])에서 저장만 한 일지(saved_at 은 있고 written_at 이 빈 일지)는 내용을 보여 주고 아래에 [회원에게 보내기]를 둔다
+ *   POST /api/trainer/lessons/{id}/journal/send 로 회원에게 보이고 수업일지 도착 카드와 알림이 간다. 보낸 뒤에는 알림 '회원에게 보냈어요' 를 띄우고 버튼 줄을 걷는다
+ *   이 버튼 줄과 문구는 Figma 에 없어 지난 수업 기록 화면들의 아래 작업 줄 모양으로 그린다 (정해야할것 트레이너-18). 작성자 줄 날짜는 보내기 전에는 저장한 날이다
+ * 이동
+ *   뒤로가기는 Figma 연결이 없다. 이전 화면으로 돌아가고, 기록이 없으면 그 회원의 회원 상세로 간다
+ *   오른쪽 위 연필 → 수업일지 · 수정(1:12160, /trainer/lessons/{id}/journal/edit). Figma 연결은 없고 화면과 경로 표의 경로로 건다
+ * Figma 는 운동 기록과 오늘 총평을 안쪽 스크롤 영역(y 208.11 ~ 826.11)으로 그렸다. 문서 스크롤로 두고 끝까지 내렸을 때 총평 카드가 같은 자리에 오게 아래를 비운다
+ * Figma 첫 운동 카드(Exercise 89)만 코멘트 아이콘이 작고(9.6px) 글자가 1.5px 왼쪽에 있다. 나머지 두 카드(Exercise 90) 모양으로 통일한다 (회원앱 수업일지와 같은 기준)
+ * 수업일지에 외부 링크(journal.link_url)를 붙였으면 오늘 총평 아래에 첨부 자료 카드를 둔다. 회원앱 수업일지확인과 같은 모양이고 Figma 에 없어 정한 기본안이다 (사용자 지시 12-07, 정해야할것 트레이너-19)
+ */
+
+// PROT / Card / Patterns. 다크 시안은 카드 위쪽 안에 흰 5% 1px 선(inset 그림자)이 있다
 const cardClassName = 'rounded-[var(--prot-shared-cornerradius-17-338899612426758,17.339px)] border-[0.963px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] drop-shadow-[0px_0.963px_0.963px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.05)] dark:drop-shadow-[0px_4px_6px_rgba(20,20,20,0.2)]';
 
 const sectionTitleClassName = `font-extrabold whitespace-nowrap text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`;
@@ -36,6 +56,8 @@ const exerciseCardClassName = `pt-[11.54px] pr-[15.42px] pb-[15.04px] pl-[15.47p
 
 const reviewCardClassName = 'mt-[13.53px] mr-[20.196px] ml-[20.136px]';
 
+// 제목 줄. 연필(수정, 작성)은 일지를 받은 뒤에 그린다. isWritten: 작성한 일지인지 (아니면 연필이 작성으로 간다)
+// 제목은 Figma 에서 화면 가운데보다 0.12px 오른쪽에 있다. Figma 뒤로가기 화살표 가운데(29.5, 26)에 22px 아이콘 화살표 가운데를 맞춘다
 function JournalHeader({fallbackHref, editHref, isWritten}) {
     return (
         <header className="grid grid-cols-[1fr_auto_1fr] items-start px-[18.96px] pt-[13.15px]">
@@ -50,23 +72,30 @@ function JournalHeader({fallbackHref, editHref, isWritten}) {
     );
 }
 
+// lessonId: 주소의 수업 id
 export default function TrainerLessonJournal({lessonId}) {
     const {user: me} = useAuth('trainer');
     const {data: lesson, isError} = useTrainerLessonQuery(lessonId);
+    // 보낸 뒤 보내기 줄이 걷혀도 알림이 남게 화면에 둔다
     const toast = useToast();
 
+    // 남의 수업처럼 서버가 거절하면 그 문구가 알림으로 뜨고, 뒤로가기로 나갈 수 있게 머리줄만 둔다
     if (isError) return <JournalHeader fallbackHref="/trainer/users"/>;
+    // 이름과 이니셜은 저장된 내 정보라 하이드레이션이 끝난 뒤에 그린다
     if (lesson === undefined || me === null) return <TrainerLessonJournalSkeleton/>;
 
     const {journal} = lesson;
+    // 저장한 일지는 보내기 전이어도 트레이너에게는 보인다. 회원에게는 보낸 일지(written_at)만 보인다
     const isWritten = journal !== null && journal.saved_at !== null;
     const isUnsent = isWritten && journal.written_at === null;
     const userDetailHref = `/trainer/users/${lesson.center_user_id}`;
 
     return (
+        // Figma 안쪽 스크롤 영역이 화면 아래 17.89px 위에서 끝난다. 보내기 줄이 있으면 그 높이만큼 더 비운다
         <div className={isUnsent ? 'pb-[136px]' : 'pb-[17.89px]'}>
             <JournalHeader fallbackHref={userDetailHref} editHref={`/trainer/lessons/${lessonId}/journal/${isWritten ? 'edit' : 'new'}`} isWritten={isWritten}/>
 
+            {/* 회원 카드 (Content 105). 회원 이름은 API 값이라 길면 말줄임한다 */}
             <div className={userCardClassName}>
                 <h2 className={nameClassName}>{lesson.center_user.name}</h2>
                 <PtSessionInfo className="mt-[1.43px]" date={formatMonthDayWeekday(lesson.scheduled_started_at)} duration={lesson.duration_minutes === null ? null : `운동 ${lesson.duration_minutes}분`}/>
@@ -84,6 +113,7 @@ export default function TrainerLessonJournal({lessonId}) {
 
                         <ul className={exerciseListClassName}>
                             {journal.exercises.map(journalExercise => (
+                                // Exercise 90. 운동 이름은 한 줄로 말줄임한다. 이름과 무게 줄은 코멘트 상자보다 0.43px 안쪽에 있다
                                 <li key={journalExercise.id} className={exerciseCardClassName}>
                                     <h3 className={`pl-[0.43px] ${nameClassName}`}>{journalExercise.exercise.name}</h3>
                                     <ExerciseBestSet bestSet={journalExercise.best_set} className="mt-[0.33px] pl-[0.43px]"/>
@@ -102,18 +132,24 @@ export default function TrainerLessonJournal({lessonId}) {
                 </>
             )}
 
+            {/* 쿼리 키가 주소의 id 라 그 값을 넘긴다 (수업 응답 id 와 글자, 숫자가 다르다) */}
             {isUnsent && <JournalSendBar lessonId={lessonId} onSent={() => toast.show('회원에게 보냈어요')}/>}
             <Toast toast={toast} className="bottom-[calc(24px+env(safe-area-inset-bottom))]"/>
         </div>
     );
 }
 
+/*
+ * 첨부 자료: 수업일지에 붙인 외부 링크의 미리보기 (GET /api/trainer/link-previews). 제목과 여백은 오늘 총평과 같게 둔다
+ * linkUrl: 붙인 링크
+ */
 function JournalAttachment({linkUrl}) {
     const {preview} = useTrainerLinkPreviewQuery(linkUrl);
 
     return <JournalAttachmentSection preview={preview} className="mt-[12.834px]" titleClassName={`pl-[20.01px] ${sectionTitleClassName}`} cardClassName={reviewCardClassName}/>;
 }
 
+// 저장만 한 일지를 회원에게 보내는 아래 줄. onSent: 보낸 뒤. 보내는 동안과 보낸 뒤 화면이 바뀌기 전까지 다시 누르지 않게 막는다
 function JournalSendBar({lessonId, onSent}) {
     const queryClient = useQueryClient();
     const sendMutation = useMutation({
@@ -132,6 +168,7 @@ function JournalSendBar({lessonId, onSent}) {
     );
 }
 
+// 받는 동안의 자리. 고정 문구(제목, 운동 기록, 오늘 총평)는 그대로 두고 회원 카드, 운동 카드와 코멘트 상자, 총평 카드를 막대로 그린다
 function TrainerLessonJournalSkeleton() {
     return (
         <div aria-busy="true" className="pb-[17.89px]">

@@ -1,6 +1,7 @@
 import PolicyMenuScreen from "@/components/app/PolicyMenuScreen";
 import {TRAINER_POLICY_PATH, TRAINER_PRIVACY_PATH} from "@/lib/util/constants";
 
+// 트레이너앱 약관 및 정책 목록. 마이의 약관 및 정책 행에서 들어온다
 const policies = [
     {label: '서비스 이용약관', href: `${TRAINER_POLICY_PATH}/terms`},
     {label: '개인정보 처리방침', href: TRAINER_PRIVACY_PATH},

@@ -13,12 +13,27 @@ import {formatWon} from "@/lib/util/utils";
 import {showConfirm} from "@/lib/util/dialog";
 import {bodySmallClassName, primaryTextClassName, secondaryTextClassName, settingsCardClassName} from "@/components/owner/ownerClassNames";
 
+// 정기 회원권 카드. Figma 설정02_헬스장 상품(1:14822)의 Card(31:73873, PROT / Card Kind=Membership 123), 다크(31:71940)
+// 회원권 추가 버튼은 Figma 대로 회원권 추가 모달(1:14977)을 띄우고, 줄의 연필 버튼은 같은 모달의 수정 모습(1:14998)을 그 회원권 값으로 띄운다
+// 목록: GET /api/owner/membership-products (지금 센터 상품 전체, 숨긴 상품 포함, 순서대로. 04 화면별 API 126). 받는 동안은 줄 자리에 스켈레톤을 두고, 받지 못하면 비운다
+//   줄: 상품명, 아래 줄 '3개월 이용'(months), 판매 가격 '₩240,000', 노출 스위치(is_visible), 수정, 삭제
+// 스위치는 지금 설정값이다. 누르면 PATCH .../visibility 로 바뀐 값(is_visible)을 보내고, 저장하는 동안 그 줄 스위치를 막는다
+//   지우는 동안(목록을 다시 받을 때까지)은 그 줄 스위치와 수정도 막는다. 지운 상품에 보내면 서버가 찾지 못한다
+// 삭제는 확인 화면이 Figma 에 없지만 공용 확인 모달로 한 번 묻고 지운다 (DELETE /api/owner/membership-products/{id}, 사용자 지시 12-01). 회원이 가진 회원권은 그대로 남는다
+// 스위치, 삭제, 모달 저장 뒤에는 회원권 상품 쿼리(이 카드와 센터 미리보기의 노출 상품)를 다시 받는다
+// Figma 줄 안 자리는 줄 위 끝 기준이다. 첫 줄은 구분선이 없는데 다른 줄과 같은 자리에 오도록 모든 줄에 0.981px 위 테두리를 두고 첫 줄만 투명하게 한다
+// 가격 오른쪽 끝은 첫 줄만 956.3px 이고 나머지 세 줄은 956.63px 라 956.63px 로 맞췄다
+// 이름과 설명은 API 값이라 길면 한 줄로 자른다
+
+// 받기 전 줄 자리 수 (Figma 줄 4개)
 const skeletonRowCount = 4;
 
+// PROT / Icon Button (Kind=Icon Button 51, 52)
 const iconButtonClassName = 'mt-[20.036px] flex size-[30.009px] flex-none cursor-pointer items-center justify-center rounded-[var(--prot-shared-cornerradius-13-734305381774902,13.734px)] border-[1.717px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] disabled:cursor-default dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]';
 
 const rowClassName = 'flex h-[72.603px] items-start border-t-[0.981px] border-transparent pr-[12.011px] pl-[9.63px] not-first:border-[var(--prot-color-supporting-0f172a-alpha-7)] dark:not-first:border-[var(--prot-dark-border-default)]';
 
+// className: 바깥 여백
 export default function SettingsMembershipCard({className = ''}) {
     const queryClient = useQueryClient();
     const {data: memberships, isLoading} = useOwnerMembershipProductsQuery();
@@ -61,6 +76,7 @@ export default function SettingsMembershipCard({className = ''}) {
         setIsModalOpen(true);
     };
 
+    // 저장하는 동안 그 줄 스위치를 막는다
     const isTogglingRow = membershipId => visibilityMutation.isPending && visibilityMutation.variables.productId === membershipId;
     const isDeletingRow = membershipId => deleteMutation.isPending && deleteMutation.variables === membershipId;
 
@@ -69,6 +85,7 @@ export default function SettingsMembershipCard({className = ''}) {
             <section className={`pb-[10.868px] ${settingsCardClassName} ${className}`}>
                 <div className="flex h-[72.174px] items-start justify-between gap-[12px] border-b-[0.981px] border-[var(--prot-color-supporting-0f172a-alpha-7)] pr-[20.856px] pl-[20.86px] dark:border-[var(--prot-dark-border-default)]">
                     <h2 className={`mt-[23.862px] min-w-0 truncate font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>정기 회원권</h2>
+                    {/* PROT / Controls (Kind=Add compact). 글자는 Figma 수정본 대로 Label small SemiBold(12px)다 */}
                     <button type="button" data-owner-guide="membership-add" aria-haspopup="dialog" onClick={openAddModal} className={`mt-[17.223px] flex h-[36.018px] w-[111.454px] flex-none cursor-pointer items-center justify-center gap-[12px] rounded-[17.168px] border-[1.717px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] font-semibold whitespace-nowrap text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)] ${primaryTextClassName} dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)]`}>
                         <ThemeImg className="size-[16px] flex-none" src="/images/owner-settings/icon_add.svg" darkSrc="/images/owner-settings/icon_add_dark.svg" width={16} height={16} alt=""/>
                         회원권 추가

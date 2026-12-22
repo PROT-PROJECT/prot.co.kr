@@ -14,11 +14,22 @@ import {FormatTrainerSpecialty, TrainerSpecialty} from "@/enums/types";
 import {DEFAULT_TRAINER_SORT} from "@/lib/util/constants";
 import {getTotal, toggleEnumValue} from "@/lib/util/utils";
 
+// 회원앱 트레이너 전체 탐색(/trainers)과 등록한 트레이너(/trainers/mine)의 검색창, 분야 칩, 목록 제목과 필터, 트레이너 카드 목록
+// 목록은 GET /api/trainers (무한 스크롤)다. 등록한 트레이너는 is_mine 1 을 같이 보낸다 (06 화면별 API 21, 24)
+// 검색어(word), 분야(specialties), 경력(career_range), 예약 가능 시간(start_hour, end_hour), 정렬(order_by)은 목록 조건이라 주소에 둔다 (useQueryForm)
+//   분야 칩과 검색필터의 전문분야는 같은 specialties 다. 시간 조건이 없으면 start_hour, end_hour 를 빈 값으로 보낸다
+// 목록 쿼리 설정(staleTime 0 등)은 이름 검색 시트 결과와 같은 키를 쓰여서 useTrainerListQuery 한 곳에 둔다
+// 주소의 조건을 읽어서(useSearchParams) Suspense 로 감싸고, 감싸는 동안은 기본 조건의 검색창, 칩과 카드 자리를 그린다
+
+// 화면마다 다른 자리와 문구. all: 트레이너 전체 탐색(1:7887), mine: 등록한 트레이너(1:8371)
 const layouts = {
     all: {searchClassName: 'mt-[11px]', sectionClassName: 'mt-[16px]', title: '예약 가능', hasCategoryChips: true, emptyNotice: '아직 활동 중인 트레이너가 없어요'},
     mine: {searchClassName: 'mt-[8px]', sectionClassName: 'mt-[24px]', title: '등록한 트레이너', hasCategoryChips: false, emptyNotice: '아직 등록한 트레이너가 없어요'},
 };
 
+// 분야 칩. 전체(분야 조건 없음, 06 프론트 연동 3) 뒤에 TrainerSpecialty 값을 모두 enum 순서로 둔다
+// Figma 는 전체, 다이어트, 재활, 바디프로필만 그렸지만 트레이너가 저장할 수 있는 분야를 모두 거를 수 있게 한다 (퍼블리싱 결정.md 트레이너 분야 칩)
+// 분야는 검색필터 전문분야처럼 여러 개 고를 수 있다. 분야 칩을 누르면 켜고 끄고, [전체] 를 누르거나 모두 끄면 분야 조건이 없다
 const allSpecialties = Object.values(TrainerSpecialty);
 
 const ALL_CATEGORY_KEY = '';
@@ -28,6 +39,7 @@ const categories = [
     ...allSpecialties.map(specialty => ({key: specialty, label: FormatTrainerSpecialty[specialty]})),
 ];
 
+// 목록 조건의 처음 값. 정렬은 만족 회원 많은순이 기본이다 (TRAINER_SORT_OPTIONS)
 const initialForm = {
     word: '',
     specialties: [],
@@ -37,12 +49,15 @@ const initialForm = {
     order_by: DEFAULT_TRAINER_SORT,
 };
 
+// 등록한 트레이너는 is_mine 1 이 늘 들어간다. 처음 값과 같아 주소에는 나오지 않는다
 const myTrainerInitialForm = {...initialForm, is_mine: 1};
 
+// 카드를 받기 전에 그리는 카드 수 (Figma 첫 화면에 보이는 카드 4장)
 const SKELETON_CARD_COUNT = 4;
 
 const listClassName = 'mt-[3px] flex flex-col gap-[8px]';
 
+// 검색창, 분야 칩, 목록 제목과 필터. children 은 제목 아래 목록 자리다
 function TrainerBoardFrame({layout, form, setForm, children}) {
     const selectedCategoryKeys = form.specialties.length === 0 ? [ALL_CATEGORY_KEY] : form.specialties;
 
@@ -52,6 +67,7 @@ function TrainerBoardFrame({layout, form, setForm, children}) {
 
     return (
         <>
+            {/* PROT / Search (Kind=Search 1) */}
             <div className={`${layout.searchClassName} px-[20px]`}>
                 <TrainerSearch form={form} setForm={setForm}/>
             </div>
@@ -83,6 +99,7 @@ function TrainerCardListSkeleton() {
     );
 }
 
+// 주소의 조건을 읽기 전 모습. 누를 수 없게(inert) 기본 조건으로 그린다
 function TrainerBoardSkeleton({layout, boardInitialForm}) {
     return (
         <div inert="">
@@ -93,16 +110,20 @@ function TrainerBoardSkeleton({layout, boardInitialForm}) {
     );
 }
 
+// form: 트레이너 목록 조건, emptyNotice: 조건 없이 비었을 때 문구
 function TrainerCardList({form, emptyNotice}) {
     const {data, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage} = useTrainerListQuery(form);
 
     if (isLoading) return <TrainerCardListSkeleton/>;
 
+    // 실패 문구는 axiosInstance 가 알림으로 띄운다. 선택한 헬스장이 없다는 거절은 CenterGuard 가 내 정보를 다시 받은 뒤 띄우거나 센터 선택으로 보낸다
     if (isError) return null;
 
     if (getTotal(data) === 0) {
+        // 조건을 바꾼 뒤 새 목록을 받는 동안은 이전 조건의 빈 결과(keepPreviousData)라, 새 조건으로 빈 문구를 고르지 않고 받기 전 자리를 그린다
         if (isPlaceholderData) return <TrainerCardListSkeleton/>;
 
+        // 이름, 분야, 경력, 시간 조건 중 하나라도 있으면 조건에 맞는 트레이너가 없다는 문구를 쓴다
         const hasCondition = Boolean(form.word || form.specialties.length > 0 || form.career_range || form.start_hour);
 
         return <EmptyNotice className="mt-[24px] text-center">{hasCondition ? '조건에 맞는 트레이너가 없어요' : emptyNotice}</EmptyNotice>;
@@ -132,6 +153,7 @@ function TrainerBoardContent({layout, boardInitialForm}) {
     );
 }
 
+// isMine: 등록한 트레이너 화면이면 true
 export default function UserTrainerBoard({isMine = false}) {
     const layout = isMine ? layouts.mine : layouts.all;
     const boardInitialForm = isMine ? myTrainerInitialForm : initialForm;

@@ -4,6 +4,15 @@ import ThemeImg from "@/components/ThemeImg";
 import {copyToClipboard} from "@/lib/util/utils";
 import {bodySmallClassName} from "@/components/owner/ownerClassNames";
 
+// 대표 웹 코드 발급 완료의 헬스장 가입 코드 카드. Figma PROT / Card (Kind=Content 126), 1:14519 의 31:76971, 다크 31:75379
+// 밝은 시안의 얇은 흰 선 무늬(투명도 10%)는 Figma 배경 그라데이션 그대로다. 다크 시안은 같은 자리가 바탕색과 같은 단색이라 숨긴다
+// 복사는 왼쪽 메뉴의 가입 코드 복사와 같이 코드를 클립보드에 복사한다. 복사 뒤 안내 모습은 Figma 에 없어 넣지 않는다
+// 트레이너 관리의 트레이너 초대 모달(Figma 수정본 997:19862)도 같은 카드다. 카드 이름 글자('헬스장 가입 코드')와 그림자, 위 간격만 다르다
+// 복사 글자는 Figma 수정본 PROT / Controls (Kind=Copy) 원본대로 LabelSmall SemiBold 12px 다 (12-04)
+// code: 헬스장 가입 코드, issuedDate: 발급일 ('2026.05.20' 모양)
+// label: 카드 이름 글자 (코드 발급 완료 'HEALTH CLUB JOIN CODE', 트레이너 초대 '헬스장 가입 코드')
+// className: 카드 위 간격과 그림자 (코드 발급 완료는 위 32.13px 와 붉은 그림자, 트레이너 초대는 그림자 없음)
+
 const inverseTextClassName = 'text-[color:var(--prot-color-text-inverse)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
 export default function SignUpCodeCard({code, issuedDate, label = 'HEALTH CLUB JOIN CODE', className = 'mt-[32.13px] shadow-[0px_12px_28px_0px_rgba(245,67,54,0.3)] dark:shadow-none'}) {
@@ -17,6 +26,7 @@ export default function SignUpCodeCard({code, issuedDate, label = 'HEALTH CLUB J
                     <p className="text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] font-normal text-[color:var(--prot-color-text-inverse)] opacity-63 dark:text-[#999] dark:opacity-100">발급일</p>
                     <p className={`mt-[3px] font-bold opacity-90 ${bodySmallClassName} ${inverseTextClassName}`}>{issuedDate}</p>
                 </div>
+                {/* PROT / Controls (Kind=Copy). 발급일 글자보다 1.15px 위에서 시작한다 */}
                 <button
                     type="button"
                     aria-label="헬스장 가입 코드 복사"

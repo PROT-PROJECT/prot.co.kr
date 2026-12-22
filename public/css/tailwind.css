@@ -1,7 +1,13 @@
+/* Tailwind CSS v4
+   Tailwind 로 만든 화면의 레이아웃에서만 import 한다 (app/(user)/layout.jsx, app/trainer/layout.jsx, app/owner/layout.jsx, app/admin/layout.jsx)
+   기존 화면 레이아웃에 넣으면 preflight(브라우저 기본값 초기화)가 그 화면들의 제목 크기, 목록 점, 이미지 배치를 바꾼다
+   클래스는 app, components 에서만 찾는다. public 아래 파일의 클래스까지 만들지 않게 자동 탐색을 끈다 */
 @import "tailwindcss" source(none);
 @source "../../app";
 @source "../../components";
 
+/* 다크 모드(dark:). 기본은 기기 설정(prefers-color-scheme)을 따르고, 회원앱, 트레이너앱 마이나 대표 웹 설정의 화면 모드에서 라이트나 다크를 고르면 html 의 data-theme 값을 따른다 (lib/util/themeMode.js)
+   관리자는 화면 모드 메뉴가 없어 data-theme 을 넣지 않으므로 늘 기기 설정을 따른다 */
 @custom-variant dark {
     @media (prefers-color-scheme: dark) {
         &:where(:not([data-theme="light"], [data-theme="light"] *)) {
@@ -14,6 +20,7 @@
     }
 }
 
+/* 라이트 모드(light:). dark: 의 반대다. 다크 이미지를 라이트 모드에서 숨기는 데 쓴다 (ThemeImg) */
 @custom-variant light {
     @media not (prefers-color-scheme: dark) {
         &:where(:not([data-theme="dark"], [data-theme="dark"] *)) {
@@ -26,6 +33,7 @@
     }
 }
 
+/* 고른 화면 모드에 맞춰 스크롤바, 날짜 입력칸 같은 브라우저 기본 요소의 색도 바꾼다 (레이아웃의 colorScheme 'light dark' 는 기기 설정을 따른다) */
 :root[data-theme="light"] {
     color-scheme: light;
 }
@@ -34,6 +42,9 @@
     color-scheme: dark;
 }
 
+/* 가로로 밀어 넘기는 줄(칩 줄, 배너, 날짜 줄)은 스크롤바 없이 손가락으로 밀어 넘긴다
+   scrollbar-width 는 Firefox, Chrome 121 이상, ::-webkit-scrollbar 는 iOS Safari 와 그보다 앞선 Chrome, Android WebView 용이다
+   Tailwind 내장 scrollbar-none 은 scrollbar-width 만 넣어서 iOS Safari 18.2 미만 웹뷰에서는 스크롤하는 동안 스크롤바가 보인다 */
 @utility scrollbar-hidden {
     scrollbar-width: none;
 
@@ -42,6 +53,9 @@
     }
 }
 
+/* 누르는 영역 넓히기. Figma 크기가 44px 보다 작은 버튼은 보이는 크기는 그대로 두고, 버튼 가운데에 둔 투명한 가상 요소(::before)로 누르는 영역을 가로세로 44px 이상으로 넓힌다 (모바일 UX, 퍼블리싱 결정 누르는 영역)
+   가상 요소는 위치(position)가 있는 버튼을 기준으로 놓여서, 위치가 없는 버튼은 relative 를 같이 붙인다
+   이웃 버튼이 가까워 44px 로 넓히면 겹치는 버튼은 이것 대신 겹치지 않는 만큼만 넓힌다 (예: before:absolute before:-inset-x-[4px] before:-inset-y-[10px]) */
 @utility touch-target {
     &::before {
         content: "";
@@ -56,12 +70,20 @@
     }
 }
 
+/* 앱 화면에서 누르는 동안 버튼, 링크, 체크박스 줄을 흐리게 해서 눌린 것을 보여준다 (AppFrame 이 앱 화면 전체에 건다)
+   Tailwind preflight 가 휴대폰 브라우저의 기본 터치 표시(-webkit-tap-highlight-color)를 투명으로 꺼서, 그 대신 보여준다
+   누를 수 없는 버튼(disabled, aria-disabled)은 흐리게 하지 않는다. 바탕색이 화면과 비슷한 흰 카드도 글자와 테두리가 흐려져 눌린 것이 보이게 바탕색 대신 불투명도를 바꾼다 */
 @utility app-press-feedback {
     & :is(button, a[href], [role="button"], label:has(input[type="checkbox"], input[type="radio"])):not(:disabled, [aria-disabled="true"]):active {
         opacity: 0.6;
     }
 }
 
+/* 회원앱, 트레이너앱 화면(AppFrame 이 건다)은 PC 에서 화면 전체의 스크롤바를 숨긴다 (사용자 지시 11-25)
+   PC 스크롤바는 15px 자리를 차지해서, 스크롤이 생기는 화면과 생기지 않는 화면을 오가거나 바텀시트, 가운데 모달이 본문 스크롤을 막으면(useOverlayLock) 가운데 정렬한 앱 폭과 하단 탭바가 7.5px 옆으로 밀린다
+   스크롤바 자리를 비워두는 방법(scrollbar-gutter)은 창 전체를 덮는 딤이 그 자리를 덮지 못해 흰 영역이 남아서 쓰지 않는다. 휠, 터치패드, 키보드로는 그대로 스크롤된다
+   마우스를 쓰는 기기(hover, pointer: fine)에만 걸어서 휴대폰의 스크롤 표시는 그대로 두고, AppFrame 을 쓰지 않는 대표 웹, 관리자 화면도 그대로다
+   숨기는 방법은 가로 스크롤 줄과 같은 scrollbar-hidden 을 쓴다 */
 @utility app-root-scrollbar-hidden {
     @media (hover: hover) and (pointer: fine) {
         :root:has(&) {
@@ -70,6 +92,10 @@
     }
 }
 
+/* 하단 탭바 이동 전환 (lib/util/tabTransition.js). View Transitions 는 탭바만 시작한다
+   이전 화면은 그대로 두고 새 화면이 그 위에서 0.3초 동안 서서히 나타난다. 두 화면에 똑같이 있는 탭바는 움직이지 않는다
+   브라우저 기본 모양은 이전 화면도 같이 흐려지며 두 화면을 더해서(mix-blend-mode: plus-lighter) 그리므로, 이전 화면은 움직이지 않게 두고 mix-blend-mode: normal 로 겹친다
+   CSS 의 ease-out 은 Figma EASE_OUT 과 같은 곡선이다 (Tailwind 클래스 ease-out 과는 다르다) */
 ::view-transition-old(root) {
     animation: none;
     mix-blend-mode: normal;
@@ -80,12 +106,15 @@
     mix-blend-mode: normal;
 }
 
+/* 홈 출석과 칭호 요약의 새 칭호 뒤 다음 칭호 진행(Figma DISSOLVE 0.18초)도 같은 나타남을 쓴다 (HomeGrowthCard) */
 @keyframes tab-transition-in {
     from {
         opacity: 0;
     }
 }
 
+/* 운동 타이머 카드의 움직이는 음영 (Figma PROT / 운동 타이머 / 그라데이션 988:21553). 운동 중에만 좌우로 44px 를 4초 ease-in-out 으로 왕복한다
+   동작 줄이기를 켠 기기와 일시정지한 동안은 시작 자리에 둔다 (components/user/WorkoutTimerShade.jsx) */
 @keyframes workout-timer-shade {
     to {
         transform: translateX(-44px);

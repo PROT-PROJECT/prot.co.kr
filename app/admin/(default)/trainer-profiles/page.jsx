@@ -8,12 +8,25 @@ import {FormatTrainerSpecialty, TrainerSpecialty} from "@/enums/types";
 import {ADMIN_SEARCH_WORD_MAX_LENGTH, EMPTY_CELL_LABEL, TRAINER_CAREER_RANGE_OPTIONS} from "@/lib/util/constants";
 import {formatCareerYears, formatDateTime, formatNullableContact, toSelectOptions} from "@/lib/util/utils";
 
+/*
+ * 관리자 트레이너 프로필 (고객이 고른 시안 A 의 목록과 오른쪽 수정 패널)
+ * 목록: GET /api/admin/trainer-profiles (specialty, career_range, word, order_by, order_direction, page). 검색어는 트레이너 이름만 찾는다
+ * 상세: GET /api/admin/trainer-profiles/{id}. 자격증(certificates)은 상세에만 와서 패널에서 값만 보여 주고, 고치는 곳은 자격증 메뉴다
+ * 수정: PATCH /api/admin/trainer-profiles/{id} (career_started_year, specialties, introduction, one_line_introduction, photo_imgs)
+ *   경력 시작 연도, 소개, 한 줄 소개는 보내지 않으면 서버가 지워서 모두 고칠 수 있는 칸으로 두어 지금 값을 다시 보낸다
+ * 프로필은 트레이너 가입 때 생기고 트레이너 계정과 한 행이라 등록, 삭제 API 가 없어 추가 버튼과 삭제 버튼을 두지 않는다
+ * 탈퇴한 트레이너의 프로필도 목록에 와서(트레이너 관계가 withTrashed) 계정 칸에 탈퇴, 정지를 보여 준다
+ * 응답에 등록일(created_at)이 없어 표에 두지 않았다. 정렬은 서버가 받는 created_at, career_started_year 만 둔다
+ */
+
+// 서버가 받는 사진 칸 최대 장 수 (TrainerProfile::MAX_PHOTO_COUNT)
 const photoMaxCount = 10;
 
 const specialtyOptions = toSelectOptions(Object.values(TrainerSpecialty), FormatTrainerSpecialty);
 
 const isTrainerWithdrawn = profile => isWithdrawn(profile.trainer);
 
+// 전문분야를 고르지 않은 프로필은 null 이다 (트레이너 저장, 관리자 수정 모두 빈 목록을 null 로 저장한다)
 const formatSpecialties = specialties => (specialties === null ? EMPTY_CELL_LABEL : specialties.map(specialty => FormatTrainerSpecialty[specialty]).join(', '));
 
 const formatCareer = profile => (profile.career_years === null ? EMPTY_CELL_LABEL : formatCareerYears(profile.career_years));
@@ -30,6 +43,7 @@ const columns = [
     },
 ];
 
+// 상세의 자격증 (취득연도 내림차순). 인증한 자격증은 이름 뒤에 인증을 붙인다
 function CertificateList({certificates}) {
     if (certificates.length === 0) return '등록한 자격증이 없어요.';
 
@@ -47,6 +61,7 @@ function CertificateList({certificates}) {
 const panel = {
     title: '트레이너 프로필',
     getSubtitle: profile => `${profile.trainer.name} 트레이너`,
+    // 탈퇴한 트레이너의 프로필은 회원에게 보이지 않아 고칠 일이 없다. 회원 화면과 같이 값만 보여준다
     isReadonly: isTrainerWithdrawn,
     fields: [
         {
@@ -91,6 +106,7 @@ function TrainerProfileIndex() {
     );
 }
 
+// 조회 조건을 주소에서 읽어(useSearchParams) Suspense 로 감싼다
 export default function Page() {
     return (
         <Suspense>

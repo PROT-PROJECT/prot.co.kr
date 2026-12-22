@@ -8,6 +8,16 @@ import {ADMIN_SEARCH_WORD_MAX_LENGTH, EMPTY_CELL_LABEL} from "@/lib/util/constan
 import {formatDate} from "@/lib/util/utils";
 import {adminDotBadgeClassName} from "@/components/admin/adminClassNames";
 
+/*
+ * 관리자 자격증 (고객이 고른 시안 A 의 목록과 오른쪽 수정 패널)
+ * 목록: GET /api/admin/trainer-certificates (is_verified, word, order_by, order_direction, page). 검색어는 자격증 이름, 발행처, 트레이너 이름을 찾는다
+ * 수정과 인증: PATCH /api/admin/trainer-certificates/{id} (name, issuer, acquired_year, verified_at). 인증 시각을 채우면 인증, 비우면 인증 전이다
+ *   서버가 인증 시각을 보낸 글자 그대로 저장해서 저장된 값과 같은 'YYYY-MM-DD HH:mm:ss' 로 보낸다
+ * 삭제: DELETE /api/admin/trainer-certificates (ids). 행을 지워(soft delete 아님) 되돌릴 수 없고 막는 조건이 없다
+ * 자격증은 트레이너가 프로필 저장으로 만들어 등록 API 가 없어 추가 버튼을 두지 않는다
+ * 응답에 등록일(created_at)이 없어 표에 두지 않았다. 기본 정렬은 서버 기본값(created_at desc)이다
+ */
+
 const destroyDescription = '삭제한 자격증은 트레이너 프로필에서 빠지고 되돌릴 수 없어요.';
 
 const isVerified = certificate => certificate.verified_at !== null;
@@ -76,6 +86,7 @@ function TrainerCertificateIndex() {
     );
 }
 
+// 조회 조건을 주소에서 읽어(useSearchParams) Suspense 로 감싼다
 export default function Page() {
     return (
         <Suspense>

@@ -1,6 +1,7 @@
 import PolicyMenuScreen from "@/components/app/PolicyMenuScreen";
 import {USER_ACCOUNT_DELETION_PATH, USER_POLICY_PATH, USER_PRIVACY_PATH} from "@/lib/util/constants";
 
+// 회원앱 약관 및 정책 목록. 마이의 약관 및 정책 행에서 들어온다
 const policies = [
     {label: '서비스 이용약관', href: `${USER_POLICY_PATH}/terms`},
     {label: '개인정보 처리방침', href: USER_PRIVACY_PATH},

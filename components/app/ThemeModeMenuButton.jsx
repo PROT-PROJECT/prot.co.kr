@@ -8,6 +8,11 @@ import {menuRowClassName} from "@/components/app/commonClassNames";
 import {THEME_MODE_OPTIONS} from "@/lib/util/constants";
 import useThemeMode from "@/hooks/useThemeMode";
 
+// 회원앱 마이(1:5194), 트레이너앱 마이(1:8441) 의 화면 모드 행과 모드를 고르는 바텀시트. Figma 에 없는 메뉴라 사용자 지시(12-01)로 알림 설정 아래에 더했다
+// 기본은 기기 설정이다. 행을 누르면 바로 그 모드로 바뀌고(앱은 상태바 아이콘 색도) 시트가 닫힌다. 고른 모드는 이 기기에 남는다 (lib/util/themeMode.js)
+// 메뉴 행의 보조 문구로 지금 모드를 보인다. 서버에서 그린 첫 화면은 기기 설정으로 그리고 브라우저에서 고른 모드로 다시 그린다 (useThemeMode)
+// 시트 모양은 Figma 에 없어 헬스장변경 시트(1:5503)의 바탕, 손잡이, 제목 줄과 소속센터 시트(1:8968)의 고른 행, 고르지 않은 행 모양을 따른다
+
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
 const secondaryTextClassName = 'text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
@@ -18,6 +23,7 @@ const selectedOptionClassName = 'border-[var(--prot-color-brand-primary)] bg-[va
 
 const otherOptionClassName = 'border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)]';
 
+// isOpen: 열림 여부, onClose: 닫기 (손잡이, 딤, 끌어내리기, 기기 뒤로가기), themeMode: 지금 모드, onSelect: 행을 눌렀을 때 (고른 모드를 넘긴다)
 function ThemeModeSheet({isOpen, onClose, themeMode, onSelect}) {
     const titleId = useId();
 

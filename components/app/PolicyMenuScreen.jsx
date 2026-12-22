@@ -3,6 +3,9 @@ import BackButton from "@/components/app/BackButton";
 import MenuRowContent from "@/components/app/MenuRowContent";
 import {menuRowClassName} from "@/components/app/commonClassNames";
 
+// 약관 및 정책 목록 화면 (회원앱 /policy, 트레이너앱 /trainer/policy). 마이의 약관 및 정책 행에서 들어온다
+// Figma 에 없어 알림 설정(1:5308)의 머리줄과 마이(1:5194)의 메뉴 행으로 그린다
+// fallbackHref: 돌아갈 기록이 없을 때 뒤로가기가 가는 마이 주소, policies: [{label, href}]
 export default function PolicyMenuScreen({fallbackHref, policies}) {
     return (
         <div className="pb-[24px]">

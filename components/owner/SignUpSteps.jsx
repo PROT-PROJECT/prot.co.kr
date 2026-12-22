@@ -1,5 +1,12 @@
 import ThemeImg from "@/components/ThemeImg";
 
+// 대표 웹 센터 가입 단계 표시 (헬스장 정보, 계정 만들기, 코드 발급). Figma 센터 가입 · 헬스장 정보(1:14450), 코드 발급 완료(1:14519)
+// 지난 단계는 체크 원과 빨간 선, 지금 단계는 테두리 원과 번호, 남은 단계는 회색 원과 번호로 그린다
+// 다크 시안은 지나지 않은 선을 흰 글자색(text/primary)으로 그렸고 그대로 따른다
+// 칸 이름은 원보다 0.33px 아래, 선은 원 위에서 10.5px 아래에 있다
+// Figma 는 선을 앞 칸 이름 끝 0.91px 뒤에서 그어 이름에 붙어보여서, 뒤 원과의 간격과 같은 8px 띄운다 (사용자 지시 12-01)
+// currentStep: 지금 단계 번호 (1~3)
+
 const steps = ['헬스장 정보', '계정 만들기', '코드 발급'];
 
 const circleClassName = 'flex size-[22px] flex-none items-center justify-center rounded-[11px] text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] font-extrabold';

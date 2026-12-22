@@ -4,10 +4,21 @@ import Skeleton from "@/components/app/Skeleton";
 import {LessonStatus} from "@/enums/statuses";
 import {formatTime, getLessonBodyPartLabel} from "@/lib/util/utils";
 
+// 트레이너 일정 행. Figma PROT / Card / Patterns 의 Content 74, 75, 76, 77 인스턴스
+// 홈 오늘의 일정(1:10657)과 전체일정(1:9603, 1:11007)이 같은 컴포넌트를 같은 문구로 쓴다
+//   Content 75: 시간, 회원명, 내용 / Content 76: 회원명 옆 NEW 뱃지 / Content 77: 회원명 앞 첫 글자 원 / Content 74: 첫 글자 원과 회원명 옆 체크 표시
+//   수정본 홈의 '지난 14시 예약 · 정태호 · 일지 작성' 행(31:57215, 다크 31:55319)은 Content 76 의 NEW 자리에 빨간 글자 '일지 작성' 을 단다 (홈만 쓴다, TrainerTodaySchedule)
+// Figma 프로토타입에 행 연결이 없지만 오른쪽 화살표가 있는 행이라, 누르면 수업 상세 시트(LessonDetailSheet)를 여는 버튼으로 둔다 (사용자 지시 12-11. 여는 것은 쓰는 쪽이 onClick 으로 한다)
+// Figma 오토레이아웃은 테두리(1px)를 높이에 넣고 여백을 그 안쪽에서 잰다. 출력의 여백(12.667px, 14.667px)은 테두리가 더해진 값이라 1px 를 뺀 값을 쓴다
+// 회원명과 내용은 API 값이라 한 줄로 두고 길면 말줄임한다 (행 높이를 시안대로 유지)
+// 다크 시안은 카드가 회색 바탕에 그림자와 위쪽 안쪽 그림자가 있고, 구분선이 밝은 색이다
+
 const rowClassName = 'flex items-center gap-[12px] rounded-[16px] border';
 
+// State=Default, Disabled 의 카드. Disabled 는 같은 모양에 투명도만 있다
 const defaultCardClassName = 'border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] px-[13.667px] py-[11.667px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.05)] dark:drop-shadow-[0px_4px_6px_rgba(20,20,20,0.2)]';
 
+// State=Selected. Figma 여백이 다른 카드보다 0.667px 커서 행이 1.333px 높다. 다크 시안은 그림자가 없다
 const selectedCardClassName = 'border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-surface-canvas)] px-[14.333px] py-[12.333px] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[var(--prot-dark-background-secondary)]';
 
 const stateClassNames = {
@@ -27,14 +38,22 @@ const stateClassNames = {
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 
+// 회원명 옆 글자 뱃지 (NEW, 일지 작성). 글자색과 좌우 여백은 뱃지마다 다르다
 const badgeClassName = 'flex h-[24px] flex-none items-center rounded-[6px] bg-[var(--prot-color-supporting-feedeb)] py-[3px] font-bold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:bg-[var(--prot-dark-surface-elevated)]';
 
+// 수업 상태별 행 모습. 끝난 수업은 흐리게(Disabled), 진행 중인 수업은 강조(Selected), 시작 전 수업은 기본이다 (설계 08 시더의 오늘 일정 예시)
 const lessonRowStates = {
     [LessonStatus.SCHEDULED]: 'default',
     [LessonStatus.IN_PROGRESS]: 'selected',
     [LessonStatus.COMPLETED]: 'disabled',
 };
 
+/*
+ * 트레이너 수업 목록(GET /api/trainer/lessons)의 수업 한 건을 일정 행 값으로 바꾼다. 홈 오늘의 일정과 전체일정이 같이 쓴다 (설계 08 화면별 API 71)
+ * 내용은 일지의 부위와 회차다. 시작 전 수업은 일지가 없어 회차만 쓰고, 첫 회차는 '신규' 와 NEW 뱃지다. Figma 의 가운뎃점은 쉼표로 쓴다 (정해야할것 연동-6)
+ * 체크 표시는 일지를 저장했을 때(journal.saved_at)다. 지난 수업 기록에서 저장만 하고 회원에게 보내지 않은 일지도 트레이너에게는 작성한 일지다
+ * 첫 글자 원은 Figma 행 8개 가운데 2개에만 있어(Content 74, 77) 많은 쪽대로 그리지 않는다 (정해야할것 트레이너연동-5)
+ */
 export const toScheduleRow = (lesson) => ({
     id: lesson.id,
     time: formatTime(lesson.scheduled_started_at),
@@ -48,6 +67,10 @@ export const toScheduleRow = (lesson) => ({
     state: lessonRowStates[lesson.status],
 });
 
+// schedule: {time, name, detail, initial, isNew, hasRecordBadge, hasCheckBadge, state}, onClick: 행을 눌렀을 때 (수업 상세 시트 열기)
+//   initial: 첫 글자 원에 쓰는 글자 (없으면 원을 그리지 않는다)
+//   isNew: 회원명 옆 NEW 뱃지, hasRecordBadge: 회원명 옆 '일지 작성' 뱃지, hasCheckBadge: 회원명 옆 체크 표시
+//   state: Figma State 속성 (default, selected, disabled)
 export default function ScheduleRow({schedule, onClick}) {
     const classNames = stateClassNames[schedule.state];
     const isSelected = schedule.state === 'selected';
@@ -59,12 +82,15 @@ export default function ScheduleRow({schedule, onClick}) {
             {schedule.initial && (
                 <span className={`flex size-[34px] flex-none items-center justify-center rounded-[17px] bg-[var(--prot-color-brand-primary)] text-center font-extrabold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-color-text-inverse)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-background-main)]`}>{schedule.initial}</span>
             )}
+            {/* Figma 줄 간격: 첫 글자 원이 있는 행(Content 74, 77) 1.99px, 없는 행 2px */}
             <span className={`flex min-w-0 flex-1 flex-col ${schedule.initial ? 'gap-[1.99px]' : 'gap-[2px]'}`}>
                 <span className="flex items-center gap-[5.99px]">
                     <span className={`min-w-0 truncate font-bold ${bodySmallClassName} text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>{schedule.name}</span>
+                    {/* Figma 는 폭 37px 고정에 글자(28px)를 가운데 둔다. 고정 문구라 글자 양옆 4.5px 로 같은 폭을 만든다 */}
                     {schedule.isNew && (
                         <span className={`px-[4.5px] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)] ${badgeClassName}`}>NEW</span>
                     )}
+                    {/* 다크 시안의 뱃지 바탕은 카드와 같은 색이라 빨간 글자만 보인다 */}
                     {schedule.hasRecordBadge && (
                         <span className={`px-[8px] text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)] ${badgeClassName}`}>일지 작성</span>
                     )}
@@ -76,6 +102,7 @@ export default function ScheduleRow({schedule, onClick}) {
                 </span>
                 <span className={`truncate font-normal ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>{schedule.detail}</span>
             </span>
+            {/* 고른 행의 화살표는 밝은, 다크 시안 모두 #F54336 이다 */}
             {isSelected
                 ? <Img className="flex-none" src="/images/app-common/icon_chevron_right_brand.svg" width={18} height={18} alt=""/>
                 : <ThemeImg className="flex-none" src="/images/app-common/icon_chevron_right.svg" darkSrc="/images/app-common/icon_chevron_right_dark.svg" width={18} height={18} alt=""/>}
@@ -83,6 +110,7 @@ export default function ScheduleRow({schedule, onClick}) {
     );
 }
 
+// 로딩 중 일정 행. 기본 모습 카드에 시간(14px 글자, 20px 줄), 구분선, 회원명과 내용(14px 글자, 20px 줄) 자리를 같은 크기의 막대로 그린다 (NEW 뱃지 없는 행 높이)
 export function ScheduleRowSkeleton() {
     return (
         <div className={`${rowClassName} ${defaultCardClassName}`}>

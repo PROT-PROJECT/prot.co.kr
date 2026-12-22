@@ -18,7 +18,18 @@ import ownerAuthApi from "@/lib/api/owner/ownerAuthApi";
 import ownerContactVerificationsApi from "@/lib/api/owner/ownerContactVerificationsApi";
 import {BUSINESS_NUMBER_LENGTH, CENTER_ADDRESS_MAX_LENGTH, CENTER_NAME_MAX_LENGTH} from "@/lib/util/constants";
 
+// 대표 웹 센터 가입 헬스장 정보 입력. Figma 센터 가입 · 헬스장 정보(1:14450, 다크 31:32253) 오른쪽 입력칸부터 로그인 글자까지
+// 입력칸 초기값: Figma 의 스트롱핏 강남점, 220-88-12345, 010-2345-6789, 주소는 입력 예시라 비워 두고, 인증번호의 회색 • • • • • • 는 안내 문구로 둔다
+//   입력칸은 가입 중인 입력값(SignUpDraftProvider)으로 시작한다. 처음 들어오면 빈 값이고, 계정 만들기에서 뒤로가기로 돌아오면 다음으로를 누를 때 저장한 값이다
+// 다음으로는 다섯 칸을 다 채우고 인증번호를 받기 전에 누를 수 없다 (퍼블리싱 결정 공통 제출 버튼). Figma 에 필수 표시는 없지만 가입 정보라 모두 채워야 하는 칸으로 봤다
+// 인증번호를 보내는 버튼이 Figma 에 없어 대표자 휴대폰 칸 안 오른쪽에 [인증번호 받기] 를 넣었다 (주소 칸의 검색과 같은 자리, AuthSendCodeButton). 인증번호 칸은 숫자 6자리 입력칸이다
+//   인증번호 받기: POST /api/owner/contact-verifications (01). 보낸 뒤 3분 동안 남은 시간을 보이고 지나면 재발송이다
+// 인증번호를 보내는 조작(버튼 자리, 남은 시간, 재발송)은 Figma 에 없다. 이대로 정했다 (사용자 지시 12-01, 확정된 것 대표연동-1 일부)
+// 주소 칸의 검색은 다음 우편번호 팝업에서 고른 주소를 주소 칸에 넣는다 (useAddress, 설정 헬스장 정보와 같다)
+// 센터 좌표는 2단계 가입 완료(SignUpAccountForm)가 보내기 직전에 이 주소로 찾는다 (카카오 주소 검색, findCenterLocation)
+
 const contactMinLength = 10;
+// 헬스장 이름, 주소는 서버가 받는 최대 글자 수(CENTER_NAME_MAX_LENGTH, CENTER_ADDRESS_MAX_LENGTH)를 넘지 않게 칸에서 막는다. 가입 API 는 2단계에서 불러서 1단계 칸에서 미리 막는다
 
 export default function SignUpGymForm() {
     const fieldId = useId();
@@ -27,6 +38,7 @@ export default function SignUpGymForm() {
     const {register, handleSubmit, control, setValue} = useForm({defaultValues: gymInfo});
     const values = useWatch({control});
     const {open: openAddressSearch, isReady: isAddressSearchReady} = useAddress();
+    // 사업자 등록번호는 10자리, 휴대폰은 10자리 이상을 다 채워야 한다. 인증번호 6자리는 인증 단계(useContactVerification 의 canSubmit)가 본다
     const isFilled = values.gymName.trim() !== ''
         && values.businessNumber.length === BUSINESS_NUMBER_LENGTH
         && values.contact.length >= contactMinLength
@@ -37,6 +49,12 @@ export default function SignUpGymForm() {
         if (result) setValue('address', result.address);
     };
 
+    // 다음으로 → 센터 가입 2단계 계정 만들기(/owner/sign-up/account). Figma 연결(31:76935)은 코드 발급 완료(1:14519)로 바로 가지만
+    // 단계 표시의 계정 만들기 화면을 Figma 없이 새로 만들어 그 화면으로 간다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면")
+    // 인증번호 확인(POST /api/owner/contact-verifications/verify) 뒤 사업자 등록 상태 확인(POST /api/owner/business-numbers/verify)을 부른다. 틀린 인증번호, 계속사업자가 아닌 번호는 서버 문구가 알림으로 뜬다
+    //   가입 API 가 인증을 소비하고 사업자를 다시 확인하므로 이 단계는 미리 알려 주는 확인이다 (01)
+    // 가입 중간 단계라 기록을 쌓아 계정 만들기에서 기기 뒤로가기로 이 화면에 돌아오게 한다. 가입을 마치는 replace 는 계정 만들기의 가입 완료가 한다
+    // 입력값과 확인한 번호는 가입 중인 입력값(SignUpDraftProvider)에 저장해 돌아왔을 때 그 값으로 시작하고, 계정 만들기가 읽어 가입 API 에 같이 보낸다
     const nextMutation = useMutation({
         mutationFn: (gymValues) => ownerAuthApi.verifyBusinessNumber({business_number: gymValues.businessNumber}),
         onSuccess: (response, gymValues) => {
@@ -54,14 +72,17 @@ export default function SignUpGymForm() {
         verificationApi: ownerContactVerificationsApi,
         initialVerifiedContact: verifiedContact,
     });
+    // 성공한 뒤에도(isSuccess) 계정 만들기로 넘어갈 때까지 막는다
     const isNextDisabled = !isFilled || !verification.isCodeStep || !verification.canSubmit || verification.isPending || nextMutation.isSuccess;
 
     return (
         <form onSubmit={handleSubmit(gymValues => verification.submit(gymValues))} className="mt-[22.13px]">
             <label htmlFor={`${fieldId}-name`} className={authLabelClassName}>헬스장 이름</label>
+            {/* 헬스장 이름은 서버가 50자까지 받는다 (Owner\AuthRequest center_name) */}
             <input id={`${fieldId}-name`} type="text" autoComplete="organization" maxLength={CENTER_NAME_MAX_LENGTH} {...register('gymName')} className={`mt-[4.33px] ${authInputClassName}`}/>
 
             <label htmlFor={`${fieldId}-business`} className={`mt-[11px] ${authLabelClassName}`}>사업자 등록번호</label>
+            {/* 사업자 등록번호는 숫자만 값으로 두고(10자리) 하이픈을 붙여 보여 준다 */}
             <BusinessNumberInput control={control} name="businessNumber" id={`${fieldId}-business`} labelClassName="mt-[4.33px] block" className={authInputClassName}/>
             <p className={`mt-[2px] ${authHintClassName}`}>사업자 진위 확인 후 가입이 완료됩니다.</p>
 
@@ -69,10 +90,12 @@ export default function SignUpGymForm() {
                 <div className="min-w-0 flex-1">
                     <label htmlFor={`${fieldId}-contact`} className={authLabelClassName}>대표자 휴대폰</label>
                     <div className={`mt-[4.33px] flex items-center ${authInputBoxClassName}`}>
+                        {/* 연락처는 숫자만 값으로 두고 하이픈을 붙여 보여 준다 */}
                         <ContactInput control={control} name="contact" id={`${fieldId}-contact`} labelClassName="block h-full min-w-0 flex-1" className={`h-full w-full bg-transparent pr-[2px] pl-[15.67px] ${authInputTextClassName}`}/>
                         <AuthSendCodeButton verification={verification} contact={values.contact} disabledClassName="disabled:opacity-40" className={`h-full flex-none cursor-pointer pr-[9.42px] pl-[7.99px] font-semibold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}/>
                     </div>
                 </div>
+                {/* PROT / Controls (Kind=Secondary, Size=Medium) 모양의 칸. 숫자만 6자리까지 남긴다 (붙여넣은 '123 456' 도 숫자 6자리가 된다. PC 에서는 inputMode 가 숫자 자판을 띄우지 않는다) */}
                 <div className="w-[160px] flex-none">
                     <label htmlFor={`${fieldId}-code`} className={authLabelClassName}>인증번호</label>
                     <input
@@ -89,6 +112,7 @@ export default function SignUpGymForm() {
             </div>
 
             <label htmlFor={`${fieldId}-address`} className={`mt-[11px] ${authLabelClassName}`}>주소</label>
+            {/* PROT / Search (Kind=Search 8). 검색 글자는 테두리 안쪽 오른쪽에서 9.42px 떨어져 있다 */}
             <div className={`mt-[4.33px] flex items-center ${authInputBoxClassName}`}>
                 <input id={`${fieldId}-address`} type="text" autoComplete="street-address" maxLength={CENTER_ADDRESS_MAX_LENGTH} {...register('address')} className={`h-full flex-1 bg-transparent pr-[2px] pl-[15.67px] ${authInputTextClassName}`}/>
                 <button type="button" onClick={searchAddress} disabled={!isAddressSearchReady} className={`h-full flex-none cursor-pointer disabled:cursor-default pr-[9.42px] pl-[7.99px] font-semibold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>
@@ -98,6 +122,7 @@ export default function SignUpGymForm() {
 
             <button type="submit" disabled={isNextDisabled} className={`mt-[24px] ${authSubmitClassName}`}>다음으로</button>
 
+            {/* 로그인으로 가는 Figma 연결이 없지만 로그인 화면으로 들어오는 다른 연결이 없어 문구대로 로그인 화면에 링크한다 */}
             <p className={`mt-[16px] text-center font-normal ${bodySmallClassName} text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>
                 이미 계정이 있으신가요? <Link href="/owner/login" className="font-bold text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]">로그인</Link>
             </p>

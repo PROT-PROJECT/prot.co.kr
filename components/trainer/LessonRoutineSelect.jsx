@@ -8,8 +8,20 @@ import LessonStartMissedModal from "@/components/trainer/LessonStartMissedModal"
 import TrainerRoutineList from "@/components/trainer/TrainerRoutineList";
 import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
 
+/*
+ * 트레이너앱 수업 루틴 선택의 카드 목록. 그 회원에게 저장한 일지만 고른다 (GET /api/trainer/routines?is_draft=0, 설계 08 화면별 API 57)
+ * 시작할 수업은 주소의 ?lesson= 이다 (회원 상세 오늘의 PT 카드의 지금 시작하기가 실어 보낸다)
+ * 수업 시작: PATCH /api/trainer/lessons/{id}/start (routine_id) 뒤 수업 진행 중(/trainer/lessons/{id})으로 기록을 바꿔 간다 (뒤로가기로 이 화면에 돌아오지 않게)
+ *   수업 상태가 바뀌어 수업(['trainer', 'lessons']), 회원 상세의 오늘의 PT(['trainer', 'users']), 홈 요약(['trainer', 'home'])을 무효화한다
+ *   예정된 수업이 아니거나 오늘 수업이 아니면, 이미 진행 중인 다른 수업이 있으면 서버가 거절하고 그 문구가 알림으로 뜬다
+ *   누를 때 수업을 다시 받아 예약 시간이 끝나도록 시작하지 않은 수업(is_start_missed)이면 시작하지 않고 예약 시간이 지났어요 모달을 띄운다 (Figma 수정본 1005:22271)
+ *     회원 상세를 연 채로 예약 시간이 지나면 오늘의 PT 카드는 시작 전 모습이라 이 화면까지 온다
+ * 저장한 일지가 없으면 수업을 시작할 수 없어서, 안내 아래에 회원 일지 작성(/trainer/users/{id}/routines/new)으로 가는 [일지 작성하기]를 둔다 (Figma 에 없음, 사용자 지시 12-11)
+ *   모양은 홈 오늘의 일정 안내 링크(일정 바로가기)와 같다. 일지를 저장하면 회원 일지 작성이 이전 화면(이 화면)으로 돌아오고, 목록을 다시 받아 그 일지로 시작한다
+ */
 const startLabel = '수업 시작';
 
+// centerUserId: 주소의 회원(CenterUser) id
 export default function LessonRoutineSelect({centerUserId}) {
     const router = useRouter();
     const lessonId = useSearchParams().get('lesson');
@@ -17,6 +29,7 @@ export default function LessonRoutineSelect({centerUserId}) {
 
     const [missedLesson, setMissedLesson] = useState(null);
     const [isMissedOpen, setIsMissedOpen] = useState(false);
+    // 예약 시간이 지난 수업이면 시작하지 않고 그 수업을 돌려준다 (시작했으면 null)
     const startMutation = useMutation({
         mutationFn: async (routineId) => {
             const lesson = await trainerLessonsApi.show(lessonId).then(response => response.data.data);
@@ -24,6 +37,8 @@ export default function LessonRoutineSelect({centerUserId}) {
             await trainerLessonsApi.start(lessonId, {routine_id: routineId});
             return null;
         },
+        // 시작했으면 수업 진행 중으로 간다. 예약 시간이 지난 수업이면 모달을 띄운다
+        // 두 경우 모두 수업 상태가 바뀌었거나(시작) 회원 상세 오늘의 PT 와 홈 다음 수업에서 빠지는 수업이라(예약 시간이 지남), 받아 둔 목록이 그 수업을 [수업 시작]으로 남기지 않게 다시 받는다
         onSuccess: (startMissedLesson) => {
             if (startMissedLesson === null) {
                 router.replace(`/trainer/lessons/${lessonId}`);
@@ -39,6 +54,7 @@ export default function LessonRoutineSelect({centerUserId}) {
         },
     });
 
+    // 시작한 뒤 화면이 바뀌기 전까지 다시 누르지 않게 성공한 뒤에도 막아 둔다. 시작할 수업이 주소에 없으면 누를 수 없다
     const isStartDisabled = lessonId === null || startMutation.isPending || startMutation.isSuccess;
 
     return (

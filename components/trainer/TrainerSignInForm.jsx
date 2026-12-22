@@ -14,6 +14,12 @@ import trainerAuthApi from "@/lib/api/trainer/trainerAuthApi";
 import trainerContactVerificationsApi from "@/lib/api/trainer/trainerContactVerificationsApi";
 import {SIGN_IN_SIGNED_IN} from "@/lib/util/constants";
 
+// 트레이너앱 로그인 휴대폰 번호 입력과 인증. Figma 에 트레이너 로그인 화면이 없어 회원앱 로그인(SignInForm, 1:4790)과 같은 부품으로 그린다 (정해야할것 00-2)
+// 아래 버튼: 인증번호 받기(POST /api/trainer/contact-verifications) → 인증번호 칸이 나오고 로그인(/verify 뒤 POST /api/trainer/sign-in)
+// 휴대폰 번호를 11자리까지 넣으면 인증번호를 바로 보내고, 인증번호 6자리를 넣으면 바로 로그인한다. 아래 버튼도 그대로 누를 수 있다 (autoAdvance, 사용자 지시 12-07)
+// 로그인이면 로그인 전에 보던 화면이나 트레이너 홈으로 간다. 가입 정보가 없으면 가입정보없음 모달에서 트레이너 가입으로 간다
+// 트레이너는 계정 복구가 없어 탈퇴한 계정도 가입 정보 없음이다 (정해야할것 16-10)
+
 const defaultValues = {
     contact: '',
     code: '',
@@ -28,6 +34,7 @@ export default function TrainerSignInForm() {
     const {login} = useAuth('trainer');
 
     const [isNotRegisteredOpen, setIsNotRegisteredOpen] = useState(false);
+    // 로그인하고 다음 화면으로 넘어가는 중인지. useAuth.login 은 조금 기다린 뒤 이동해서, 그동안 버튼을 다시 누르면 이미 쓴 인증으로 다시 부르게 된다
     const [isLeaving, setIsLeaving] = useState(false);
 
     const signInMutation = useMutation({
@@ -62,6 +69,7 @@ export default function TrainerSignInForm() {
                 받지 못한 경우 통신사 차단 설정을 확인해주세요.
             </InfoCard>
 
+            {/* 트레이너 로그인 화면은 Figma 에 없어 회원앱 로그인과 같은 모양과 버튼 문구([인증번호 받기], [로그인])로 둔다. 이대로 정했다 (사용자 지시 12-01, 확정된 것 00-2 일부) */}
             <VerificationCodeButton disabled={!verification.canSubmit || verification.isPending || isLeaving}>
                 {verification.isCodeStep ? '로그인' : '인증번호 받기'}
             </VerificationCodeButton>

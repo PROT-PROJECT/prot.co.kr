@@ -5,8 +5,19 @@ import { removeApiLog } from "@/app/slices/apiDebugSlice";
 import { retryApiRequest } from "@/lib/util/axiosInstance";
 import { API_DEBUG_TOAST_DURATION } from "@/lib/util/constants";
 
+/*
+ * 스타일은 마리오부킹(mariobooking.co.kr)의 같은 컴포넌트와 값이 같다. 그쪽은 tailwind 클래스로 쓰고
+ * 여기는 tailwind 가 없어 계산된 값을 인라인으로 둔다 (--spacing 2px, @theme 색상 기준).
+ * 프로젝트 공통 CSS 와 엮지 않으려는 목적도 있어 클래스는 쓰지 않는다.
+ * tailwind 의 preflight 가 없으므로 p, dl, dd, pre 의 기본 여백과 button 의 기본 글꼴을 직접 지운다.
+ */
 const MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
 
+/*
+ * 글꼴과 글자 크기는 컨테이너에 걸어 상속시키지 않고 글자가 있는 요소마다 붙인다.
+ * 전역 CSS 에 `* { font-size; font-family }` 같은 리셋이 있으면 상속값이 그 규칙에 져서
+ * params 목록만 16px 고딕으로 튄다 (이 컴포넌트를 쓰는 다른 프로젝트에서 실제로 그랬다).
+ */
 const TEXT = { fontFamily: MONO_FONT, fontSize: 11, lineHeight: 1.6 };
 
 const BLACK = '#202020';
@@ -72,6 +83,10 @@ const pinnedButtonStyle = { ...buttonStyle, borderColor: YELLOW_500, background:
 const failedButtonStyle = { ...buttonStyle, borderColor: RED_400, color: RED_400 };
 const waitingButtonStyle = { ...buttonStyle, opacity: 0.4 };
 
+/*
+ * 로컬 전용 API 호출 토스트(우하단). 요청 인터셉터가 로컬 + 유지 시간 1 이상일 때만 로그를 쌓으므로
+ * 개발/운영과 유지 시간 0 에서는 목록이 비어 아무것도 렌더하지 않는다
+ */
 export default function ApiDebugToast() {
     const logs = useSelector(state => state.apiDebug.logs);
 
@@ -89,6 +104,7 @@ function ApiDebugToastItem({ log }) {
     const [pinned, setPinned] = useState(false);
     const [showResponse, setShowResponse] = useState(false);
 
+    // 고정 중에는 타이머를 걸지 않는다 (해제하면 그 시점부터 다시 유지 시간만큼 남는다)
     useEffect(() => {
         if (pinned) return;
 
@@ -96,6 +112,7 @@ function ApiDebugToastItem({ log }) {
         return () => clearTimeout(timer);
     }, [log.id, pinned]);
 
+    // 응답 없음(네트워크 끊김)도 실패로 본다
     const failed = log.response && (log.response.status === null || log.response.status >= 400);
 
     const responseButtonStyle = () => {
@@ -138,6 +155,7 @@ function ApiDebugToastItem({ log }) {
     );
 }
 
+// 키/값을 두 열로 정렬해 스캔하기 쉽게 뿌린다 (키가 없는 요청은 섹션 자체를 내지 않는다)
 function ApiDebugToastSection({ label, entries }) {
     if (!entries) return null;
 

@@ -11,18 +11,39 @@ import ownerInquiriesApi from "@/lib/api/owner/ownerInquiriesApi";
 import {FormatInquiryType} from "@/enums/types";
 import {formatMonthDayTime, getInquiryAuthorName, getNameInitial} from "@/lib/util/utils";
 
+// 헬스장 문의 내역02_문의 내역에서 선택 or 응답 클릭시(1:2210, 다크 31:34884) 오른쪽의 문의 답변 칸(1:2483, 다크 31:35157)
+// 고른 문의: GET /api/owner/inquiries/{inquiry} (14 화면별 API 100). 받기 전에는 이름, 접수 줄, 문의 카드, 답변 칸 자리에 스켈레톤을 두고, 받지 못하면 그 자리를 비운다
+//   패널이 닫힌 동안에는 받지 않는다 (isEnabled). 닫히는 동안 두 칸 모습을 남기려고 그려 두는데, 지점을 바꾼 뒤 이전 지점 문의를 다시 받아 거절 알림이 뜨지 않게 한다
+//   접수 줄은 문의 유형과 접수한 때 '시설/장비, 5월 19일 20:41 접수' (올해가 아니면 연도를 붙인다). 유형은 FormatInquiryType 의 이름으로 통일한다
+//   첨부 사진은 사진마다 Figma 첨부 칸 크기(98.59px 정사각형)로 그리고 누르면 새 창에서 사진을 연다. 첨부가 없으면 칸을 그리지 않는다
+//   사진 주소는 미디어 저장소(S3)의 다른 호스트라 next/image 최적화 대신 그대로 그린다 (Img 에 width, height, fill 을 주지 않으면 img 다)
+// 본문은 칸 폭대로 줄을 바꾼다 (Figma 문구의 줄바꿈은 칸 폭에서 단어 중간에 끊긴 자리였다)
+// 빠른 답변 칩은 Figma 연결이 없다. 답변 문구 예시라 누르면 그 문구를 답변 칸에 넣는다
+// 답변 전송: PATCH /api/owner/inquiries/{inquiry}/answer (answer, 1000자). 답변을 쓰기 전에는 누를 수 없다 (Figma 시안의 Disabled 모습). 글자는 수정본 대로 Label small SemiBold(12px)다
+//   다크 시안 버튼 세트(Action 37)에는 Disabled 변형만 있어서 누를 수 있을 때는 밝은 세트(Leading icon)의 Default 처럼 투명도만 없앤다
+//   보내면 패널 목록, 미응답 수, 이 문의와 대시보드 문의 카드, KPI 를 다시 받는다 (대표 웹 문의 쿼리 ['owner', 'inquiries'], 대시보드 KPI ['owner', 'dashboard', 'kpi'] 만)
+//   다른 곳에서 먼저 답변해 거절되면 알림 뒤 이 문의를 다시 받아 보낸 답변으로 바꾼다
+// 이미 답변한 문의는 빠른 답변과 답변 칸 대신 보낸 답변과 보낸 때를 같은 카드 모양으로 보여 준다 (Figma 에 없음. 이대로 정했다, 사용자 지시 12-01, 확정된 것 대표연동-7 일부). 카드는 답변 칸과 같은 높이까지 늘고 넘치면 답변 글이 안에서 스크롤한다
+// 발송 줄의 운영팀 이름은 대표 지금 센터 이름 뒤에 '운영팀' 을 붙이고, 앞 글자 뱃지는 센터명 첫 글자다 (Figma 'S', 헬스장 바꾸기 메뉴와 같은 규칙)
+
+// 빠른 답변 문구. Figma 수정본은 칩 글자가 Label small SemiBold(12px)이고 칩 폭이 글자 양옆 8px(테두리 포함)을 더한 값이라 폭을 고정하지 않는다 (12-10 대조)
 const quickReplies = ['확인 후 안내드릴게요', '점검 완료했습니다 🙏', '방문 시 도와드릴게요', '검토 후 반영하겠습니다'];
 
+// 답변 최대 글자 수 (백엔드 Inquiry::ANSWER_MAX_LENGTH)
 const answerMaxLength = 1000;
 
+// Figma PROT/Dark/Glass/Surface (아래 그림자와 위쪽 안쪽 밝은 선)
 const darkGlassClassName = 'dark:shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.05)] dark:drop-shadow-[0px_4px_6px_rgba(20,20,20,0.2)]';
 
+// 답변 작성 칸과 보낸 답변 카드의 틀. Figma PROT / Card (Kind=Content 119)
 const answerCardClassName = `flex flex-col rounded-[14.452px] border-[1.032px] border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-[var(--prot-color-surface-default)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] ${darkGlassClassName}`;
 
+// inquiryId: 고른 문의 id (주소의 inquiry_id), isEnabled: 패널이 열려 있는지 (닫힌 동안에는 받지 않는다)
 export default function InquiryDetail({inquiryId, isEnabled}) {
     const [replyText, setReplyText] = useState('');
     const queryClient = useQueryClient();
 
+    // 불러오기 실패 문구는 axiosInstance 가 알림으로 띄운다
     const {data: inquiry, isLoading} = useQuery({
         queryKey: ['owner', 'inquiries', 'detail', inquiryId],
         queryFn: () => ownerInquiriesApi.show(inquiryId).then(response => response.data.data),
@@ -31,6 +52,7 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
     const isSuccess = inquiry !== undefined;
     const centerQuery = useOwnerCenterQuery();
 
+    // 다시 받을 때까지 끝나지 않아 그동안 답변 전송이 잠긴다
     const answerMutation = useMutation({
         mutationFn: () => ownerInquiriesApi.answer(inquiryId, {answer: replyText.trim()}),
         onSuccess: () => Promise.all([
@@ -53,8 +75,10 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
                             {FormatInquiryType[inquiry.type]}, {formatMonthDayTime(inquiry.created_at)} 접수
                         </p>
 
+                        {/* PROT / Card (Kind=Content 118). Figma 는 높이를 고정했는데 본문이 API 값이라 내용 높이를 따른다 */}
                         <div className={`mt-[22.32px] rounded-[18.581px] border-[1.032px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] pt-[20.54px] pr-[31.22px] pb-[21.12px] pl-[21.11px] drop-shadow-[0px_1.032px_1.032px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] ${darkGlassClassName}`}>
                             <h3 className="text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] font-extrabold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{inquiry.title}</h3>
+                            {/* 본문은 회원이 쓴 글이라 줄바꿈을 살린다 */}
                             <p className={`mt-[16.41px] whitespace-pre-line ${bodySmallClassName} font-normal text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>{inquiry.description}</p>
                             {inquiry.photo_imgs.length > 0 && (
                                 <div className="mt-[23.57px] flex flex-wrap gap-[8px]">
@@ -69,6 +93,7 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
                     </>
                 ) : isLoading && (
                     <>
+                        {/* 이름 줄 (TitleSmall), 접수 줄 (BodySmall), 문의 카드 자리 */}
                         <div className="flex h-[var(--prot-titlesmall-lineheight)] items-center">
                             <Skeleton className="h-[60%] w-[72px] rounded-[4px]"/>
                         </div>
@@ -81,8 +106,10 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
             </div>
 
             <div className="flex-none border-t-[0.688px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] px-[27.86px] pt-[15.19px] pb-[19.27px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]">
+                {/* 문의를 받기 전에는 답변한 문의인지 몰라 답변 칸 자리(빠른 답변 줄과 답변 칸 높이)에 스켈레톤을 둔다 */}
                 {!isSuccess && isLoading && <Skeleton className="h-[229.7px] rounded-[14.452px]"/>}
                 {isAnswered && (
+                    // 보낸 답변. 답변 칸과 같은 카드 모양에 발송 줄, 보낸 답변, 보낸 때를 둔다
                     <div className={`max-h-[229.7px] ${answerCardClassName} pb-[14.69px]`}>
                         <AnswerSenderRow centerQuery={centerQuery}/>
                         <p className={`mx-[14.69px] mt-[6.11px] min-h-0 flex-1 overflow-y-auto overscroll-contain px-[2.15px] pt-[3px] whitespace-pre-line ${bodySmallClassName} font-normal text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>{inquiry.answer}</p>
@@ -106,6 +133,7 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
                             ))}
                         </div>
 
+                        {/* 답변 작성 칸 */}
                         <form onSubmit={event => event.preventDefault()} className={`mt-[10.72px] h-[178.445px] ${answerCardClassName}`}>
                             <AnswerSenderRow centerQuery={centerQuery}/>
                             <textarea
@@ -133,6 +161,7 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
     );
 }
 
+// 답변 칸과 보낸 답변 카드 위의 발송 줄 'S {센터 이름} 운영팀 발송'. 센터를 받기 전에는 글자 자리에 스켈레톤을 둔다
 function AnswerSenderRow({centerQuery}) {
     return (
         <div className="flex flex-none items-start">
@@ -140,6 +169,7 @@ function AnswerSenderRow({centerQuery}) {
                 {centerQuery.isSuccess ? getNameInitial(centerQuery.data.name) : ''}
             </span>
             {centerQuery.isSuccess ? (
+                // 센터 이름은 API 값이라 길면 한 줄로 자른다
                 <p className={`mt-[9.9px] ml-[4.56px] min-w-0 truncate pr-[14.69px] ${bodySmallClassName} font-bold text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>{centerQuery.data.name} 운영팀 발송</p>
             ) : (
                 <div className="mt-[9.9px] ml-[4.56px] flex h-[var(--prot-bodysmall-lineheight)] items-center">
