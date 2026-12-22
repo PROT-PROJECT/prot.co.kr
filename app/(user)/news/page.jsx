@@ -13,10 +13,10 @@ export default function Page() {
     return (
         // Figma 본문 영역이 탭바 쪽 아래 128px 위에서 끝나서, 끝까지 스크롤했을 때 마지막 행이 같은 자리에 오게 비운다
         <div className="pb-[128px]">
-            {/* 지점 이름은 제목 옆에 둔다 (디자인 피드백) */}
-            <header className="flex items-start gap-[16px] pt-[16px] pr-[28px] pb-[8px] pl-[20px]">
-                <div className="flex min-w-0 flex-1 items-center gap-[12px]">
-                    <h1 className="flex-none font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">헬스장 소식</h1>
+            {/* Figma 제목 상자 폭 280px 과 검색 아이콘 사이 42px 를 간격으로 둔다 */}
+            <header className="flex items-start gap-[42px] pt-[12px] pr-[28px] pl-[20px]">
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-[6px]">
+                    <h1 className="font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">헬스장 소식</h1>
                     <CurrentCenterDetail/>
                 </div>
                 {/* 검색어 주소(?search_word=)를 읽는 부분만 따로 기다린다. 기다리는 동안 같은 자리에 아이콘을 그린다 */}

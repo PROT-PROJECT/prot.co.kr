@@ -2,13 +2,11 @@ import Img from "@/components/Img";
 import {FormatMemberTitle, MemberTitle} from "@/enums/types";
 
 const plateClassName = {
-    small: 'h-[30px] w-[104px]',
     medium: 'h-[38px] w-[132px]',
     large: 'h-[58.9px] w-[204.6px]',
 };
 
 const nameSizeClassName = {
-    small: 'text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)]',
     medium: 'text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)]',
     large: 'text-[21.7px] leading-[31px]',
 };

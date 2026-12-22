@@ -106,10 +106,10 @@ export default function MypageProfileCard() {
         <>
             <section className={cardClassName}>
                 {/* 닉네임, 센터명은 API 값이라 닉네임은 한 줄로 자르고 센터명은 줄바꿈한다 */}
-                <div className="flex flex-col gap-[8px]">
+                <div className="flex flex-col gap-[2px]">
                     <div className={nameRowClassName}>
                         <p className={`min-w-0 truncate font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>{me.nickname ?? me.name}</p>
-                        {growth !== undefined && growth.representative_title !== null && <TitleNameplate size="small" title={growth.representative_title}/>}
+                        {growth !== undefined && growth.representative_title !== null && <TitleNameplate title={growth.representative_title}/>}
                         <NicknameEditButton onClick={() => setIsNicknameEditOpen(true)}/>
                     </div>
                     <div className="flex items-start gap-[8px]">
@@ -151,7 +151,7 @@ export default function MypageProfileCard() {
 function MypageProfileCardSkeleton() {
     return (
         <section aria-busy="true" className={cardClassName}>
-            <div className="flex flex-col gap-[8px]">
+            <div className="flex flex-col gap-[2px]">
                 <div className={nameRowClassName}>
                     <Skeleton className="h-[18px] w-[60px] min-w-0 rounded-[4px]"/>
                     <NicknameEditButton/>

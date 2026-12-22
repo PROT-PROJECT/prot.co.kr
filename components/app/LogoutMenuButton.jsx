@@ -6,7 +6,7 @@ import MenuRowContent from "@/components/app/MenuRowContent";
 import {menuRowClassName} from "@/components/app/commonClassNames";
 import useLogoutMutation from "@/hooks/useLogoutMutation";
 
-// 회원앱 계정 관리, 트레이너앱 마이(1:8441) 의 로그아웃 행. 누르면 확인 창을 띄우고, 확인하면 로그아웃해 그 앱 로그인 화면으로 간다 (useLogoutMutation)
+// 회원앱 마이(1:5194), 트레이너앱 마이(1:8441) 의 로그아웃 행. 누르면 확인 창을 띄우고, 확인하면 로그아웃해 그 앱 로그인 화면으로 간다 (useLogoutMutation)
 // 트레이너 마이의 로그아웃 행은 Figma 에 없어 트레이너 로그인과 같이 만들었다 (정해야할것 16-6)
 
 // guard: 로그아웃할 로그인 ('api' 회원 | 'trainer' 트레이너)

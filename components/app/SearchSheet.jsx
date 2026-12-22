@@ -44,7 +44,7 @@ export default function SearchSheet({isOpen, onClose, title, searchBar, children
             onClose={onClose}
             dimClassName="bg-[rgba(0,0,0,0.45)]"
             labelledBy={titleId}
-            panelClassName="flex h-[calc(50dvh+env(safe-area-inset-bottom))] flex-col rounded-tl-[24px] rounded-tr-[24px] bg-[var(--prot-color-surface-default)] pt-[28px] pb-[env(safe-area-inset-bottom)] drop-shadow-[0px_-8px_15px_rgba(23,23,23,0.15)] dark:bg-[var(--prot-dark-background-main)] dark:drop-shadow-none"
+            panelClassName="flex h-[calc(717.4px+env(safe-area-inset-bottom))] flex-col rounded-tl-[24px] rounded-tr-[24px] bg-[var(--prot-color-surface-default)] pt-[28px] pb-[env(safe-area-inset-bottom)] drop-shadow-[0px_-8px_15px_rgba(23,23,23,0.15)] dark:bg-[var(--prot-dark-background-main)] dark:drop-shadow-none"
         >
             <h2 id={titleId} className="sr-only">{title}</h2>
 

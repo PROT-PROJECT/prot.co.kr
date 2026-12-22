@@ -8,13 +8,13 @@ import Link from "next/link";
 // 밑줄은 글자 줄 아래 2px 띄운 자리다. 바로 아래 검색창(전체 탐색 11px, 등록한 트레이너 8px 아래)과 겹치지 않는다
 const titleClassName = 'relative font-extrabold whitespace-nowrap text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)] after:absolute after:inset-x-0 after:-bottom-[4px] after:h-[2px] after:rounded-[2px] after:bg-[var(--prot-color-brand-primary)] dark:after:bg-[var(--prot-dark-brand-primary)]';
 
-const linkClassName = 'relative cursor-pointer font-semibold whitespace-nowrap before:absolute before:inset-x-0 before:-top-[8px] text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]';
+const linkClassName = 'relative cursor-pointer font-semibold whitespace-nowrap before:absolute before:inset-x-0 before:-top-[8px] text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
 export default function TrainerTabHeader({selectedTab}) {
     if (selectedTab === 'mine') {
         return (
-            // 두 탭은 머리줄 높이, 간격이 같고 글자 아래쪽 끝을 맞춘다
-            <header className="flex h-[48px] items-end gap-[16px] px-[20px]">
+            // "트레이너" 와 "마이 트레이너" 는 글자 아래쪽 끝을 맞춘다
+            <header className="flex items-end gap-[10px] px-[20px] pt-[12px]">
                 <Link href="/trainers" className={`${linkClassName} before:-bottom-[4px]`}>트레이너</Link>
                 <h1 className={titleClassName}>마이 트레이너</h1>
             </header>
@@ -22,9 +22,9 @@ export default function TrainerTabHeader({selectedTab}) {
     }
 
     return (
-        <header className="flex h-[48px] items-end gap-[16px] px-[20px]">
+        <header className="flex items-start gap-[21px] px-[20px] pt-[9px]">
             <h1 className={titleClassName}>트레이너</h1>
-            <Link href="/trainers/mine" className={`${linkClassName} before:-bottom-[4px]`}>마이 트레이너</Link>
+            <Link href="/trainers/mine" className={`${linkClassName} mt-[3px] before:-bottom-[6px]`}>마이 트레이너</Link>
         </header>
     );
 }
