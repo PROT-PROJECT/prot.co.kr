@@ -9,11 +9,11 @@ import Skeleton from "@/components/app/Skeleton";
 import {otherChipColorClassName, selectedChipColorClassName} from "@/components/app/commonClassNames";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import trainersApi from "@/lib/api/trainersApi";
-import {FormatTrainerSpecialty, TrainerSpecialty} from "@/enums/types";
+import {FormatTrainerSpecialty, MemberTrainerSpecialties} from "@/enums/types";
 import {DEFAULT_TRAINER_SORT, TRAINER_CAREER_RANGE_OPTIONS, TRAINER_SORT_OPTIONS} from "@/lib/util/constants";
 import {formatHour, formatNumber, toggleEnumValue} from "@/lib/util/utils";
 
-const allSpecialties = Object.values(TrainerSpecialty);
+const allSpecialties = MemberTrainerSpecialties;
 
 const careers = [
     {value: '', label: '전체'},
