@@ -1,14 +1,12 @@
 import Link from "next/link";
 import {cookies} from "next/headers";
 import Img from "@/components/Img";
-import ThemeImg from "@/components/ThemeImg";
-import MessageIcon from "@/components/app/MessageIcon";
 import UserTabBar from "@/components/user/UserTabBar";
 import AttendanceAdModal from "@/components/user/AttendanceAdModal";
 import HomeNotices, {homeNoticeParams} from "@/components/user/HomeNotices";
-import HomeMessageDot from "@/components/user/HomeMessageDot";
-import HomeNotificationDot from "@/components/user/HomeNotificationDot";
 import HomeGrowthCard from "@/components/user/HomeGrowthCard";
+import HomeMembershipBanner from "@/components/user/HomeMembershipBanner";
+import UserHeaderIcons from "@/components/user/UserHeaderIcons";
 import HomeWorkoutCard from "@/components/user/HomeWorkoutCard";
 import HydratedOnly from "@/components/app/HydratedOnly";
 import {NoticeType} from "@/enums/types";
@@ -79,24 +77,14 @@ function HomeContent({serverMe = null, serverNotices = null, serverTodayWorkout 
                     <Img src="/images/user-home/logo_prot.svg" width={24} height={24} alt=""/>
                     <span className="font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">PROT</span>
                 </div>
-                <div className="flex items-center gap-[8px]">
-                    {/* Figma 메시지 아이콘은 봉투(1:5803)지만 사용자 지시(12-11)로 마이와 같은 말풍선(MessageIcon)을 옆 종 아이콘과 같은 24px, 같은 색(라이트 #131313, 다크 #f5f5f5)으로 그린다 */}
-                    {/* Figma 빨간 점(1:5804)은 따로 있는 레이어라 읽지 않은 대화가 있을 때만 그린다 (정해야할것 연동-27) */}
-                    <Link href="/messages" aria-label="메시지" className="relative block size-[24px] cursor-pointer before:absolute before:-inset-y-[10px] before:-left-[10px] before:-right-[4px]">
-                        <MessageIcon className="size-[24px] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]"/>
-                        {/* 점은 Figma 봉투 점 자리(아이콘 틀 기준 위 1px, 왼쪽 20px)에 두어 마이처럼 말풍선 오른쪽 위 모서리 바깥에 걸친다 */}
-                        <HomeMessageDot className="top-[1px] left-[20px]"/>
-                    </Link>
-                    <Link href="/notifications" className="relative block size-[24px] cursor-pointer before:absolute before:-inset-y-[10px] before:-left-[4px] before:-right-[10px]">
-                        <ThemeImg src="/images/user-home/icon_bell.svg" darkSrc="/images/user-home/icon_bell_dark.svg" width={24} height={24} alt="알림"/>
-                        <HomeNotificationDot className="top-[2px] left-[18px]"/>
-                    </Link>
-                </div>
+                <UserHeaderIcons/>
             </header>
 
             <main className="pr-[21px] pl-[19px]">
-                {/* 운동 카드. 오늘 운동 상태로 그리고, 운동 중이면 운동 타이머 카드로 바뀐다. Figma 카드는 머리줄 아래 18px 에 있다 */}
-                <HomeWorkoutCard className="mt-[18px]" serverTodayWorkout={serverTodayWorkout} serverMe={serverMe}/>
+                {/* 운동 카드. 오늘 운동 상태로 그리고, 운동 중이면 운동 타이머 카드로 바뀐다. 위에는 회원권 남은 일수를 둔다 */}
+                <HomeMembershipBanner className="mt-[14px]"/>
+
+                <HomeWorkoutCard className="mt-[12px]" serverTodayWorkout={serverTodayWorkout} serverMe={serverMe}/>
 
                 {/* 출석과 칭호 요약. 누적 출석, 출석 진행, XP 칭호 명패와 다음 칭호 게이지다 */}
                 <HomeGrowthCard className="mt-[20px]"/>

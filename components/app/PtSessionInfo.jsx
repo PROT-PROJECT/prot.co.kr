@@ -20,14 +20,14 @@ export default function PtSessionInfo({date, location, duration, className = ''}
             <span className="ml-[4.01px] flex-none whitespace-nowrap">{date}</span>
             {location ? (
                 <>
-                    <span className={`ml-[1.47px] ${iconBoxClassName}`}>
+                    <span className={`ml-[8px] ${iconBoxClassName}`}>
                         <ThemeImg className="absolute top-[0.979px] left-[0.383px]" src="/images/user-pt/icon_pin.svg" darkSrc="/images/user-pt/icon_pin_dark.svg" width={13} height={13} alt=""/>
                     </span>
                     <span className="ml-[2.01px] min-w-0 truncate">{location}</span>
                 </>
             ) : duration && (
                 <>
-                    <span className={`ml-[1.47px] ${iconBoxClassName}`}>
+                    <span className={`ml-[8px] ${iconBoxClassName}`}>
                         <ThemeImg className="absolute top-[1.459px] left-[1.457px]" src="/images/user-pt/icon_clock_circle.svg" darkSrc="/images/user-pt/icon_clock_circle_dark.svg" width={11.0804} height={11.0804} alt=""/>
                         <ThemeImg className="absolute top-[3.499px] left-[6.415px]" src="/images/user-pt/icon_clock_hand.svg" darkSrc="/images/user-pt/icon_clock_hand_dark.svg" width={3.09095} height={5.36535} alt=""/>
                     </span>

@@ -55,6 +55,8 @@ function WorkoutTypeForm({workout, measuredAt}) {
     const [selectedTypes, setSelectedTypes] = useState(workout.types ?? []);
     const [isEmptyNoticeVisible, setIsEmptyNoticeVisible] = useState(false);
 
+    // 이미 끝나고 기록까지 남긴 운동은 보기만 한다. 저장 직후 화면이 바뀌지 않게 처음 값을 잡아 둔다
+    const [isReadOnly] = useState(() => workout.ended_at !== null && (workout.types?.length ?? 0) > 0);
     const isRunning = workout.ended_at === null && workout.paused_at === null;
     const elapsedSeconds = useElapsedSeconds(workout.elapsed_seconds, measuredAt, isRunning);
 
@@ -90,8 +92,8 @@ function WorkoutTypeForm({workout, measuredAt}) {
     return (
         <>
             <main className={workoutMainClassName}>
-                <h2 className={`mt-[32px] font-bold ${headingClassName} ${primaryTextClassName}`}>오늘 어떤 운동 하셨나요?</h2>
-                <p className={`mt-[7px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>오늘 운동한 부위나 운동 유형을 모두 선택해 주세요.</p>
+                <h2 className={`mt-[32px] font-bold ${headingClassName} ${primaryTextClassName}`}>{isReadOnly ? '운동 기록' : '오늘 어떤 운동 하셨나요?'}</h2>
+                <p className={`mt-[7px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>{isReadOnly ? '저장한 운동 부위와 유형이에요.' : '오늘 운동한 부위나 운동 유형을 모두 선택해 주세요.'}</p>
 
                 {/* 측정 시간. 테두리가 있어서 Figma 좌표(왼쪽 15px, 위 24px, 시간 위 19px)에서 테두리 1px 을 뺀다. 시간은 길어질 수 있어 오른쪽에 붙인다 */}
                 <div className={`mt-[25px] flex h-[72px] items-start justify-between gap-[12px] rounded-[16px] px-[14px] ${outlinedCardClassName}`}>
@@ -101,9 +103,9 @@ function WorkoutTypeForm({workout, measuredAt}) {
 
                 <h3 className={`mt-[30px] font-bold whitespace-nowrap ${titleSmallClassName} ${primaryTextClassName}`}>운동 부위, 유형</h3>
                 <ul className="mt-[17px] flex flex-col gap-[7px]">
-                    {workoutTypes.map(type => (
+                    {(isReadOnly ? selectedTypes : workoutTypes).map(type => (
                         <li key={type}>
-                            <WorkoutTypeRow type={type} isSelected={selectedTypes.includes(type)} onToggle={() => toggleType(type)}/>
+                            <WorkoutTypeRow type={type} isSelected={selectedTypes.includes(type)} onToggle={isReadOnly ? undefined : () => toggleType(type)}/>
                         </li>
                     ))}
                 </ul>
@@ -113,9 +115,11 @@ function WorkoutTypeForm({workout, measuredAt}) {
                 )}
             </main>
 
-            <div className={bottomButtonBarClassName}>
-                <button type="button" onClick={save} disabled={isSaving} className={workoutPrimaryButtonClassName}>운동 기록 저장</button>
-            </div>
+            {!isReadOnly && (
+                <div className={bottomButtonBarClassName}>
+                    <button type="button" onClick={save} disabled={isSaving} className={workoutPrimaryButtonClassName}>운동 기록 저장</button>
+                </div>
+            )}
         </>
     );
 }
@@ -124,7 +128,7 @@ function WorkoutTypeForm({workout, measuredAt}) {
 // 이름과 범위 안내는 6px 띄워 이어 쓰고, 선택 표시(26px 원)는 오른쪽 끝에 둔다
 function WorkoutTypeRow({type, isSelected, onToggle}) {
     return (
-        <button type="button" aria-pressed={isSelected} onClick={onToggle} className={`flex h-[50px] w-full cursor-pointer items-center gap-[6px] rounded-[12px] pr-[22px] pl-[14px] text-left ${outlinedCardClassName}`}>
+        <button type="button" aria-pressed={isSelected} onClick={onToggle} disabled={onToggle === undefined} className={`flex h-[50px] w-full enabled:cursor-pointer items-center gap-[6px] rounded-[12px] pr-[22px] pl-[14px] text-left ${outlinedCardClassName}`}>
             <span className={`flex-none font-bold whitespace-nowrap text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] ${primaryTextClassName}`}>{FormatWorkoutType[type]}</span>
             <span className={`min-w-0 flex-1 truncate font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>{FormatWorkoutTypeRange[type]}</span>
             {isSelected ? (

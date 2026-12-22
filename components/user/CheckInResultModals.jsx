@@ -33,10 +33,20 @@ function useAutoClose(isOpen, onClose) {
     }, [isOpen]);
 }
 
-function CelebrationGraphic() {
+const particleColors = ['#e05243', '#ffb020', '#3ecf8e', '#4da3ff', '#ff7ab6'];
+const particles = Array.from({length: 24}, (_, index) => {
+    const angle = index / 24 * Math.PI * 2;
+    const distance = index % 2 === 0 ? 130 : 90;
+    return {x: Math.round(Math.cos(angle) * distance), y: Math.round(Math.sin(angle) * distance * 0.7), color: particleColors[index % particleColors.length]};
+});
+
+function CelebrationGraphic({isOpen}) {
     return (
         <span className="relative h-[126.348px] w-[272.965px] flex-none">
             <Img className="pointer-events-none absolute inset-0" src="/images/user-check-in/confetti.svg" width={273} height={127} alt=""/>
+            {isOpen && particles.map((particle, index) => (
+                <span key={index} aria-hidden="true" className="pointer-events-none absolute top-[60px] left-1/2 size-[7px] rounded-[2px] opacity-0 animate-[celebration-burst_1.1s_ease-out_0.1s] motion-reduce:hidden" style={{'--x': `${particle.x}px`, '--y': `${particle.y}px`, backgroundColor: particle.color}}/>
+            ))}
             <span className={`absolute top-[38px] left-[calc(50%-8.48px)] -translate-x-1/2 ${badgeClassName}`}>
                 <Img className="flex-none" src="/images/user-check-in/icon_check.svg" width={36} height={36} alt=""/>
             </span>
@@ -115,7 +125,7 @@ export function CheckInDoneModal({isOpen, onClose, reward}) {
     const bonusAmounts = reward.bonus_weeks === null ? null : formatRewardAmounts(reward.bonus_point, reward.bonus_xp);
 
     return (
-        <CheckInResultModal isOpen={isOpen} onClose={onClose} graphic={<CelebrationGraphic/>} title={copy.title} description={copy.description}>
+        <CheckInResultModal isOpen={isOpen} onClose={onClose} graphic={<CelebrationGraphic isOpen={isOpen}/>} title={copy.title} description={copy.description}>
             {isRewarded && (
                 <div className="flex w-full flex-col items-center gap-[12px]">
                     {reward.new_title !== null && (
@@ -171,7 +181,7 @@ export function WorkoutStartModal({isOpen, onClose}) {
         <ResultModal
             isOpen={isOpen}
             onClose={onClose}
-            graphic={<CelebrationGraphic/>}
+            graphic={<CelebrationGraphic isOpen={isOpen}/>}
             title="운동 시작!"
             description="멋진 미래를 꿈꾸며 오늘도 힘내세요!"
             action={<Link href="/workout" className={actionButtonClassName}>운동 타이머 보기</Link>}

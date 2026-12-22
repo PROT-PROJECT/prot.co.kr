@@ -113,6 +113,27 @@
     }
 }
 
+/* 운동 시작, 출석 완료 모달의 색종이와 운동 타이머 캐릭터 */
+@keyframes celebration-burst {
+    from {
+        transform: translate(0, 0) scale(0.4);
+        opacity: 1;
+    }
+    70% {
+        opacity: 1;
+    }
+    to {
+        transform: translate(var(--x), var(--y)) rotate(200deg) scale(1);
+        opacity: 0;
+    }
+}
+
+@keyframes workout-lift {
+    50% {
+        transform: translateY(-4px) scale(1.06);
+    }
+}
+
 /* 운동 타이머 카드의 움직이는 음영 (Figma PROT / 운동 타이머 / 그라데이션 988:21553). 운동 중에만 좌우로 44px 를 4초 ease-in-out 으로 왕복한다
    동작 줄이기를 켠 기기와 일시정지한 동안은 시작 자리에 둔다 (components/user/WorkoutTimerShade.jsx) */
 @keyframes workout-timer-shade {
