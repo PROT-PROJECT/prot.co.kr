@@ -83,8 +83,8 @@ export default function HomeWorkoutCard({className, serverTodayWorkout = null, s
 
     return (
         <>
-            {/* PROT / Card (Kind=Content 42). 다크 시안은 카드가 회색이고 그림자가 없다 */}
-            <section aria-busy={isLoading} className={`relative flex flex-col items-start overflow-hidden rounded-[var(--prot-shared-cornerradius-20,20px)] bg-[var(--prot-color-brand-primary)] p-[18px] shadow-[0px_10px_24px_0px_rgba(239,27,39,0.1)] dark:bg-[var(--prot-dark-background-secondary)] dark:shadow-none ${isLoading ? '[&>*]:invisible' : ''} ${className}`}>
+            {/* PROT / Card (Kind=Content 42). 바탕은 Figma 의 번지는 그라데이션을 그대로 뽑은 작은 그림을 늘려 깐다. 다크 시안은 그림자가 없다 */}
+            <section aria-busy={isLoading} className={`relative flex flex-col items-start overflow-hidden rounded-[var(--prot-shared-cornerradius-20,20px)] bg-[var(--prot-color-brand-primary)] bg-[url('/images/user-home/bg_workout_card.png')] bg-[length:100%_100%] p-[18px] shadow-[0px_10px_24px_0px_rgba(239,27,39,0.1)] dark:bg-[var(--prot-dark-background-secondary)] dark:bg-[url('/images/user-home/bg_workout_card_dark.png')] dark:shadow-none ${isLoading ? '[&>*]:invisible' : ''} ${className}`}>
                 {/* 오늘 운동 상태 뱃지(운동 전, 운동 완료)와 지금 센터 이름. Figma 센터 이름은 카드 오른쪽에서 18px, 위에서 21px 에 있다 */}
                 <div className="flex items-center justify-between gap-[12px] self-stretch">
                     <HomeWorkoutBadge label={isStatusHidden ? ' ' : FormatWorkoutStatus[data.status]} className={`-ml-[4.5px] gap-[var(--prot-shared-itemspacing-5,5px)] px-[var(--prot-shared-paddingleft-9,9px)] py-[var(--prot-shared-paddingtop-4,4px)] ${isStatusHidden ? 'invisible' : ''}`}/>

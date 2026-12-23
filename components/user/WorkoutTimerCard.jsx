@@ -12,7 +12,7 @@ import {FormatWorkoutStatus, WorkoutStatus} from "@/enums/statuses";
 // 회원 홈 운동 카드의 운동 중 모습. Figma 수정본 운동 타이머 진행 중(1:6616), 다크(31:23268) 350x219 기준
 // 값은 GET /api/workouts/today 의 workout 이다: 시작 시각(started_at), 운동 시간(elapsed_seconds, 멈춘 시간을 뺐다), 멈춘 시각(paused_at), 루틴(routine_id, 루틴 없이 시작했으면 null)
 // 수정본은 진행 막대가 없어지고 시간이 가운데로 왔다. 다크 시안에는 예전 진행 막대와 오른쪽 위 원 장식이 남아 있어 밝은 시안 구조를 따르고 색만 다크 값을 쓴다 (퍼블리싱 결정.md)
-// 카드 음영은 운동 중에만 좌우로 움직이고, 멈춘 동안과 동작 줄이기를 켠 기기에서는 서 있다 (Figma PROT / 운동 타이머 / 그라데이션 설명, WorkoutTimerShade)
+// 카드 바탕 그라데이션은 운동 중에만 좌우로 움직이고, 멈춘 동안과 동작 줄이기를 켠 기기에서는 서 있다 (WorkoutTimerShade)
 // Figma 에 없는 것: 멈춘 모습은 뱃지를 '일시정지' 로, 시간을 흐리게, 왼쪽 버튼을 [계속하기] 로 바꾼다
 // 카드를 누르면 루틴으로 한 운동은 루틴 진행으로 간다. 루틴 없이 시작한 운동은 갈 화면이 없어 누름이 없다 (나의 운동 화면 삭제, 12-22)
 // [운동 종료] 는 Figma 대로 운동 기록(860:17030)으로 간다. 그 화면이 일시정지하고, 운동 부위, 유형을 저장할 때 운동이 끝난다
@@ -37,7 +37,8 @@ export default function WorkoutTimerCard({workout, measuredAt, className}) {
             <WorkoutTimerShade isMoving={!isPaused}/>
             {/* 카드를 누르면 하던 운동으로 간다. 글자와 그림은 누르기를 이 링크로 넘기고, 버튼 줄만 위에 둔다 */}
             {cardHref !== null && <Link href={cardHref} aria-label="운동 이어서 하기" className="absolute inset-0 cursor-pointer"/>}
-            <Img className="pointer-events-none absolute top-[63px] right-[16px]" src="/images/user-workout/symbol_card.svg" width={54} height={49} alt=""/>
+            {/* Figma 그림 자리는 라이트가 위에서 111px(버튼 바로 위), 다크가 63px 다 */}
+            <Img className="pointer-events-none absolute top-[111px] right-[13px] dark:top-[63px] dark:right-[16px]" src="/images/user-workout/symbol_card.svg" width={54} height={49} alt=""/>
 
             <div className="pointer-events-none relative flex items-start justify-between gap-[12px]">
                 {/* Figma 뱃지는 카드 왼쪽에서 19.39px 에 있다. 멈춘 모습은 Figma 에 없어 글자만 '일시정지' 로 바꾼다 */}
