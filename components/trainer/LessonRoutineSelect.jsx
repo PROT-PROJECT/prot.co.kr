@@ -16,7 +16,7 @@ import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
  *   예정된 수업이 아니거나 오늘 수업이 아니면, 이미 진행 중인 다른 수업이 있으면 서버가 거절하고 그 문구가 알림으로 뜬다
  *   누를 때 수업을 다시 받아 예약 시간이 끝나도록 시작하지 않은 수업(is_start_missed)이면 시작하지 않고 예약 시간이 지났어요 모달을 띄운다 (Figma 수정본 1005:22271)
  *     회원 상세를 연 채로 예약 시간이 지나면 오늘의 PT 카드는 시작 전 모습이라 이 화면까지 온다
- * 저장한 일지가 없으면 수업을 시작할 수 없어서, 안내 아래에 회원 일지 작성(/trainer/users/{id}/routines/new)으로 가는 [일지 작성하기]를 둔다 (Figma 에 없음, 사용자 지시 12-11)
+ * 저장한 일지가 없으면 수업을 시작할 수 없어서, 안내 아래에 회원 일지 작성(/trainer/users/{id}/routines/new)으로 가는 [루틴 작성하기]를 둔다 (Figma 에 없음, 사용자 지시 12-11)
  *   모양은 홈 오늘의 일정 안내 링크(일정 바로가기)와 같다. 일지를 저장하면 회원 일지 작성이 이전 화면(이 화면)으로 돌아오고, 목록을 다시 받아 그 일지로 시작한다
  */
 const startLabel = '수업 시작';
@@ -63,8 +63,8 @@ export default function LessonRoutineSelect({centerUserId}) {
                 centerUserId={centerUserId}
                 onlySaved
                 startLabel={startLabel}
-                emptyNotice="저장한 일지가 없어요"
-                emptyLink={{href: `/trainer/users/${centerUserId}/routines/new`, label: '일지 작성하기'}}
+                emptyNotice="저장한 루틴이 없어요"
+                emptyLink={{href: `/trainer/users/${centerUserId}/routines/new`, label: '루틴 작성하기'}}
                 renderAction={routine => (
                     <button type="button" onClick={() => startMutation.mutate(routine.id)} disabled={isStartDisabled} className={`cursor-pointer disabled:cursor-default ${routineStartButtonClassName}`}>
                         {startLabel}

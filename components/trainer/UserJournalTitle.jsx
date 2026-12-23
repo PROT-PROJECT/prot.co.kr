@@ -18,7 +18,7 @@ export default function UserJournalTitle({centerUserId}) {
         <h1 className={`relative left-[1px] flex min-w-0 items-center font-semibold ${headerTitleClassName} ${primaryTextClassName}`}>
             {isNameLoading && <Skeleton className="my-[4px] mr-[4px] h-[16px] w-[48px] rounded-[4px]"/>}
             {trainerUser !== undefined && <span className="min-w-0 truncate">{trainerUser.center_user.name}님&nbsp;</span>}
-            <span className="flex-none">일지</span>
+            <span className="flex-none">루틴</span>
         </h1>
     );
 }
