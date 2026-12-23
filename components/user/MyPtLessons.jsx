@@ -11,7 +11,7 @@ import PtSessionInfo from "@/components/app/PtSessionInfo";
 import lessonsApi from "@/lib/api/lessonsApi";
 import {LessonStatus} from "@/enums/statuses";
 import {FormatBodyPart} from "@/enums/types";
-import {formatMonthDayWeekday, getMonthDayWeekday, getNextPageParam, getTotal} from "@/lib/util/utils";
+import {formatHourMinutes, formatMonthDayWeekday, getMonthDayWeekday, getNextPageParam, getTotal} from "@/lib/util/utils";
 
 // 마이피티(1:6119) 의 다가오는 일정 카드와 지난 수업 카드 목록 (08 화면별 API)
 // 다가오는 일정: GET /api/lessons?status=SCHEDULED&per_page=1 (오늘 0시 이후의 예정, 진행 중 수업 중 가장 가까운 하나). 없으면 카드를 그리지 않는다
@@ -195,7 +195,7 @@ function PastLessonCard({lesson}) {
                 <div className={pastTextColumnClassName}>
                     <LessonTitle journal={lesson.journal}/>
                     {/* 수업 시간은 실제 시작, 종료 시각이 없으면(관리자가 완료로 바꾼 수업 등) null 이라 그리지 않는다 */}
-                    <PtSessionInfo className="mt-[2.19px]" date={formatMonthDayWeekday(lesson.scheduled_started_at)} duration={lesson.duration_minutes === null ? null : `${lesson.duration_minutes}분`}/>
+                    <PtSessionInfo className="mt-[2.19px]" date={formatMonthDayWeekday(lesson.scheduled_started_at)} duration={lesson.duration_minutes === null ? null : formatHourMinutes(lesson.duration_minutes)}/>
                 </div>
                 {isJournalWritten ? (
                     <Link href={`/pt/journal/${lesson.id}`} aria-label="수업일지 보기" className={`cursor-pointer ${arrowClassName}`}>

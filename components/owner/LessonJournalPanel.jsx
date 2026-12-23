@@ -16,7 +16,7 @@ import {panelCardClassName} from "@/components/owner/TrainerUserListPanel";
 import useLinkPreviewQuery from "@/hooks/useLinkPreviewQuery";
 import ownerLessonsApi from "@/lib/api/owner/ownerLessonsApi";
 import {bodySmallClassName, primaryTextClassName, secondaryTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
-import {formatLessonTitle, formatMonthDay, formatMonthDayWeekday, getNameInitial} from "@/lib/util/utils";
+import {formatHourMinutes, formatLessonTitle, formatMonthDay, formatMonthDayWeekday, getNameInitial} from "@/lib/util/utils";
 
 /*
  * 대표 웹 수업일지 패널. Figma 대표 웹 페이지에 수업일지 화면이 없어(12-10 확인) 앱 수업일지확인(회원 1:6274, 트레이너 1:12048)을 바탕으로 정한 기본안이다 (사용자 지시 12-10, 정해야할것 대표-15)
@@ -92,7 +92,7 @@ function LessonJournalContent({lesson}) {
             {/* 트레이너 카드. 수업 시간은 실제 시작, 종료 시각이 없으면(관리자가 완료로 바꾼 수업 등) null 이라 그리지 않는다 */}
             <div className={`mt-[22.751px] flex flex-col gap-[4.55px] ${cardClassName}`}>
                 <p className={nameClassName}>{trainerName}</p>
-                <PtSessionInfo date={formatMonthDayWeekday(lesson.scheduled_started_at)} duration={lesson.duration_minutes === null ? null : `운동 ${lesson.duration_minutes}분`}/>
+                <PtSessionInfo date={formatMonthDayWeekday(lesson.scheduled_started_at)} duration={lesson.duration_minutes === null ? null : `운동 ${formatHourMinutes(lesson.duration_minutes)}`}/>
             </div>
 
             {!isWritten && <EmptyNotice className="mt-[24px] pl-[11.374px]">아직 작성되지 않은 수업일지예요</EmptyNotice>}

@@ -21,7 +21,7 @@ import {
     formatCheckInTimeRange,
     formatDate,
     formatMonthDayOrFullDate,
-    formatStayDuration,
+    formatHourMinutes,
     formatTime,
     formatYearMonth,
     getCalendarDays,
@@ -81,9 +81,9 @@ const durationChipClassName = 'flex-none rounded-[5px] bg-[var(--prot-color-bran
 const getDurationLabel = (checkIn) => {
     const seconds = checkIn.workout_seconds ?? 0;
 
-    if (seconds >= 3600) return formatStayDuration(Math.floor(seconds / 60));
-    if (seconds >= 60) return `${Math.floor(seconds / 60)}분 ${seconds % 60}초`;
-    if (checkIn.duration_minutes !== null) return formatStayDuration(checkIn.duration_minutes);
+    if (seconds >= 3600) return formatHourMinutes(Math.floor(seconds / 60));
+    if (seconds >= 60) return seconds % 60 === 0 ? formatHourMinutes(seconds / 60) : `${Math.floor(seconds / 60)}분 ${seconds % 60}초`;
+    if (checkIn.duration_minutes !== null) return formatHourMinutes(checkIn.duration_minutes);
 
     return null;
 };
