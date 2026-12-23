@@ -10,7 +10,7 @@ import Skeleton from "@/components/app/Skeleton";
 import {InquiryStatus} from "@/enums/statuses";
 import {FormatInquiryType} from "@/enums/types";
 import inquiriesApi from "@/lib/api/inquiriesApi";
-import {formatDate, formatMonthDay, getNextPageParam, getTotal} from "@/lib/util/utils";
+import {formatMonthDay, getNextPageParam, getTotal} from "@/lib/util/utils";
 
 // 문의내역(1:5440) 카드 목록 (GET /api/inquiries, 무한스크롤). 지금 센터만이 아니라 이어진 모든 센터에 접수한 내 문의가 최근 것부터 나온다 (14)
 // 카드: 유형 FormatInquiryType(type), 제목 title, 내용 description, 날짜 created_at, 답변 카드와 운영팀이 확인하고 있어요 줄은 status 로 나눈다 (14 프론트 연동 때 바꿀 것)
@@ -114,7 +114,7 @@ function InquiryCard({inquiry}) {
             )}
             <p className={dateRowClassName}>
                 <ClockIcon/>
-                <span className={`ml-[5px] font-normal whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${tertiaryTextClassName}`}>{formatDate(inquiry.created_at)}</span>
+                <span className={`ml-[5px] font-normal whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${tertiaryTextClassName}`}>{formatMonthDay(inquiry.created_at)}</span>
             </p>
 
             {inquiry.status === InquiryStatus.ANSWERED ? (

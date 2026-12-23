@@ -62,7 +62,7 @@ const whiteBoxClassName = 'border-[0.963px] border-[var(--prot-color-supporting-
 
 // PROT / Badge (Size=Small). 유형 이름은 바뀔 수 있는 값이라 폭을 고정하지 않는다
 // Figma 문의 유형은 3칸씩 두 줄이고 높이 44px 알약 버튼에 SemiBold 14px 다 (사용자 지시 12-23)
-const chipClassName = 'flex h-[44px] min-w-0 cursor-pointer items-center justify-center rounded-[96.327px] border-[0.963px] px-[7.037px] font-semibold whitespace-nowrap';
+const chipClassName = 'flex h-[33px] min-w-0 touch-target relative cursor-pointer items-center justify-center rounded-[96.327px] border-[0.963px] px-[7.037px] font-semibold whitespace-nowrap';
 
 const selectedChipClassName = 'border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-text-inverse)] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]';
 
@@ -225,7 +225,7 @@ export default function InquiryForm() {
                 <InquiryGymSection isLoading={isCentersLoading} centers={centers} selectedCenter={selectedCenter} isSheetOpen={isGymSheetOpen} onOpenSheet={() => setIsGymSheetOpen(true)}/>
 
                 <p id={typeLabelId} className={`mt-[23.148px] ${fieldLabelClassName}`}>문의 유형</p>
-                <div role="radiogroup" aria-labelledby={typeLabelId} className="mt-[10.571px] grid grid-cols-3 gap-x-[10px] gap-y-[8px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]">
+                <div role="radiogroup" aria-labelledby={typeLabelId} className="mt-[10.571px] grid grid-cols-3 gap-x-[10px] gap-y-[8px] text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)]">
                     {Object.values(InquiryType).map(inquiryType => {
                         const isSelected = inquiryType === selectedInquiryType;
                         return (
