@@ -126,6 +126,8 @@ export default function PtBookingList() {
 
 // 아래 버튼 줄을 그리지 않는 취소 카드 (getPtBookingView 의 kind). 회원이 취소한 신청과 승인 뒤 수업이 취소된 신청이다
 const canceledViewKinds = ['canceled', 'lesson_canceled'];
+// 예약 시간이 지난 미승인 카드도 취소할 것이 없어 버튼 줄을 그리지 않는다
+const noActionViewKinds = [...canceledViewKinds, 'start_passed'];
 
 // ptBooking: 신청 한 건
 function PtBookingCard({ptBooking}) {
@@ -148,7 +150,7 @@ function PtBookingCard({ptBooking}) {
             </div>
             {/* 취소한 신청 카드는 Figma 에 없어(신청내역 1:6796) 아래 버튼 줄을 그리지 않는다. 이대로 정했다 (사용자 지시 12-01, 확정된 것 연동-14 일부)
                 승인 뒤 수업이 취소된 카드(대표 환불, 관리자)도 같은 취소 뱃지라 승인 카드의 일정보기를 붙이지 않고 버튼 줄을 그리지 않는다 (사용자 지시 12-08) */}
-            {!canceledViewKinds.includes(bookingView.kind) && (
+            {!noActionViewKinds.includes(bookingView.kind) && (
                 <div className={actionRowClassName}>
                     <PtBookingAction ptBooking={ptBooking}/>
                 </div>
