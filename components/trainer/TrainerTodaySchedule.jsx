@@ -61,7 +61,7 @@ const toTodayScheduleRow = (lesson, nextLessonId) => {
 function TodayScheduleHeader({hasPastLessonAction}) {
     return (
         // 양 끝 정렬 줄이라 Figma 간격 변수는 쓰지 않는다
-        <div className={`-mt-[0.66px] flex justify-between gap-[12px] px-[30px] ${hasPastLessonAction ? 'h-[44px] items-center' : 'items-baseline pt-[14px]'}`}>
+        <div className={`mt-[12px] flex justify-between gap-[12px] px-[30px] ${hasPastLessonAction ? 'h-[44px] items-center' : 'items-baseline pt-[14px]'}`}>
             <h2 className="font-extrabold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">오늘의 일정</h2>
             <div className="flex items-center gap-[8px]">
                 {/* PROT / Button (Kind=Quiet, Size=Small) */}

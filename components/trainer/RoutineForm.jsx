@@ -319,7 +319,7 @@ function RoutineFormFields({centerUserId}) {
                             })}
                         </ul>
                     )}
-                    <Link href={`/trainer/users/${centerUserId}/routines/new/exercises`} className="mt-[8px] flex h-[42.67px] w-full items-center justify-center rounded-[12px] border border-[var(--prot-color-supporting-0f172a-alpha-13)] px-[8px] font-semibold whitespace-nowrap text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)] text-[color:var(--prot-light-brand-cta-accessible)] dark:border-[var(--prot-dark-surface-selected)] dark:text-[color:var(--prot-dark-text-primary)]">+ 운동 추가</Link>
+                    <Link href={`/trainer/users/${centerUserId}/routines/new/exercises`} className="mt-[8px] flex h-[42.67px] w-full items-center justify-center rounded-[12px] border border-[var(--prot-color-supporting-0f172a-alpha-13)] px-[8px] font-bold whitespace-nowrap text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] text-[color:var(--prot-light-brand-cta-accessible)] dark:border-[var(--prot-dark-surface-selected)] dark:text-[color:var(--prot-dark-text-primary)]">+ 운동 추가</Link>
                     <Link href={`/trainer/users/${centerUserId}/routines/new/library`} className={libraryButtonClassName}>+ 기구 라이브러리에서 추가</Link>
                 </section>
 
