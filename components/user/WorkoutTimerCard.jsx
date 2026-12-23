@@ -37,7 +37,8 @@ export default function WorkoutTimerCard({workout, measuredAt, className}) {
             <WorkoutTimerShade isMoving={!isPaused}/>
             {/* 카드를 누르면 하던 운동으로 간다. 글자와 그림은 누르기를 이 링크로 넘기고, 버튼 줄만 위에 둔다 */}
             {cardHref !== null && <Link href={cardHref} aria-label="운동 이어서 하기" className="absolute inset-0 cursor-pointer"/>}
-            <Img className="pointer-events-none absolute top-[63px] right-[16px]" src="/images/user-workout/symbol_card.svg" width={54} height={49} alt=""/>
+            {/* Figma 그림 자리는 라이트가 위에서 111px(버튼 바로 위), 다크가 63px 다 */}
+            <Img className="pointer-events-none absolute top-[111px] right-[13px] dark:top-[63px] dark:right-[16px]" src="/images/user-workout/symbol_card.svg" width={54} height={49} alt=""/>
 
             <div className="pointer-events-none relative flex items-start justify-between gap-[12px]">
                 {/* Figma 뱃지는 카드 왼쪽에서 19.39px 에 있다. 멈춘 모습은 Figma 에 없어 글자만 '일시정지' 로 바꾼다 */}
