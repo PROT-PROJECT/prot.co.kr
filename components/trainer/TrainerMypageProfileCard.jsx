@@ -34,7 +34,7 @@ const formatProfileDescription = (profile) => {
         currentCenter ? currentCenter.center.name : null,
         careerYears !== null ? formatCareerYears(careerYears) : null,
         `만족 ${formatNumber(profile.satisfied_user_count)}명`,
-    ].filter(Boolean).join(', ');
+    ].filter(Boolean).join(' · ');
 };
 
 // 프로필 편집, 헬스장 관리 버튼 줄. 데이터와 상관없어 로딩 중에도 그대로 그린다. Figma 수정본은 버튼 글자가 SemiBold 12px 다
