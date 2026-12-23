@@ -9,7 +9,7 @@ import TitleNameplate from "@/components/user/TitleNameplate";
 import {formatAllTitlesEarned, formatNumber, formatRemainingCheckIns, formatRewardAmounts, getNumberCopula, isRemainingCheckInsGauge} from "@/lib/util/utils";
 import {FormatMemberTitle, MemberTitle} from "@/enums/types";
 
-const autoCloseMilliseconds = 3000;
+const autoCloseSeconds = 3;
 
 const earnedTitleLabel = '획득한 칭호';
 const formatStreakBonusLabel = (weeks) => `${weeks}주 연속 달성! 보너스`;
@@ -23,13 +23,21 @@ const actionButtonClassName = `w-full ${modalPrimaryButtonClassName} ${modalButt
 function useAutoClose(isOpen, onClose) {
     const onCloseRef = useRef(onClose);
     onCloseRef.current = onClose;
+    const [secondsLeft, setSecondsLeft] = useState(autoCloseSeconds);
 
     useEffect(() => {
         if (!isOpen) return;
 
-        const timer = setTimeout(() => onCloseRef.current(), autoCloseMilliseconds);
-        return () => clearTimeout(timer);
+        setSecondsLeft(autoCloseSeconds);
+        const tick = setInterval(() => setSecondsLeft(seconds => Math.max(seconds - 1, 1)), 1000);
+        const timer = setTimeout(() => onCloseRef.current(), autoCloseSeconds * 1000);
+        return () => {
+            clearInterval(tick);
+            clearTimeout(timer);
+        };
     }, [isOpen]);
+
+    return secondsLeft;
 }
 
 // SVG 안의 애니메이션(디스크, 체크, 색종이)은 열 때마다 처음부터 돌도록 주소를 바꿔 새로 불러온다. 닫히는 동안에는 그대로 남긴다
@@ -61,7 +69,7 @@ function ResultModal({isOpen, onClose, graphic, title, description, children = n
 }
 
 function CheckInResultModal({isOpen, onClose, graphic, title, description, children = null}) {
-    useAutoClose(isOpen, onClose);
+    const secondsLeft = useAutoClose(isOpen, onClose);
 
     return (
         <ResultModal
@@ -70,7 +78,7 @@ function CheckInResultModal({isOpen, onClose, graphic, title, description, child
             graphic={graphic}
             title={title}
             description={description}
-            action={<button type="button" onClick={onClose} className={actionButtonClassName}>3초 뒤 닫힘</button>}
+            action={<button type="button" onClick={onClose} className={actionButtonClassName}>{`${secondsLeft}초 뒤 닫힘`}</button>}
         >
             {children}
         </ResultModal>
