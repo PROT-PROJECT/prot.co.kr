@@ -9,7 +9,7 @@ export default async function Page(props) {
         <div className={growthScreenClassName}>
             <RewardScreenHeader title="체크인" fallbackHref="/home"/>
 
-            <CheckInBoard month={searchParams.month} tab={searchParams.tab} checkInCode={searchParams[CHECK_IN_CODE_PARAM]}/>
+            <CheckInBoard month={searchParams.month} checkInCode={searchParams[CHECK_IN_CODE_PARAM]}/>
         </div>
     );
 }
