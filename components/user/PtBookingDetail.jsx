@@ -143,7 +143,7 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
     if (viewKind === 'pending' || viewKind === 'start_passed') {
         return (
             <>
-                <button type="button" onClick={cancelPending} disabled={isCanceling} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>신청 취소</button>
+                {viewKind === 'pending' && <button type="button" onClick={cancelPending} disabled={isCanceling} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>신청 취소</button>}
                 {requestsLink}
             </>
         );
