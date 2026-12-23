@@ -14,6 +14,7 @@ import useTodayWorkoutQuery, {todayWorkoutQueryKey} from "@/hooks/useTodayWorkou
 import useWorkoutQuery from "@/hooks/useWorkoutQuery";
 import workoutsApi from "@/lib/api/workoutsApi";
 import {requestWorkoutCheckIn} from "@/lib/util/beacon";
+import {getWorkoutRecordPath} from "@/lib/util/workout";
 import {FormatWorkoutStatus, WorkoutStatus} from "@/enums/statuses";
 
 /*
@@ -97,7 +98,7 @@ export default function HomeWorkoutCard({className, serverTodayWorkout = null, s
                 <div className="mt-[28.04px] flex gap-[var(--prot-shared-itemspacing-8,8px)] self-stretch">
                     {/* 카드 전체로 넓힌 [운동 시작] 의 누르는 영역보다 위에 둔다 (relative z-[1]) */}
                     {endedWorkoutId !== null && (
-                        <Link href={data.ended_workout_routine_id === null || data.ended_workout_has_types === 0 ? `/workout/record?workout_id=${endedWorkoutId}` : `/routine/workout?workout_id=${endedWorkoutId}`} className={`relative z-[1] flex h-[40px] min-w-px flex-[1_0_0] cursor-pointer items-center justify-center rounded-[100px] bg-[rgba(0,0,0,0.08)] px-[8px] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-secondary)] ${buttonTextClassName}`}>
+                        <Link href={getWorkoutRecordPath({id: endedWorkoutId, routine_id: data.ended_workout_routine_id, has_types: data.ended_workout_has_types})} className={`relative z-[1] flex h-[40px] min-w-px flex-[1_0_0] cursor-pointer items-center justify-center rounded-[100px] bg-[rgba(0,0,0,0.08)] px-[8px] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-secondary)] ${buttonTextClassName}`}>
                             기록 보기
                         </Link>
                     )}
