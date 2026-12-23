@@ -15,8 +15,7 @@ const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:t
 
 const secondaryTextClassName = 'text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
-// 날짜 수는 API 값이라 넘치면 옆으로 스크롤한다. 마감 글자가 칸 아래로 5.67px 나와 있어서 스크롤 영역 아래를 그만큼 넓힌다
-const dateRowClassName = 'mt-[12px] -mb-[5.67px] flex gap-[10px] overflow-x-auto pb-[5.67px] scrollbar-hidden';
+const dateRowClassName = 'mt-[12px] flex gap-[10px] overflow-x-auto scrollbar-hidden';
 
 // 날짜 칸. Figma 골라진 칸은 테두리가 없고 글자가 0.67px 위에 있지만, 고를 때 글자가 움직이지 않게 다른 칸(6개)과 같은 자리에 두고 투명 테두리를 준다
 const dateClassName = 'relative flex h-[68px] w-[40px] flex-none flex-col items-center rounded-[10px] border pt-[6.67px] text-center whitespace-nowrap';
@@ -61,7 +60,7 @@ export default function ScheduleDateSelect({dates, selectedDate, onSelect}) {
                             <span className={`font-semibold text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${isSelected ? selectedDateTextClassName : secondaryTextClassName}`}>{weekday}</span>
                             <span className={`mt-[3px] font-extrabold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] ${getDayTextClassName(date, isSelected)}`}>{day}</span>
                             {date.isClosed && (
-                                <span className="absolute inset-x-0 top-[54.67px] font-bold text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]">마감</span>
+                                <span className="absolute inset-x-0 top-[47px] font-bold text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]">마감</span>
                             )}
                         </button>
                     );
