@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
+import TodayWorkoutTabs from "@/components/user/TodayWorkoutTabs";
 import {bottomButtonBarClassName} from "@/components/app/commonClassNames";
 import {
     labelClassName,
@@ -47,7 +48,8 @@ export default function WorkoutTypeRecord({workoutId}) {
 
     if (isLoading) return <WorkoutTypeRecordSkeleton/>;
 
-    return <WorkoutTypeForm workout={workout} measuredAt={dataUpdatedAt}/>;
+    // 오늘 운동을 골라 옮겨 다닐 때 고른 부위, 유형이 남지 않게 운동마다 새로 그린다
+    return <WorkoutTypeForm key={workout.id} workout={workout} measuredAt={dataUpdatedAt}/>;
 }
 
 // workout: 운동 진행 상황, measuredAt: 그 값을 받은 시각(밀리초, 운동 시간)
@@ -112,6 +114,7 @@ function WorkoutTypeForm({workout, measuredAt}) {
     return (
         <>
             <main className={workoutMainClassName}>
+                <TodayWorkoutTabs workoutId={workout.id} className="mt-[12px] -mb-[16px]"/>
                 <h2 className={`mt-[32px] font-bold ${headingClassName} ${primaryTextClassName}`}>{isReadOnly ? '운동 기록' : '오늘 어떤 운동 하셨나요?'}</h2>
                 <p className={`mt-[7px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>{isReadOnly ? '저장한 운동 부위와 유형이에요.' : '오늘 운동한 부위나 운동 유형을 모두 선택해 주세요.'}</p>
 

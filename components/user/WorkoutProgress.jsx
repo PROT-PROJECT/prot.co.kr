@@ -16,6 +16,7 @@ import WorkoutPauseButton from "@/components/user/WorkoutPauseButton";
 import WorkoutRecord from "@/components/user/WorkoutRecord";
 import useElapsedSeconds from "@/hooks/useElapsedSeconds";
 import {todayWorkoutQueryKey} from "@/hooks/useTodayWorkoutQuery";
+import TodayWorkoutTabs from "@/components/user/TodayWorkoutTabs";
 import useWorkoutPauseMutation from "@/hooks/useWorkoutPauseMutation";
 import useWorkoutQuery, {workoutQueryKey} from "@/hooks/useWorkoutQuery";
 import workoutsApi from "@/lib/api/workoutsApi";
@@ -377,6 +378,7 @@ function FinishedWorkout({workout}) {
 
             {/* 끝난 운동 시안이 없어 요약과 운동별 세트 기록을 보여 준다 (사용자 지시 11-24, 정해야할것 연동-21) */}
             <main className="px-[20px] pb-[40px]">
+                <TodayWorkoutTabs workoutId={workout.id} className="mt-[14px]"/>
                 <WorkoutRecord workout={workout}/>
             </main>
         </div>
