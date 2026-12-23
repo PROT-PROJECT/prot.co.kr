@@ -14,7 +14,11 @@ import BookingScheduleForm from "@/components/user/BookingScheduleForm";
 //   성공: paymentKey, orderId, amount (BookingScheduleForm 이 결제를 승인한다). 실패: code, message. 토스가 붙이는 이름이라 camelCase 그대로 읽는다
 
 // 주소의 고른 상품을 slots, 예약 신청 API 에 보낼 값으로 바꾼다. 없으면 null
-const getChoiceParams = (searchParams) => (searchParams.pt_product_id ? {pt_product_id: Number(searchParams.pt_product_id)} : null);
+const getChoiceParams = (searchParams) => {
+    if (searchParams.pt_product_id) return {pt_product_id: Number(searchParams.pt_product_id)};
+
+    return searchParams.pt_ticket_id ? {pt_ticket_id: Number(searchParams.pt_ticket_id)} : null;
+};
 
 // 결제창에서 돌아온 결과. 결제창을 거치지 않고 열었으면 null
 const getPaymentReturn = (searchParams) => {

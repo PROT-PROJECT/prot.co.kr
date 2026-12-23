@@ -34,7 +34,7 @@ const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading
 // 시트 틀. 검색 줄(searchBar) 아래를 안쪽에서 스크롤하고 children 에 최근 검색, 결과 묶음을 넣는다
 // isOpen: 열림 여부, onClose: 손잡이, 딤, 끌어내리기, 기기 뒤로가기로 닫을 때
 // title: 화면 읽기 프로그램용 제목 (Figma 에 보이는 제목이 없다)
-export default function SearchSheet({isOpen, onClose, title, searchBar, children}) {
+export default function SearchSheet({isOpen, onClose, title, searchBar, children, heightClassName = 'h-[calc(717.4px+env(safe-area-inset-bottom))]'}) {
     const titleId = useId();
 
     return (
@@ -44,7 +44,7 @@ export default function SearchSheet({isOpen, onClose, title, searchBar, children
             onClose={onClose}
             dimClassName="bg-[rgba(0,0,0,0.45)]"
             labelledBy={titleId}
-            panelClassName="flex h-[calc(717.4px+env(safe-area-inset-bottom))] flex-col rounded-tl-[24px] rounded-tr-[24px] bg-[var(--prot-color-surface-default)] pt-[28px] pb-[env(safe-area-inset-bottom)] drop-shadow-[0px_-8px_15px_rgba(23,23,23,0.15)] dark:bg-[var(--prot-dark-background-main)] dark:drop-shadow-none"
+            panelClassName={`flex ${heightClassName} flex-col rounded-tl-[24px] rounded-tr-[24px] bg-[var(--prot-color-surface-default)] pt-[28px] pb-[env(safe-area-inset-bottom)] drop-shadow-[0px_-8px_15px_rgba(23,23,23,0.15)] dark:bg-[var(--prot-dark-background-main)] dark:drop-shadow-none`}
         >
             <h2 id={titleId} className="sr-only">{title}</h2>
 

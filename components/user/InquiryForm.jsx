@@ -61,8 +61,8 @@ const fieldLabelClassName = `block font-extrabold whitespace-nowrap ${bodySmallC
 const whiteBoxClassName = 'border-[0.963px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] drop-shadow-[0px_0.963px_0.963px_rgba(23,23,23,0.04)] dark:bg-[var(--prot-dark-surface-elevated)] dark:drop-shadow-none';
 
 // PROT / Badge (Size=Small). 유형 이름은 바뀔 수 있는 값이라 폭을 고정하지 않는다
-// Figma 수정본(문의 유형 필터 칩 860 묶음) 칩은 높이 33px 에 글자 SemiBold 12px(LabelSmall)가 바깥에서 8px 안쪽에 있다 (테두리 0.963px + 7.037px)
-const chipClassName = 'flex h-[33px] max-w-full cursor-pointer items-center rounded-[96.327px] border-[0.963px] px-[7.037px] font-semibold whitespace-nowrap';
+// Figma 문의 유형은 3칸씩 두 줄이고 높이 44px 알약 버튼에 SemiBold 14px 다 (사용자 지시 12-23)
+const chipClassName = 'flex h-[44px] min-w-0 cursor-pointer items-center justify-center rounded-[96.327px] border-[0.963px] px-[7.037px] font-semibold whitespace-nowrap';
 
 const selectedChipClassName = 'border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-text-inverse)] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]';
 
@@ -225,7 +225,7 @@ export default function InquiryForm() {
                 <InquiryGymSection isLoading={isCentersLoading} centers={centers} selectedCenter={selectedCenter} isSheetOpen={isGymSheetOpen} onOpenSheet={() => setIsGymSheetOpen(true)}/>
 
                 <p id={typeLabelId} className={`mt-[23.148px] ${fieldLabelClassName}`}>문의 유형</p>
-                <div role="radiogroup" aria-labelledby={typeLabelId} className="mt-[10.571px] flex flex-wrap gap-[8px] text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)]">
+                <div role="radiogroup" aria-labelledby={typeLabelId} className="mt-[10.571px] grid grid-cols-3 gap-x-[10px] gap-y-[8px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]">
                     {Object.values(InquiryType).map(inquiryType => {
                         const isSelected = inquiryType === selectedInquiryType;
                         return (

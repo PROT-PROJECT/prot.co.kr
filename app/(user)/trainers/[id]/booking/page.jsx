@@ -17,8 +17,8 @@ export default async function Page(props) {
             </header>
 
             <main className="px-[20px]">
-                <h2 className="mt-[9px] font-extrabold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">어떤 시간으로 예약할까요?</h2>
-                <p className="mt-[8px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">PT 상품을 먼저 골라주세요.</p>
+                <h2 className="mt-[9px] font-extrabold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">어떤 수업을 예약할까요?</h2>
+                <p className="mt-[8px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">수업을 선택한 후 날짜와 시간을 정해 주세요.</p>
                 <BookingOptionForm trainerId={params.id}/>
             </main>
         </div>
