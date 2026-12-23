@@ -48,7 +48,7 @@ const notificationIcons = {
 };
 
 // 알림 카드 (PROT / Card / Patterns, Kind=Schedule 27, Notice 28, Content 29, Notice 30). 제목은 Figma 수정본 대로 SemiBold 다. 다크 시안은 카드 위쪽 안에 흰 5% 1px 선(inset 그림자)이 있다
-// 높이는 Figma 의 66px 를 최소로 두고, 안내 문구가 여러 줄이면 그만큼 늘어난다 (위 13px, 아래 11px, 테두리 1px 씩. 한 줄 알림은 66px 그대로다)
+// 높이는 Figma 의 66px 를 최소로 두고, 내용이 더 크면 늘어난다 (위 13px, 아래 11px, 테두리 1px 씩)
 const notificationCardClassName = 'relative flex min-h-[66px] items-start gap-[var(--prot-shared-itemspacing-7,7px)] rounded-[var(--prot-shared-cornerradius-12,12px)] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] pt-[13px] pr-[21px] pb-[11px] pl-[15px] drop-shadow-[0px_1px_1px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.05)] dark:drop-shadow-[0px_4px_6px_rgba(20,20,20,0.2)]';
 
 const notificationIconBoxClassName = 'flex size-[37.996px] flex-none items-center justify-center rounded-[var(--prot-shared-cornerradius-8,8px)]';
@@ -180,9 +180,7 @@ export function NotificationPastSection({children}) {
     );
 }
 
-// 알림 카드. 제목은 한 줄로 말줄임하고, 안내 문구는 Figma 의 한 줄 말줄임과 달리 줄을 바꿔 모두 보여준다. 날짜와 시각은 줄지 않는다
-// 이용 종료 안내처럼 긴 안내가 잘리면 뒷부분(헬스장 정보 삭제 예정)을 앱에서 읽을 곳이 없었다 (사용자 지시 12-15)
-// Figma 는 안내 문구와 시각 사이를 가운뎃점으로 이었지만, 가운뎃점 없이 시각을 카드 오른쪽 아래(안내 문구가 여러 줄이면 마지막 줄 오른쪽 끝)에 둔다. 안내 문구가 남은 폭을 채운다 (사용자 지시 11-27, 12-15)
+// 알림 카드. 제목과 안내 문구는 한 줄로 말줄임하고, 날짜와 시각은 가운뎃점 뒤에 붙이며 줄지 않는다 (Figma 1:6366, 사용자 지시 12-23)
 // 누르면 갈 주소(href)가 있는 알림은 카드 전체가 링크다. Figma 연결은 없고 푸시를 누를 때와 같은 화면으로 간다 (정해야할것 연동-30)
 // notification: {icon(calendar, bell), title, message, date(지난 날 알림만, 없으면 null), time, href(누르면 갈 주소, 없으면 null)}
 //   icon: calendar(일정, 수업 일지), bell(공지). date 가 있는 알림은 날짜와 시각을 2px 띄워 그린다
@@ -197,10 +195,10 @@ export function NotificationCard({notification, isUnread, onOpen}) {
             </span>
             <div className="flex min-w-0 flex-1 flex-col">
                 <p className={`truncate pr-[6px] font-semibold ${bodySmallClassName} ${primaryTextClassName}`}>{notification.title}</p>
-                <p className="flex items-end gap-[var(--prot-shared-itemspacing-4,4px)] font-normal">
-                    <span className={`min-w-0 flex-1 ${bodySmallClassName} ${secondaryTextClassName}`}>{notification.message}</span>
-                    {/* 시각은 caption 글자 크기에 안내 문구와 같은 줄 높이(20px)를 줘서, 한 줄 알림은 전처럼 줄 가운데에, 여러 줄 알림은 마지막 줄에 놓인다 */}
-                    <span className={`flex flex-none gap-[var(--prot-shared-itemspacing-2,2px)] whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${tertiaryTextClassName}`}>
+                <p className={`flex items-baseline gap-[var(--prot-shared-itemspacing-4,4px)] font-normal ${bodySmallClassName}`}>
+                    <span className={`min-w-0 truncate ${secondaryTextClassName}`}>{notification.message}</span>
+                    <span className={`flex flex-none gap-[var(--prot-shared-itemspacing-2,2px)] whitespace-nowrap ${captionClassName} ${tertiaryTextClassName}`}>
+                        <span aria-hidden="true">·</span>
                         {notification.date && <span>{notification.date}</span>}
                         <span>{notification.time}</span>
                     </span>

@@ -31,7 +31,7 @@ const nextGroupTitleClassName = 'mt-[26px]';
 
 const brandPriceClassName = 'text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]';
 
-const freePriceClassName = 'text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
+const freePriceClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
 const toProductOption = (product) => ({
     key: `product-${product.id}`,
