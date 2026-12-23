@@ -6,12 +6,10 @@ import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassName, labelClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import useBookingOptionsQuery from "@/hooks/useBookingOptionsQuery";
-import {formatPtProductPrice} from "@/lib/util/utils";
+import {formatDate, formatPtProductPrice} from "@/lib/util/utils";
 
 // 예약(옵션) 화면의 PT 상품 고르기와 화면 아래 다음으로 띠. Figma 예약(옵션)_회원(1:7841), 다크(31:25015) 기준
-// 상품 카드는 GET /api/trainers/{trainer}/booking-options 의 두 묶음으로 그린다 (07 프론트 연동 때 바꿀 것)
-//   트레이너 등록 상품: trial_products (이 트레이너의 무료 체험 상품. 받았거나 신청 중이면 빈 묶음), PT 결제: products
-//   빈 묶음은 제목도 그리지 않는다
+// 묶음은 예약 옵션 API 로 그린다: 체험 수업(trial_products), 1회 이용(1회 상품), PT 결제(다회 상품), 보유 이용권(pt_tickets). 빈 묶음은 그리지 않는다 (Figma 1:7841, 사용자 지시 12-23)
 // 상품은 하나만 고르고, 처음에는 아무것도 고르지 않은 상태로 시작한다. Figma 에 PT 1회권이 골라져 있는 것은 입력 예시로 본다
 // 다음으로는 상품을 고르면 Figma 연결대로 예약(일정)_회원(1:8162, /trainers/{id}/booking/schedule)으로 간다. 고른 상품은 주소의 pt_product_id 로 넘긴다
 // 고르기 전에는 누를 수 없고, 모습은 같은 버튼 세트(PROT / Button)의 Disabled 변형을 따른다
@@ -20,11 +18,11 @@ import {formatPtProductPrice} from "@/lib/util/utils";
 // 카드 모양은 Figma 고르지 않은 카드(PT 무료 체험) 값으로 통일한다
 // Figma 골라진 카드(PT 1회권)는 높이 64px 에 라디오와 글자가 1 ~ 2px 다른 자리에 그려져있다
 // 묶음 제목 위 간격은 첫 묶음이 13px, 그 뒤 묶음이 26px 이다. 목록 위 간격은 Figma 묶음마다 다르다
-// Figma 에는 본문 스크롤 영역 안 PT 결제 카드 아래 502.67px 떨어진 자리에 '다회권 보유' 묶음이 있다. 보이는 화면에 없고 크게 떨어져있어 다른 안으로 보고 그리지 않는다 (사용자 지시 11-27, 퍼블리싱 결정.md 예약)
-// 그래서 이 화면에서는 가지고 있는 이용권(예약 옵션의 pt_tickets)을 고를 수 없다
 const groupLayouts = [
-    {key: 'trial', title: '트레이너 등록 상품', listClassName: 'mt-[5px]'},
-    {key: 'product', title: 'PT 결제', listClassName: 'mt-[4px]'},
+    {key: 'trial', title: '체험 수업', listClassName: 'mt-[5px] flex flex-col gap-[8px]'},
+    {key: 'single', title: '1회 이용', listClassName: 'mt-[4px] flex flex-col gap-[8px]'},
+    {key: 'product', title: 'PT 결제', listClassName: 'mt-[4px] flex flex-col gap-[8px]'},
+    {key: 'ticket', title: '보유 이용권', listClassName: 'mt-[4px] flex flex-col gap-[8px]'},
 ];
 
 const firstGroupTitleClassName = 'mt-[13px]';
@@ -33,21 +31,32 @@ const nextGroupTitleClassName = 'mt-[26px]';
 
 const brandPriceClassName = 'text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]';
 
-const freePriceClassName = 'text-[color:var(--prot-color-status-success)] dark:text-[color:var(--prot-dark-feedback-success)]';
+const freePriceClassName = 'text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
-// 상품 카드. 이름은 상품명, 설명은 부제와 1회 시간(신규 회원 1회 가능, 60분), 가격은 0원이면 무료(Figma 무료 색), 아니면 금액(Figma 후불 색)이다
-// Figma 의 가운뎃점 구분은 쉼표로 쓴다 (정해야할것 연동-6 과 같다). 부제는 비어 있을 수 있어 없으면 1회 시간만 쓴다
-// Figma 가격 문구 '후불', '무료' 가 무료 체험과 PT 1회권에 바뀌어있어 금액(price)으로 그리고 0원만 '무료' 로 쓴다. '후불' 은 쓰지 않는다 (사용자 지시 11-27, 정해야할것 확정된 것 정책-5)
 const toProductOption = (product) => ({
     key: `product-${product.id}`,
     query: `pt_product_id=${product.id}`,
     name: product.name,
-    description: product.subtitle === null ? `${product.lesson_minutes}분` : `${product.subtitle}, ${product.lesson_minutes}분`,
+    description: product.subtitle === null ? `${product.lesson_minutes}분` : `${product.subtitle} · ${product.lesson_minutes}분`,
     price: formatPtProductPrice(product.price),
     priceClassName: product.price === 0 ? freePriceClassName : brandPriceClassName,
 });
 
-const getGroupOptions = (bookingOptions, groupKey) => (groupKey === 'trial' ? bookingOptions.trial_products : bookingOptions.products).map(toProductOption);
+const toTicketOption = (ptTicket) => ({
+    key: `ticket-${ptTicket.id}`,
+    query: `pt_ticket_id=${ptTicket.id}`,
+    name: `기존 PT 잔여 ${ptTicket.remaining_count}회 사용`,
+    description: `${formatDate(ptTicket.expired_on).replaceAll('-', '.')} 만료`,
+    price: '잔여',
+    priceClassName: brandPriceClassName,
+});
+
+const getGroupOptions = (bookingOptions, groupKey) => {
+    if (groupKey === 'ticket') return bookingOptions.pt_tickets.map(toTicketOption);
+    if (groupKey === 'trial') return bookingOptions.trial_products.map(toProductOption);
+
+    return bookingOptions.products.filter(product => (product.lesson_count === 1) === (groupKey === 'single')).map(toProductOption);
+};
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 
@@ -95,9 +104,9 @@ export default function BookingOptionForm({trainerId}) {
             {isLoading ? (
                 <BookingOptionGroupsSkeleton/>
             ) : groups.length === 0 ? (
-                <EmptyNotice className={`${firstGroupTitleClassName} pl-[4px]`}>예약할 수 있는 PT 상품이 없어요</EmptyNotice>
+                <EmptyNotice className={`${firstGroupTitleClassName} pl-[4px]`}>예약할 수 있는 수업이 없어요</EmptyNotice>
             ) : (
-                <div role="radiogroup" aria-label="PT 상품">
+                <div role="radiogroup" aria-label="수업">
                     {groups.map((group, index) => (
                         <section key={group.key}>
                             <h3 className={`${groupTitleClassName} ${index === 0 ? firstGroupTitleClassName : nextGroupTitleClassName}`}>{group.title}</h3>
@@ -140,7 +149,7 @@ export default function BookingOptionForm({trainerId}) {
 function BookingOptionGroupsSkeleton() {
     return (
         <div aria-busy="true">
-            {groupLayouts.map((layout, index) => (
+            {groupLayouts.slice(0, 2).map((layout, index) => (
                 <section key={layout.key}>
                     <h3 className={`${groupTitleClassName} ${index === 0 ? firstGroupTitleClassName : nextGroupTitleClassName}`}>{layout.title}</h3>
                     <div className={layout.listClassName}>

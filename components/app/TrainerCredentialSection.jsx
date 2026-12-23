@@ -2,7 +2,7 @@ import ThemeImg from "@/components/ThemeImg";
 import Skeleton from "@/components/app/Skeleton";
 import {getTrainerCredentials} from "@/lib/util/utils";
 
-// 트레이너 프로필의 자격증/경력 묶음 (제목과 PROT / Card / Patterns, Kind=Profile credentials 64)
+// 트레이너 프로필의 자격증 · 경력 묶음 (제목과 PROT / Card / Patterns, Kind=Profile credentials 64)
 // 회원앱 트레이너 프로필(1:7709)과 트레이너앱 내 프로필(1:8497)이 같이 쓴다
 // 다크 시안은 카드 위쪽 안에 흰 5% 1px 선(inset 그림자)이 있다
 // 관리자가 인증한 자격증은 이름 끝에 '인증' 뱃지를 붙인다. Figma 에 뱃지 모습이 없어 시안 3개 중 정했다 (사용자 지시 11-26, 퍼블리싱 결정.md 인증된 자격증 뱃지)
@@ -32,7 +32,7 @@ const credentialIcons = {
 
 // 묶음 제목 (Figma 문구 그대로). 카드와 받기 전 자리가 같이 쓴다
 function CredentialSectionTitle() {
-    return <h2 className={`pt-[9.99px] pr-[20px] pl-[10px] font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>자격증/경력</h2>;
+    return <h2 className={`pt-[9.99px] pr-[20px] pl-[10px] font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>자격증 · 경력</h2>;
 }
 
 // credentials: [{id, title, period, isCurrentCenter, isVerified}]
@@ -92,7 +92,7 @@ export function TrainerCredentialSectionSkeleton({rowCount, className = ''}) {
     );
 }
 
-// 트레이너 상세 응답(TrainerDetailResource)으로 그리는 자격증/경력 묶음. 행은 getTrainerCredentials 로 만든다
+// 트레이너 상세 응답(TrainerDetailResource)으로 그리는 자격증 · 경력 묶음. 행은 getTrainerCredentials 로 만든다
 // className: 묶음 위치 (위 간격)
 export function TrainerDetailCredentialSection({trainer, className}) {
     return <TrainerCredentialSection credentials={getTrainerCredentials(trainer)} className={className}/>;

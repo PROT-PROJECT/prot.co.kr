@@ -42,6 +42,12 @@ const trainerCardClassName = 'mx-[20px] mt-[4px]';
 const formClassName = 'mt-[19.34px] px-[17px]';
 
 const findBookingChoice = (bookingOptions, choiceParams) => {
+    if (choiceParams.pt_ticket_id) {
+        const ptTicket = bookingOptions.pt_tickets.find(option => option.id === choiceParams.pt_ticket_id);
+
+        return ptTicket && {name: ptTicket.name, lessonMinutes: ptTicket.lesson_minutes, priceLabel: '잔여', requiresPayment: false};
+    }
+
     const product = [...bookingOptions.trial_products, ...bookingOptions.products].find(option => option.id === choiceParams.pt_product_id);
     return product && {
         name: product.name,

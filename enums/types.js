@@ -231,10 +231,10 @@ export const InquiryType = {
 };
 
 export const FormatInquiryType = {
-    [InquiryType.FACILITY]: '시설/장비',
-    [InquiryType.HYGIENE]: '청결/위생',
-    [InquiryType.PROGRAM]: '수업/프로그램',
-    [InquiryType.MEMBERSHIP]: '회원권/결제',
+    [InquiryType.FACILITY]: '시설 · 장비',
+    [InquiryType.HYGIENE]: '청결 · 위생',
+    [InquiryType.PROGRAM]: '수업 · 프로그램',
+    [InquiryType.MEMBERSHIP]: '회원권 · 결제',
     [InquiryType.SUGGESTION]: '건의사항',
     [InquiryType.ETC]: '기타',
 };
@@ -313,7 +313,7 @@ export const NotificationCategory = {
 };
 
 export const FormatNotificationCategory = {
-    [NotificationCategory.PT]: 'PT/예약',
+    [NotificationCategory.PT]: 'PT·예약',
     [NotificationCategory.NOTICE]: '공지사항',
     [NotificationCategory.EVENT]: '이벤트',
 };

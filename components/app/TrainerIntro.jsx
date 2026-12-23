@@ -35,7 +35,7 @@ export default function TrainerIntro({text, textClassName, moreClassName}) {
             <p ref={textRef} className={`select-text ${textClassName} ${isExpanded ? '' : 'line-clamp-3'}`}>{text}</p>
             {(isExpanded || isClamped) && (
                 <button type="button" aria-expanded={isExpanded} onClick={() => setIsExpanded(!isExpanded)} className={`relative ${moreRowClassName} cursor-pointer touch-target`}>
-                    <span className={moreClassName}>{isExpanded ? '간략히' : '더보기'}</span>
+                    <span className={moreClassName}>{isExpanded ? '접기' : '더보기'}</span>
                     <Img className={`flex-none ${isExpanded ? 'rotate-180' : ''}`} src="/images/user-trainer-profile/icon_caret_down.svg" width={8} height={6} alt=""/>
                 </button>
             )}

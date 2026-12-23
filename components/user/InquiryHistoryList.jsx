@@ -10,14 +10,11 @@ import Skeleton from "@/components/app/Skeleton";
 import {InquiryStatus} from "@/enums/statuses";
 import {FormatInquiryType} from "@/enums/types";
 import inquiriesApi from "@/lib/api/inquiriesApi";
-import {formatDate, getNextPageParam, getTotal} from "@/lib/util/utils";
+import {formatDate, formatMonthDay, getNextPageParam, getTotal} from "@/lib/util/utils";
 
 // 문의내역(1:5440) 카드 목록 (GET /api/inquiries, 무한스크롤). 지금 센터만이 아니라 이어진 모든 센터에 접수한 내 문의가 최근 것부터 나온다 (14)
 // 카드: 유형 FormatInquiryType(type), 제목 title, 내용 description, 날짜 created_at, 답변 카드와 운영팀이 확인하고 있어요 줄은 status 로 나눈다 (14 프론트 연동 때 바꿀 것)
-// 문의 날짜와 답변 날짜는 YYYY-MM-DD 로 쓴다 (사용자 지시 11-25. 처음에는 'M월 D일' 이었다)
-// 답변 카드 제목 줄은 왼쪽에 '운영팀 답변', 오른쪽 끝에 answered_at 날짜를 구분자 없이 둔다 (사용자 지시 11-25. Figma 는 제목과 날짜를 가운뎃점으로 이은 한 줄이고 처음에는 쉼표로 이었다)
-// 답변이 있는 카드가 Figma 에 두 모양(첫 카드 Content 35, 셋째 카드 Content 37)으로 그려져 있어서 첫 카드 모양으로 통일했다
-// (셋째 카드는 답변 화살표가 15px 상자에 크게 그려져 있고 답변 글자가 8px 더 오른쪽에서 시작한다)
+// 문의 날짜는 YYYY-MM-DD 로 쓴다 (사용자 지시 11-25). 답변 제목 줄은 Figma 대로 '운영팀 답변 · M월 D일' 이다 (사용자 지시 12-23)
 // 첨부한 사진(photo_imgs)은 Figma 카드에 자리가 없어 문의 날짜 위에 문의 화면 첨부 칸과 같은 크기, 모서리로 그리고 누르면 원본을 연다 (메시지 사진과 같다, 사용자 지시 11-25). 첨부가 없으면 그리지 않는다
 // 사진 주소는 미디어 저장소(S3)의 다른 호스트라 next/image 최적화 대신 그대로 그린다 (Img 에 width, height, fill 을 주지 않으면 img 다)
 // 익명으로 접수했는지는 카드에 표시하지 않는다 (사용자 지시 11-25. Figma 카드에도 자리가 없다)
@@ -48,9 +45,9 @@ const photoBoxClassName = 'block size-[73.999px] overflow-clip rounded-[11.559px
 const dateRowClassName = 'mt-[6.64px] flex items-start';
 
 // 답변 카드와 운영팀이 확인하고 있어요 줄
-const answerBoxClassName = 'mt-[14.85px] mb-[15.03px] ml-[0.35px] flex items-start rounded-[var(--prot-shared-cornerradius-11-559266090393066,11.559px)] bg-[var(--prot-color-surface-canvas)] pt-[11.5px] pr-[16px] pb-[24px] pl-[13.65px] dark:bg-[var(--prot-dark-background-secondary)]';
+const answerBoxClassName = 'mt-[14.85px] mb-[15.03px] ml-[0.35px] flex items-start rounded-[var(--prot-shared-cornerradius-11-559266090393066,11.559px)] bg-[var(--prot-color-surface-canvas)] pt-[11.5px] pr-[16px] pb-[16px] pl-[13.65px] dark:bg-[var(--prot-dark-background-secondary)]';
 
-const answerTextClassName = 'mt-[0.5px] ml-[10.007px] min-w-0 flex-1';
+const answerTextClassName = 'ml-[8px] min-w-0 flex-1';
 
 const pendingRowClassName = 'mt-[11.36px] mb-[9.597px] flex items-start';
 
@@ -65,7 +62,7 @@ function ClockIcon() {
 
 // 답변 화살표는 다크 시안에서도 같은 그림이라 다크 파일이 없다
 function AnswerIcon() {
-    return <Img className="flex-none" src="/images/user-mypage-inquiry/icon_answer.svg" width={7.26307} height={15.9895} alt=""/>;
+    return <Img className="mt-[2.5px] flex-none" src="/images/user-mypage-inquiry/icon_answer.svg" width={15} height={15} alt=""/>;
 }
 
 export default function InquiryHistoryList() {
@@ -124,9 +121,8 @@ function InquiryCard({inquiry}) {
                 <div className={answerBoxClassName}>
                     <AnswerIcon/>
                     <div className={answerTextClassName}>
-                        <p className={`flex items-start justify-between gap-[8px] font-bold ${bodySmallClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]`}>
-                            <span className="min-w-0">{answerTitle}</span>
-                            <span className="flex-none whitespace-nowrap">{formatDate(inquiry.answered_at)}</span>
+                        <p className={`font-bold ${bodySmallClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]`}>
+                            {`${answerTitle} · ${formatMonthDay(inquiry.answered_at)}`}
                         </p>
                         <p className={`mt-[8px] wrap-anywhere whitespace-pre-line font-normal select-text ${bodySmallClassName} ${secondaryTextClassName}`}>{inquiry.answer}</p>
                     </div>
@@ -162,11 +158,7 @@ function InquiryHistoryListSkeleton() {
                         <div className={answerBoxClassName}>
                             <AnswerIcon/>
                             <div className={`flex flex-col ${answerTextClassName}`}>
-                                {/* 왼쪽 '운영팀 답변', 오른쪽 끝 답변 날짜 */}
-                                <div className="flex justify-between gap-[8px]">
-                                    <Skeleton className="my-[3px] h-[14px] w-[72px] rounded-[4px]"/>
-                                    <Skeleton className="my-[3px] h-[14px] w-[76px] rounded-[4px]"/>
-                                </div>
+                                <Skeleton className="my-[3px] h-[14px] w-[130px] rounded-[4px]"/>
                                 <Skeleton className="mt-[11px] mb-[3px] h-[14px] w-[220px] max-w-full rounded-[4px]"/>
                             </div>
                         </div>

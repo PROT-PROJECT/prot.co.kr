@@ -2,8 +2,8 @@
 
 import EmptyNotice from "@/components/app/EmptyNotice";
 import TrainerIntroSection, {TrainerIntroSectionSkeleton} from "@/components/app/TrainerIntroSection";
-import TrainerNameSatisfaction, {TrainerNameSatisfactionSkeleton} from "@/components/app/TrainerNameSatisfaction";
-import TrainerTopKeywords, {TrainerTopKeywordsSkeleton} from "@/components/app/TrainerTopKeywords";
+import {TrainerNameSatisfactionSkeleton} from "@/components/app/TrainerNameSatisfaction";
+import TrainerTopKeywords from "@/components/app/TrainerTopKeywords";
 import {TrainerDetailPhotoCard, TrainerPhotoCardSkeleton} from "@/components/app/TrainerPhotoCard";
 import {TrainerCredentialSectionSkeleton, TrainerDetailCredentialSection} from "@/components/app/TrainerCredentialSection";
 
@@ -14,17 +14,23 @@ export default function TrainerProfileDetail({trainer, isShown}) {
 
     return (
         <>
-            <TrainerDetailPhotoCard trainer={trainer} isShown={isShown}/>
-            <TrainerNameSatisfaction name={trainer.name} satisfiedUserCount={trainer.satisfied_user_count} className="mt-[12px]"/>
-            <TrainerTopKeywords topKeywords={trainer.top_keywords} className="mt-[10px]"/>
+            <TrainerDetailPhotoCard trainer={trainer} isShown={isShown} likeCount={trainer.satisfied_user_count}/>
+            <div className="mt-[12px] flex flex-col items-center gap-[3px] text-center wrap-anywhere">
+                <h2 className="font-bold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{`${trainer.name} 트레이너`}</h2>
+                {trainer.trainer_profile.one_line_introduction && (
+                    <p className="select-text font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{`“${trainer.trainer_profile.one_line_introduction}”`}</p>
+                )}
+            </div>
 
-            <TrainerIntroSection introduction={trainer.trainer_profile.introduction} oneLineIntroduction={trainer.trainer_profile.one_line_introduction} className="mt-[12px]"/>
+            <TrainerIntroSection introduction={trainer.trainer_profile.introduction} oneLineIntroduction={null} className="mt-[20px]"/>
 
             {hasCredentials ? (
                 <TrainerDetailCredentialSection trainer={trainer} className="mt-[24px]"/>
             ) : (
                 <EmptyNotice className="mt-[24px] px-[10px]">아직 등록한 자격증과 경력이 없어요</EmptyNotice>
             )}
+
+            <TrainerTopKeywords topKeywords={trainer.top_keywords} className="mt-[24px]"/>
         </>
     );
 }
@@ -34,8 +40,7 @@ export function TrainerProfileDetailSkeleton() {
         <div aria-busy="true">
             <TrainerPhotoCardSkeleton/>
             <TrainerNameSatisfactionSkeleton className="mt-[12px]"/>
-            <TrainerTopKeywordsSkeleton className="mt-[10px]"/>
-            <TrainerIntroSectionSkeleton className="mt-[12px]"/>
+            <TrainerIntroSectionSkeleton className="mt-[20px]"/>
             <TrainerCredentialSectionSkeleton rowCount={SKELETON_CREDENTIAL_COUNT} className="mt-[24px]"/>
         </div>
     );

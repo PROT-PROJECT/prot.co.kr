@@ -84,6 +84,7 @@ export default function NewsSearchSheet({variant, isOpen, onClose, form, setForm
             isOpen={isOpen}
             onClose={onClose}
             title="소식 검색"
+            heightClassName={variant === 'user' ? 'h-[calc(520px+env(safe-area-inset-bottom))]' : undefined}
             searchBar={<SearchSheetBar keyword={keyword} onKeywordChange={setKeyword} onSubmit={submitKeyword} onCancel={cancelSearch} label="소식 제목 검색" placeholder="제목 검색" maxLength={KEYWORD_MAX_LENGTH}/>}
         >
             <RecentKeywordSection keywords={recentKeywords} onSelect={selectRecentKeyword} onRemove={removeRecentKeyword} onClearAll={clearRecentKeywords}/>
