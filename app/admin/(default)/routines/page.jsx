@@ -6,7 +6,7 @@ import OwnerDotBadge from "@/components/owner/OwnerDotBadge";
 import {badgeTones, tableMainTextClassName} from "@/components/owner/ownerClassNames";
 import {BodyPart, FormatBodyPart, FormatRoutineDifficulty, RoutineDifficulty} from "@/enums/types";
 import {ADMIN_SEARCH_WORD_MAX_LENGTH, EMPTY_CELL_LABEL} from "@/lib/util/constants";
-import {formatDate, formatDateTime, toSelectOptions} from "@/lib/util/utils";
+import {formatDate, formatDateTime, formatHourMinutes, toSelectOptions} from "@/lib/util/utils";
 import {adminDotBadgeClassName} from "@/components/admin/adminClassNames";
 import {adminCenterFilter} from "@/components/admin/adminFilters";
 
@@ -33,7 +33,7 @@ const getBodyPartLabel = routine => (routine.body_part === null ? EMPTY_CELL_LAB
 
 const getDifficultyLabel = routine => (routine.difficulty === null ? EMPTY_CELL_LABEL : FormatRoutineDifficulty[routine.difficulty]);
 
-const getTargetMinutesLabel = routine => (routine.target_minutes === null ? EMPTY_CELL_LABEL : `${routine.target_minutes}분`);
+const getTargetMinutesLabel = routine => (routine.target_minutes === null ? EMPTY_CELL_LABEL : formatHourMinutes(routine.target_minutes));
 
 // 운동마다 순서대로 운동 이름과 세트 수
 function RoutineExercises({routine}) {

@@ -5,6 +5,7 @@ import ThemeImg from "@/components/ThemeImg";
 import InfiniteList from "@/components/InfiniteList";
 import Skeleton from "@/components/app/Skeleton";
 import {FormatBodyPart} from "@/enums/types";
+import {formatHourMinutes} from "@/lib/util/utils";
 
 // 트레이너 작성 루틴 카드 목록. Figma 루틴 카드 · 선택됨(1:7160), 루틴 카드 · 기본(1:7208) 상태 시안
 // 카드를 누르면 그 카드가 선택되고, 선택된 카드에만 시작 버튼이 보인다 (Figma 프로토타입 연결은 없고 두 상태 시안만 있다). Figma 는 첫 카드가 선택된 상태다
@@ -73,7 +74,7 @@ function RoutineCard({routine, isSelected = false, onSelect = null, action = nul
                         {routine.target_minutes !== null && (
                             <span className="flex items-center gap-[2.89px]">
                                 <ThemeImg className="flex-none" src="/images/user-routine/icon_clock.svg" darkSrc="/images/user-routine/icon_clock_dark.svg" width={11} height={11} alt=""/>
-                                {routine.target_minutes}분
+                                {formatHourMinutes(routine.target_minutes)}
                             </span>
                         )}
                     </span>

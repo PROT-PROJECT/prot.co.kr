@@ -12,7 +12,7 @@ import ExerciseCardHead, {exerciseCardPaddingClassName, exerciseNameClassName} f
 import {patternCardClassName} from "@/components/app/commonClassNames";
 import useLinkPreviewQuery from "@/hooks/useLinkPreviewQuery";
 import lessonsApi from "@/lib/api/lessonsApi";
-import {formatMonthDay, formatMonthDayWeekday, getGivenNameInitial} from "@/lib/util/utils";
+import {formatHourMinutes, formatMonthDay, formatMonthDayWeekday, getGivenNameInitial} from "@/lib/util/utils";
 
 // 수업일지확인(1:6274) 의 트레이너 카드, 운동 기록, 오늘 총평 (GET /api/lessons/{lesson}, 08 화면별 API)
 // 트레이너 카드는 trainer.name, 날짜 줄은 scheduled_started_at 과 duration_minutes, 운동 카드는 journal.exercises (exercise.name, best_set, comment)
@@ -79,7 +79,7 @@ export default function LessonJournalDetail({lessonId}) {
                 <div className={trainerTextColumnClassName}>
                     <h2 className="truncate font-extrabold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{trainerName}</h2>
                     {/* 수업 시간은 실제 시작, 종료 시각이 없으면(관리자가 완료로 바꾼 수업 등) null 이라 그리지 않는다 */}
-                    <PtSessionInfo className="mt-[1.43px]" date={formatMonthDayWeekday(lesson.scheduled_started_at)} duration={lesson.duration_minutes === null ? null : `운동 ${lesson.duration_minutes}분`}/>
+                    <PtSessionInfo className="mt-[1.43px]" date={formatMonthDayWeekday(lesson.scheduled_started_at)} duration={lesson.duration_minutes === null ? null : `운동 ${formatHourMinutes(lesson.duration_minutes)}`}/>
                 </div>
             </div>
 

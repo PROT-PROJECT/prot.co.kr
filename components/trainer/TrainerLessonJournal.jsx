@@ -18,7 +18,7 @@ import useAuth from "@/hooks/useAuth";
 import useTrainerLinkPreviewQuery from "@/hooks/useTrainerLinkPreviewQuery";
 import useTrainerLessonQuery, {trainerLessonQueryKey} from "@/hooks/useTrainerLessonQuery";
 import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
-import {formatMonthDay, formatMonthDayWeekday, getNameInitial} from "@/lib/util/utils";
+import {formatHourMinutes, formatMonthDay, formatMonthDayWeekday, getNameInitial} from "@/lib/util/utils";
 
 /*
  * 트레이너앱 수업일지 확인. Figma 수업일지확인(1:12048, 제목 PT 상세 내역), 다크(31:28208)
@@ -98,7 +98,7 @@ export default function TrainerLessonJournal({lessonId}) {
             {/* 회원 카드 (Content 105). 회원 이름은 API 값이라 길면 말줄임한다 */}
             <div className={userCardClassName}>
                 <h2 className={nameClassName}>{lesson.center_user.name}</h2>
-                <PtSessionInfo className="mt-[1.43px]" date={formatMonthDayWeekday(lesson.scheduled_started_at)} duration={lesson.duration_minutes === null ? null : `운동 ${lesson.duration_minutes}분`}/>
+                <PtSessionInfo className="mt-[1.43px]" date={formatMonthDayWeekday(lesson.scheduled_started_at)} duration={lesson.duration_minutes === null ? null : `운동 ${formatHourMinutes(lesson.duration_minutes)}`}/>
             </div>
 
             {!isWritten && <EmptyNotice className="mt-[24px] px-[20px] text-center">아직 작성하지 않은 수업일지예요</EmptyNotice>}
