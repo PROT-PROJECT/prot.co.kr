@@ -129,7 +129,7 @@ export default function UserConversation({conversationId}) {
             </main>
 
             {/* 처음 불러오기에 실패해 대화가 없으면(참여하지 않은 대화) 보낼 곳이 없어 입력 줄을 그리지 않는다. 받는 동안은 고정 요소라 그대로 그린다 */}
-            {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.block_id !== null} onSend={messageSender.send}/>}
+            {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={messageSender.send}/>}
 
             <ConversationReportSheet isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} api={conversationsApi} conversationId={conversationId}/>
         </div>
@@ -241,7 +241,7 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
                                 <div className={`flex justify-end ${message.isSendFailed ? '' : sendingMessageClassName}`}>
                                     <UnsentMessageContent params={message.params} bubbleClassName={sentBubbleClassName} photoRoundClassName={sentBubbleRoundClassName}/>
                                 </div>
-                                {message.isSendFailed && <UnsentMessageActions className="mt-[6px]" isRetryDisabled={conversation.block_id !== null} onRetry={() => onRetry(message)} onDiscard={() => onDiscard(message)}/>}
+                                {message.isSendFailed && <UnsentMessageActions className="mt-[6px]" isRetryDisabled={conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onRetry={() => onRetry(message)} onDiscard={() => onDiscard(message)}/>}
                             </div>
                         ) : message.is_mine ? (
                             // 보낸 메시지. Figma 는 보낸 말풍선에 시각을 그리지 않았다
