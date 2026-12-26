@@ -3,6 +3,7 @@ import {cookies} from "next/headers";
 import DashboardKpiSection from "@/components/owner/DashboardKpiSection";
 import DashboardRequestTabsCard from "@/components/owner/DashboardRequestTabsCard";
 import DashboardTimetableCard from "@/components/owner/DashboardTimetableCard";
+import DashboardConfirmationCard from "@/components/owner/DashboardConfirmationCard";
 import DashboardJournalCard from "@/components/owner/DashboardJournalCard";
 import DashboardStartGuideCard from "@/components/owner/DashboardStartGuideCard";
 import HydratedOnly from "@/components/app/HydratedOnly";
@@ -41,6 +42,7 @@ export default async function OwnerDashboardPage() {
 
                     {/* Figma 수정본 위 줄 아래 24px */}
                     <div className="mt-[24px] grid grid-cols-2 gap-[14px]">
+                        <div className="min-w-0"><DashboardConfirmationCard/></div>
                         <div className="col-start-2 min-w-0">
                             <DashboardJournalCard/>
                         </div>
