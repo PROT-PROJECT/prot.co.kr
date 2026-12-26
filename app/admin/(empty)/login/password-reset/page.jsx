@@ -50,6 +50,10 @@ export default function Page() {
                     <button type="submit" disabled={isSent ? !canReset || resetMutation.isPending : email.trim() === '' || sendMutation.isPending} className={`mt-[24px] ${authSubmitClassName}`}>{isSent ? '비밀번호 바꾸기' : '인증번호 받기'}</button>
                 </form>
 
+                {isSent && (
+                    <button type="button" onClick={() => setIsSent(false)} className={`mt-[14px] block w-full cursor-pointer text-center text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>인증번호 다시 받기</button>
+                )}
+
                 <Link href="/admin/login" className={`mt-[14px] block text-center text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>로그인으로 돌아가기</Link>
             </div>
         </div>
