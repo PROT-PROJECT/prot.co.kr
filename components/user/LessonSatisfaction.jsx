@@ -187,6 +187,7 @@ function SatisfactionForm({lessonId, satisfactionData}) {
                 trainerId={lesson.trainer.id}
                 isTrainerViewable={satisfactionData.is_trainer_viewable === 1}
                 isDisliked={isDisliked}
+                hasOpinion={isDisliked && opinion.trim() !== ''}
             />
         </div>
     );
@@ -255,7 +256,7 @@ function LessonSatisfactionSkeleton() {
     );
 }
 
-function SatisfactionDoneModal({isOpen, onClose, trainerId, isTrainerViewable, isDisliked}) {
+function SatisfactionDoneModal({isOpen, onClose, trainerId, isTrainerViewable, isDisliked, hasOpinion}) {
     const titleId = useId();
     const buttonClassName = `${modalButtonClassName} w-full ${modalPrimaryButtonClassName}`;
 
@@ -270,8 +271,8 @@ function SatisfactionDoneModal({isOpen, onClose, trainerId, isTrainerViewable, i
             panelClassName="flex flex-col gap-[16px] rounded-[22.091px] border-[1.381px] border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-surface-default)] p-[20px] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[var(--prot-dark-surface-elevated)] dark:shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.05)] dark:drop-shadow-[0px_4px_6px_rgba(20,20,20,0.2)]"
         >
             <div className="flex flex-col gap-[6px]">
-                <h2 id={titleId} className="font-semibold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]">{isDisliked ? '의견을 전달했어요' : '응답을 저장했어요'}</h2>
-                <p className={`font-normal ${bodySmallClassName} ${primaryTextClassName}`}>{isDisliked ? '작성하신 내용은 센터 대표님만 볼 수 있어요. 트레이너 프로필에는 공개되지 않아요.' : '선택한 응답을 저장했어요.'}</p>
+                <h2 id={titleId} className="font-semibold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]">{hasOpinion ? '의견을 전달했어요' : '응답을 저장했어요'}</h2>
+                <p className={`font-normal ${bodySmallClassName} ${primaryTextClassName}`}>{hasOpinion ? '작성하신 내용은 센터 대표님만 볼 수 있어요. 트레이너 프로필에는 공개되지 않아요.' : '선택한 응답을 저장했어요.'}</p>
             </div>
             {isTrainerViewable && !isDisliked ? (
                 <Link href={`/trainers/${trainerId}`} replace className={buttonClassName}>트레이너 프로필 보기</Link>
