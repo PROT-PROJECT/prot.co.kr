@@ -3,8 +3,10 @@ name: CI
 on:
   pull_request:
     branches: [dev, main]
+  # 서버의 배포 스크립트(deploy/server-deploy.sh)가 main 커밋의 검사 결과를 보고 운영에 배포한다
+  push:
+    branches: [main]
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
