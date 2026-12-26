@@ -14,7 +14,7 @@ const separateRetentionRows = [
 ];
 
 // 트레이너앱 계정 삭제 안내. 구글 플레이 트레이너앱(프로티 트레이너) 데이터 보안에 적는 계정 삭제 주소다
-// 단계는 마이(트레이너 탈퇴 글자 버튼), 탈퇴 확인 모달(해지하기) 순서다. 트레이너는 탈퇴 사유 화면과 계정 복구 화면이 없다 (TrainerWithdrawButton)
+// 단계는 마이 → 계정 관리(회원 탈퇴 줄), 탈퇴 확인 모달(해지하기) 순서다. 트레이너는 탈퇴 사유 화면과 계정 복구 화면이 없다 (TrainerWithdrawButton)
 export default function Page() {
     return (
         <PolicyDocument title="계정 삭제 안내" fallbackHref={TRAINER_POLICY_PATH}>
@@ -22,7 +22,7 @@ export default function Page() {
 
             <PolicySection title="앱 또는 웹에서 삭제 요청하기">
                 <PolicyList>
-                    <li>프로티 트레이너 앱에 로그인한 뒤 마이 탭에서 트레이너 탈퇴 버튼을 누릅니다.</li>
+                    <li>프로티 트레이너 앱에 로그인한 뒤 마이 탭의 계정 관리에서 회원 탈퇴를 누릅니다.</li>
                     <li>탈퇴 안내를 확인하고 해지하기 버튼을 눌러 탈퇴를 확정합니다. 앱에서는 탈퇴 사유를 입력하지 않습니다.</li>
                     <li>로그인할 수 없거나 앱을 삭제했다면 앱을 다시 설치하지 않고도 이메일({PROT_EMAIL})이나 전화({PROT_PHONE}, {PROT_SUPPORT_HOURS})로 트레이너 계정 삭제를 요청할 수 있습니다. 본인 확인에 필요한 정보와 처리 결과를 받을 방법을 안내해드립니다. 처음 문의할 때 신분증 사본이나 인증번호는 보내지 마세요.</li>
                 </PolicyList>
