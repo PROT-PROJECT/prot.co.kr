@@ -18,6 +18,7 @@ import TrainerRowMenu from "@/components/owner/TrainerRowMenu";
 import TrainerFormModal from "@/components/owner/TrainerFormModal";
 import TrainerSatisfactionModal from "@/components/owner/TrainerSatisfactionModal";
 import TrainerInviteModal from "@/components/owner/TrainerInviteModal";
+import TrainerDetailPanel from "@/components/owner/TrainerDetailPanel";
 import TrainerUserListPanel from "@/components/owner/TrainerUserListPanel";
 import TrainerUserDetailPanel from "@/components/owner/TrainerUserDetailPanel";
 import TrainerUserRoutinePanel from "@/components/owner/TrainerUserRoutinePanel";
@@ -143,6 +144,9 @@ export default function TrainerBoard({className = ''}) {
     const [messageTrainer, setMessageTrainer] = useState(null);
     const [isTrainerMessageOpen, setIsTrainerMessageOpen] = useState(false);
 
+    const [detailTrainer, setDetailTrainer] = useState(null);
+    const [isDetailOpen, setIsDetailOpen] = useState(false);
+
     // 주소에 없는 상태 값이 들어오면 전체를 고른다
     const selectedStatus = statusTabs.some(tab => tab.key === form.status) ? form.status : '';
     const page = Math.max(form.page, 1);
@@ -198,6 +202,22 @@ export default function TrainerBoard({className = ''}) {
         setJournalTrainer(centerTrainer);
         setIsUserListOpen(true);
     };
+
+    const openDetail = centerTrainer => {
+        setDetailTrainer(centerTrainer);
+        setIsDetailOpen(true);
+    };
+
+    // 상세 패널만 열려 있을 때 Esc 로 닫는다
+    const isOnlyDetailOpen = isDetailOpen && !isUserListOpen && !isEditModalOpen && !isSatisfactionOpen;
+    useEffect(() => {
+        if (!isOnlyDetailOpen) return;
+        const closeOnEscape = event => {
+            if (event.key === 'Escape') setIsDetailOpen(false);
+        };
+        document.addEventListener('keydown', closeOnEscape);
+        return () => document.removeEventListener('keydown', closeOnEscape);
+    }, [isOnlyDetailOpen]);
 
     const openUserDetail = trainerUser => {
         setSelectedTrainerUser(trainerUser);
@@ -322,9 +342,9 @@ export default function TrainerBoard({className = ''}) {
                                 <span aria-hidden="true" className="mt-[14.33px] flex size-[34px] flex-none items-center justify-center rounded-[var(--prot-shared-cornerradius-17,17px)] bg-[var(--prot-color-text-secondary)] font-extrabold text-[color:var(--prot-color-text-inverse)] dark:bg-[var(--prot-dark-background-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">
                                     <span className={bodySmallClassName}>{getNameInitial(centerTrainer.trainer.name)}</span>
                                 </span>
-                                <span className="flex min-w-0 pt-[21.33px]">
+                                <button type="button" aria-haspopup="dialog" aria-label={`${centerTrainer.trainer.name} 상세`} onClick={() => openDetail(centerTrainer)} className="flex min-w-0 cursor-pointer pt-[21.33px]">
                                     <span className={`font-semibold ${tableMainTextClassName}`}>{centerTrainer.trainer.name}</span>
-                                </span>
+                                </button>
                             </span>
                             {/* 트레이너는 이메일을 받지 않아 이메일 칸에 하이픈을 붙인 휴대폰을 둔다 (정해야할것 11-R) */}
                             <span role="cell" className="flex min-w-0 pt-[22.33px] pr-[12px]">
@@ -383,6 +403,15 @@ export default function TrainerBoard({className = ''}) {
                 />
             </section>
 
+            {/* 상세 패널의 버튼이 아래 모달과 패널을 그 위에 띄워서 먼저 그린다. 정보를 고치면 표의 새 값을 쓴다 */}
+            <TrainerDetailPanel
+                isOpen={isDetailOpen}
+                onClose={() => setIsDetailOpen(false)}
+                centerTrainer={centerTrainers?.find(row => row.id === detailTrainer?.id) ?? detailTrainer}
+                onOpenUsers={openUserList}
+                onOpenOpinions={() => setIsSatisfactionOpen(true)}
+                onEdit={openEditModal}
+            />
             <TrainerFormModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} centerTrainer={editingTrainer}/>
             <TrainerSatisfactionModal isOpen={isSatisfactionOpen} onClose={() => setIsSatisfactionOpen(false)}/>
             <TrainerInviteModal isOpen={isInviteModalOpen} onClose={() => setIsInviteModalOpen(false)}/>
