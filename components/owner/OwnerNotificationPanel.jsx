@@ -25,6 +25,7 @@ const typeLabels = {
     OWNER_LESSON_DISPUTED: '수업 확인',
     OWNER_LESSON_RESTORED: '회차 복구',
     OWNER_SUBSCRIPTION_PAID: '센터 이용 요금',
+    OWNER_HQ_NOTICE: '본사 공지',
 };
 const chipClassName = 'flex h-[36px] cursor-pointer items-center rounded-full border px-[18px] font-bold';
 const selectedChipClassName = 'border-transparent bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]';
