@@ -8,7 +8,8 @@ import {bodySmallClassName, primaryTextClassName} from "@/components/owner/owner
 const features = [
     {title: '트레이너가 작성한 수업 일지 실시간 확인', description: '회원별 컨디션, 중량, 메모까지'},
     {title: '회원의 문의, 건의, 불만 한 곳에서 응답', description: '24시간 내 응답률 자동 집계'},
-    {title: '1회 PT, 환불, 정산 자동 정리', description: '월 마감 보고서 PDF 다운로드'},
+    // Figma 의 설명 '월 마감 보고서 PDF 다운로드'는 기능이 아직 없어 뺐다
+    {title: '1회 PT, 환불, 정산 자동 정리'},
 ];
 
 const secondaryTextClassName = 'text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
