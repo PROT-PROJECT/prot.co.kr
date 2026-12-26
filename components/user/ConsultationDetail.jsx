@@ -18,7 +18,8 @@ import {
 import consultationsApi from "@/lib/api/consultationsApi";
 import {ConsultationStatus} from "@/enums/statuses";
 import {ConsultationPurposeCounselLabel} from "@/enums/types";
-import {formatMonthDayWeekday, formatTime} from "@/lib/util/utils";
+import useAuth from "@/hooks/useAuth";
+import {formatDateTime, formatMonthDayWeekday, formatTime} from "@/lib/util/utils";
 
 // 상담 한 건. 승인 대기, 승인, 반려에 따라 칩, 제목, 결과 상자, 아래 버튼이 바뀐다. 센터 문의는 문의/건의 화면으로 간다
 const views = {
@@ -27,7 +28,11 @@ const views = {
     [ConsultationStatus.REJECTED]: {chip: '상담 반려', title: '다른 시간으로 신청해 주세요', description: '신청하신 시간에는 센터 상담이 어려워요.', section: '신청한 상담', result: '상담 신청 결과'},
 };
 
-const getResultRows = ({status, center, visited_at: visitedAt, reject_reason: rejectReason}) => {
+// 센터가 답하지 않은 채 방문 시각이 지난 신청. 서버가 더 수락하지 않아(Consultation::isPast) 다시 신청하게 한다
+export const isVisitPassed = ({status, visited_at: visitedAt}) => status === ConsultationStatus.PENDING && visitedAt.slice(0, 16) <= formatDateTime(new Date());
+const passedView = {chip: '미승인', title: '신청 시간이 지났어요', description: '센터가 방문 시간까지 승인하지 않았어요.', section: '신청한 상담', result: '접수 현황'};
+
+const getResultRows = ({status, center, visited_at: visitedAt, reject_reason: rejectReason}, isPassed) => {
     if (status === ConsultationStatus.REJECTED) {
         return [
             {key: 'reason', label: '반려 사유', value: rejectReason},
@@ -37,11 +42,12 @@ const getResultRows = ({status, center, visited_at: visitedAt, reject_reason: re
 
     return [
         {key: 'center', label: '접수처', value: center.name},
-        {key: 'visit', label: '방문 일정', value: status === ConsultationStatus.PENDING ? '확인 중' : `${formatMonthDayWeekday(visitedAt)} ${formatTime(visitedAt)}`},
+        {key: 'visit', label: '방문 일정', value: status === ConsultationStatus.PENDING ? (isPassed ? '미확정' : '확인 중') : `${formatMonthDayWeekday(visitedAt)} ${formatTime(visitedAt)}`, isHighlighted: isPassed},
     ];
 };
 
 export default function ConsultationDetail({consultationId}) {
+    const {user: me} = useAuth();
     const {data: consultation, isLoading} = useQuery({
         queryKey: ['consultations', consultationId],
         queryFn: () => consultationsApi.show(consultationId).then(res => res.data.data),
@@ -65,7 +71,10 @@ export default function ConsultationDetail({consultationId}) {
     // 실패 문구는 axiosInstance 가 띄운다
     if (consultation === undefined) return header;
 
-    const view = views[consultation.status];
+    const isPassed = isVisitPassed(consultation);
+    const view = isPassed ? passedView : views[consultation.status];
+    // 아래 버튼은 모두 지금 센터 화면이라, 다른 센터의 상담(알림으로 열 수 있다)에는 두지 않는다
+    const isCurrentCenter = consultation.center.id === me?.center?.id;
 
     return (
         <div className={bookingBottomSpaceClassName}>
@@ -88,16 +97,16 @@ export default function ConsultationDetail({consultationId}) {
                 </BookingSection>
 
                 <BookingSection title={view.result}>
-                    <BookingInfoRows rows={getResultRows(consultation)}/>
+                    <BookingInfoRows rows={getResultRows(consultation, isPassed)}/>
                 </BookingSection>
             </main>
 
-            <BookingBottomBar>
+            {isCurrentCenter && <BookingBottomBar>
                 <Link href="/mypage/inquiry" className={bookingSecondaryButtonClassName}>센터 문의</Link>
-                {consultation.status === ConsultationStatus.REJECTED
+                {consultation.status === ConsultationStatus.REJECTED || isPassed
                     ? <Link href="/pt/consult" className={bookingPrimaryButtonClassName}>다시 신청</Link>
                     : <Link href="/pt/requests" className={bookingPrimaryButtonClassName}>신청 내역</Link>}
-            </BookingBottomBar>
+            </BookingBottomBar>}
         </div>
     );
 }

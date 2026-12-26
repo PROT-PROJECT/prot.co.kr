@@ -11,6 +11,7 @@ import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
 import consultationsApi from "@/lib/api/consultationsApi";
+import {isVisitPassed} from "@/components/user/ConsultationDetail";
 import {ConsultationPurposeCounselLabel} from "@/enums/types";
 import {FormatPtBookingStatus, PtBookingStatus} from "@/enums/statuses";
 import {formatMonthDayWeekday, formatTime, getNextPageParam, getTotal} from "@/lib/util/utils";
@@ -153,12 +154,13 @@ const consultationActionClassNames = {PENDING: pendingActionClassName, ACCEPTED:
 
 function ConsultationCard({consultation}) {
     const isPending = consultation.status === PtBookingStatus.PENDING;
+    const isPassed = isVisitPassed(consultation);
 
     return (
         <li className={cardClassName}>
             <div className={badgeRowClassName}>
                 <span className={productClassName}>{ConsultationPurposeCounselLabel[consultation.purpose]}</span>
-                <span className={`${statusClassName} ${statusColorClassNames[consultation.status]}`}>{consultationStatusLabels[consultation.status]}</span>
+                <span className={`${statusClassName} ${statusColorClassNames[isPassed ? PtBookingStatus.CANCELED : consultation.status]}`}>{isPassed ? '미승인' : consultationStatusLabels[consultation.status]}</span>
             </div>
             <h2 className={`${trainerRowClassName} ${trainerNameClassName}`}>{consultation.center.name}</h2>
             <div className={scheduleRowClassName}>
