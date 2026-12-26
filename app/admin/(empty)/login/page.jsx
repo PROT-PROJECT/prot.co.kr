@@ -3,6 +3,7 @@
 import {useId, useState} from "react";
 import {useForm, useWatch} from "react-hook-form";
 import {useMutation} from "@tanstack/react-query";
+import Link from "next/link";
 import Img from "@/components/Img";
 import {authInputClassName, authLabelClassName, authSignUpTitleClassName, authSubmitClassName} from "@/components/owner/authClassNames";
 import {cardClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
@@ -55,6 +56,8 @@ export default function Page() {
 
                     <button type="submit" disabled={!isFilled || loginMutation.isPending || isLeaving} className={`mt-[24px] ${authSubmitClassName}`}>로그인</button>
                 </form>
+
+                <Link href="/admin/login/password-reset" className={`mt-[14px] block text-center text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>비밀번호 찾기</Link>
             </div>
         </div>
     );
