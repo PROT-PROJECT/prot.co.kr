@@ -8,6 +8,7 @@ import OwnerDotBadge from "@/components/owner/OwnerDotBadge";
 import OwnerListFooter from "@/components/owner/OwnerListFooter";
 import PaymentReceiptMenu from "@/components/owner/PaymentReceiptMenu";
 import PaymentReceiptModal from "@/components/owner/PaymentReceiptModal";
+import PaymentRegisterModal from "@/components/owner/PaymentRegisterModal";
 import PaymentRefundModal from "@/components/owner/PaymentRefundModal";
 import PaymentStatementModal from "@/components/owner/PaymentStatementModal";
 import {PeriodPicker, customPeriodKey, formatShortPeriodRange, getInitialPeriodForm, getSelectedPeriod} from "@/components/owner/PeriodRangeFilter";
@@ -90,6 +91,7 @@ const formatPeriodButtonLabel = selectedPeriod => (selectedPeriod.key === custom
 export default function PaymentBoard({className = ''}) {
     const {form, setForm} = useQueryForm({page: 1, ...getInitialPeriodForm(periodPresetKeys)});
     const [menuPaymentId, setMenuPaymentId] = useState(null);
+    const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
     // 환불 모달의 결제. 닫히는 동안에도 내용이 남게 닫을 때 비우지 않는다
     const [refundPayment, setRefundPayment] = useState(null);
     const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
@@ -137,6 +139,10 @@ export default function PaymentBoard({className = ''}) {
             {/* 제목과 기간. 제목 글자는 기간 버튼 위 13.84px 아래에서 시작한다 */}
             <div className="flex items-start justify-between gap-[12px]">
                 <h2 id="payment-board-title" className={`mt-[13.84px] ml-[0.19px] min-w-0 truncate font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>PT 등록 내역</h2>
+                <div className="ml-auto flex flex-none items-start gap-[8px]">
+                <button type="button" onClick={() => setIsRegisterModalOpen(true)} className={`flex h-[40px] flex-none cursor-pointer items-center rounded-[10px] bg-[var(--prot-color-brand-primary)] px-[16px] font-bold whitespace-nowrap ${labelSmallClassName} text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]`}>
+                    현장 결제 등록
+                </button>
                 {/* 기간 목록 버튼. 기간을 바꾸면 첫 페이지로 간다 */}
                 <PeriodPicker
                     presetKeys={periodPresetKeys}
@@ -146,6 +152,7 @@ export default function PaymentBoard({className = ''}) {
                     listButton={{label: `기간 목록 ${periodButtonLabel}`, className: periodButtonClassName, content: `${periodButtonLabel} ↓`}}
                     className="flex-none"
                 />
+                </div>
             </div>
 
             {/* 결제 표 카드. 제목 글자 아래 10.25px 에서 시작한다. 다크 시안은 그림자가 없다 */}
@@ -236,6 +243,7 @@ export default function PaymentBoard({className = ''}) {
                 />
             </div>
 
+            <PaymentRegisterModal isOpen={isRegisterModalOpen} onClose={() => setIsRegisterModalOpen(false)}/>
             <PaymentReceiptModal payment={receiptPayment} isOpen={isReceiptModalOpen} onClose={() => setIsReceiptModalOpen(false)}/>
             <PaymentStatementModal payment={statementPayment} isOpen={isStatementModalOpen} onClose={() => setIsStatementModalOpen(false)}/>
             <PaymentRefundModal payment={refundPayment} isOpen={isRefundModalOpen} onClose={() => setIsRefundModalOpen(false)}/>
