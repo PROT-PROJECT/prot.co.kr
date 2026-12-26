@@ -13,9 +13,9 @@ import useQueryForm from "@/hooks/useQueryForm";
 import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
 import trainerUsersApi from "@/lib/api/trainer/trainerUsersApi";
 import {bodySmallClassName, cardClassName, primaryTextClassName, secondaryTextClassName} from "@/components/trainer/trainerClassNames";
-import {FormatUserStatus, TrainerUserStatusValues} from "@/enums/statuses";
+import {FormatUserStatus, TrainerUserStatusValues, UserStatus} from "@/enums/statuses";
 import {NAME_SEARCH_WORD_MAX_LENGTH} from "@/lib/util/constants";
-import {getNextPageParam, getTotal, getTrainerUserDetail} from "@/lib/util/utils";
+import {formatRelativeDayTime, getNextPageParam, getTotal} from "@/lib/util/utils";
 import useDragScroll from "@/hooks/useDragScroll";
 
 // 트레이너 회원 목록의 이름 검색, 상태 칩, 총 인원과 정렬, 회원 행. Figma 회원_트레이너(1:11689), 다크(31:27363)
@@ -24,8 +24,8 @@ import useDragScroll from "@/hooks/useDragScroll";
 //   칩 인원은 응답의 status_counts, 전체 칩은 total_count 다. 총 N명은 고른 칩과 검색어로 걸러진 목록 수(meta.total)다 (정해야할것 트레이너연동-13)
 //   칩과 뱃지의 상태 이름은 FormatUserStatus 다 (Figma '만료임박' 은 '만료 임박')
 //   검색은 Figma 에 검색 화면이 없어서 입력칸으로 두고 입력을 마치면(검색 키) 주소에 남긴다
-// 행: 이름, 상태 뱃지(status), 아래 줄은 마지막 활동(last_activity_at, '오늘 8:00', '어제 21:00', '5.21 14:00'). 만료 회원은 '만료 / 재등록 권유' 다
-// 정렬은 고르는 화면이 Figma 에 없고 서버 기본 정렬(최근활동순) 하나뿐이라, 누를 수 없는 '최근활동순' 글자로 두고 Figma 의 ▾ 는 뺀다 (사용자 지시 12-01)
+// 행: 이름, 상태 뱃지(status), 아래 줄은 다음 수업(next_lesson_at, '오늘 19:00', '내일 08:00'). 없으면 '예정된 수업 없음', 만료 회원은 '만료 / 재등록 권유' 다
+// 정렬: Figma '정렬 / 일정순 / 이름순' 두 글자를 나란히 두고 고른 쪽을 진하게 한다. 일정순이 기본이다
 // 회원 행은 Figma 연결이 없지만, 같은 행 모양과 회원 상세 제목을 가진 회원정보_트레이너(1:11899, /trainer/users/{CenterUser id})로 간다
 // 지금 센터가 없으면 서버가 거절해서 부르지 않는다 (useTrainerCenterStatus)
 
@@ -51,6 +51,16 @@ function ChipLabel({statusKey, countPage, isLoading}) {
 
 // 행 아래 줄을 잇는 글자. Figma 가운뎃점은 상태와 권유가 목록처럼 읽히지 않게 / 로 쓴다 (사용자 지시 12-07)
 const trainerUserDetailSeparator = ' / ';
+
+// next_lesson_at 을 아직 주지 않는 서버(화면이 먼저 배포된 경우)에서는 빈 줄로 둔다
+const getScheduleDetail = ({status, next_lesson_at: nextLessonAt}) => {
+    if (nextLessonAt) return formatRelativeDayTime(nextLessonAt);
+    if (status === UserStatus.EXPIRED) return `만료${trainerUserDetailSeparator}재등록 권유`;
+
+    return nextLessonAt === null ? '예정된 수업 없음' : '';
+};
+
+const sortOptions = [{value: '', sort: 'schedule', label: '일정순'}, {value: 'name', sort: 'name', label: '이름순'}];
 
 // PROT / Badge (Size=Small). 칩 글자는 인원수가 API 값이라 폭을 고정하지 않는다
 // Figma 수정본 칩은 높이 33px, 글자가 Label small SemiBold(12px)이고 바깥 테두리에서 8px 안쪽에 있다 (테두리 1px + 7px)
@@ -90,7 +100,7 @@ export default function UserBoard() {
     // 주소에 없는 상태 값이 들어오면 전체로 보고 빈 값으로 보낸다 (그대로 보내면 서버가 422 로 거절한다)
     const selectedStatus = statusKeys.includes(form.status) ? form.status : '';
     const isNameSort = form.sort === 'name';
-    const params = {...form, status: selectedStatus, sort: isNameSort ? 'name' : ''};
+    const params = {...form, status: selectedStatus, sort: isNameSort ? 'name' : 'schedule'};
     const {isChecked, hasCenter, canLoadCenterData} = useTrainerCenterStatus();
     const {data, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
         queryKey: ['trainer', 'users', params],
@@ -148,9 +158,16 @@ export default function UserBoard() {
             <div className={`mx-[20px] mt-[8px] flex items-start justify-between gap-[12px] px-[4px] pt-[6px] font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>
                 {/* 총 인원(14px 글자, 20px 줄)은 목록을 받기 전에는 막대로 그린다 */}
                 {isListLoading ? <Skeleton className="my-[3px] h-[14px] w-[40px] rounded-[4px]"/> : <span className="whitespace-nowrap">{countPage === null ? '' : `총 ${getTotal(data)}명`}</span>}
-                <button type="button" aria-label="정렬 바꾸기" onClick={() => setForm({sort: isNameSort ? '' : 'name'})} className="relative cursor-pointer whitespace-nowrap touch-target">
-                    {isNameSort ? '이름순' : '최근활동순'}
-                </button>
+                <span className="flex gap-[14px] whitespace-nowrap">
+                    {sortOptions.map(option => {
+                        const isSelected = (option.value === 'name') === isNameSort;
+                        return (
+                            <button key={option.sort} type="button" aria-pressed={isSelected} onClick={() => setForm({sort: option.value})} className={`relative cursor-pointer touch-target ${isSelected ? `font-bold ${primaryTextClassName}` : ''}`}>
+                                {option.label}
+                            </button>
+                        );
+                    })}
+                </span>
             </div>
 
             {isListLoading && (
@@ -179,7 +196,7 @@ export default function UserBoard() {
                                         <UserStatusBadge status={trainerUser.status}/>
                                     </span>
                                     {/* 아래 줄이 비어도 행 높이가 같게 빈 칸 글자를 둔다 */}
-                                    <span className={`truncate font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{getTrainerUserDetail(trainerUser, trainerUserDetailSeparator) || '\u00a0'}</span>
+                                    <span className={`truncate font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{getScheduleDetail(trainerUser) || '\u00a0'}</span>
                                 </span>
                                 <ThemeImg className="flex-none" src="/images/app-common/icon_chevron_right.svg" darkSrc="/images/app-common/icon_chevron_right_dark.svg" width={18} height={18} alt=""/>
                             </Link>
