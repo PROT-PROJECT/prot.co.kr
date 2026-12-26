@@ -17,6 +17,7 @@ import useTrainerSatisfactionQuery from "@/hooks/useTrainerSatisfactionQuery";
 const menus = [
     {key: 'products', label: 'PT 상품 관리', href: '/trainer/mypage/products'},
     {key: 'booking-policy', label: '예약 변경 설정', href: null},
+    {key: 'confirmations', label: '수업 확인 현황', href: '/trainer/mypage/confirmations'},
     {key: 'satisfaction', label: '회원 만족도', href: '/trainer/mypage/satisfaction'},
     {key: 'reviews', label: '리뷰 관리', href: '/trainer/mypage/reviews'},
     {key: 'settlement', label: '이번달 PT 현황', href: '/trainer/mypage/settlement'},
