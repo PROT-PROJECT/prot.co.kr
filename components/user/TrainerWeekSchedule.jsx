@@ -165,7 +165,8 @@ export default function TrainerWeekSchedule({trainerId}) {
 
     if (isError && isNotFoundError(error)) return <EmptyNotice className="mx-[20px] mt-[24px]">탈퇴한 트레이너예요</EmptyNotice>;
 
-    if (isError) return null;
+    // 주 이동 줄은 남겨 다른 주로 돌아갈 수 있게 한다
+    if (isError) return weekNavigation;
 
     const weekDates = weekdayColumns.map((_, index) => addDays(schedule.started_on, index));
     const nowTime = formatTime(new Date());
