@@ -174,13 +174,6 @@ export default function WorkoutProgress({workoutId}) {
     // 마지막 세트를 마쳐 운동 기록으로 떠나는 중인지. 화면이 바뀌기 전까지 [세트 완료] 를 다시 누르지 않게 막아 둔다
     const [isLeaving, setIsLeaving] = useState(false);
 
-    // 마지막 세트의 응답(끝난 운동). 바로 캐시에 넣으면 운동 기록으로 가기 전에 끝난 운동 화면이 잠깐 그려져서, 이 화면을 떠날 때(언마운트) 넣는다
-    const completedWorkoutRef = useRef(null);
-
-    useEffect(() => () => {
-        if (completedWorkoutRef.current !== null) queryClient.setQueryData(workoutQueryKey(workoutId), completedWorkoutRef.current);
-    }, [queryClient, workoutId]);
-
     // setOrder: 마친 세트 번호 (알림 문구), restSeconds: 마친 세트가 든 운동의 휴식 시간(초). 비어 있거나 0초면 휴식 없이 다음 세트를 보여 준다
     const completeSetMutation = useMutation({
         mutationFn: ({params}) => workoutsApi.storeSet(workoutId, params),
@@ -194,8 +187,9 @@ export default function WorkoutProgress({workoutId}) {
             // 서버가 운동을 끝낸 시각으로 그날 출석의 퇴장을 남겨서 체크인 출석도 다시 받는다 (사용자 결정 12-15)
             if (nextWorkout.ended_at !== null) {
                 queryClient.invalidateQueries({queryKey: ['check-ins']});
-                completedWorkoutRef.current = nextWorkout;
+                // 운동 기록 화면이 진행 중이던 옛 캐시로 시간을 다시 켜지 않게, 떠나기 전에 끝난 운동을 넣는다. 그사이 이 화면은 isLeaving 이라 뼈대만 그린다
                 setIsLeaving(true);
+                queryClient.setQueryData(workoutQueryKey(workoutId), nextWorkout);
                 router.replace(`/workout/record?workout_id=${workoutId}`);
                 return;
             }
@@ -222,7 +216,7 @@ export default function WorkoutProgress({workoutId}) {
         if (isRoutineless) router.replace('/home');
     }, [isRoutineless, router]);
 
-    if (isLoading || isRoutineless) return <WorkoutProgressSkeleton/>;
+    if (isLoading || isRoutineless || isLeaving) return <WorkoutProgressSkeleton/>;
 
     // 실패 문구는 axiosInstance 가 알림으로 띄운다 (다른 회원의 운동 기록 등). 닫기로 나갈 수 있게 머리줄만 그린다
     if (isError) return <WorkoutHeader/>;
@@ -265,13 +259,16 @@ function InProgressWorkout({workout, currentExercise, measuredAt, restTimer, onC
     const [weight, setWeight] = useState(currentRoutineSet.weight);
     const [reps, setReps] = useState(currentRoutineSet.reps);
 
-    // 세트 카드 값은 트레이너가 작성한 목표값이다
-    const sets = currentExercise.routine_sets.map(routineSet => ({
-        number: routineSet.order,
-        status: getSetStatus(routineSet, completedRoutineSetIds, workout.current_routine_set_id),
-        weight: routineSet.weight,
-        reps: routineSet.reps,
-    }));
+    // 끝낸 세트는 기록한 값, 나머지는 트레이너가 작성한 목표값
+    const sets = currentExercise.routine_sets.map(routineSet => {
+        const recordedSet = workout.workout_sets.find(workoutSet => workoutSet.routine_set_id === routineSet.id);
+        return {
+            number: routineSet.order,
+            status: getSetStatus(routineSet, completedRoutineSetIds, workout.current_routine_set_id),
+            weight: (recordedSet ?? routineSet).weight,
+            reps: (recordedSet ?? routineSet).reps,
+        };
+    });
 
     // 휴식 시간은 운동마다 트레이너가 정한다. 비어 있거나 0초면 휴식 문구 없이 그린다 (세트를 마쳐도 휴식 시간을 세지 않는다)
     const completeLabel = hasRestTime(currentExercise.rest_seconds) ? `세트 완료 (휴식 ${currentExercise.rest_seconds}초)` : '세트 완료';

@@ -255,7 +255,7 @@ export function WorkoutSetInputSkeleton() {
             <span className="h-px w-full bg-[var(--prot-color-border-default)] dark:bg-[var(--prot-dark-border-default)]"/>
             <p className={`flex items-center justify-between gap-[12px] whitespace-nowrap ${captionClassName} ${secondaryTextClassName}`}>
                 <span className="font-normal">직전 세트</span>
-                <Skeleton className="my-[3px] h-[12px] w-[64px] rounded-[4px]"/>
+                <Skeleton as="span" className="my-[3px] h-[12px] w-[64px] rounded-[4px]"/>
             </p>
         </section>
     );

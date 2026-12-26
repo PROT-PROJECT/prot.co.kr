@@ -18,7 +18,7 @@ const earnedMilliseconds = 1300;
 const cardClassName = 'flex flex-col gap-[10px] rounded-[16px] border border-[var(--prot-color-border-default)] bg-[var(--prot-color-surface-default)] px-[16px] pt-[12px] pb-[14px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]';
 
 const getProgressLabel = (growth) => {
-    if (growth.attendance_count === 0) return `첫 출석을 하면 ${FormatMemberTitle[MemberTitle.STARTER]}가 돼요`;
+    if (growth.xp_title === null) return `첫 출석을 하면 ${FormatMemberTitle[MemberTitle.STARTER]}가 돼요`;
     if (growth.today_xp !== null) return `오늘 체크인 +${growth.today_xp} XP`;
     if (growth.streak_weeks > 0) return `주 ${WEEKLY_GOAL_DAYS}일씩 ${growth.streak_weeks}주 연속`;
 

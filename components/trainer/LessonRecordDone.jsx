@@ -1,7 +1,8 @@
 'use client';
 
 import Link from "next/link";
-import {useSearchParams} from "next/navigation";
+import {useEffect} from "react";
+import {useRouter, useSearchParams} from "next/navigation";
 import {useQueries} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
 import {
@@ -69,6 +70,7 @@ const groupByDate = (lessons) => lessons.reduce((groups, lesson) => {
 
 export default function LessonRecordDone() {
     const goBack = useGoBack(LESSON_RECORDS_PATH);
+    const router = useRouter();
     const searchParams = useSearchParams();
     const lessonIds = parseLessonIds(searchParams.get('lesson_ids'));
     // 보내고 돌아오면 다시 받아 '보냄' 으로 바꾼다 (staleTime 0)
@@ -81,12 +83,18 @@ export default function LessonRecordDone() {
     });
     const isLoading = lessonQueries.some(query => query.data === undefined && !query.isError);
     // 불러오기에 실패한 수업은 빼고 그린다 (실패 문구는 axiosInstance 가 띄운다)
-    const lessons = lessonQueries.filter(query => query.data !== undefined).map(query => query.data);
+    // 일지를 쓰지 않은 수업(주소를 직접 연 경우 등)도 뺀다. 저장한 일지가 하나도 없으면 작성할 수업 선택으로 보낸다
+    const lessons = lessonQueries.map(query => query.data).filter(lesson => lesson && lesson.journal !== null);
+    const hasNoJournal = !isLoading && lessons.length === 0 && lessonQueries.every(query => !query.isError);
+
+    useEffect(() => {
+        if (hasNoJournal) router.replace(LESSON_RECORDS_PATH);
+    }, [hasNoJournal, router]);
 
     return (
         <>
             <main className={recordContentClassName}>
-                <LessonRecordIntro title={`일지 ${lessonIds.length}건을 저장했어요`} description="회원에게 보낼 일지를 열어 내용을 확인하세요."/>
+                <LessonRecordIntro title={`일지 ${isLoading ? lessonIds.length : lessons.length}건을 저장했어요`} description="회원에게 보낼 일지를 열어 내용을 확인하세요."/>
 
                 {isLoading ? (
                     <div aria-busy="true" className="mt-[20px] flex flex-col gap-[10px]">
