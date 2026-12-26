@@ -20,7 +20,7 @@ const detailValueClassName = `-mt-[1.66px] font-bold ${bodySmallClassName} ${pri
 // initial: 원 안 글자 (트레이너 이름의 성을 뺀 첫 글자), trainerName: 트레이너 (김민수 트레이너), centerName: 센터와 장소 (스트롱핏 강남점)
 // dateLabel: 날짜 (5월 14일 (수)), timeLabel: 시간 (19:00 - 20:00), productName: 구분 (PT 1회권, 60분)
 // className: 위 간격. 트레이너 원은 Figma 수정본(12-04)에서 예약 신청 시트와 PT 예약 화면 모두 brand primary 다
-export default function BookingLessonCard({initial, trainerName, centerName, dateLabel, timeLabel, productName, className = ''}) {
+export default function BookingLessonCard({initial, trainerName, centerName, subtitle = centerName, dateLabel, timeLabel, productName, productLabel = '구분', className = ''}) {
     return (
         <div className={`rounded-[var(--prot-shared-cornerradius-16,16px)] border border-[var(--prot-color-brand-primary-alpha-13)] bg-[var(--prot-color-surface-default)] px-[15.67px] pt-[15.66px] pb-[13.67px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.05)] dark:drop-shadow-[0px_4px_6px_rgba(20,20,20,0.2)] ${className}`}>
             <div className="flex items-start gap-[12px]">
@@ -29,7 +29,7 @@ export default function BookingLessonCard({initial, trainerName, centerName, dat
                 </span>
                 <span className={`mt-[3.67px] flex min-w-0 flex-1 flex-col gap-[3px] ${bodySmallClassName}`}>
                     <span className={`font-extrabold wrap-anywhere ${primaryTextClassName}`}>{trainerName}</span>
-                    <span className={`font-normal wrap-anywhere ${secondaryTextClassName}`}>{centerName}</span>
+                    <span className={`font-normal wrap-anywhere ${secondaryTextClassName}`}>{subtitle}</span>
                 </span>
             </div>
             {/* 위 간격은 센터명 아래 끝(카드 안쪽 62.33px) 기준이다. 두 번째 칸은 Figma 에서 카드 안쪽 179px 에서 시작한다. 좌우 여백이 같을 때 칸 사이 10px 이면 같은 자리다 */}
@@ -47,7 +47,7 @@ export default function BookingLessonCard({initial, trainerName, centerName, dat
                     <dd className={`${detailValueClassName} wrap-anywhere`}>{centerName}</dd>
                 </div>
                 <div className="flex min-w-0 flex-col">
-                    <dt className={detailLabelClassName}>구분</dt>
+                    <dt className={detailLabelClassName}>{productLabel}</dt>
                     <dd className={`${detailValueClassName} wrap-anywhere`}>{productName}</dd>
                 </div>
             </dl>

@@ -187,6 +187,12 @@ export const FormatConsultationPurpose = {
     [ConsultationPurpose.PT]: 'PT 등록',
 };
 
+// 회원 신청 내역, 상담 상세의 목적 이름 (Figma 'PT 상담')
+export const ConsultationPurposeCounselLabel = {
+    [ConsultationPurpose.MEMBERSHIP]: '회원권 상담',
+    [ConsultationPurpose.PT]: 'PT 상담',
+};
+
 export const ConversationType = {
     USER_TRAINER: 'USER_TRAINER',
     OWNER_USER: 'OWNER_USER',
