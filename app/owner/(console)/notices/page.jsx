@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {Suspense} from "react";
 import ThemeImg from "@/components/ThemeImg";
+import HqNoticeList from "@/components/owner/HqNoticeList";
 import NoticeBoard from "@/components/owner/NoticeBoard";
 import NoticeMetricCards from "@/components/owner/NoticeMetricCards";
 import OwnerCurrentCenterName from "@/components/owner/OwnerCurrentCenterName";
@@ -23,6 +24,8 @@ export default function Page() {
             <h1 className="font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">공지/이벤트</h1>
             {/* 센터 이름이 들어가는 문구라 길면 줄을 바꾼다 */}
             <p className="mt-[1.56px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]"><OwnerCurrentCenterName separator=" "/>회원 앱에 노출되는 공지사항과 이벤트를 관리하세요</p>
+
+            <HqNoticeList/>
 
             <NoticeMetricCards/>
 
