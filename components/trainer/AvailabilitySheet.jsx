@@ -123,7 +123,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
     const confirmDelete = async () => {
         const isConfirmed = await showConfirm({
             title: '이 시간을 삭제할까요?',
-            description: `${FormatAvailabilityRepeat[availability.repeat_type]} ${FormatWeekday[availability.day]} ${availability.start_time}~${availability.end_time}에는 새로운 예약을 받을 수 없게 돼요.`,
+            description: `${FormatAvailabilityRepeat[availability.repeat_type]} ${FormatWeekday[availability.day]} ${availability.start_time}~${availability.end_time}에는 새로운 예약을 받을 수 없어요.`,
             confirmLabel: '삭제하기',
             cancelLabel: '취소',
         });
@@ -174,7 +174,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
             <div className="flex flex-col gap-[var(--prot-shared-itemspacing-8,8px)] px-[var(--prot-shared-paddingleft-22,22px)]">
                 <div className="flex flex-col gap-[var(--prot-shared-itemspacing-4,4px)] pb-[var(--prot-shared-paddingbottom-20,20px)]">
                     <h2 id={titleId} className={`font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>{isEdit ? '예약 가능 시간 수정' : '가능시간 등록'}</h2>
-                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{isEdit ? '예약을 받을 요일과 시간을 설정해요' : '회원이 이 시간에 예약할 수 있어요'}</p>
+                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{isEdit ? '예약을 받을 요일과 시간을 변경해요' : '회원이 이 시간에 예약할 수 있어요'}</p>
                 </div>
 
                 <div className="flex flex-col gap-[var(--prot-shared-itemspacing-12,12px)]">
