@@ -2,9 +2,10 @@
 
 import {useId, useState} from "react";
 import Link from "next/link";
-import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
 import {dialogPanelClassName, dialogTitleClassName, modalButtonClassName, modalPrimaryButtonClassName, stateModalButtonRowClassName} from "@/components/app/DoneModalParts";
+import useLessonConfirmationsQuery from "@/hooks/useLessonConfirmationsQuery";
 import lessonsApi from "@/lib/api/lessonsApi";
 import {formatMonthDayWeekday} from "@/lib/util/utils";
 
@@ -20,10 +21,7 @@ export default function LessonConfirmPrompt() {
     const [isClosed, setIsClosed] = useState(false);
     // 방금 답한 결과. 있으면 완료 안내를 보여 준다
     const [answer, setAnswer] = useState(null);
-    const {data: lessons} = useQuery({
-        queryKey: ['lesson-confirmations'],
-        queryFn: () => lessonsApi.confirmations().then(response => response.data.data),
-    });
+    const {data: lessons} = useLessonConfirmationsQuery();
     const lesson = lessons?.[0];
 
     const confirmMutation = useMutation({
