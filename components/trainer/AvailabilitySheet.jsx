@@ -11,6 +11,7 @@ import {nativePickerClassName} from "@/components/app/inputClassNames";
 // 예약 단위, 종료일 카드는 PROT / Card (Kind=Schedule 92, Content 93) 로 회원 화면 카드와 같은 클래스다
 import {cardClassName} from "@/components/trainer/trainerClassNames";
 import SwitchTrack from "@/components/app/SwitchTrack";
+import {showConfirm} from "@/lib/util/dialog";
 import trainerAvailabilitiesApi from "@/lib/api/trainer/trainerAvailabilitiesApi";
 import {AvailabilityRepeat, FormatAvailabilityRepeat, FormatWeekday, WeekdayDays} from "@/enums/types";
 import {formatDate, formatMinutesOfDay, formatMonthDay, toSelectOptions} from "@/lib/util/utils";
@@ -80,8 +81,10 @@ function SettingRowContent({label, value}) {
     );
 }
 
+// availability 가 있으면 수정 시트다 (Figma '예약 가능 시간 / 수정'). 삭제와 수정 완료는 onClose 로 닫는다. 이미 잡힌 수업은 그대로 남는다
 // isOpen: 열림 여부, onClose: 닫기 (손잡이, 취소, 딤, 끌어내리기), onSubmit: 등록이 끝났을 때 등록한 가능시간(응답)으로 부른다 (등록 완료 모달을 띄운다)
-export default function AvailabilitySheet({isOpen, onClose, onSubmit}) {
+export default function AvailabilitySheet({isOpen, onClose, onSubmit, availability = null}) {
+    const isEdit = availability !== null;
     const queryClient = useQueryClient();
     const [day, setDay] = useState(null);
     const [startTime, setStartTime] = useState(null);
@@ -93,7 +96,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit}) {
     const [wasOpen, setWasOpen] = useState(isOpen);
 
     const registerMutation = useMutation({
-        mutationFn: () => trainerAvailabilitiesApi.store({
+        mutationFn: () => (isEdit ? params => trainerAvailabilitiesApi.update(availability.id, params) : trainerAvailabilitiesApi.store)({
             day,
             start_time: startTime,
             end_time: endTime,
@@ -103,21 +106,40 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit}) {
             notify_users: isNotifyEnabled ? 1 : 0,
         }),
         onSuccess: (response) => {
-            onSubmit(response.data.data);
+            if (isEdit) onClose();
+            else onSubmit(response.data.data);
             return queryClient.invalidateQueries({queryKey: ['trainer', 'availabilities']});
         },
     });
+
+    const deleteMutation = useMutation({
+        mutationFn: () => trainerAvailabilitiesApi.destroy(availability.id),
+        onSuccess: () => {
+            onClose();
+            return queryClient.invalidateQueries({queryKey: ['trainer', 'availabilities']});
+        },
+    });
+
+    const confirmDelete = async () => {
+        const isConfirmed = await showConfirm({
+            title: '이 시간을 삭제할까요?',
+            description: `${FormatAvailabilityRepeat[availability.repeat_type]} ${FormatWeekday[availability.day]} ${availability.start_time}~${availability.end_time}에는 새로운 예약을 받을 수 없게 돼요.`,
+            confirmLabel: '삭제하기',
+            cancelLabel: '취소',
+        });
+        if (isConfirmed) deleteMutation.mutate();
+    };
 
     // 닫혔다가 열리는 렌더에서 바로 처음 값으로 되돌린다 (이전 값이 한 번도 그려지지 않게 effect 가 아니라 렌더 중에 바꾼다)
     if (isOpen !== wasOpen) {
         setWasOpen(isOpen);
         if (isOpen) {
-            setDay(null);
-            setStartTime(null);
-            setEndTime(null);
-            setRepeatKey(initialRepeatKey);
-            setSlotMinutes(initialSlotMinutes);
-            setEndedOn(null);
+            setDay(availability?.day ?? null);
+            setStartTime(availability?.start_time ?? null);
+            setEndTime(availability?.end_time ?? null);
+            setRepeatKey(availability?.repeat_type ?? initialRepeatKey);
+            setSlotMinutes(availability?.slot_minutes ?? initialSlotMinutes);
+            setEndedOn(availability?.ended_on ?? null);
             setIsNotifyEnabled(true);
         }
     }
@@ -151,8 +173,8 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit}) {
 
             <div className="flex flex-col gap-[var(--prot-shared-itemspacing-8,8px)] px-[var(--prot-shared-paddingleft-22,22px)]">
                 <div className="flex flex-col gap-[var(--prot-shared-itemspacing-4,4px)] pb-[var(--prot-shared-paddingbottom-20,20px)]">
-                    <h2 id={titleId} className={`font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>가능시간 등록</h2>
-                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>회원이 이 시간에 예약할 수 있어요</p>
+                    <h2 id={titleId} className={`font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>{isEdit ? '예약 가능 시간 수정' : '가능시간 등록'}</h2>
+                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{isEdit ? '예약을 받을 요일과 시간을 설정해요' : '회원이 이 시간에 예약할 수 있어요'}</p>
                 </div>
 
                 <div className="flex flex-col gap-[var(--prot-shared-itemspacing-12,12px)]">
@@ -206,8 +228,8 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit}) {
 
                 {/* Figma 버튼 폭 비율(121.45 : 216.55)대로 나눈다 */}
                 <div className="grid grid-cols-[121.45fr_216.55fr] gap-[var(--prot-shared-itemspacing-8,8px)] pt-[var(--prot-shared-paddingtop-10,10px)]">
-                    <button type="button" onClick={onClose} className={`h-[50px] min-w-0 ${secondaryButtonClassName} ${labelClassName}`}>취소</button>
-                    <button type="button" onClick={() => registerMutation.mutate()} disabled={isSubmitDisabled} aria-haspopup="dialog" className={`h-[50px] min-w-0 ${isSubmitDisabled ? disabledPrimaryButtonClassName : primaryButtonClassName} ${labelClassName}`}>등록 완료</button>
+                    <button type="button" onClick={isEdit ? confirmDelete : onClose} disabled={deleteMutation.isPending} className={`h-[50px] min-w-0 ${secondaryButtonClassName} ${labelClassName}`}>{isEdit ? '삭제' : '취소'}</button>
+                    <button type="button" onClick={() => registerMutation.mutate()} disabled={isSubmitDisabled} aria-haspopup={isEdit ? undefined : 'dialog'} className={`h-[50px] min-w-0 ${isSubmitDisabled ? disabledPrimaryButtonClassName : primaryButtonClassName} ${labelClassName}`}>{isEdit ? '수정 완료' : '등록 완료'}</button>
                 </div>
             </div>
         </BottomSheet>

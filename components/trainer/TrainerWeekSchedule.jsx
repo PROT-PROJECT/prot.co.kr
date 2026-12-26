@@ -1,10 +1,12 @@
 'use client';
 
+import {useState} from "react";
 import Link from "next/link";
 import {useQuery} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
 import HomeIconDot from "@/components/app/HomeIconDot";
 import Skeleton from "@/components/app/Skeleton";
+import AvailabilitySheet from "@/components/trainer/AvailabilitySheet";
 import LessonDetailSheet from "@/components/trainer/LessonDetailSheet";
 import NoCenterNotice from "@/components/trainer/NoCenterNotice";
 import useLessonDetailSheet from "@/hooks/useLessonDetailSheet";
@@ -103,6 +105,9 @@ export default function TrainerWeekSchedule() {
     });
     const {data: pendingBookingCount, isError: isPendingBookingCountError} = useTrainerPendingBookingCountQuery(canLoadCenterData);
     const lessonSheet = useLessonDetailSheet();
+    // 가능 칸을 누르면 수정 시트를 띄운다. 닫는 전환 동안 내용이 남게 값은 비우지 않는다
+    const [editing, setEditing] = useState(null);
+    const [isEditOpen, setIsEditOpen] = useState(false);
     // 근무 센터가 없어지면 쿼리가 멈춰 이전 센터의 수가 남아서, 홈 승인 대기 카드처럼 센터가 있을 때만 본다. 다시 받기에 실패하면 홈 아이콘 점처럼 그리지 않는다
     const hasPendingBooking = hasCenter && !isPendingBookingCountError && pendingBookingCount !== undefined && pendingBookingCount > 0;
 
@@ -204,7 +209,20 @@ export default function TrainerWeekSchedule() {
                                 if (slotStyle === null) return null;
 
                                 return (
-                                    <div key={`available-${availability.date}-${availability.start_time}`} style={slotStyle} className={`row-start-1 mx-[2px] self-start rounded-[var(--prot-shared-cornerradius-6,6px)] border border-dashed border-[var(--prot-color-status-success-alpha-53)] bg-[var(--prot-color-status-success-alpha-12)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-feedback-successSurface)] ${getColumnClassName(availability.date)}`}/>
+                                    <button
+                                        key={`available-${availability.date}-${availability.start_time}`}
+                                        type="button"
+                                        aria-haspopup="dialog"
+                                        aria-label={`${formatMonthDay(availability.date)} ${availability.start_time} ~ ${availability.end_time} 가능시간 수정`}
+                                        // 서버가 아직 예전이면 id 가 없어 누르지 못한다
+                                        disabled={availability.id === undefined}
+                                        onClick={() => {
+                                            setEditing(availability);
+                                            setIsEditOpen(true);
+                                        }}
+                                        style={slotStyle}
+                                        className={`pointer-events-auto cursor-pointer row-start-1 mx-[2px] self-start rounded-[var(--prot-shared-cornerradius-6,6px)] border border-dashed border-[var(--prot-color-status-success-alpha-53)] bg-[var(--prot-color-status-success-alpha-12)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-feedback-successSurface)] ${getColumnClassName(availability.date)}`}
+                                    />
                                 );
                             })}
                             {/* 마감 칸은 가능 칸 위에 겹쳐 그린다. 회원 이름은 API 값이라 칸보다 길면 말줄임하고, 39분보다 짧은 수업은 칸이 글자 줄보다 낮아 칸 밖을 잘라 낸다 */}
@@ -234,6 +252,7 @@ export default function TrainerWeekSchedule() {
             </main>
 
             <LessonDetailSheet {...lessonSheet.sheetProps}/>
+            <AvailabilitySheet isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} availability={editing}/>
         </>
     );
 }

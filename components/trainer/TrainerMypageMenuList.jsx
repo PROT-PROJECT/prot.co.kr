@@ -20,6 +20,7 @@ const menus = [
     {key: 'satisfaction', label: '회원 만족도', href: '/trainer/mypage/satisfaction'},
     {key: 'reviews', label: '리뷰 관리', href: '/trainer/mypage/reviews'},
     {key: 'settlement', label: '이번달 PT 현황', href: '/trainer/mypage/settlement'},
+    {key: 'payments', label: '결제 내역', href: '/trainer/mypage/payments'},
     {key: 'notification', label: '알림 설정', href: '/trainer/mypage/notification-settings'},
 ];
 
