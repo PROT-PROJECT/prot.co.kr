@@ -64,7 +64,12 @@ function SatisfactionForm({lessonId, satisfactionData}) {
     const [satisfaction, setSatisfaction] = useState(lesson.satisfaction);
     const [keywords, setKeywords] = useState(satisfactionData.keywords);
     const [reviewText, setReviewText] = useState(review === null ? '' : review.content);
+    const [opinion, setOpinion] = useState(satisfactionData.opinion ?? '');
     const [isDoneOpen, setIsDoneOpen] = useState(false);
+    const opinionInputId = useId();
+    const isDisliked = satisfaction === Satisfaction.DISLIKE;
+    // '아쉬워요' 에서는 공개되는 후기 칸을 숨긴다 (불만이 프로필에 올라가지 않게). 이미 남긴 후기가 있으면 고칠 수 있게 둔다
+    const isReviewShown = !isDisliked || review !== null;
 
     const saveMutation = useMutation({
         mutationFn: (params) => lessonsApi.updateSatisfaction(lessonId, params),
@@ -80,7 +85,7 @@ function SatisfactionForm({lessonId, satisfactionData}) {
     const submit = async () => {
         const trimmedReview = reviewText.trim();
 
-        if (trimmedReview === '' && review !== null) {
+        if (isReviewShown && trimmedReview === '' && review !== null) {
             const isConfirmed = await showConfirm({
                 title: '후기를 삭제할까요?',
                 description: review.reply === null ? '후기 글을 비우고 저장하면 남긴 후기가 삭제돼요.' : '후기 글을 비우고 저장하면 남긴 후기와 트레이너 답글이 삭제돼요.',
@@ -93,7 +98,9 @@ function SatisfactionForm({lessonId, satisfactionData}) {
         saveMutation.mutate({
             satisfaction,
             keywords: satisfaction === Satisfaction.LIKE && keywords.length > 0 ? keywords : null,
-            review: trimmedReview === '' ? null : trimmedReview,
+            // 칸을 숨겼으면 보내지 않는다. null 은 후기 삭제다
+            ...(isReviewShown && {review: trimmedReview === '' ? null : trimmedReview}),
+            ...(isDisliked && {opinion: opinion.trim() || null}),
         });
     };
 
@@ -119,7 +126,22 @@ function SatisfactionForm({lessonId, satisfactionData}) {
                 })}
             </div>
 
-            <SatisfactionNotice/>
+            {isDisliked ? <p className={`mt-[26px] px-[20px] font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>작성한 의견은 센터 대표님만 볼 수 있어요.</p> : <SatisfactionNotice/>}
+
+            {isDisliked && (
+                <section className="mt-[32px] px-[20px]">
+                    <label htmlFor={opinionInputId} className={`block ${sectionTitleClassName}`}>어떤 점이 아쉬웠나요?</label>
+                    <textarea
+                        id={opinionInputId}
+                        value={opinion}
+                        onChange={event => setOpinion(event.target.value)}
+                        maxLength={REVIEW_MAX_LENGTH}
+                        placeholder="센터가 개선했으면 하는 점을 적어 주세요."
+                        className={reviewTextareaClassName}
+                    />
+                    <p className={`mt-[6px] font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>프로필에는 공개되지 않아요.</p>
+                </section>
+            )}
 
             {satisfaction === Satisfaction.LIKE && (
                 <section className="mt-[32px] px-[20px]">
@@ -140,7 +162,7 @@ function SatisfactionForm({lessonId, satisfactionData}) {
                 </section>
             )}
 
-            <section className="mt-[32px] px-[20px]">
+            {isReviewShown && <section className="mt-[32px] px-[20px]">
                 <ReviewLabel htmlFor={reviewInputId}/>
                 <ReviewNotice/>
                 <textarea
@@ -153,7 +175,7 @@ function SatisfactionForm({lessonId, satisfactionData}) {
                 />
                 <p className="mt-[6px] text-right font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]">{`${reviewText.length} / ${REVIEW_MAX_LENGTH}`}</p>
                 {review !== null && review.reply !== null && <ReviewReplyBox label="트레이너 답글" reply={review.reply} className="mt-[12px]"/>}
-            </section>
+            </section>}
 
             <div className={bottomButtonBarClassName}>
                 <button type="button" onClick={submit} disabled={!canSubmit} className={`${saveButtonClassName} ${canSubmit ? primaryButtonClassName : disabledPrimaryButtonClassName}`}>저장하기</button>
@@ -164,6 +186,7 @@ function SatisfactionForm({lessonId, satisfactionData}) {
                 onClose={() => setIsDoneOpen(false)}
                 trainerId={lesson.trainer.id}
                 isTrainerViewable={satisfactionData.is_trainer_viewable === 1}
+                isDisliked={isDisliked}
             />
         </div>
     );
@@ -232,7 +255,7 @@ function LessonSatisfactionSkeleton() {
     );
 }
 
-function SatisfactionDoneModal({isOpen, onClose, trainerId, isTrainerViewable}) {
+function SatisfactionDoneModal({isOpen, onClose, trainerId, isTrainerViewable, isDisliked}) {
     const titleId = useId();
     const buttonClassName = `${modalButtonClassName} w-full ${modalPrimaryButtonClassName}`;
 
@@ -247,10 +270,10 @@ function SatisfactionDoneModal({isOpen, onClose, trainerId, isTrainerViewable}) 
             panelClassName="flex flex-col gap-[16px] rounded-[22.091px] border-[1.381px] border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-surface-default)] p-[20px] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[var(--prot-dark-surface-elevated)] dark:shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.05)] dark:drop-shadow-[0px_4px_6px_rgba(20,20,20,0.2)]"
         >
             <div className="flex flex-col gap-[6px]">
-                <h2 id={titleId} className="font-semibold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]">응답을 저장했어요</h2>
-                <p className={`font-normal ${bodySmallClassName} ${primaryTextClassName}`}>선택한 응답을 저장했어요.</p>
+                <h2 id={titleId} className="font-semibold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]">{isDisliked ? '의견을 전달했어요' : '응답을 저장했어요'}</h2>
+                <p className={`font-normal ${bodySmallClassName} ${primaryTextClassName}`}>{isDisliked ? '작성하신 내용은 센터 대표님만 볼 수 있어요. 트레이너 프로필에는 공개되지 않아요.' : '선택한 응답을 저장했어요.'}</p>
             </div>
-            {isTrainerViewable ? (
+            {isTrainerViewable && !isDisliked ? (
                 <Link href={`/trainers/${trainerId}`} replace className={buttonClassName}>트레이너 프로필 보기</Link>
             ) : (
                 <button type="button" onClick={onClose} className={buttonClassName}>확인</button>
