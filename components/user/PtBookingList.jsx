@@ -1,9 +1,8 @@
 'use client';
 
 import Link from "next/link";
-import {useInfiniteQuery} from "@tanstack/react-query";
+import {useInfiniteQuery, useQuery} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
-import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import {EmptyNoticeWithLink} from "@/components/app/EmptyNoticeLink";
 import Skeleton from "@/components/app/Skeleton";
@@ -11,11 +10,13 @@ import {getPtBookingView} from "@/components/user/BookingDetailParts";
 import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
+import consultationsApi from "@/lib/api/consultationsApi";
+import {ConsultationPurposeCounselLabel} from "@/enums/types";
 import {FormatPtBookingStatus, PtBookingStatus} from "@/enums/statuses";
 import {formatMonthDayWeekday, formatTime, getNextPageParam, getTotal} from "@/lib/util/utils";
 
 // 회원앱 신청내역 카드 목록 (GET /api/pt-bookings, 무한스크롤). 지금 센터 명부 행의 모든 상태 PT 예약 신청이 최근에 신청한 것부터 나온다 (정해야할것 07-15)
-// 05 상담 신청은 넣지 않는다. Figma "PT 상담 / 박서연 트레이너" 카드는 트레이너 상품 이름이 PT 상담인 PT 예약이다 (정해야할것 07-1)
+// 상담 신청(GET /api/consultations)도 신청한 시각 순서로 섞는다 (Figma '신청 내역 / PT 상담'). 상담에는 트레이너가 없어 카드 이름은 헬스장이다
 // 카드: 상품 뱃지는 product_name, 이름은 trainer.name, 일시는 scheduled_started_at, 상태 뱃지는 예약 상세와 같이 status, lesson_status, is_start_passed 로 고른다 (getPtBookingView)
 // 아래 버튼: 변경하기는 is_reschedulable, 취소하기는 is_cancelable 이 1 일 때 그리고(서버가 정한다, 사용자 지시 11-21 정해야할것 정책-3), 승인은 일정보기(예약 관리), 반려는 문의하기(그 트레이너와의 대화)를 더한다
 // 승인 카드 취소하기는 Figma 수정본의 예약 취소 화면(취소 확인 997:20442)으로 가고, 대기 카드 취소하기는 확인 모달 뒤 바로 취소한다
@@ -105,22 +106,69 @@ export default function PtBookingList() {
         staleTime: 0,
     });
 
-    if (isLoading) return <PtBookingListSkeleton/>;
+    // 회원의 상담은 몇 건 안 돼 한 번에 받는다
+    const consultationsQuery = useQuery({
+        queryKey: ['consultations'],
+        queryFn: () => consultationsApi.index({per_page: 50}).then(res => res.data.data),
+        staleTime: 0,
+    });
+
+    if (isLoading || consultationsQuery.isLoading) return <PtBookingListSkeleton/>;
 
     // 실패 문구는 axiosInstance 가 알림으로 띄운다. 선택한 헬스장이 없다는 거절은 CenterGuard 가 내 정보를 다시 받은 뒤 띄우거나 센터 선택으로 보낸다. 다시 받기만 실패했으면 받아 둔 목록으로 계속 그린다
     if (isError && data === undefined) return null;
 
-    if (getTotal(data) === 0) {
+    const consultations = consultationsQuery.data ?? [];
+
+    if (getTotal(data) === 0 && consultations.length === 0) {
         return <EmptyNoticeWithLink className="mt-[21.859px]" notice="아직 신청 내역이 없어요" href="/trainers" linkLabel="트레이너 찾기" isCentered/>;
     }
 
     return (
         <>
             <ul className={listClassName}>
-                <InfiniteList data={data} renderer={ptBooking => <PtBookingCard key={ptBooking.id} ptBooking={ptBooking}/>}/>
+                {mergeRequests(data.pages.flatMap(page => page.data), consultations, hasNextPage).map(({ptBooking, consultation}) => (
+                    ptBooking
+                        ? <PtBookingCard key={ptBooking.id} ptBooking={ptBooking}/>
+                        : <ConsultationCard key={`consultation-${consultation.id}`} consultation={consultation}/>
+                ))}
             </ul>
             <InfinitePagination hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} fetchNextPage={fetchNextPage}/>
         </>
+    );
+}
+
+// 신청한 시각이 최근인 것부터. 아직 안 받은 PT 예약이 남아 있으면 그보다 오래된 상담은 다음 쪽을 받은 뒤에 넣는다
+const mergeRequests = (ptBookings, consultations, hasNextPage) => {
+    const oldestAt = hasNextPage ? ptBookings.at(-1)?.created_at : '';
+
+    return [
+        ...ptBookings.map(ptBooking => ({createdAt: ptBooking.created_at, ptBooking})),
+        ...consultations.filter(consultation => consultation.created_at >= oldestAt).map(consultation => ({createdAt: consultation.created_at, consultation})),
+    ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+};
+
+const consultationStatusLabels = {PENDING: '대기', ACCEPTED: '승인', REJECTED: '반려'};
+const consultationActionClassNames = {PENDING: pendingActionClassName, ACCEPTED: acceptedActionClassName, REJECTED: rejectedActionClassName};
+
+function ConsultationCard({consultation}) {
+    const isPending = consultation.status === PtBookingStatus.PENDING;
+
+    return (
+        <li className={cardClassName}>
+            <div className={badgeRowClassName}>
+                <span className={productClassName}>{ConsultationPurposeCounselLabel[consultation.purpose]}</span>
+                <span className={`${statusClassName} ${statusColorClassNames[consultation.status]}`}>{consultationStatusLabels[consultation.status]}</span>
+            </div>
+            <h2 className={`${trainerRowClassName} ${trainerNameClassName}`}>{consultation.center.name}</h2>
+            <div className={scheduleRowClassName}>
+                <ClockIcon/>
+                <span className="ml-[6px] min-w-0 truncate">{`${formatMonthDayWeekday(consultation.visited_at)} ${formatTime(consultation.visited_at)}`}</span>
+            </div>
+            <div className={actionRowClassName}>
+                <Link href={`/pt/consult/${consultation.id}`} className={consultationActionClassNames[consultation.status]}>{isPending ? '상세보기' : '결과보기'}</Link>
+            </div>
+        </li>
     );
 }
 
