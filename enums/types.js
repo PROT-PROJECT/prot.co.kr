@@ -367,6 +367,7 @@ export const NotificationType = {
     INQUIRY_ANSWERED: 'INQUIRY_ANSWERED',
     ROUTINE_REMINDER: 'ROUTINE_REMINDER',
     CENTER_USAGE: 'CENTER_USAGE',
+    PT_CANCEL_RULE_CHANGED: 'PT_CANCEL_RULE_CHANGED',
     POINT_EXPIRING: 'POINT_EXPIRING',
     COUPON_EXPIRING: 'COUPON_EXPIRING',
 };
@@ -394,6 +395,7 @@ export const FormatNotificationType = {
     [NotificationType.INQUIRY_ANSWERED]: '문의 답변',
     [NotificationType.ROUTINE_REMINDER]: '루틴 시작 알림',
     [NotificationType.CENTER_USAGE]: '헬스장 이용 안내',
+    [NotificationType.PT_CANCEL_RULE_CHANGED]: 'PT 취소 규정 변경',
     [NotificationType.POINT_EXPIRING]: '포인트 소멸 예정',
     [NotificationType.COUPON_EXPIRING]: '쿠폰 만료 예정',
 };

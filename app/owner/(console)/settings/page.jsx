@@ -1,6 +1,5 @@
 import SettingsHeader, {settingsTabs} from "@/components/owner/SettingsHeader";
 import SettingsAppInstallCard from "@/components/owner/SettingsAppInstallCard";
-import SettingsBookingCancelCard from "@/components/owner/SettingsBookingCancelCard";
 import SettingsCheckInBeaconCard from "@/components/owner/SettingsCheckInBeaconCard";
 import SettingsCheckInQrCard from "@/components/owner/SettingsCheckInQrCard";
 import SettingsGymInfoForm from "@/components/owner/SettingsGymInfoForm";
@@ -23,7 +22,6 @@ export default function Page() {
             <SettingsAppInstallCard className="mt-[20px]"/>
             <SettingsTossPaymentsCard className="mt-[20px]"/>
             <SettingsPointCard className="mt-[20px]"/>
-            <SettingsBookingCancelCard className="mt-[20px]"/>
             <SettingsThemeModeCard className="mt-[20px]"/>
             <SettingsPolicyCard className="mt-[20px]"/>
         </div>
