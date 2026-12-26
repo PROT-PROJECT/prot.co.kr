@@ -10,12 +10,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 배포 전에 CI(Gate + 테스트/빌드) 가 통과해야 한다
-  ci:
-    uses: ./.github/workflows/ci.yml
-
+  # CI 는 PR 에서 통과한 것으로 보고 다시 돌리지 않는다 (Actions 사용량). 운영 배포는 CI 를 다시 돌린다
   deploy:
-    needs: ci
     if: github.ref == 'refs/heads/dev'
     runs-on: [self-hosted, prot-front]
     permissions:
