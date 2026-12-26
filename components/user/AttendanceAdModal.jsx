@@ -6,6 +6,7 @@ import Img from "@/components/Img";
 import CenterModal from "@/components/app/CenterModal";
 import useAuth from "@/hooks/useAuth";
 import useGrowthQuery from "@/hooks/useGrowthQuery";
+import useLessonConfirmationsQuery from "@/hooks/useLessonConfirmationsQuery";
 import {formatDate} from "@/lib/util/utils";
 
 /*
@@ -33,12 +34,16 @@ export default function AttendanceAdModal() {
     const {data: growth} = useGrowthQuery();
     const hasNewTitle = growth !== undefined && growth.new_xp_title !== null;
 
+    // 수업 확인 창이 먼저다. 확인할 수업이 있으면 광고는 답한 뒤에 띄운다
+    const {data: pendingLessons} = useLessonConfirmationsQuery();
+    const hasPendingLesson = pendingLessons === undefined || pendingLessons.length > 0;
+
     useEffect(() => {
-        if (userId === undefined || growth === undefined || hasNewTitle) return;
+        if (userId === undefined || growth === undefined || hasNewTitle || hasPendingLesson) return;
         if (localStorage.getItem(seenStorageKey(userId)) !== null) return;
 
         setIsOpen(true);
-    }, [userId, growth, hasNewTitle]);
+    }, [userId, growth, hasNewTitle, hasPendingLesson]);
 
     const close = () => {
         localStorage.setItem(seenStorageKey(userId), formatDate(new Date()));

@@ -12,6 +12,7 @@ import {OWNER_BILLING_PATH} from "@/lib/util/constants";
 export const settingsTabs = {
     info: 'info',
     products: 'products',
+    cancelRule: 'cancelRule',
     exercises: 'exercises',
     billing: 'billing',
 };
@@ -19,6 +20,7 @@ export const settingsTabs = {
 const tabs = [
     {key: settingsTabs.info, label: '헬스장 정보', href: '/owner/settings'},
     {key: settingsTabs.products, label: '헬스장 상품', href: '/owner/settings/products'},
+    {key: settingsTabs.cancelRule, label: 'PT 취소 규정', href: '/owner/settings/cancel-rule'},
     {key: settingsTabs.exercises, label: '보유 기구', href: '/owner/settings/exercises'},
     {key: settingsTabs.billing, label: '요금 결제', href: OWNER_BILLING_PATH, isBilling: true},
 ];

@@ -3,6 +3,7 @@ import {cookies} from "next/headers";
 import Img from "@/components/Img";
 import UserTabBar from "@/components/user/UserTabBar";
 import AttendanceAdModal from "@/components/user/AttendanceAdModal";
+import LessonConfirmPrompt from "@/components/user/LessonConfirmPrompt";
 import HomeNotices, {homeNoticeParams} from "@/components/user/HomeNotices";
 import HomeGrowthCard from "@/components/user/HomeGrowthCard";
 import UserHeaderIcons from "@/components/user/UserHeaderIcons";
@@ -120,6 +121,8 @@ function HomeContent({serverMe = null, serverNotices = null, serverTodayWorkout 
 
             {/* 처음 로그인했을 때 한 번 띄우는 출석 광고 배너 (Figma 수정본 1085:7516) */}
             <AttendanceAdModal/>
+
+            <LessonConfirmPrompt/>
         </div>
     );
 }

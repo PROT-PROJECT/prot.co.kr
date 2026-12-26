@@ -22,6 +22,8 @@ const typeLabels = {
     OWNER_CONSULTATION_REQUESTED: '상담 신청',
     OWNER_NOTICE_PUBLISHED: '공지',
     OWNER_COUPON_USED: '쿠폰',
+    OWNER_LESSON_DISPUTED: '수업 확인',
+    OWNER_LESSON_RESTORED: '회차 복구',
     OWNER_SUBSCRIPTION_PAID: '센터 이용 요금',
     OWNER_HQ_NOTICE: '본사 공지',
 };
