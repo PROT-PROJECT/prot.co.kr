@@ -74,8 +74,8 @@ npm run dev                        # http://localhost:3000
 | 워크플로 | 시점 | 내용 |
 |----------|------|------|
 | `ci.yml` | PR (`dev`, `main` 대상) | **Gate**: main PR 은 dev 에서만, `.env` 커밋 검사 · **Web**: `npm ci` + `npm run build` |
-| `deploy-dev.yml` | `dev` push | 개발 서버 배포 (app.dev.prot.co.kr) |
-| `deploy-prod.yml` | `main` push | 운영 서버 배포 (app.prot.co.kr). 새 빌드가 200 을 안 주면 이전 릴리스로 되돌림 |
+| `deploy/server-deploy.sh dev` | 서버 cron (`dev` 새 커밋) | 개발 서버 배포 |
+| `deploy/server-deploy.sh prod` | 서버 cron (`main` 새 커밋 + CI 성공) | 운영 서버 배포. 되돌리기는 `rollback` 인자 |
 | `android-release.yml`, `ios-release.yml` | 수동 실행 | 스토어 제출용 앱 빌드 |
 | `ios-test-build.yml` | dev 에서 iOS 파일 변경 | 서명 없는 테스트 IPA |
 
