@@ -32,6 +32,8 @@ export default function LessonConfirmPrompt() {
     });
 
     const closeDone = () => {
+        // 다시 받기 전에 답한 수업이 잠깐 다시 뜨지 않게 캐시에서 먼저 뺀다
+        queryClient.setQueryData(['lesson-confirmations'], list => list?.filter(item => item.id !== lesson.id));
         setAnswer(null);
         queryClient.invalidateQueries({queryKey: ['lesson-confirmations']});
     };

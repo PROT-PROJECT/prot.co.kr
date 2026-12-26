@@ -25,14 +25,15 @@ export default function OwnerTopBar() {
     const {data: summary} = useQuery({
         queryKey: ['owner', 'notifications', 'summary'],
         queryFn: () => ownerNotificationsApi.summary({skipAlert: true}).then(response => response.data.data),
-        enabled: isCenterUsable === true,
+        enabled: isCenterUsable !== null,
         refetchInterval: 60000,
     });
 
     return (
         <>
         <header data-owner-top-bar className="sticky top-0 z-10 flex h-[64px] flex-none items-center justify-end border-b-[0.667px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] pr-[26.81px] dark:border-[var(--prot-dark-border-control)] dark:bg-[var(--prot-dark-surface-elevated)]">
-            {isCenterUsable && (
+            {/* 알림은 이용이 끝난 지점에서도 본다 */}
+            {isCenterUsable !== null && (
                 <button type="button" aria-haspopup="dialog" aria-expanded={isNotificationOpen} onClick={() => setIsNotificationOpen(true)} className="mr-[16px] flex h-[38px] flex-none cursor-pointer items-center gap-[8px] font-bold text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">
                     알림
                     {summary?.unread_count > 0 && <span className="rounded-[8px] bg-[rgba(245,67,54,0.1)] px-[8px] py-[4px] text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]">미확인 {summary.unread_count}</span>}

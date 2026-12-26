@@ -119,7 +119,7 @@ function CancelRuleForm({center, className}) {
 
                 <label htmlFor={`${fieldId}-confirm`} className={`mt-[20px] ${labelClassName}`}>수업 확인 기한 (시간)</label>
                 <input id={`${fieldId}-confirm`} type="number" min={1} max={168} value={confirmHours} onChange={event => setConfirmHours(event.target.value)} className={`mt-[8px] ${fieldClassName}`}/>
-                <p className={`mt-[8px] ${settingsCardDescriptionClassName}`}>수업 뒤 이 시간 안에 회원이 답하지 않으면 자동 완료하고 1회를 차감합니다. 바로 적용됩니다.</p>
+                <p className={`mt-[8px] ${settingsCardDescriptionClassName}`}>수업 뒤 이 시간 안에 회원이 답하지 않으면 자동 완료하고 1회를 차감합니다. 다음에 끝나는 수업부터 적용됩니다.</p>
 
                 <label htmlFor={`${fieldId}-date`} className={`mt-[20px] ${labelClassName}`}>시행일</label>
                 <input id={`${fieldId}-date`} type="date" min={today} value={effectiveOn} onChange={event => setEffectiveOn(event.target.value)} className={`mt-[8px] ${fieldClassName}`}/>
