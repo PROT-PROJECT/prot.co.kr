@@ -47,8 +47,8 @@ const statusOptions = toSelectOptions(Object.values(CenterTrainerStatus), Format
 const getFormValues = centerTrainer => (centerTrainer === null ? emptyValues : {name: centerTrainer.trainer.name, contact: centerTrainer.trainer.contact, status: centerTrainer.status});
 
 // isOpen: 열림, onClose: 닫기
-// centerTrainer: 수정할 트레이너 (트레이너 표 행 CenterTrainer. 처음 열기 전이면 null)
-export default function TrainerFormModal({isOpen, onClose, centerTrainer}) {
+// centerTrainer: 수정할 트레이너 (트레이너 표 행 CenterTrainer. 처음 열기 전이면 null), onSaved: 저장한 행을 받는다
+export default function TrainerFormModal({isOpen, onClose, centerTrainer, onSaved}) {
     const fieldId = useId();
     const queryClient = useQueryClient();
     const {control, register, reset, handleSubmit} = useForm({defaultValues: emptyValues});
@@ -57,7 +57,8 @@ export default function TrainerFormModal({isOpen, onClose, centerTrainer}) {
 
     const saveMutation = useMutation({
         mutationFn: values => ownerCenterTrainersApi.update(centerTrainer.id, {name: values.name.trim(), status: values.status}),
-        onSuccess: async () => {
+        onSuccess: async response => {
+            onSaved?.(response.data.data);
             await Promise.all([
                 queryClient.invalidateQueries({queryKey: ['owner', 'center-trainers']}),
                 queryClient.invalidateQueries({queryKey: ['owner', 'center-users']}),

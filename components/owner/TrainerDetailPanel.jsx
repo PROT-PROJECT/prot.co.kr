@@ -94,7 +94,7 @@ export default function TrainerDetailPanel({isOpen, onClose, centerTrainer, onOp
                             <span className={badgeClassName}>대표 전용</span>
                         </div>
                         <dl className="mt-[14px]">
-                            {satisfactionQuery.data === undefined ? <Skeleton className="h-[20px] rounded-[8px]"/> : (
+                            {satisfactionQuery.isLoading ? <Skeleton className="h-[20px] rounded-[8px]"/> : satisfactionQuery.data !== undefined && (
                                 <Row label="누적 응답">{`만족 ${satisfaction?.satisfied_count ?? 0}명 / 불만족 ${satisfaction?.dissatisfied_count ?? 0}명`}</Row>
                             )}
                         </dl>

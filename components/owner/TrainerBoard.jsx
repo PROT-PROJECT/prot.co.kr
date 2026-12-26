@@ -412,7 +412,9 @@ export default function TrainerBoard({className = ''}) {
                 onOpenOpinions={() => setIsSatisfactionOpen(true)}
                 onEdit={openEditModal}
             />
-            <TrainerFormModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} centerTrainer={editingTrainer}/>
+            <TrainerFormModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} centerTrainer={editingTrainer}
+                // 저장 뒤 고른 상태 탭에서 빠진 행은 상세 패널이 여기 값을 쓴다
+                onSaved={saved => setDetailTrainer(current => current?.id === saved.id ? saved : current)}/>
             <TrainerSatisfactionModal isOpen={isSatisfactionOpen} onClose={() => setIsSatisfactionOpen(false)}/>
             <TrainerInviteModal isOpen={isInviteModalOpen} onClose={() => setIsInviteModalOpen(false)}/>
             <TrainerUserListPanel isOpen={isUserListOpen} onClose={() => setIsUserListOpen(false)} centerTrainer={journalTrainer} onSelectUser={openUserDetail}/>
