@@ -139,7 +139,8 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
             setEndTime(availability?.end_time ?? null);
             setRepeatKey(availability?.repeat_type ?? initialRepeatKey);
             setSlotMinutes(availability?.slot_minutes ?? initialSlotMinutes);
-            setEndedOn(availability?.ended_on ?? null);
+            // '이번 주만' 의 종료일은 그 하루라, 격주나 매주로 바꿀 때 그대로 보내지 않게 비워 둔다
+            setEndedOn(availability?.repeat_type === AvailabilityRepeat.THIS_WEEK ? null : availability?.ended_on ?? null);
             setIsNotifyEnabled(true);
         }
     }
