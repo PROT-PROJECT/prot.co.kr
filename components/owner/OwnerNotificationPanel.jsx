@@ -27,6 +27,7 @@ const typeLabels = {
     OWNER_LESSON_RESTORED: '회차 복구',
     OWNER_SUBSCRIPTION_PAID: '센터 이용 요금',
     OWNER_HQ_NOTICE: '본사 공지',
+    OWNER_PAUSE_REQUESTED: '휴회',
 };
 const chipClassName = 'flex h-[36px] cursor-pointer items-center rounded-full border px-[18px] font-bold';
 const selectedChipClassName = 'border-transparent bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]';
@@ -79,6 +80,7 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
     ];
 
     return (
+        <>
         <SidePanel isOpen={isOpen} onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={detailPanelClassName} resetScrollOnOpen>
             <div className={detailPanelBodyClassName}>
                 <OwnerPanelTitleRow titleId={titleId} title="알림" onBack={onClose}/>
@@ -120,7 +122,9 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
                     <button type="button" onClick={() => listQuery.fetchNextPage()} disabled={listQuery.isFetchingNextPage} className={`mt-[12px] flex h-[40px] w-full cursor-pointer items-center justify-center rounded-[12px] border font-bold ${borderColorClassName} ${captionClassName} ${primaryTextClassName}`}>더 보기</button>
                 )}
             </div>
-            {isHistoryOpen && <NotificationHistoryModal onClose={() => setIsHistoryOpen(false)} onOpen={openMutation.mutate} onReadAll={() => readAllMutation.mutate()} summary={summary} typeLabels={typeLabels} isBusy={openMutation.isPending}/>}
         </SidePanel>
+        {/* 패널 안에 두면 표가 패널 폭에 갇힌다 */}
+        {isHistoryOpen && <NotificationHistoryModal onClose={() => setIsHistoryOpen(false)} onOpen={openMutation.mutate} onReadAll={() => readAllMutation.mutate()} summary={summary} typeLabels={typeLabels} isBusy={openMutation.isPending}/>}
+        </>
     );
 }
