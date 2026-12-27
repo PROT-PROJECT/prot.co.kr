@@ -2,6 +2,7 @@
 
 import {useState} from "react";
 import Link from "next/link";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
 import LessonStartConfirmModal from "@/components/trainer/LessonStartConfirmModal";
 import MessageIconButton from "@/components/trainer/MessageIconButton";
 import TitledBottomSheet from "@/components/trainer/TitledBottomSheet";
@@ -12,6 +13,8 @@ import {
     recordSecondaryButtonClassName,
     secondaryTextClassName,
 } from "@/components/trainer/LessonRecordParts";
+import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
+import {showConfirm} from "@/lib/util/dialog";
 import useOpenTrainerConversation from "@/hooks/useOpenTrainerConversation";
 import {FormatLessonStatus, LessonStatus} from "@/enums/statuses";
 import {FormatLessonRecordStatus, LessonRecordStatus} from "@/enums/types";
@@ -53,6 +56,14 @@ const getPrimaryAction = (lesson) => {
 export default function LessonDetailSheet({isOpen, onClose, lesson}) {
     const openConversation = useOpenTrainerConversation();
     const [isStartOpen, setIsStartOpen] = useState(false);
+    const queryClient = useQueryClient();
+    const cancelMutation = useMutation({
+        mutationFn: (lessonId) => trainerLessonsApi.cancelDirect(lessonId),
+        onSuccess: () => {
+            onClose();
+            return queryClient.invalidateQueries({queryKey: ['trainer']});
+        },
+    });
 
     // 처음 열기 전에는 그릴 수업이 없어 시트 틀만 그려 둔다 (BottomSheet 는 닫혀 있어도 그려 두고 열림 상태로 전환한다)
     if (lesson === null) {
@@ -68,6 +79,12 @@ export default function LessonDetailSheet({isOpen, onClose, lesson}) {
     // 대화로 넘어가는 동안 메시지 버튼을 다시 누르지 않게 막는다
     const isConversationOpening = openConversation.isPending || openConversation.isSuccess;
     const userHref = `/trainer/users/${lesson.center_user_id}`;
+    // 직접 등록한 시작 전 수업만 되돌릴 수 있다
+    const isCancelable = lesson.is_direct === 1 && lesson.status === LessonStatus.SCHEDULED && new Date(lesson.scheduled_started_at.replace(' ', 'T')) > new Date();
+    const confirmCancel = async () => {
+        const isConfirmed = await showConfirm({title: '등록한 수업을 취소할까요?', description: '회차가 돌아가고 회원에게 알려요.', confirmLabel: '수업 취소', cancelLabel: '닫기'});
+        if (isConfirmed) cancelMutation.mutate(lesson.id);
+    };
 
     return (
         <>
@@ -90,6 +107,9 @@ export default function LessonDetailSheet({isOpen, onClose, lesson}) {
 
                     {lesson.is_start_missed === 1 && (
                         <p className={`mt-[16px] pl-[2px] font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>예약 시간이 지났어요. 실제로 진행했다면 일지를 작성해주세요.</p>
+                    )}
+                    {isCancelable && (
+                        <button type="button" onClick={confirmCancel} disabled={cancelMutation.isPending} className={`mt-[16px] cursor-pointer pl-[2px] underline ${bodySmallClassName} ${secondaryTextClassName}`}>수업 등록 취소</button>
                     )}
                 </div>
 

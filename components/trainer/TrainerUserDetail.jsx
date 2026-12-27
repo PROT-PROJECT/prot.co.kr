@@ -151,6 +151,8 @@ export default function TrainerUserDetail({centerUserId}) {
                 </button>
             </div>
 
+            <Link href={`/trainer/users/${centerUserId}/direct-lesson`} className={`mt-[8px] flex h-[48px] items-center justify-center rounded-full bg-[var(--prot-color-brand-primary)] font-bold text-white dark:bg-[var(--prot-dark-brand-primary)] ${bodySmallClassName}`}>수업 직접 등록</Link>
+
             <section className="mt-[32px]">
                 <h2 className={`pt-[2px] ${sectionTitleClassName}`}>코칭 메모</h2>
                 <div className={memoCardClassName}>

@@ -1,0 +1,98 @@
+'use client';
+
+import {useState} from "react";
+import {useRouter} from "next/navigation";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import BackButton from "@/components/app/BackButton";
+import {bodySmallClassName, cardClassName, headerTitleClassName, primaryTextClassName, secondaryTextClassName} from "@/components/trainer/trainerClassNames";
+import trainerUsersApi from "@/lib/api/trainer/trainerUsersApi";
+import {showConfirm} from "@/lib/util/dialog";
+
+// 서버가 주는 거절 문구 가운데 Figma 에 모달이 있는 두 가지 (2186:56748 시간 중복, 2186:56766 회차 부족)
+const OVERLAPPING_MESSAGE = '같은 시간에 다른 수업이 있습니다.';
+const NO_REMAINING_MESSAGE = '남은 횟수가 없습니다.';
+
+const rowClassName = `p-[14px] ${cardClassName}`;
+const fieldClassName = `mt-[6px] w-full rounded-[14px] border border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-transparent p-[12px] dark:border-[var(--prot-dark-border-control)]`;
+
+export default function TrainerDirectLesson({centerUserId}) {
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    const [ticketId, setTicketId] = useState(null);
+    const [startedAt, setStartedAt] = useState('');
+    const [memo, setMemo] = useState('');
+
+    const {data} = useQuery({
+        queryKey: ['trainer', 'direct-lesson', centerUserId],
+        queryFn: async () => (await trainerUsersApi.directLessonOptions(centerUserId)).data.data,
+    });
+    const ticket = data?.tickets.find(row => row.id === ticketId) ?? data?.tickets[0];
+    const goBack = () => router.replace(`/trainer/users/${centerUserId}`);
+
+    const storeMutation = useMutation({
+        mutationFn: () => trainerUsersApi.storeDirectLesson(centerUserId, {
+            pt_ticket_id: ticket.id,
+            scheduled_started_at: `${startedAt.replace('T', ' ')}:00`,
+            memo: memo.trim() || null,
+        }, {skipAlertMessages: [OVERLAPPING_MESSAGE, NO_REMAINING_MESSAGE]}),
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({queryKey: ['trainer']});
+            goBack();
+        },
+        onError: async error => {
+            const message = error.response?.data?.message;
+
+            if (message === OVERLAPPING_MESSAGE) {
+                if (await showConfirm({title: '다른 수업과 시간이 겹쳐요', description: '이미 확정된 수업이 있어요. 다른 시간을 선택해 주세요.', confirmLabel: '시간 변경', cancelLabel: '취소'})) setStartedAt('');
+            }
+
+            if (message === NO_REMAINING_MESSAGE) {
+                if (await showConfirm({title: '등록할 수 있는 회차가 부족해요', description: '남은 PT가 모두 예약됐어요. 대기 중인 신청과 확정 수업을 확인해 주세요.', confirmLabel: '예약 내역 보기'})) router.push('/trainer/schedule');
+            }
+        },
+    });
+
+    return (
+        <div className={`pb-[120px] ${bodySmallClassName} ${primaryTextClassName}`}>
+            <header className="grid grid-cols-[1fr_auto_1fr] items-start px-[20px] pt-[12px]">
+                <BackButton fallbackHref={`/trainer/users/${centerUserId}`} className="mt-[1px]"/>
+                <h1 className={`font-semibold ${headerTitleClassName}`}>수업 직접 등록</h1>
+            </header>
+
+            {data && (
+                <main className="mt-[20px] flex flex-col gap-[12px] px-[20px]">
+                    <div>
+                        <h2 className="font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)]">{data.member_name} 회원</h2>
+                        {ticket && <p className={secondaryTextClassName}>{`${data.center_name} · ${ticket.name} ${ticket.lesson_minutes}분`}</p>}
+                    </div>
+                    {!ticket && <p>등록할 수 있는 PT 이용권이 없어요</p>}
+                    {data.tickets.length > 1 && (
+                        <label className="font-bold">이용권
+                            <select value={ticket.id} onChange={event => setTicketId(Number(event.target.value))} className={fieldClassName}>
+                                {data.tickets.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+                            </select>
+                        </label>
+                    )}
+                    {ticket && <>
+                        <label className={`block font-bold ${rowClassName}`}>날짜와 시간
+                            <input type="datetime-local" step={600} value={startedAt} onChange={event => setStartedAt(event.target.value)} className="mt-[4px] block w-full bg-transparent font-normal"/>
+                        </label>
+                        <div className={rowClassName}>
+                            <p className="flex justify-between font-bold"><span>남은 PT {ticket.remaining_count}회</span><span>등록 가능 {ticket.bookable_count}회</span></p>
+                            <p className={secondaryTextClassName}>대기·확정 수업 {Math.max(0, ticket.remaining_count - ticket.bookable_count)}회를 제외했어요.</p>
+                        </div>
+                        <label className="font-bold">수업 메모 (선택)
+                            <textarea rows={3} maxLength={300} value={memo} onChange={event => setMemo(event.target.value)} className={`font-normal ${fieldClassName}`}/>
+                        </label>
+                        <p className={secondaryTextClassName}>건강정보는 여기에 적지 마세요.</p>
+                    </>}
+                </main>
+            )}
+
+            <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[var(--app-max-width)] gap-[8px] bg-[var(--prot-color-surface-default)] px-[20px] pt-[12px] pb-[calc(16px+env(safe-area-inset-bottom))] dark:bg-[var(--prot-dark-background-main)]">
+                <button type="button" onClick={goBack} className="h-[48px] min-w-0 flex-1 cursor-pointer rounded-full border border-[var(--prot-color-supporting-0f172a-alpha-7)] font-bold dark:border-[var(--prot-dark-border-default)]">취소</button>
+                <button type="button" onClick={() => storeMutation.mutate()} disabled={!ticket || startedAt === '' || storeMutation.isPending} className="h-[48px] min-w-0 flex-1 cursor-pointer rounded-full bg-[var(--prot-color-brand-primary)] font-bold text-white disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">수업 등록하기</button>
+            </div>
+        </div>
+    );
+}
