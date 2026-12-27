@@ -200,7 +200,7 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
     if (viewKind === 'expired') {
         return (
             <>
-                <Link href="/trainers" className={bookingSecondaryButtonClassName}>다시 예약</Link>
+                <Link href={`/trainers/${ptBooking.trainer_id}/booking`} className={bookingSecondaryButtonClassName}>다시 예약</Link>
                 {requestsLink}
             </>
         );
