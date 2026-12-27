@@ -224,7 +224,7 @@ export default function MembershipPauseForm() {
 
     if (limits.length === 0 || blocked) {
         const reason = !blocked ? '휴회할 수 있는 이용권이 없어요.'
-            : blocked.is_allowed !== 1 ? `${blocked.name}은(는) 휴회할 수 없는 상품이에요.`
+            : blocked.is_allowed !== 1 ? `${blocked.name} 상품은 휴회할 수 없어요.`
             : blocked.remaining_count === 0 ? `${kindLabel(blocked.kind)} 휴회 횟수를 모두 사용했어요.`
             : `${kindLabel(blocked.kind)} 휴회 일수를 모두 사용했어요.`;
 
