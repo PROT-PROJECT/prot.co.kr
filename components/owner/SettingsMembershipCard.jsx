@@ -6,6 +6,7 @@ import ThemeImg from "@/components/ThemeImg";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import SwitchTrack from "@/components/app/SwitchTrack";
+import SettingsPauseRuleModal from "@/components/owner/SettingsPauseRuleModal";
 import SettingsMembershipModal, {membershipModalModes} from "@/components/owner/SettingsMembershipModal";
 import useOwnerMembershipProductsQuery, {ownerMembershipProductsQueryKey} from "@/hooks/useOwnerMembershipProductsQuery";
 import ownerMembershipProductsApi from "@/lib/api/owner/ownerMembershipProductsApi";
@@ -38,6 +39,7 @@ export default function SettingsMembershipCard({className = ''}) {
     const queryClient = useQueryClient();
     const {data: memberships, isLoading} = useOwnerMembershipProductsQuery();
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [pauseRuleProduct, setPauseRuleProduct] = useState(null);
     const [modalMode, setModalMode] = useState(membershipModalModes.add);
     const [editingMembership, setEditingMembership] = useState(null);
 
@@ -137,7 +139,11 @@ export default function SettingsMembershipCard({className = ''}) {
                 </ul>
             </section>
 
-            <SettingsMembershipModal mode={modalMode} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} membership={editingMembership}/>
+            <SettingsMembershipModal mode={modalMode} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} membership={editingMembership} onPauseRule={target => {
+                setIsModalOpen(false);
+                setPauseRuleProduct(target);
+            }}/>
+            <SettingsPauseRuleModal product={pauseRuleProduct} onClose={() => setPauseRuleProduct(null)} updatePauseRule={ownerMembershipProductsApi.updatePauseRule} queryKey={ownerMembershipProductsQueryKey}/>
         </>
     );
 }

@@ -60,7 +60,7 @@ const toProductParams = values => ({name: values.name.trim(), months: Number(val
 
 // mode: add, edit (membershipModalModes), isOpen: 열림, onClose: 닫기
 // membership: 수정할 회원권 (정기 회원권 카드 줄). 추가는 없다
-export default function SettingsMembershipModal({mode, isOpen, onClose, membership}) {
+export default function SettingsMembershipModal({mode, isOpen, onClose, membership, onPauseRule}) {
     const fieldId = useId();
     const queryClient = useQueryClient();
     const {control, register, reset, setValue, handleSubmit} = useForm({defaultValues: emptyValues});
@@ -127,6 +127,10 @@ export default function SettingsMembershipModal({mode, isOpen, onClose, membersh
                     </div>
                 </div>
             </div>
+
+            {isEdit && membership && (
+                <button type="button" onClick={() => onPauseRule(membership)} disabled={saveMutation.isPending} className={`mx-[24px] mt-[14px] cursor-pointer self-start underline ${modalDescriptionClassName}`}>휴회 조건 설정</button>
+            )}
 
             <div className={modalFooterClassName}>
                 <button type="button" onClick={closeModal} disabled={saveMutation.isPending} className={`${modalCancelButtonClassName} disabled:cursor-default`}>

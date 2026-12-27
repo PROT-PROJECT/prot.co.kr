@@ -70,7 +70,7 @@ const getTrainerOptions = (centerTrainers, product) => {
     return [{value: String(product.trainer_id), label: product.trainer.name}, ...options];
 };
 
-export default function SettingsPtProductModal({mode, isOpen, onClose, product}) {
+export default function SettingsPtProductModal({mode, isOpen, onClose, product, onPauseRule}) {
     const fieldId = useId();
     const queryClient = useQueryClient();
     const {control, register, reset, setValue, handleSubmit} = useForm({defaultValues: emptyValues});
@@ -177,6 +177,10 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product})
                     </div>
                 </div>
             </div>
+
+            {isEdit && product && (
+                <button type="button" onClick={() => onPauseRule(product)} disabled={saveMutation.isPending} className={`mx-[24px] mt-[14px] cursor-pointer self-start underline ${modalDescriptionClassName}`}>휴회 조건 설정</button>
+            )}
 
             <div className={modalFooterClassName}>
                 <button type="button" onClick={closeModal} disabled={saveMutation.isPending} className={`${modalCancelButtonClassName} disabled:cursor-default`}>
