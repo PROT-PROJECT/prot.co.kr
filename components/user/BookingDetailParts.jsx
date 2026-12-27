@@ -56,11 +56,11 @@ export const getPtBookingView = (ptBooking) => {
         return {kind: 'start_passed', pageTitle: '예약 상세', chip: {label: '미승인', tone: 'neutral'}, title: '예약 시간이 지났어요', description: `${trainerName}가 예약 시간까지 승인하지 않았어요.`, sectionTitle: '신청한 수업'};
     }
     if (ptBooking.status === PtBookingStatus.PENDING) {
-        return {kind: 'pending', pageTitle: '예약 상세', chip: {label: '승인 대기', tone: 'neutral'}, title: '예약을 신청했어요', description: `${trainerName}가 수업 일정을 확인하고 있어요.`, sectionTitle: '신청한 수업'};
+        return {kind: 'pending', pageTitle: '예약 상세', chip: {label: '승인 대기', tone: 'neutral'}, title: '예약을 신청했어요', description: `${trainerName}가 수업 일정을 확인하고 있어요. 시작 30분 전까지 승인되지 않으면 신청이 종료돼요.`, sectionTitle: '신청한 수업'};
     }
     // 승인 마감(수업 30분 전)까지 답이 없어 서버가 끝낸 신청
     if (ptBooking.status === PtBookingStatus.REJECTED && ptBooking.is_expired === 1) {
-        return {kind: 'expired', pageTitle: '예약 상세', chip: {label: '미승인', tone: 'neutral'}, title: '신청이 종료됐어요', description: `${trainerName}가 승인 마감까지 승인하지 않았어요.`, sectionTitle: '신청한 수업'};
+        return {kind: 'expired', pageTitle: '예약 상세', chip: {label: '신청 종료', tone: 'neutral'}, title: '신청이 종료됐어요', description: '시작 30분 전까지 승인되지 않아 신청이 종료됐어요.', sectionTitle: '신청한 수업'};
     }
     if (ptBooking.status === PtBookingStatus.REJECTED) {
         return {kind: 'rejected', pageTitle: '예약 상세', chip: {label: '반려', tone: 'neutral'}, title: '예약이 반려됐어요', description: `${trainerName}에게 메시지로 다른 일정을 문의해보세요.`, sectionTitle: '신청한 수업'};

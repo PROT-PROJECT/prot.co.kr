@@ -84,7 +84,7 @@ const getPendingCancelRows = (ptBooking) => [
     },
 ];
 
-const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', expired: '미승인', rejected: '반려'};
+const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', expired: '신청 종료', rejected: '반려'};
 const getProgressRows = (view) => [
     {key: 'request', label: '예약 신청', value: '접수 완료'},
     {key: 'approval', label: '트레이너 승인', value: progressApprovalValues[view.kind], isHighlighted: view.kind !== 'start_passed' && view.kind !== 'expired'},
@@ -192,6 +192,15 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
         return (
             <>
                 <button type="button" onClick={() => openConversation.mutate(ptBooking.trainer_id)} disabled={openConversation.isPending || openConversation.isSuccess} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>문의하기</button>
+                {requestsLink}
+            </>
+        );
+    }
+
+    if (viewKind === 'expired') {
+        return (
+            <>
+                <Link href="/trainers" className={bookingSecondaryButtonClassName}>다시 예약</Link>
                 {requestsLink}
             </>
         );
