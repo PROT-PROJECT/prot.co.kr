@@ -37,7 +37,7 @@ export function ConversationReportSheet({isOpen, onClose, api, conversationId}) 
         mutationFn: () => api.report(conversationId, {reason}),
         onSuccess: () => {
             onClose();
-            showAlert({title: '신고를 접수했어요', description: '운영자가 대화 내용을 확인하고 조치할게요.'});
+            showAlert({title: '신고를 접수했어요', description: '일반 신고는 영업일 기준 24시간 이내에 먼저 확인해요. 조치 결과는 따로 알려드려요.'});
         },
     });
     const isSubmitDisabled = reason === null || reportMutation.isPending;
