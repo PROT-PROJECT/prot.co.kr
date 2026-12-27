@@ -228,7 +228,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
 
                 {/* 첫 행 아래 구분선(0.571px)은 행 높이에 들어간다. 카드 위 여백은 Figma 변수 값(5.141px)이다 */}
                 <div className={`${cardClassName} pt-[var(--prot-shared-paddingtop-5-1414289474487305,5.141px)]`}>
-                    <AppSelect title="예약 단위" value={slotMinutes} options={slotOptions} onChange={setSlotMinutes} className={`${settingRowClassName} border-b-[0.571px] border-[var(--prot-color-supporting-0f172a-alpha-7)] dark:border-[var(--prot-dark-border-default)]`}>
+                    <AppSelect title="예약 단위" value={slotMinutes} options={slotOptions} onChange={setSlotMinutes} className={`${settingRowClassName} ${isOnce ? '' : 'border-b-[0.571px]'} border-[var(--prot-color-supporting-0f172a-alpha-7)] dark:border-[var(--prot-dark-border-default)]`}>
                         <SettingRowContent label="예약 단위" value={`${slotMinutes}분`}/>
                     </AppSelect>
                     {!isOnce && (
