@@ -302,7 +302,7 @@ export default function TrainerBoard({className = ''}) {
                     >
                         {/* Figma 트레이너 머리 글자만 다른 머리 글자보다 0.085px 위(14.16px)에 있다 */}
                         <span role="columnheader" className={`mt-[14.16px] pr-[12px] ${tableHeaderLabelClassName}`}>트레이너</span>
-                        <span role="columnheader" className={`mt-[14.16px] pr-[12px] ${tableHeaderLabelClassName}`}>이메일</span>
+                        <span role="columnheader" className={`mt-[14.16px] pr-[12px] ${tableHeaderLabelClassName}`}>연락처</span>
                         <span role="columnheader" className={`mt-[14.245px] pr-[12px] ${tableHeaderLabelClassName}`}>입사일</span>
                         <span role="columnheader" className={`mt-[14.245px] pr-[12px] ${tableHeaderLabelClassName}`}>담당 회원</span>
                         <span role="columnheader" className={`mt-[14.245px] pr-[12px] ${tableHeaderLabelClassName}`}>1회 PT 매출</span>

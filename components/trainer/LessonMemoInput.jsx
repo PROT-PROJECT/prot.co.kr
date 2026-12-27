@@ -33,6 +33,7 @@ export default function LessonMemoInput({memo, onChange, onBlur, className = ''}
                 {/* 글자 수 오른쪽 끝은 밝은 시안에서 카드 오른쪽 30px, 다크 시안에서 14px 안쪽이다 */}
                 <span className={`absolute top-[58.04px] right-[29.04px] font-extrabold whitespace-nowrap text-[11px] leading-[normal] dark:top-[56.81px] dark:right-[13.04px] ${primaryTextClassName}`}>{`${memo.length} / ${MEMO_MAX_LENGTH}`}</span>
             </label>
+            <p className="mt-[8px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">건강정보는 여기에 적지 마세요. 진단명·부상 이력·복용 약 등</p>
         </section>
     );
 }
