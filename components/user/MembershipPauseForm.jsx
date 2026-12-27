@@ -49,7 +49,7 @@ function Cancellations({title, rows, isDone = false}) {
             {rows.map(row => (
                 <PauseRow key={row.scheduled_started_at} label={`${monthDay(row.scheduled_started_at)} ${row.scheduled_started_at.slice(11, 16)}`} value={`${row.trainer_name} 트레이너`}/>
             ))}
-            {isDone && rows.length > 0 && <p className={subClassName}>휴회를 조기에 해제해도 예약은 복구되지 않아요.</p>}
+            {isDone && rows.length > 0 && <p className={subClassName}>휴회를 조기에 해제해도 예약은 복구되지 않아요. <Link href="/trainers" className="underline">다시 예약하기</Link></p>}
         </PauseBox>
     );
 }
