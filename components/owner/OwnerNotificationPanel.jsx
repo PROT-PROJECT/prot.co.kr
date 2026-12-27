@@ -4,6 +4,7 @@ import {useId, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useInfiniteQuery, useMutation, useQueryClient} from "@tanstack/react-query";
 import SidePanel from "@/components/owner/SidePanel";
+import NotificationHistoryModal from "@/components/owner/NotificationHistoryModal";
 import OwnerPanelTitleRow from "@/components/owner/OwnerPanelTitleRow";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
@@ -26,6 +27,7 @@ const typeLabels = {
     OWNER_LESSON_RESTORED: '회차 복구',
     OWNER_SUBSCRIPTION_PAID: '센터 이용 요금',
     OWNER_HQ_NOTICE: '본사 공지',
+    OWNER_PAUSE_REQUESTED: '휴회',
 };
 const chipClassName = 'flex h-[36px] cursor-pointer items-center rounded-full border px-[18px] font-bold';
 const selectedChipClassName = 'border-transparent bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]';
@@ -38,6 +40,7 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
     const {updateUser} = useAuth('owner');
     const {data: center} = useOwnerCenterQuery();
     const [isUnreadOnly, setIsUnreadOnly] = useState(false);
+    const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
     const listQuery = useInfiniteQuery({
         queryKey: ['owner', 'notifications', 'list', isUnreadOnly],
@@ -65,6 +68,7 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
         },
         onSuccess: (_, notification) => {
             refresh();
+            setIsHistoryOpen(false);
             onClose();
             if (notification.url !== null) router.push(notification.url);
         },
@@ -76,6 +80,7 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
     ];
 
     return (
+        <>
         <SidePanel isOpen={isOpen} onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={detailPanelClassName} resetScrollOnOpen>
             <div className={detailPanelBodyClassName}>
                 <OwnerPanelTitleRow titleId={titleId} title="알림" onBack={onClose}/>
@@ -90,6 +95,10 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
                     </div>
                     <button type="button" onClick={() => readAllMutation.mutate()} disabled={readAllMutation.isPending || !summary?.unread_count} className={`cursor-pointer font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-40 ${captionClassName} ${secondaryTextClassName}`}>모두 읽음 처리</button>
                 </div>
+
+                <button type="button" onClick={() => setIsHistoryOpen(true)} className={`mt-[12px] flex h-[40px] w-full cursor-pointer items-center justify-center rounded-[12px] border font-bold ${borderColorClassName} ${captionClassName} ${primaryTextClassName}`}>
+                    {summary?.unhandled_count ? `알림 내역 전체 보기 · 미처리 ${summary.unhandled_count}` : '알림 내역 전체 보기'}
+                </button>
 
                 <ul className="mt-[16px] flex flex-col gap-[10px]">
                     {listQuery.isLoading && Array.from({length: 3}, (_, index) => <li key={index}><Skeleton className="h-[96px] rounded-[20px]"/></li>)}
@@ -114,5 +123,8 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
                 )}
             </div>
         </SidePanel>
+        {/* 패널 안에 두면 표가 패널 폭에 갇힌다 */}
+        {isHistoryOpen && <NotificationHistoryModal onClose={() => setIsHistoryOpen(false)} onOpen={openMutation.mutate} onReadAll={() => readAllMutation.mutate()} summary={summary} typeLabels={typeLabels} isBusy={openMutation.isPending}/>}
+        </>
     );
 }
