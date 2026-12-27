@@ -90,6 +90,7 @@ function ConversationReports({reports}) {
                         <span className={`flex-none text-[12px] ${tertiaryTextClassName}`}>{formatDateTime(report.created_at, '.')}</span>
                     </p>
                     <p className="mt-[4px] break-words">{FormatConversationReportReason[report.reason]}</p>
+                    {report.handled_at === null && report.first_check_due_at && <p className={`text-[12px] ${tertiaryTextClassName}`}>최초 확인 기한 {formatDateTime(report.first_check_due_at, '.')}</p>}
                     <p className={`text-[12px] ${tertiaryTextClassName}`}>{report.handled_at === null ? FormatConversationReportStatus[ConversationReportStatus.PENDING] : `${FormatConversationReportStatus[ConversationReportStatus.HANDLED]} ${formatDateTime(report.handled_at, '.')}`}</p>
                 </li>
             ))}
