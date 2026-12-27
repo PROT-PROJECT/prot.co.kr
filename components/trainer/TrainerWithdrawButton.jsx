@@ -66,7 +66,6 @@ export default function TrainerWithdrawButton() {
                 isConfirmDisabled={withdrawMutation.isPending || withdrawMutation.isSuccess}
                 cancelLabel="계정 유지하기"
                 onCancel={close}
-                isDestructive
             >
                 <Link href="/trainer/mypage/gyms" className="text-[length:var(--prot-bodysmall-fontsize)] underline text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">한 곳에서만 퇴사했다면 헬스장 관리로 이동</Link>
             </ConfirmModal>
