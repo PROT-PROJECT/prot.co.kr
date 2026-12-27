@@ -77,7 +77,8 @@ export default function SatisfactionInboxModal({isOpen, onClose, trainers}) {
                         </li>
                     ))}
                 </ul>
-                <p className={`mt-[14px] ${captionClassName} ${secondaryTextClassName}`}>수업 당시 센터의 대표만 열람할 수 있습니다.</p>
+                <p className={`mt-[14px] ${captionClassName} ${secondaryTextClassName}`}>수업별 응답이에요. 수업 당시 센터의 대표만 열람할 수 있습니다.</p>
+                <button type="button" onClick={onClose} className="mt-[14px] h-[44px] w-full cursor-pointer rounded-[100px] bg-[var(--prot-color-brand-primary)] font-semibold text-white dark:bg-[var(--prot-dark-brand-primary)]">확인</button>
             </div>
         </CenterModal>
     );
