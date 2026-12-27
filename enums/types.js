@@ -594,6 +594,15 @@ export const WithdrawReason = {
     ETC: 'ETC',
 };
 
+// 트레이너 탈퇴 사유 (서버 TrainerWithdrawReason). 적힌 순서가 화면 순서다
+export const FormatTrainerWithdrawReason = {
+    RARELY_USED: '이용 빈도가 줄었어요',
+    INCONVENIENT: '서비스가 불편해요',
+    MISSING_FEATURE: '필요한 기능이 부족해요',
+    PRIVACY: '개인정보가 걱정돼요',
+    ETC: '기타',
+};
+
 export const FormatWithdrawReason = {
     [WithdrawReason.UNSUPPORTED_GYM]: '제 주변 헬스장에서 지원하지 않아요',
     [WithdrawReason.PRICE]: 'PT 가격이 달라요',

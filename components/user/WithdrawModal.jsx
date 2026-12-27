@@ -23,7 +23,6 @@ export default function WithdrawModal({isOpen, onClose, withdrawReason}) {
             isOpen={isOpen}
             onClose={onClose}
             title="PROT 회원 탈퇴"
-            isMember
             onWithdraw={() => withdrawMutation.mutate()}
             isWithdrawDisabled={isWithdrawDisabled}
             onKeep={goBack}

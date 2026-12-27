@@ -56,27 +56,27 @@ export function NotRegisteredModal({isOpen, onClose, contact, signUpPath = '/sig
 // 카드는 탈퇴한 계정의 닉네임(없으면 성함), 가입일, 탈퇴할 때 센터다 (서버 withdrawn_user). 센터가 없으면 가입일만 보인다
 // Figma 가입일 줄의 가운뎃점 구분은 쉼표로 쓴다 (마이 센터 줄, 정해야할것 연동-6 과 같다)
 // isOpen: 열림 여부, onClose: 닫기, withdrawnUser: 서버 withdrawn_user, onRestore: 복구하기를 눌렀을 때, isRestoring: 복구 요청 중인지
-export function AccountRestoreModal({isOpen, onClose, withdrawnUser, onRestore, isRestoring}) {
+export function AccountRestoreModal({isOpen, onClose, withdrawnUser, onRestore, isRestoring, description = '회원 탈퇴 후 7일 동안 재가입할 수 없어요', restoreLabel = '복구하기'}) {
     const titleId = useId();
 
     return (
         <CenterModal isOpen={isOpen} onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.65)]" labelledBy={titleId} panelClassName={stateModalPanelClassName}>
             <ResultBadge src="/images/app-sign-in/icon_history_restore.svg" darkSrc="/images/app-sign-in/icon_history_restore_dark.svg" iconSize={36}/>
-            <StateModalHeading titleId={titleId} title="기존 계정을 복구할까요?" gapClassName="gap-[8px]">회원 탈퇴 후 7일 동안 재가입할 수 없어요</StateModalHeading>
+            <StateModalHeading titleId={titleId} title="기존 계정을 복구할까요?" gapClassName="gap-[8px]">{description}</StateModalHeading>
 
             {/* 닫는 동안에도 카드가 남게 쓰는 쪽은 마지막 계정 값을 그대로 넘긴다. 처음 열기 전에는 값이 없어 그리지 않는다 */}
             {withdrawnUser && (
                 <div className="w-full rounded-[var(--prot-shared-cornerradius-14,14px)] bg-[var(--prot-color-surface-canvas)] px-[20px] pt-[16px] pb-[12.33px] dark:bg-[var(--prot-dark-background-secondary)]">
                     <p className={`truncate font-bold ${bodySmallClassName} text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>{withdrawnUser.nickname ?? withdrawnUser.name}</p>
                     <p className={`-mt-[1px] truncate font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>
-                        {`${formatKoreanDate(withdrawnUser.created_at)} 가입${withdrawnUser.center_name === null ? '' : `, ${withdrawnUser.center_name}`}`}
+                        {`${formatKoreanDate(withdrawnUser.created_at)} 가입${withdrawnUser.center_name ? `, ${withdrawnUser.center_name}` : ''}`}
                     </p>
                 </div>
             )}
 
             <div className={stateModalButtonRowClassName}>
                 <button type="button" onClick={onClose} className={backButtonClassName}>뒤로가기</button>
-                <button type="button" onClick={onRestore} disabled={isRestoring} className={`${modalButtonClassName} disabled:cursor-default ${isRestoring ? disabledPrimaryButtonClassName : modalPrimaryButtonClassName}`}>복구하기</button>
+                <button type="button" onClick={onRestore} disabled={isRestoring} className={`${modalButtonClassName} disabled:cursor-default ${isRestoring ? disabledPrimaryButtonClassName : modalPrimaryButtonClassName}`}>{restoreLabel}</button>
             </div>
         </CenterModal>
     );

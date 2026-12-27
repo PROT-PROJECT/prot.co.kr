@@ -1,45 +1,74 @@
 'use client';
 
 import {useState} from "react";
+import Link from "next/link";
 import {useMutation} from "@tanstack/react-query";
-import WithdrawConfirmModal from "@/components/app/WithdrawConfirmModal";
+import ConfirmModal from "@/components/app/ConfirmModal";
 import MenuRowContent from "@/components/app/MenuRowContent";
+import ReasonRadioGroup from "@/components/app/ReasonRadioGroup";
 import {menuRowClassName} from "@/components/app/commonClassNames";
+import {FormatTrainerWithdrawReason} from "@/enums/types";
 import useAuth from "@/hooks/useAuth";
 import trainerAuthApi from "@/lib/api/trainer/trainerAuthApi";
+import {formatKoreanDate} from "@/lib/util/utils";
 
-// 트레이너앱 계정 관리의 회원 탈퇴 행과 확인 모달
-// 모달은 회원탈퇴_modal(1:5674) 모양이다. 이대로 정했다 (App Store 심사 지침 5.1.1(v), 사용자 지시 12-01, 확정된 것 16-6 일부)
-// 트레이너 표에는 탈퇴 사유 칸이 없어 회원처럼 사유를 고르는 화면을 거치지 않고 모달만 띄운다
-// 해지하기는 DELETE /api/trainer/trainers 로 탈퇴한 뒤 로그인 정보를 지우고 트레이너 로그인으로 간다. 탈퇴로 흐름이 끝나서 기록을 바꿔(replace) 간다
-// 유지하기는 모달을 닫는다
+// 트레이너앱 계정 관리의 회원 탈퇴 행. 개발·디자인 수정 요청서 6쪽: 사유(선택) → 최종 확인
+// '다음'과 '건너뛰기'는 모두 최종 확인을 연다. 탈퇴 뒤에는 로그인 정보를 지우고 트레이너 로그인으로 간다 (replace)
+const RESTORE_DAYS = 7;
 
 export default function TrainerWithdrawButton() {
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [step, setStep] = useState(null);
+    const [reason, setReason] = useState(null);
+    const [eraseDate, setEraseDate] = useState('');
     const {logout} = useAuth('trainer');
 
     const withdrawMutation = useMutation({
-        mutationFn: () => trainerAuthApi.withdraw(),
+        mutationFn: () => trainerAuthApi.withdraw({withdraw_reason: reason}),
         onSuccess: () => logout({replace: true}),
     });
 
-    // 성공한 뒤에도(isSuccess) 로그인 화면으로 넘어갈 때까지 막는다
-    const isWithdrawDisabled = withdrawMutation.isPending || withdrawMutation.isSuccess;
+    const close = () => setStep(null);
+    const open = () => {
+        setReason(null);
+        setEraseDate(formatKoreanDate(new Date(Date.now() + RESTORE_DAYS * 86400000)));
+        setStep('reason');
+    };
 
     return (
         <>
-            <button type="button" aria-haspopup="dialog" aria-expanded={isModalOpen} onClick={() => setIsModalOpen(true)} className={menuRowClassName}>
+            <button type="button" aria-haspopup="dialog" aria-expanded={step !== null} onClick={open} className={menuRowClassName}>
                 <MenuRowContent label="회원 탈퇴"/>
             </button>
 
-            <WithdrawConfirmModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                title="PROT 트레이너 탈퇴"
-                onWithdraw={() => withdrawMutation.mutate()}
-                isWithdrawDisabled={isWithdrawDisabled}
-                onKeep={() => setIsModalOpen(false)}
-            />
+            <ConfirmModal
+                isOpen={step === 'reason'}
+                onClose={close}
+                title="탈퇴 사유를 알려주세요 (선택)"
+                confirmLabel="다음"
+                onConfirm={() => setStep('confirm')}
+                cancelLabel="건너뛰기"
+                onCancel={() => {
+                    setReason(null);
+                    setStep('confirm');
+                }}
+            >
+                <ReasonRadioGroup labels={FormatTrainerWithdrawReason} value={reason} onChange={setReason} ariaLabel="탈퇴 사유" className="w-full gap-[12px]" optionClassName="before:-inset-y-[6px]"/>
+            </ConfirmModal>
+
+            <ConfirmModal
+                isOpen={step === 'confirm'}
+                onClose={close}
+                title="트레이너 계정을 탈퇴할까요?"
+                description={`탈퇴 후 ${RESTORE_DAYS}일 동안 계정을 복구할 수 있어요. 퇴사한 헬스장의 권한은 복구되지 않아요. ${eraseDate} 이후 계정 정보를 삭제해요.`}
+                confirmLabel="계정 탈퇴하기"
+                onConfirm={() => withdrawMutation.mutate()}
+                // 성공한 뒤에도 로그인 화면으로 넘어갈 때까지 막는다
+                isConfirmDisabled={withdrawMutation.isPending || withdrawMutation.isSuccess}
+                cancelLabel="계정 유지하기"
+                onCancel={close}
+            >
+                <Link href="/trainer/mypage/gyms" className="text-[length:var(--prot-bodysmall-fontsize)] underline text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">한 곳에서만 퇴사했다면 헬스장 관리로 이동</Link>
+            </ConfirmModal>
         </>
     );
 }
