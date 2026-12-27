@@ -88,7 +88,7 @@ function PtTicketCard() {
             <div className="mt-[13.67px] h-[6px] overflow-clip rounded-[6px] bg-[var(--prot-color-surface-default-alpha-18)] dark:bg-[var(--prot-dark-surface-elevated)]">
                 <div className="h-full rounded-[6px] bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-surface-elevated)]" style={{width: `${ptTicket.remaining_count / ptTicket.lesson_count * 100}%`}}/>
             </div>
-            <p className={`mt-[7px] font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:opacity-90 ${ptTextClassName}`}>{formatPeriod(ptTicket.started_on, ptTicket.expired_on)}</p>
+            <p className={`mt-[7px] font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:opacity-90 ${ptTextClassName}`}>{formatPeriod(ptTicket.started_on, ptTicket.expired_on)}{ptTicket.bookable_count !== undefined && ` · 예약 가능 ${ptTicket.bookable_count}회`}</p>
         </div>
     );
 }
