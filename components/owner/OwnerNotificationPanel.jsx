@@ -4,6 +4,7 @@ import {useId, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useInfiniteQuery, useMutation, useQueryClient} from "@tanstack/react-query";
 import SidePanel from "@/components/owner/SidePanel";
+import NotificationHistoryModal from "@/components/owner/NotificationHistoryModal";
 import OwnerPanelTitleRow from "@/components/owner/OwnerPanelTitleRow";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
@@ -38,6 +39,7 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
     const {updateUser} = useAuth('owner');
     const {data: center} = useOwnerCenterQuery();
     const [isUnreadOnly, setIsUnreadOnly] = useState(false);
+    const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
     const listQuery = useInfiniteQuery({
         queryKey: ['owner', 'notifications', 'list', isUnreadOnly],
@@ -65,6 +67,7 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
         },
         onSuccess: (_, notification) => {
             refresh();
+            setIsHistoryOpen(false);
             onClose();
             if (notification.url !== null) router.push(notification.url);
         },
@@ -91,6 +94,10 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
                     <button type="button" onClick={() => readAllMutation.mutate()} disabled={readAllMutation.isPending || !summary?.unread_count} className={`cursor-pointer font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-40 ${captionClassName} ${secondaryTextClassName}`}>모두 읽음 처리</button>
                 </div>
 
+                <button type="button" onClick={() => setIsHistoryOpen(true)} className={`mt-[12px] flex h-[40px] w-full cursor-pointer items-center justify-center rounded-[12px] border font-bold ${borderColorClassName} ${captionClassName} ${primaryTextClassName}`}>
+                    {summary?.unhandled_count ? `알림 내역 전체 보기 · 미처리 ${summary.unhandled_count}` : '알림 내역 전체 보기'}
+                </button>
+
                 <ul className="mt-[16px] flex flex-col gap-[10px]">
                     {listQuery.isLoading && Array.from({length: 3}, (_, index) => <li key={index}><Skeleton className="h-[96px] rounded-[20px]"/></li>)}
                     {notifications?.map(notification => (
@@ -113,6 +120,7 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
                     <button type="button" onClick={() => listQuery.fetchNextPage()} disabled={listQuery.isFetchingNextPage} className={`mt-[12px] flex h-[40px] w-full cursor-pointer items-center justify-center rounded-[12px] border font-bold ${borderColorClassName} ${captionClassName} ${primaryTextClassName}`}>더 보기</button>
                 )}
             </div>
+            {isHistoryOpen && <NotificationHistoryModal onClose={() => setIsHistoryOpen(false)} onOpen={openMutation.mutate} onReadAll={() => readAllMutation.mutate()} summary={summary} typeLabels={typeLabels} isBusy={openMutation.isPending}/>}
         </SidePanel>
     );
 }
