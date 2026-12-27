@@ -278,7 +278,7 @@ export default function UserBoard({className = ''}) {
                     >
                         {/* Figma 회원 머리 글자만 행 글자보다 0.33px 왼쪽, 다른 머리 글자보다 0.085px 위(14.16px)에 있다 */}
                         <span role="columnheader" className={`relative -left-[0.33px] mt-[14.16px] pr-[12px] ${tableHeaderLabelClassName}`}>회원</span>
-                        <span role="columnheader" className={`mt-[14.16px] pr-[12px] ${tableHeaderLabelClassName}`}>이메일</span>
+                        <span role="columnheader" className={`mt-[14.16px] pr-[12px] ${tableHeaderLabelClassName}`}>연락처</span>
                         <span role="columnheader" className={`mt-[14.245px] pr-[12px] ${tableHeaderLabelClassName}`}>회원권 / 가입일</span>
                         <span role="columnheader" className={`mt-[14.245px] pr-[12px] ${tableHeaderLabelClassName}`}>담당 트레이너</span>
                         <span role="columnheader" className={`mt-[14.245px] pr-[12px] ${tableHeaderLabelClassName}`}>방문 수</span>

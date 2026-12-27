@@ -1,8 +1,14 @@
 'use client';
 
 import ConfirmModal from "@/components/app/ConfirmModal";
+import {formatKoreanDate} from "@/lib/util/utils";
 
-const memberDescription = '7일 이내 재가입이 불가하며, 7일이 지나면 계정정보가 삭제되고 보유한 포인트와 쿠폰은 소멸됩니다. 탈퇴하시겠습니까?';
+// 7일 복구 기한과 삭제 예정일 (개발 수정 요청서 6쪽)
+function getMemberDescription() {
+    const eraseDate = formatKoreanDate(new Date(Date.now() + 7 * 86400000));
+
+    return `탈퇴 후 7일 동안 계정을 복구할 수 있어요. ${eraseDate} 이후 계정 정보를 삭제하고 보유한 포인트와 쿠폰은 소멸돼요.`;
+}
 
 export default function WithdrawConfirmModal({isOpen, onClose, title, onWithdraw, isWithdrawDisabled, onKeep}) {
     return (
@@ -10,11 +16,11 @@ export default function WithdrawConfirmModal({isOpen, onClose, title, onWithdraw
             isOpen={isOpen}
             onClose={onClose}
             title={title}
-            description={memberDescription}
-            confirmLabel="해지하기"
+            description={getMemberDescription()}
+            confirmLabel="계정 탈퇴하기"
             onConfirm={onWithdraw}
             isConfirmDisabled={isWithdrawDisabled}
-            cancelLabel="유지하기"
+            cancelLabel="계정 유지하기"
             onCancel={onKeep}
             isDestructive
         />

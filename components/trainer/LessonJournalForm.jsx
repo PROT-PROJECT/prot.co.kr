@@ -271,6 +271,9 @@ function LessonJournalFields({lesson, lessonId, mode, journalHref}) {
                     </label>
                 </section>
 
+                <p className="mt-[8px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">건강정보는 여기에 적지 마세요. 진단명·부상 이력·복용 약 등</p>
+                <p className="mt-[8px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">보낸 일지는 회원이 받아요.</p>
+
                 <JournalLinkField linkUrl={linkUrl} isSheetOpen={isLinkSheetOpen} onOpenSheet={() => setIsLinkSheetOpen(true)} onRemove={() => setLinkUrl(null)}/>
             </main>
 

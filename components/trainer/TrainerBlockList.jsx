@@ -11,7 +11,7 @@ const secondaryTextClassName = 'font-normal text-[length:var(--prot-bodysmall-fo
 
 export default function TrainerBlockList() {
     const queryClient = useQueryClient();
-    const {data: blocks, isLoading} = useQuery({
+    const {data: blocks, isLoading, refetch} = useQuery({
         queryKey: ['trainer', 'blocks'],
         queryFn: () => trainerBlocksApi.index().then(response => response.data.data),
         staleTime: 0,
@@ -26,7 +26,7 @@ export default function TrainerBlockList() {
 
     if (isLoading) return <Skeleton className="h-[120px] rounded-[18px]"/>;
     // 실패 문구는 axiosInstance 가 띄운다
-    if (blocks === undefined) return null;
+    if (blocks === undefined) return <button type="button" onClick={() => refetch()} className={`cursor-pointer font-bold underline ${primaryTextClassName}`}>다시 시도</button>;
     if (blocks.length === 0) return <EmptyNotice>차단한 회원이 없어요</EmptyNotice>;
 
     const unblock = async (block) => {
