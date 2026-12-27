@@ -17,7 +17,7 @@ const pausesQueryKey = ['owner', 'membership-pauses'];
 
 const today = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Seoul'}).format(new Date());
 
-function RegisterForm({centerUserId, onDone}) {
+function RegisterForm({centerUserId, memberName, onDone}) {
     const [startedOn, setStartedOn] = useState('');
     const [endedOn, setEndedOn] = useState('');
     const [retroReason, setRetroReason] = useState('');
@@ -44,7 +44,7 @@ function RegisterForm({centerUserId, onDone}) {
 
     return (
         <section className={`mt-[16px] flex max-w-[560px] flex-col gap-[12px] p-[20px] ${settingsCardClassName}`}>
-            <h2 className="font-extrabold">직접 등록</h2>
+            <h2 className="font-extrabold">{memberName} 회원 휴회 직접 등록</h2>
             <div className="grid grid-cols-2 gap-[12px]">
                 <label className="min-w-0 font-semibold">시작일<input type="date" value={startedOn} onChange={event => setStartedOn(event.target.value)} className={`px-[12px] ${modalInputClassName}`}/></label>
                 <label className="min-w-0 font-semibold">종료일<input type="date" min={startedOn} value={endedOn} onChange={event => setEndedOn(event.target.value)} className={`px-[12px] ${modalInputClassName}`}/></label>
@@ -103,21 +103,24 @@ export default function MembershipPauseBoard() {
     const centerUserId = Number(useSearchParams().get('center_user_id')) || null;
     const pausesQuery = useQuery({
         queryKey: [...pausesQueryKey, 'list', centerUserId],
-        queryFn: async () => (await ownerMembershipPausesApi.index(centerUserId ? {center_user_id: centerUserId} : {})).data.data,
+        queryFn: async () => (await ownerMembershipPausesApi.index(centerUserId ? {center_user_id: centerUserId} : {})).data,
     });
     const refresh = () => queryClient.invalidateQueries({queryKey: pausesQueryKey});
+    const pauses = pausesQuery.data?.data;
+    const memberName = pausesQuery.data?.member_name;
 
     return (
         <div className="text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]">
             {centerUserId && (
                 <>
                     <Link href="/owner/pauses" className="mt-[8px] inline-block underline">전체 신청 보기</Link>
-                    <RegisterForm key={centerUserId} centerUserId={centerUserId} onDone={refresh}/>
+                    {/* 누구의 휴회인지 확인되기 전에는 등록 칸을 열지 않는다 */}
+                    {memberName && <RegisterForm key={centerUserId} centerUserId={centerUserId} memberName={memberName} onDone={refresh}/>}
                 </>
             )}
-            {pausesQuery.data?.length === 0 && <p className="mt-[16px]">휴회 내역이 없어요</p>}
+            {pauses?.length === 0 && <p className="mt-[16px]">휴회 내역이 없어요</p>}
             <ul className="mt-[16px] flex max-w-[560px] flex-col gap-[12px]">
-                {pausesQuery.data?.map(pause => <PauseCard key={pause.id} pause={pause} onDone={refresh}/>)}
+                {pauses?.map(pause => <PauseCard key={pause.id} pause={pause} onDone={refresh}/>)}
             </ul>
         </div>
     );
