@@ -24,7 +24,8 @@ import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
 import usePtBookingQuery from "@/hooks/usePtBookingQuery";
 import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
-import {formatMonthDayTime, getCancelDeadlineChunks, isNotFoundError} from "@/lib/util/utils";
+import {showAlert} from "@/lib/util/dialog";
+import {formatCancelPolicy, formatMonthDayTime, getCancelDeadlineChunks, isNotFoundError} from "@/lib/util/utils";
 
 function LineChunks({chunks}) {
     return chunks.map((chunk, index) => (
@@ -48,8 +49,16 @@ const getCancelValue = (ptBooking) => {
         return <>취소 마감이 지났어요{'\n'}<LineChunks chunks={getDeadlineChunksWithTail(ptBooking, '가능했어요')}/></>;
     }
 
-    return <LineChunks chunks={getDeadlineChunksWithTail(ptBooking, '가능')}/>;
+    return <><LineChunks chunks={getCancelDeadlineChunks(ptBooking.cancel_deadline_at, ptBooking.cancel_policy)}/>{'\n'}차감 없이 취소할 수 있어요.</>;
 };
+
+// 이 예약에 적용되는 취소 규정 (예약할 때의 값). 규정이 없는 예전 예약은 24시간 안내를 그대로 보인다
+const showCancelRule = (ptBooking) => showAlert({
+    title: '이용권 취소 규정',
+    description: ptBooking.cancel_policy === null
+        ? '수업 시작 24시간 이내 취소 시 불이익이 발생할 수 있어요.'
+        : `${formatCancelPolicy(ptBooking.cancel_policy, ptBooking.cancel_hours)} 차감 없이 취소할 수 있어요.`,
+});
 
 const getPolicyRows = (ptBooking) => {
     const rescheduleValue = ptBooking.cancel_deadline_at === null ? '예약 후 24시간 이내 1회 가능' : <LineChunks chunks={['예약 후 24시간 이내,', '취소 마감 전 1회 가능']}/>;
@@ -112,9 +121,12 @@ export default function PtBookingDetail({ptBookingId}) {
                 </BookingSection>
 
                 {view.kind === 'confirmed' && (
-                    <BookingSection title="예약 변경/취소 안내">
+                    <BookingSection title="예약 변경·취소 안내">
                         <BookingInfoRows rows={getPolicyRows(ptBooking)}/>
                     </BookingSection>
+                )}
+                {view.kind === 'confirmed' && (
+                    <button type="button" onClick={() => showCancelRule(ptBooking)} className={`${bookingSecondaryButtonClassName} w-full flex-none`}>이용권 취소 규정 보기</button>
                 )}
                 {view.kind === 'pending' && ptBooking.cancel_deadline_at !== null && (
                     <BookingSection title="예약 취소 안내">
