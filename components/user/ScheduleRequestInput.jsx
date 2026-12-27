@@ -21,6 +21,8 @@ export default function ScheduleRequestInput({registration, length}) {
                 {/* 글자 수 오른쪽 끝은 밝은 시안에서 카드 오른쪽 36px, 다크 시안에서 20px 안쪽이다 */}
                 <span className="absolute top-[58px] right-[35px] font-extrabold whitespace-nowrap text-[11px] leading-[normal] text-[color:var(--prot-color-text-primary)] dark:top-[56.78px] dark:right-[19px] dark:text-[color:var(--prot-dark-text-primary)]">{`${length} / ${REQUEST_MAX_LENGTH}`}</span>
             </div>
+            {/* 개발 수정 요청서 16쪽: 입력 예시와 따로 두어 입력을 시작하거나 키보드가 떠도 남는다 */}
+            <p className="mt-[8px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">건강정보는 여기에 적지 마세요. 진단명·부상 이력·복용 약 등</p>
         </section>
     );
 }
