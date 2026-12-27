@@ -1,5 +1,6 @@
 'use client';
 
+import {formatPauseRule} from "@/lib/util/pauseRule";
 import {useId} from "react";
 import ThemeImg from "@/components/ThemeImg";
 import BottomSheet from "@/components/app/BottomSheet";
@@ -114,7 +115,10 @@ function CenterDetailContent({center, titleId, isOpen}) {
                     <ul className={membershipCardClassName}>
                         {center.membership_products.map((membershipProduct, index) => (
                             <li key={membershipProduct.id} className="flex items-start justify-between gap-[12px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]">
-                                <span className={`min-w-0 flex-1 wrap-anywhere ${index === 0 ? emphasizedNameClassName : nameClassName}`}>{membershipProduct.name}</span>
+                                <span className={`min-w-0 flex-1 wrap-anywhere ${index === 0 ? emphasizedNameClassName : nameClassName}`}>
+                                    {membershipProduct.name}
+                                    {formatPauseRule(membershipProduct.pause_rule) !== '' && <span className={`block ${descriptionTextClassName}`}>{formatPauseRule(membershipProduct.pause_rule)}</span>}
+                                </span>
                                 <span className={`flex-none whitespace-nowrap ${index === 0 ? emphasizedPriceClassName : priceClassName}`}>{formatNumber(membershipProduct.price)}원</span>
                             </li>
                         ))}

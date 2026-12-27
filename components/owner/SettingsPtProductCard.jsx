@@ -5,8 +5,10 @@ import ThemeImg from "@/components/ThemeImg";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import OwnerDotBadge from "@/components/owner/OwnerDotBadge";
+import ownerPtProductsApi from "@/lib/api/owner/ownerPtProductsApi";
+import SettingsPauseRuleModal from "@/components/owner/SettingsPauseRuleModal";
 import SettingsPtProductModal, {ptProductModalModes} from "@/components/owner/SettingsPtProductModal";
-import useOwnerPtProductsQuery from "@/hooks/useOwnerPtProductsQuery";
+import useOwnerPtProductsQuery, {ownerPtProductsQueryKey} from "@/hooks/useOwnerPtProductsQuery";
 import {formatWon, getNameInitial} from "@/lib/util/utils";
 import {badgeTones, borderColorClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
 
@@ -17,6 +19,7 @@ const productBoxClassName = `flex w-[360px] max-w-full flex-col gap-[var(--prot-
 export default function SettingsPtProductCard({className = ''}) {
     const {data: products, isLoading} = useOwnerPtProductsQuery();
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [pauseRuleProduct, setPauseRuleProduct] = useState(null);
     const [modalMode, setModalMode] = useState(ptProductModalModes.add);
     const [editingProduct, setEditingProduct] = useState(null);
 
@@ -79,7 +82,11 @@ export default function SettingsPtProductCard({className = ''}) {
                 </ul>
             </section>
 
-            <SettingsPtProductModal mode={modalMode} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} product={editingProduct}/>
+            <SettingsPtProductModal mode={modalMode} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} product={editingProduct} onPauseRule={target => {
+                setIsModalOpen(false);
+                setPauseRuleProduct(target);
+            }}/>
+            <SettingsPauseRuleModal product={pauseRuleProduct} onClose={() => setPauseRuleProduct(null)} updatePauseRule={ownerPtProductsApi.updatePauseRule} queryKey={ownerPtProductsQueryKey}/>
         </>
     );
 }
