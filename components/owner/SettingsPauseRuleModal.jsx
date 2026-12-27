@@ -3,7 +3,6 @@
 import {useId, useState} from "react";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
-import SwitchTrack from "@/components/app/SwitchTrack";
 import {
     bodySmallClassName,
     dialogTitleClassName,
@@ -33,6 +32,10 @@ const getUnlimited = rule => Object.fromEntries(fields.map(({key}) => [key, rule
 
 const titleId = 'owner-pause-rule-title';
 
+const choiceClassName = `h-[44px] cursor-pointer rounded-[14px] border font-semibold ${bodySmallClassName}`;
+const selectedClassName = `${choiceClassName} border-transparent bg-[var(--prot-color-brand-primary)] text-white`;
+const unselectedClassName = `${choiceClassName} border-[var(--prot-color-supporting-0f172a-alpha-13)] ${primaryTextClassName} dark:border-[var(--prot-dark-border-control)]`;
+
 function PauseRuleForm({product, onClose, updatePauseRule, queryKey}) {
     const fieldId = useId();
     const queryClient = useQueryClient();
@@ -57,20 +60,24 @@ function PauseRuleForm({product, onClose, updatePauseRule, queryKey}) {
     return (
         <>
             <div className={`h-[77.324px] ${modalTitleBarClassName}`}>
-                <h2 id={titleId} className={`truncate ${dialogTitleClassName}`}>휴회 조건</h2>
+                <h2 id={titleId} className={`truncate ${dialogTitleClassName}`}>휴회 조건 설정</h2>
                 <p className={`truncate ${modalDescriptionClassName}`}>{product.name}</p>
             </div>
 
             <div className="flex flex-col gap-[14px] px-[24px] py-[18px]">
-                <button type="button" role="switch" aria-checked={isAllowed} onClick={() => setIsAllowed(!isAllowed)} className={`flex cursor-pointer items-center justify-between font-bold ${bodySmallClassName} ${primaryTextClassName}`}>
-                    휴회 허용
-                    <SwitchTrack isOn={isAllowed} size="small"/>
-                </button>
+                <div>
+                    <p className={modalFieldLabelClassName}>휴회</p>
+                    <div className="mt-[4px] grid grid-cols-2 gap-[8px]">
+                        {[[true, '허용'], [false, '허용 안 함']].map(([value, label]) => (
+                            <button key={label} type="button" aria-pressed={isAllowed === value} onClick={() => setIsAllowed(value)} className={isAllowed === value ? selectedClassName : unselectedClassName}>{label}</button>
+                        ))}
+                    </div>
+                </div>
 
                 {isAllowed && fields.map(({key, label, unit}) => (
                     <div key={key}>
                         <label htmlFor={`${fieldId}-${key}`} className={modalFieldLabelClassName}>{label}</label>
-                        <div className="flex items-center gap-[12px]">
+                        <div className="flex items-end gap-[8px]">
                             <div className="relative min-w-0 flex-1">
                                 <input
                                     id={`${fieldId}-${key}`}
@@ -85,20 +92,20 @@ function PauseRuleForm({product, onClose, updatePauseRule, queryKey}) {
                                 />
                                 <span className={`right-[10.487px] ${modalUnitClassName}`}>{unit}</span>
                             </div>
-                            <label className={`flex flex-none cursor-pointer items-center gap-[6px] ${bodySmallClassName} ${secondaryTextClassName}`}>
-                                <input type="checkbox" checked={unlimited[key]} onChange={event => setUnlimited({...unlimited, [key]: event.target.checked})} className="size-[16px] accent-[var(--prot-color-brand-default,#E25241)]"/>
-                                제한 없음
-                            </label>
+                            <button type="button" aria-pressed={unlimited[key]} onClick={() => setUnlimited({...unlimited, [key]: !unlimited[key]})} className={`w-[96px] flex-none ${unlimited[key] ? selectedClassName : unselectedClassName}`}>제한 없음</button>
                         </div>
                     </div>
                 ))}
 
-                <p className={`${bodySmallClassName} ${secondaryTextClassName}`}>조건을 정한 뒤에 판 이용권은 살 때의 조건을 그대로 따라요.</p>
+                <div className={`rounded-[14px] bg-[var(--prot-color-supporting-fafbfd)] px-[14px] py-[10px] dark:bg-[var(--prot-dark-background-secondary)] ${bodySmallClassName}`}>
+                    <p className={`font-bold ${primaryTextClassName}`}>회원권과 PT는 함께 휴회합니다</p>
+                    <p className={secondaryTextClassName}>두 이용권 중 남은 횟수와 일수가 더 적은 쪽을 적용합니다. 이미 판 이용권은 살 때의 조건을 따릅니다.</p>
+                </div>
             </div>
 
             <div className={modalFooterClassName}>
                 <button type="button" onClick={onClose} disabled={saveMutation.isPending} className={`${modalCancelButtonClassName} disabled:cursor-default`}>취소</button>
-                <button type="button" onClick={() => saveMutation.mutate()} disabled={!canSubmit} className={modalSaveButtonClassName}>휴회 조건 저장하기</button>
+                <button type="button" onClick={() => saveMutation.mutate()} disabled={!canSubmit} className={modalSaveButtonClassName}>휴회 조건 저장</button>
             </div>
         </>
     );
