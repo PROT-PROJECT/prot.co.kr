@@ -1,5 +1,6 @@
 'use client';
 
+import Link from "next/link";
 import {useQuery} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
@@ -52,6 +53,7 @@ export default function MembershipInfo() {
             <section className="mt-[30.66px]">
                 <h2 className={sectionTitleClassName}>이용 중인 회원권</h2>
                 <MembershipCard/>
+                <Link href="/mypage/pause" className="mt-[12px] flex h-[44px] items-center justify-center rounded-full border border-[var(--prot-color-brand-primary)] font-bold text-[length:var(--prot-bodysmall-fontsize)] text-[color:var(--prot-color-brand-primary)] dark:border-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]">휴회 신청</Link>
             </section>
         </main>
     );
