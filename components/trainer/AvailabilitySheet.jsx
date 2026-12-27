@@ -93,6 +93,10 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
     const [slotMinutes, setSlotMinutes] = useState(initialSlotMinutes);
     const [endedOn, setEndedOn] = useState(null);
     const [isNotifyEnabled, setIsNotifyEnabled] = useState(true);
+    // 반복 시간의 적용 범위. 고른 날짜(availability.date)가 지나지 않았을 때만 고른다
+    const [scope, setScope] = useState('FOLLOWING');
+    const isScoped = isEdit && availability.repeat_type !== AvailabilityRepeat.THIS_WEEK && availability.date >= formatDate(new Date());
+    const scopeParams = isScoped ? {scope, occurrence_date: availability.date} : {};
     const [wasOpen, setWasOpen] = useState(isOpen);
 
     const registerMutation = useMutation({
@@ -104,6 +108,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
             slot_minutes: slotMinutes,
             ended_on: isThisWeek ? null : endedOn,
             notify_users: isNotifyEnabled ? 1 : 0,
+            ...scopeParams,
         }),
         onSuccess: (response) => {
             if (isEdit) onClose();
@@ -113,7 +118,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
     });
 
     const deleteMutation = useMutation({
-        mutationFn: () => trainerAvailabilitiesApi.destroy(availability.id),
+        mutationFn: () => trainerAvailabilitiesApi.destroy(availability.id, scopeParams),
         onSuccess: () => {
             onClose();
             return queryClient.invalidateQueries({queryKey: ['trainer', 'availabilities']});
@@ -123,7 +128,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
     const confirmDelete = async () => {
         const isConfirmed = await showConfirm({
             title: '이 시간을 삭제할까요?',
-            description: `${FormatAvailabilityRepeat[availability.repeat_type]} ${FormatWeekday[availability.day]} ${availability.start_time}~${availability.end_time}에는 새로운 예약을 받을 수 없어요.`,
+            description: `${!isScoped ? `${FormatAvailabilityRepeat[availability.repeat_type]} ${FormatWeekday[availability.day]} ${availability.start_time}~${availability.end_time}` : scope === 'ONCE' ? `${formatMonthDay(availability.date)} 하루` : `${formatMonthDay(availability.date)}부터 ${FormatWeekday[availability.day]}`} 예약을 닫아요. 확정된 수업은 유지돼요.`,
             confirmLabel: '삭제하기',
             cancelLabel: '취소',
         });
@@ -142,6 +147,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
             // '이번 주만' 의 종료일은 그 하루라, 격주나 매주로 바꿀 때 그대로 보내지 않게 비워 둔다
             setEndedOn(availability?.repeat_type === AvailabilityRepeat.THIS_WEEK ? null : availability?.ended_on ?? null);
             setIsNotifyEnabled(true);
+            setScope('FOLLOWING');
         }
     }
     const titleId = useId();
@@ -174,8 +180,8 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
 
             <div className="flex flex-col gap-[var(--prot-shared-itemspacing-8,8px)] px-[var(--prot-shared-paddingleft-22,22px)]">
                 <div className="flex flex-col gap-[var(--prot-shared-itemspacing-4,4px)] pb-[var(--prot-shared-paddingbottom-20,20px)]">
-                    <h2 id={titleId} className={`font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>{isEdit ? '예약 가능 시간 수정' : '가능시간 등록'}</h2>
-                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{isEdit ? '예약을 받을 요일과 시간을 변경해요' : '회원이 이 시간에 예약할 수 있어요'}</p>
+                    <h2 id={titleId} className={`font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>{!isEdit ? '가능시간 등록' : isScoped ? `${formatMonthDay(availability.date)} 예약 가능 시간` : '예약 가능 시간 수정'}</h2>
+                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{isEdit ? '확정된 수업은 유지돼요.' : '회원이 이 시간에 예약할 수 있어요'}</p>
                 </div>
 
                 <div className="flex flex-col gap-[var(--prot-shared-itemspacing-12,12px)]">
@@ -204,6 +210,17 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
                         </button>
                     ))}
                 </div>
+
+                {isScoped && (
+                    <>
+                        <h3 className={`pt-[6px] font-extrabold ${bodySmallClassName} ${primaryTextClassName}`}>적용 범위</h3>
+                        <div role="radiogroup" aria-label="적용 범위" className="grid grid-cols-2 gap-[var(--prot-shared-itemspacing-6,6px)]">
+                            {[['ONCE', '이번 일정만'], ['FOLLOWING', '이후 일정도']].map(([key, label]) => (
+                                <button key={key} type="button" role="radio" aria-checked={key === scope} onClick={() => setScope(key)} className={`${repeatClassName} ${key === scope ? selectedRepeatClassName : otherRepeatClassName}`}>{label}</button>
+                            ))}
+                        </div>
+                    </>
+                )}
 
                 {/* 첫 행 아래 구분선(0.571px)은 행 높이에 들어간다. 카드 위 여백은 Figma 변수 값(5.141px)이다 */}
                 <div className={`${cardClassName} pt-[var(--prot-shared-paddingtop-5-1414289474487305,5.141px)]`}>

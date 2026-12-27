@@ -232,7 +232,7 @@ function WeekNavigation({monday, isNextWeek, canGoNext, onChange}) {
 
     return (
         <div className="relative mx-[20px] mt-[16px] flex h-[44px] items-center justify-center">
-            <span className={`absolute left-0 font-extrabold ${bodySmallClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]`}>{isNextWeek ? '다음 주' : '이번 주'}</span>
+            <button type="button" onClick={() => onChange(false)} className={`absolute left-0 h-[44px] cursor-pointer font-extrabold ${bodySmallClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]`}>오늘</button>
             <WeekMoveButton label="이전 주" disabled={!isNextWeek} onClick={() => onChange(false)}/>
             <span aria-live="polite" className={`w-[158px] text-center font-extrabold whitespace-nowrap ${bodySmallClassName} ${dateTextClassName}`}>{`${start.month}월 ${start.day}일 – ${endText}`}</span>
             <WeekMoveButton label="다음 주" disabled={!canGoNext} onClick={() => onChange(true)} iconClassName="rotate-180 -scale-y-100"/>
@@ -256,6 +256,7 @@ function ScheduleLegend() {
                 <span className="h-[10px] w-[14px] flex-none rounded-[3px] border border-dashed border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-supporting-fff8f7)] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[var(--prot-dark-text-secondary)]"/>
                 <span className={`font-normal whitespace-nowrap text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)] ${captionClassName}`}>예약 가능</span>
             </span>
+            <p className={`mt-[8px] w-full font-normal text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)] ${captionClassName}`}>접수 전 · 아직 예약이 열리지 않았어요.<br/>마감 · 예약이 마감됐어요.</p>
         </div>
     );
 }
