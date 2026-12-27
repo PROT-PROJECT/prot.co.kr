@@ -70,6 +70,7 @@ const statusBadgeLabels = {
 };
 const statusBadgeColorStatuses = {
     start_passed: PtBookingStatus.CANCELED,
+    expired: PtBookingStatus.CANCELED,
     pending: PtBookingStatus.PENDING,
     rejected: PtBookingStatus.REJECTED,
     canceled: PtBookingStatus.CANCELED,
@@ -177,7 +178,7 @@ function ConsultationCard({consultation}) {
 // 아래 버튼 줄을 그리지 않는 취소 카드 (getPtBookingView 의 kind). 회원이 취소한 신청과 승인 뒤 수업이 취소된 신청이다
 const canceledViewKinds = ['canceled', 'lesson_canceled'];
 // 예약 시간이 지난 미승인 카드도 취소할 것이 없어 버튼 줄을 그리지 않는다
-const noActionViewKinds = [...canceledViewKinds, 'start_passed'];
+const noActionViewKinds = [...canceledViewKinds, 'start_passed', 'expired'];
 
 // ptBooking: 신청 한 건
 function PtBookingCard({ptBooking}) {

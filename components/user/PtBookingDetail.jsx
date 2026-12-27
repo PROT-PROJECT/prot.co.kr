@@ -15,6 +15,7 @@ import {
     bookingBottomSpaceClassName,
     bookingContentClassName,
     bookingDisabledButtonClassName,
+    bookingInfoBoxClassName,
     bookingPrimaryButtonClassName,
     bookingSecondaryButtonClassName,
     getPtBookingView,
@@ -23,7 +24,7 @@ import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
 import usePtBookingQuery from "@/hooks/usePtBookingQuery";
 import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
-import {getCancelDeadlineChunks, isNotFoundError} from "@/lib/util/utils";
+import {formatMonthDayTime, getCancelDeadlineChunks, isNotFoundError} from "@/lib/util/utils";
 
 function LineChunks({chunks}) {
     return chunks.map((chunk, index) => (
@@ -74,10 +75,10 @@ const getPendingCancelRows = (ptBooking) => [
     },
 ];
 
-const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', rejected: '반려'};
+const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', expired: '미승인', rejected: '반려'};
 const getProgressRows = (view) => [
     {key: 'request', label: '예약 신청', value: '접수 완료'},
-    {key: 'approval', label: '트레이너 승인', value: progressApprovalValues[view.kind], isHighlighted: view.kind !== 'start_passed'},
+    {key: 'approval', label: '트레이너 승인', value: progressApprovalValues[view.kind], isHighlighted: view.kind !== 'start_passed' && view.kind !== 'expired'},
 ];
 
 const progressViewKinds = Object.keys(progressApprovalValues);
@@ -125,6 +126,15 @@ export default function PtBookingDetail({ptBookingId}) {
                         <BookingInfoRows rows={getProgressRows(view)}/>
                     </BookingSection>
                 )}
+                {view.kind === 'pending' && ptBooking.approval_deadline_at && (
+                    <div className={`flex flex-col gap-[8px] ${bookingInfoBoxClassName}`}>
+                        <div className="flex items-center justify-between gap-[12px] font-semibold text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]">
+                            <span className="text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">신청·승인 마감</span>
+                            <span className="text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]">{formatMonthDayTime(ptBooking.approval_deadline_at)}</span>
+                        </div>
+                        <p className="text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">수업 30분 전까지 승인되지 않으면 신청이 종료돼요. 승인 전에는 신청을 철회할 수 있어요.</p>
+                    </div>
+                )}
             </main>
 
             <BookingBottomBar>
@@ -143,7 +153,7 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
     if (viewKind === 'pending' || viewKind === 'start_passed') {
         return (
             <>
-                {viewKind === 'pending' && <button type="button" onClick={cancelPending} disabled={isCanceling} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>신청 취소</button>}
+                {viewKind === 'pending' && <button type="button" onClick={cancelPending} disabled={isCanceling} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>신청 철회</button>}
                 {requestsLink}
             </>
         );
