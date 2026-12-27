@@ -97,11 +97,13 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
     const [scope, setScope] = useState('FOLLOWING');
     const isScoped = isEdit && availability.repeat_type !== AvailabilityRepeat.THIS_WEEK && availability.date >= formatDate(new Date());
     const scopeParams = isScoped ? {scope, occurrence_date: availability.date} : {};
+    // 이번 일정만은 그날 하루라 요일, 반복, 종료일을 고르지 않는다
+    const isOnce = isScoped && scope === 'ONCE';
     const [wasOpen, setWasOpen] = useState(isOpen);
 
     const registerMutation = useMutation({
         mutationFn: () => (isEdit ? params => trainerAvailabilitiesApi.update(availability.id, params) : trainerAvailabilitiesApi.store)({
-            day,
+            day: isOnce ? availability.day : day,
             start_time: startTime,
             end_time: endTime,
             repeat_type: repeatKey,
@@ -187,9 +189,9 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
                 <div className="flex flex-col gap-[var(--prot-shared-itemspacing-12,12px)]">
                     <div className="flex items-center gap-[var(--prot-shared-itemspacing-20,20px)]">
                         {/* 고르는 요일 (공휴일은 가능시간 요일이 아니다) */}
-                        <AppSelect title="요일" value={day} options={dayOptions} onChange={setDay} className={`flex h-[38px] w-[74px] flex-none items-center justify-center rounded-[17.168px] border-[1.717px] border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-[var(--prot-color-surface-default)] px-[8px] text-center font-semibold whitespace-nowrap dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)] ${labelClassName} ${primaryTextClassName}`}>
+                        {isOnce ? <span className={`w-[74px] flex-none text-center font-semibold ${labelClassName} ${primaryTextClassName}`}>{FormatWeekday[availability.day]}</span> : <AppSelect title="요일" value={day} options={dayOptions} onChange={setDay} className={`flex h-[38px] w-[74px] flex-none items-center justify-center rounded-[17.168px] border-[1.717px] border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-[var(--prot-color-surface-default)] px-[8px] text-center font-semibold whitespace-nowrap dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)] ${labelClassName} ${primaryTextClassName}`}>
                             {day === null ? '요일' : FormatWeekday[day]}
-                        </AppSelect>
+                        </AppSelect>}
                         <div className="flex min-w-0 flex-1 items-center gap-[var(--prot-shared-itemspacing-8,8px)]">
                             <AppSelect title="시작 시간" value={startTime} options={startTimeOptions} onChange={setStartTime} className={timeInputClassName}>
                                 <span className="min-w-0 truncate">{startTime ?? '시작'}</span>
@@ -200,16 +202,18 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
                             </AppSelect>
                         </div>
                     </div>
-                    <h3 className={`pt-[var(--prot-shared-paddingtop-6,6px)] font-extrabold ${bodySmallClassName} ${primaryTextClassName}`}>반복</h3>
+                    {!isOnce && <h3 className={`pt-[var(--prot-shared-paddingtop-6,6px)] font-extrabold ${bodySmallClassName} ${primaryTextClassName}`}>반복</h3>}
                 </div>
 
-                <div role="radiogroup" aria-label="반복" className="grid grid-cols-3 gap-[var(--prot-shared-itemspacing-6,6px)]">
-                    {repeats.map(repeat => (
-                        <button key={repeat.key} type="button" role="radio" aria-checked={repeat.key === repeatKey} onClick={() => setRepeatKey(repeat.key)} className={`${repeatClassName} ${repeat.key === repeatKey ? selectedRepeatClassName : otherRepeatClassName}`}>
-                            {repeat.label}
-                        </button>
-                    ))}
-                </div>
+                {!isOnce && (
+                    <div role="radiogroup" aria-label="반복" className="grid grid-cols-3 gap-[var(--prot-shared-itemspacing-6,6px)]">
+                        {repeats.map(repeat => (
+                            <button key={repeat.key} type="button" role="radio" aria-checked={repeat.key === repeatKey} onClick={() => setRepeatKey(repeat.key)} className={`${repeatClassName} ${repeat.key === repeatKey ? selectedRepeatClassName : otherRepeatClassName}`}>
+                                {repeat.label}
+                            </button>
+                        ))}
+                    </div>
+                )}
 
                 {isScoped && (
                     <>
@@ -227,11 +231,13 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
                     <AppSelect title="예약 단위" value={slotMinutes} options={slotOptions} onChange={setSlotMinutes} className={`${settingRowClassName} border-b-[0.571px] border-[var(--prot-color-supporting-0f172a-alpha-7)] dark:border-[var(--prot-dark-border-default)]`}>
                         <SettingRowContent label="예약 단위" value={`${slotMinutes}분`}/>
                     </AppSelect>
-                    <label className={`relative ${settingRowClassName} ${isThisWeek ? 'cursor-default' : ''}`}>
-                        <SettingRowContent label="종료일" value={endDateLabel}/>
-                        {/* 데스크톱 브라우저는 날짜 칸을 눌러도 고르는 창이 뜨지 않아 누를 때 직접 띄운다 */}
-                        <input type="date" aria-label="종료일" value={endedOn ?? ''} min={formatDate(new Date())} disabled={isThisWeek} onChange={event => setEndedOn(event.target.value === '' ? null : event.target.value)} onClick={event => event.currentTarget.showPicker?.()} className={nativePickerClassName}/>
-                    </label>
+                    {!isOnce && (
+                        <label className={`relative ${settingRowClassName} ${isThisWeek ? 'cursor-default' : ''}`}>
+                            <SettingRowContent label="종료일" value={endDateLabel}/>
+                            {/* 데스크톱 브라우저는 날짜 칸을 눌러도 고르는 창이 뜨지 않아 누를 때 직접 띄운다 */}
+                            <input type="date" aria-label="종료일" value={endedOn ?? ''} min={formatDate(new Date())} disabled={isThisWeek} onChange={event => setEndedOn(event.target.value === '' ? null : event.target.value)} onClick={event => event.currentTarget.showPicker?.()} className={nativePickerClassName}/>
+                        </label>
+                    )}
                 </div>
 
                 <div className={`${cardClassName} flex items-center gap-[var(--prot-shared-itemspacing-10,10px)] px-[var(--prot-shared-paddingleft-13-571429252624512,13.571px)] pt-[var(--prot-shared-paddingtop-14,14px)] pb-[var(--prot-shared-paddingbottom-14,14px)]`}>
