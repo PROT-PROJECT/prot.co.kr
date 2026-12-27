@@ -34,7 +34,7 @@ export default function useCancelPendingBooking(ptBookingId) {
     });
 
     const cancel = async () => {
-        const isConfirmed = await showConfirm({title: 'PT 예약 신청을 취소할까요?', confirmLabel: '취소하기', cancelLabel: '닫기', isDestructive: true});
+        const isConfirmed = await showConfirm({title: 'PT 예약 신청을 철회할까요?', confirmLabel: '철회하기', cancelLabel: '닫기', isDestructive: true});
         if (isConfirmed) cancelMutation.mutate();
     };
 
