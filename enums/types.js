@@ -594,6 +594,12 @@ export const WithdrawReason = {
     ETC: 'ETC',
 };
 
+export const FormatPauseStatus = {
+    PENDING: '승인 대기',
+    APPROVED: '승인',
+    REJECTED: '거절',
+};
+
 export const FormatWithdrawReason = {
     [WithdrawReason.UNSUPPORTED_GYM]: '제 주변 헬스장에서 지원하지 않아요',
     [WithdrawReason.PRICE]: 'PT 가격이 달라요',

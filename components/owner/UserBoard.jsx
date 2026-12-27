@@ -371,6 +371,7 @@ export default function UserBoard({className = ''}) {
                                 </button>
                                 <UserRowMenu
                                     userName={centerUser.name}
+                                    pauseHref={`/owner/pauses?center_user_id=${centerUser.id}`}
                                     isOpen={menuUserId === centerUser.id}
                                     onOpen={() => setMenuUserId(centerUser.id)}
                                     onClose={closeMenu}
