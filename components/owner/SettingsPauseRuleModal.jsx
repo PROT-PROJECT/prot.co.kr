@@ -104,14 +104,15 @@ function PauseRuleForm({product, onClose, updatePauseRule, queryKey}) {
     );
 }
 
-// product 가 null 이면 닫힌다. 닫는 전환 동안 내용이 남게 마지막 상품을 기억한다
+// product 가 null 이면 닫힌다. 닫는 전환 동안 내용이 남게 마지막 상품을 기억하고, 열 때마다 입력을 저장된 값으로 새로 채운다
 export default function SettingsPauseRuleModal({product, ...props}) {
-    const [shownProduct, setShownProduct] = useState(product);
-    if (product && product !== shownProduct) setShownProduct(product);
+    const [shown, setShown] = useState({product: null, openCount: 0, isOpen: false});
+    const isOpen = product !== null;
+    if (isOpen !== shown.isOpen) setShown({product: product ?? shown.product, openCount: shown.openCount + (isOpen ? 1 : 0), isOpen});
 
     return (
-        <CenterModal isOpen={product !== null} onClose={props.onClose} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={modalPanelClassName}>
-            {shownProduct && <PauseRuleForm key={shownProduct.id} product={shownProduct} {...props}/>}
+        <CenterModal isOpen={isOpen} onClose={props.onClose} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={modalPanelClassName}>
+            {shown.product && <PauseRuleForm key={shown.openCount} product={shown.product} {...props}/>}
         </CenterModal>
     );
 }
