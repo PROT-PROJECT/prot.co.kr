@@ -22,7 +22,10 @@ export default function MembershipPauseBoard() {
         queryKey: [...pausesQueryKey, 'list', centerUserId],
         queryFn: async () => (await ownerMembershipPausesApi.index(centerUserId ? {center_user_id: centerUserId} : {})).data,
     });
-    const refresh = () => queryClient.invalidateQueries({queryKey: pausesQueryKey});
+    const refresh = () => {
+        queryClient.invalidateQueries({queryKey: pausesQueryKey});
+        queryClient.invalidateQueries({queryKey: ['owner', 'notifications']});
+    };
     const close = () => setOpened(null);
     const pauses = pausesQuery.data?.data;
     const memberName = pausesQuery.data?.member_name;
