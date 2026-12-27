@@ -7,6 +7,7 @@ import Skeleton from "@/components/app/Skeleton";
 import {OwnerFormModalHeader} from "@/components/owner/OwnerFormModalParts";
 import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
 import ownerNotificationsApi from "@/lib/api/owner/ownerNotificationsApi";
+import {showAlert} from "@/lib/util/dialog";
 import {formatReceivedTime, getNextPageParam} from "@/lib/util/utils";
 
 // 대표 알림 내역 표 (Figma '통합 알림 / 전체 내역' 2186:64057)
@@ -32,6 +33,10 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
         staleTime: 0,
     });
     const notifications = listQuery.data?.pages.flatMap(page => page.data);
+    // 삭제된 내역은 이동하지 않고 안내한 뒤 목록에 남는다
+    const open = (notification) => notification.handle_status === 'DELETED'
+        ? showAlert({title: '이미 삭제된 내역입니다'})
+        : onOpen(notification);
     const tabs = [
         ['all', '전체', summary?.total_count],
         ['unread', '읽지 않음', summary?.unread_count],
@@ -62,7 +67,7 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
                             <span role="cell" className={notification.handle_status === 'TODO' ? 'font-bold text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]' : secondaryTextClassName}>{getStatusLabel(notification)}</span>
                             <span role="cell" className={secondaryTextClassName}>{formatReceivedTime(notification.created_at)}</span>
                             <span role="cell">
-                                <button type="button" onClick={() => onOpen(notification)} disabled={isBusy} className={`h-[32px] px-[14px] ${buttonClassName}`}>{openLabels[notification.type] ?? '상세 보기'}</button>
+                                <button type="button" onClick={() => open(notification)} disabled={isBusy} className={`h-[32px] px-[14px] ${buttonClassName}`}>{notification.type === 'OWNER_INQUIRY_RECEIVED' && notification.handle_status === 'DONE' ? '답변 보기' : openLabels[notification.type] ?? '상세 보기'}</button>
                             </span>
                         </div>
                     ))}
