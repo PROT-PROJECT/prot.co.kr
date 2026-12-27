@@ -78,7 +78,7 @@ export const getPtBookingView = (ptBooking) => {
         return {kind: 'completed', pageTitle: '예약 상세', chip: {label: '수업 완료', tone: 'neutral'}, title: '수업을 마쳤어요', description: null, sectionTitle: '예약한 수업'};
     }
 
-    return {kind: 'confirmed', pageTitle: '예약 관리', chip: {label: '예약 확정', tone: 'brand'}, title: '수업 일정이 확정됐어요', description: '예약한 수업의 일정과 변경/취소 조건을 확인하세요.', sectionTitle: '예약한 수업'};
+    return {kind: 'confirmed', pageTitle: '예약 관리', chip: {label: '예약 확정', tone: 'brand'}, title: '수업 일정이 확정됐어요', description: '예약한 수업의 일정과 변경·취소 조건을 확인하세요.', sectionTitle: '예약한 수업'};
 };
 
 // 머리줄. 다른 예약 화면(예약 변경, 시간표)과 같은 자리다. title: 화면 제목 (받기 전 null 이면 제목 자리에 회색 상자), fallbackHref: 돌아갈 기록이 없을 때 갈 화면
