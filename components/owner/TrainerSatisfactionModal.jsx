@@ -41,7 +41,7 @@ export default function TrainerSatisfactionModal({isOpen, onClose}) {
                 {data !== undefined && (
                     <>
                         <dl className={`mt-[16px] grid grid-cols-3 rounded-[12px] border py-[14px] text-center ${borderColorClassName}`}>
-                            {[['수업 응답', data.respondent_count, primaryTextClassName], ['만족', data.satisfied_count, brandTextClassName], ['불만족', data.dissatisfied_count, primaryTextClassName]].map(([label, count, colorClassName]) => (
+                            {[['응답한 회원', data.respondent_count, primaryTextClassName], ['만족', data.satisfied_count, brandTextClassName], ['불만족', data.dissatisfied_count, primaryTextClassName]].map(([label, count, colorClassName]) => (
                                 <div key={label}>
                                     <dt className={`font-normal ${captionClassName} ${secondaryTextClassName}`}>{label}</dt>
                                     <dd className={`mt-[4px] font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${colorClassName}`}>{`${count}명`}</dd>
@@ -54,7 +54,7 @@ export default function TrainerSatisfactionModal({isOpen, onClose}) {
                                 <span role="columnheader">트레이너</span>
                                 <span role="columnheader">만족</span>
                                 <span role="columnheader">불만족</span>
-                                <span role="columnheader">응답 수 / 만족도</span>
+                                <span role="columnheader">응답한 회원 / 만족도</span>
                             </div>
                             {data.trainers.map(trainer => (
                                 <div role="row" key={trainer.id} className={`${rowClassName} min-h-[46px] border-t py-[10px] ${bodySmallClassName} ${primaryTextClassName}`}>
