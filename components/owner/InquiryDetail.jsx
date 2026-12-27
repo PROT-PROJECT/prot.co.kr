@@ -144,6 +144,9 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
                                 placeholder={`${authorName}님께 보낼 답변을 작성하세요…`}
                                 className={`mx-[14.69px] mt-[6.11px] h-[76.283px] flex-none resize-none bg-transparent px-[2.15px] pt-[3px] ${bodySmallClassName} font-normal text-[color:var(--prot-color-text-primary)] outline-none placeholder:text-[color:var(--prot-color-supporting-757575)] dark:text-[color:var(--prot-dark-text-primary)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)]`}
                             />
+                            {/* 실패해도 입력한 답변은 남는다 (Figma '문의 답변 / 전송 중, 전송 실패') */}
+                            {answerMutation.isPending && <p role="status" className={`mx-[14.69px] ${bodySmallClassName}`}>회원에게 답변을 보내고 있습니다.</p>}
+                            {answerMutation.isError && <p role="alert" className={`mx-[14.69px] font-semibold text-[#E25241] ${bodySmallClassName}`}>전송 실패 · 답변을 다시 보내 주세요</p>}
                             <button
                                 type="button"
                                 onClick={() => answerMutation.mutate()}
@@ -151,7 +154,7 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
                                 className="mt-[10.72px] mr-[14.69px] flex h-[40.722px] w-[110.399px] flex-none cursor-pointer items-center justify-center gap-[6.123px] self-end rounded-[10.323px] bg-[var(--prot-color-brand-primary)] px-[16px] text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)] font-semibold whitespace-nowrap text-[color:var(--prot-color-text-inverse)] drop-shadow-[0px_4.129px_6.194px_rgba(245,67,54,0.2)] disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none dark:disabled:opacity-45"
                             >
                                 <ThemeImg className="h-[18.218px] w-[17.961px] flex-none" src="/images/owner-dashboard/icon_send.svg" darkSrc="/images/owner-dashboard/icon_send_dark.svg" width={18} height={18} alt=""/>
-                                답변 전송
+                                {answerMutation.isPending ? '전송 중' : answerMutation.isError ? '다시 전송' : '답변 전송'}
                             </button>
                         </form>
                     </>
