@@ -32,6 +32,9 @@ const getUserLabel = inquiry => (isAnonymous(inquiry) ? `${inquiry.center_user.n
 
 const isOpenCase = inquiry => inquiry.answered_at === null;
 
+// 서버는 원문을 열람하기 전에는 내용과 답변을 null 로 내려준다
+const isContentHidden = inquiry => inquiry.description === null;
+
 const columns = [
     {key: 'title', label: '문의', width: '280fr', render: inquiry => <AdminCellText main={inquiry.title} sub={FormatInquiryType[inquiry.type]}/>},
     {key: 'center_user', label: '회원', width: '130fr', render: inquiry => <span className={`block ${tableMainTextClassName}`}>{getUserLabel(inquiry)}</span>},
@@ -49,8 +52,8 @@ const columns = [
     },
 ];
 
-function InquiryPhotos({photos}) {
-    if (photos.length === 0) return '첨부한 사진이 없어요.';
+function InquiryPhotos({photos, count}) {
+    if (photos.length === 0) return count > 0 ? `사진 ${count}장 · 별도 승인자가 승인해야 볼 수 있어요.` : '첨부한 사진이 없어요.';
 
     return (
         <span className="flex flex-wrap gap-[8px]">
@@ -85,9 +88,10 @@ const panel = {
         },
         {type: 'select', key: 'type', label: '유형', required: true, options: typeOptions},
         {type: 'text', key: 'title', label: '제목', required: true, maxLength: titleMaxLength},
-        {type: 'textarea', key: 'description', label: '내용', required: true, maxLength: descriptionMaxLength},
-        {type: 'readonly', label: '첨부 사진', getValue: inquiry => <InquiryPhotos photos={inquiry.photo_imgs}/>},
-        {type: 'textarea', key: 'answer', label: '답변', maxLength: answerMaxLength, hint: '비우고 저장하면 답변이 지워지고 미응답으로 돌아가요. 저장해도 답변 알림은 가지 않아요.'},
+        {type: 'readonly', label: '내용·답변', getValue: () => '원문을 열람하면 볼 수 있어요.', isHidden: inquiry => !isContentHidden(inquiry)},
+        {type: 'textarea', key: 'description', label: '내용', required: true, maxLength: descriptionMaxLength, isHidden: isContentHidden},
+        {type: 'readonly', label: '첨부 사진', getValue: inquiry => <InquiryPhotos photos={inquiry.photo_imgs} count={inquiry.photo_count}/>},
+        {type: 'textarea', key: 'answer', label: '답변', maxLength: answerMaxLength, hint: '답변을 저장하면 문의가 끝나 원문을 다시 열람할 수 없어요. 저장해도 답변 알림은 가지 않아요.', isHidden: isContentHidden},
     ],
     destroy: {
         label: '삭제',
@@ -116,7 +120,7 @@ function InquiryIndex() {
                 {value: 'answered_at:desc', label: '답변일 ↓'},
                 {value: 'answered_at:asc', label: '답변일 ↑'},
             ]}
-            searchLabel="제목, 내용 검색"
+            searchLabel="제목 검색"
             searchMaxLength={ADMIN_SEARCH_WORD_MAX_LENGTH}
             bulkDestroy={{
                 label: '삭제',
