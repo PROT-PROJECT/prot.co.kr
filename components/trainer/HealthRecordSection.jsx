@@ -42,8 +42,8 @@ export default function HealthRecordSection({centerUserId}) {
 
     return (
         <section className="mt-[25px]">
-            <h2 className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>운동 주의사항 (회원 동의)</h2>
-            <p className={`mt-[4px] ${captionClassName} ${secondaryTextClassName}`}>질환명, 임신 여부, 약 이름, 진단 결과는 적지 마세요. 메모·채팅·수업일지에 옮기지 마세요.</p>
+            <h2 className={`pl-[10px] font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>운동 주의사항 (회원 동의)</h2>
+            <p className={`mt-[4px] px-[10px] break-keep ${captionClassName} ${secondaryTextClassName}`}>질환명, 임신 여부, 약 이름, 진단 결과는 적지 마세요. 메모·채팅·수업일지에 옮기지 마세요.</p>
             {records.map(record => <HealthRecordCard key={record.pt_ticket_id} centerUserId={centerUserId} record={record}/>)}
         </section>
     );
