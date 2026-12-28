@@ -1,6 +1,7 @@
 import BackButton from "@/components/app/BackButton";
 import UserTabBar from "@/components/user/UserTabBar";
 import MembershipInfo from "@/components/user/MembershipInfo";
+import AutoConfirmedLessons from "@/components/user/AutoConfirmedLessons";
 
 // 회원앱 회원권 정보. Figma 회원권정보_회원(1:5260), 다크 회원권정보_회원(31:25799) 390x844 기준
 // 좌표는 상태바(44px) 아래 본문 컨테이너(y 47) 기준이다
@@ -19,6 +20,7 @@ export default function Page() {
             </header>
 
             <MembershipInfo/>
+            <AutoConfirmedLessons/>
 
             <UserTabBar selectedTabKey="my"/>
         </div>
