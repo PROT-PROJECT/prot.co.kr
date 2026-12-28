@@ -8,6 +8,7 @@ import EmptyNotice from "@/components/app/EmptyNotice";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import Skeleton from "@/components/app/Skeleton";
+import HealthRecordSection from "@/components/trainer/HealthRecordSection";
 import CoachingMemoSheet from "@/components/trainer/CoachingMemoSheet";
 import NoCenterNotice from "@/components/trainer/NoCenterNotice";
 import TodayLessonCard from "@/components/trainer/TodayLessonCard";
@@ -175,6 +176,8 @@ export default function TrainerUserDetail({centerUserId}) {
                 </div>
                 <CoachingMemoSheet isOpen={isMemoSheetOpen} onClose={() => setIsMemoSheetOpen(false)} centerUserId={centerUserId} memo={trainerUser.coaching_memo}/>
             </section>
+
+            <HealthRecordSection centerUserId={centerUserId}/>
 
             {/* Figma 코칭 메모 카드는 묶음 상자보다 7px 아래로 나와 있어서, 다음 묶음은 카드 아래 끝에서 25px 떨어져 있다 */}
             <section className="mt-[25px]">
