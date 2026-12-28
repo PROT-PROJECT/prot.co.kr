@@ -64,6 +64,9 @@ export default function Page() {
                     <Link href={USER_POLICY_PATH} className={menuRowClassName}>
                         <MenuRowContent label="약관 및 정책"/>
                     </Link>
+                    <Link href="/mypage/consents" className={menuRowClassName}>
+                        <MenuRowContent label="약관·동의 관리"/>
+                    </Link>
                     <LogoutMenuButton/>
                     <Link href={WITHDRAW_PATH} className="relative flex w-full cursor-pointer items-center px-[8px] py-[4px] before:absolute before:inset-x-0 before:-top-[4px] before:-bottom-[12px]">
                         <span className={`min-w-0 flex-1 font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>회원 탈퇴</span>
