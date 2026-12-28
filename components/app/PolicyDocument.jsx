@@ -94,7 +94,7 @@ export function PolicyCompanySection({title = '사업자 정보', officerLabel =
     );
 }
 
-export default function PolicyDocument({title, fallbackHref, onClose = null, children}) {
+export default function PolicyDocument({title, fallbackHref, onClose = null, effectiveDate = POLICY_EFFECTIVE_DATE, children}) {
     const ContentTag = onClose === null ? 'main' : 'div';
 
     return (
@@ -107,7 +107,7 @@ export default function PolicyDocument({title, fallbackHref, onClose = null, chi
 
             <ContentTag className={`select-text px-[24px] font-normal ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>
                 <h1 className={`font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] ${primaryTextClassName}`}>{title}</h1>
-                <p className={`mt-[4px] ${tertiaryTextClassName}`}>시행일 {POLICY_EFFECTIVE_DATE}</p>
+                <p className={`mt-[4px] ${tertiaryTextClassName}`}>시행일 {effectiveDate}</p>
                 <div className="mt-[20px] flex flex-col gap-[20px]">{children}</div>
             </ContentTag>
         </div>
