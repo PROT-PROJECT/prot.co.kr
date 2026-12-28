@@ -1,3 +1,4 @@
+import StatusBarCover from "@/components/app/StatusBarCover";
 import TabTransitionFinisher from "@/components/app/TabTransitionFinisher";
 
 // 앱(웹뷰) 화면 틀. 회원앱(app/(user)/layout.jsx)과 트레이너앱(app/trainer/layout.jsx)이 같이 쓴다
@@ -15,6 +16,7 @@ export default function AppFrame({children}) {
     return (
         <div className="mx-auto min-h-screen max-w-[var(--app-max-width)] select-none app-press-feedback app-root-scrollbar-hidden bg-[var(--prot-color-supporting-fcfcfc)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] font-['Pretendard',sans-serif] break-keep wrap-anywhere text-[color:var(--prot-color-text-primary)] [--app-max-width:480px] dark:bg-[var(--prot-dark-background-main)] dark:text-[color:var(--prot-dark-text-primary)] [&_input]:select-text [&_textarea]:select-text">
             {children}
+            <StatusBarCover/>
             <TabTransitionFinisher/>
         </div>
     );

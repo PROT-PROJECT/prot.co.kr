@@ -10,7 +10,6 @@ import {ConversationReportButton, ConversationReportSheet} from "@/components/ap
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import UnsentMessageActions, {sendingMessageClassName} from "@/components/app/UnsentMessageActions";
-import {fixedBottomClassName} from "@/components/app/commonClassNames";
 import {bodySmallClassName, captionClassName, primaryTextClassName} from "@/components/trainer/trainerClassNames";
 import useConversationCamera from "@/hooks/useConversationCamera";
 import useConversationMessages from "@/hooks/useConversationMessages";
@@ -89,9 +88,9 @@ export default function TrainerConversation({conversationId}) {
 
     return (
         // Figma 대화는 화면보다 짧아서 입력 줄(78.572px)과 24px 만 비운다
-        <div className="pb-[102.572px]">
+        <div className="min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] pb-[102.572px]">
             {/* 제목 줄 아래 여백은 Figma 대화 영역 시작(y 99)대로면 지나치게 넓어 12px 로 줄였다 (사용자 지시 12-22). 제목은 화면 가운데보다 0.5px 오른쪽에 있고, 상대 이름이 길면 말줄임한다 */}
-            <header className={`sticky top-[env(safe-area-inset-top)] z-10 grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-start gap-x-[8px] px-[12px] pt-[12.12px] pb-[12px] ${headerBackgroundClassName}`}>
+            <header className={`sticky top-[calc(env(safe-area-inset-top)+var(--vv-top,0px))] z-10 grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-start gap-x-[8px] px-[12px] pt-[12.12px] pb-[12px] ${headerBackgroundClassName}`}>
                 <BackButton fallbackHref="/trainer/messages" className="mt-[2.88px] ml-[7px]"/>
                 {isLoading && (
                     <div aria-busy="true" className="relative left-[0.5px] py-[4px]">
@@ -284,6 +283,7 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
 // onSend(params): 보내기
 function MessageInputBar({isBlocked, onSend}) {
     const [body, setBody] = useState('');
+    const inputRef = useRef(null);
     const fileInputRef = useRef(null);
     const camera = useConversationCamera({appName: 'PROT 트레이너', onPhoto: photo => onSend({type: MessageType.PHOTO, photo_img: photo})});
 
@@ -291,6 +291,8 @@ function MessageInputBar({isBlocked, onSend}) {
         event.preventDefault();
         onSend({type: MessageType.TEXT, body});
         setBody('');
+        // 보내기 버튼을 눌러도 키보드가 내려가지 않게 입력칸에 다시 둔다
+        inputRef.current.focus();
     };
 
     // 파일, 사진을 고르면 바로 보낸다. 같은 파일을 다시 고를 수 있게 고른 값을 비운다
@@ -310,7 +312,7 @@ function MessageInputBar({isBlocked, onSend}) {
     };
 
     return (
-        <form onSubmit={handleSubmit} className={`${fixedBottomClassName} z-10 flex h-[calc(78.572px+env(safe-area-inset-bottom))] items-start gap-[10px] border-t-[0.659px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] pt-[11.911px] pr-[15.993px] pb-[env(safe-area-inset-bottom)] pl-[16.01px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]`}>
+        <form onSubmit={handleSubmit} className={`fixed inset-x-0 bottom-[var(--vv-bottom,0px)] z-10 mx-auto max-w-[var(--app-max-width)] flex h-[calc(78.572px+var(--vv-safe-bottom,env(safe-area-inset-bottom)))] items-start gap-[10px] border-t-[0.659px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] pt-[11.911px] pr-[15.993px] pb-[var(--vv-safe-bottom,env(safe-area-inset-bottom))] pl-[16.01px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]`}>
             <input ref={fileInputRef} type="file" onChange={handleAttachmentChange} className="hidden"/>
             <input ref={camera.captureInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} capture="environment" onChange={event => handleFileChange(event, MessageType.PHOTO)} className="hidden"/>
             {/* 차단한 동안은 첨부, 카메라 버튼을 숨긴다 */}
@@ -328,7 +330,9 @@ function MessageInputBar({isBlocked, onSend}) {
             )}
             {/* 입력칸은 Figma 에 안내 문구가 없어 비워 둔다. 차단한 동안만 회원앱 대화와 같이 가운데에 안내 문구를 두고 쓰던 글은 숨긴다 */}
             <input
+                ref={inputRef}
                 type="text"
+                enterKeyHint="send"
                 aria-label="메시지"
                 placeholder={isBlocked ? '차단한 회원에게는 보낼 수 없어요' : undefined}
                 disabled={isBlocked}

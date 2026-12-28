@@ -4,6 +4,7 @@ import {useState} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import BackButton from "@/components/app/BackButton";
+import DateInput from "@/components/app/DateInput";
 import {bodySmallClassName, cardClassName, headerTitleClassName, primaryTextClassName, secondaryTextClassName} from "@/components/trainer/trainerClassNames";
 import trainerUsersApi from "@/lib/api/trainer/trainerUsersApi";
 import {showConfirm} from "@/lib/util/dialog";
@@ -75,7 +76,7 @@ export default function TrainerDirectLesson({centerUserId}) {
                     )}
                     {ticket && <>
                         <label className={`block font-bold ${rowClassName}`}>날짜와 시간
-                            <input type="datetime-local" step={600} value={startedAt} onChange={event => setStartedAt(event.target.value)} className="mt-[4px] block w-full bg-transparent font-normal"/>
+                            <DateInput type="datetime-local" step={600} value={startedAt} onChange={event => setStartedAt(event.target.value)} hint="날짜와 시간 선택" hintClassName="left-0" wrapperClassName="mt-[4px] block" className="block w-full bg-transparent font-normal"/>
                         </label>
                         <div className={rowClassName}>
                             <p className="flex justify-between font-bold"><span>남은 PT {ticket.remaining_count}회</span><span>등록 가능 {ticket.bookable_count}회</span></p>

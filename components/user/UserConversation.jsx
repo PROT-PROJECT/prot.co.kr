@@ -85,10 +85,10 @@ export default function UserConversation({conversationId}) {
 
     return (
         // Figma 대화 영역 아래 끝에서 화면 아래까지 108.65px (입력 줄 78.57px 포함) 을 비운다
-        <div className="pb-[108.65px]">
+        <div className="min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] pb-[108.65px]">
             {/* 제목 줄은 Figma 대화 영역이 시작하는 y 68.35 까지다. 제목은 화면 가운데보다 2.09px 오른쪽에 있다 */}
             {/* 상대 이름은 길면 말줄임한다 */}
-            <header className={`sticky top-[env(safe-area-inset-top)] z-10 grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-start gap-x-[8px] px-[12px] pt-[12.13px] pb-[30.22px] ${barBackgroundClassName}`}>
+            <header className={`sticky top-[calc(env(safe-area-inset-top)+var(--vv-top,0px))] z-10 grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-start gap-x-[8px] px-[12px] pt-[12.13px] pb-[30.22px] ${barBackgroundClassName}`}>
                 <BackButton fallbackHref="/messages" className="mt-[2.87px] ml-[7px]"/>
                 {isLoading && (
                     <div aria-busy="true" className="relative left-[2.09px] py-[4px]">
@@ -293,6 +293,7 @@ function LessonNoticeCard({message, trainerName, spacingClassName}) {
 // isBlocked: 상대 트레이너를 차단한 대화인지 (대화를 받기 전에는 false), onSend(params): 보내기
 function MessageInputBar({isBlocked, onSend}) {
     const [body, setBody] = useState('');
+    const inputRef = useRef(null);
     const photoInputRef = useRef(null);
     const sendPhoto = (photo) => onSend({type: MessageType.PHOTO, photo_img: photo});
     const camera = useConversationCamera({appName: 'PROT', onPhoto: sendPhoto});
@@ -301,6 +302,8 @@ function MessageInputBar({isBlocked, onSend}) {
         event.preventDefault();
         onSend({type: MessageType.TEXT, body});
         setBody('');
+        // 보내기 버튼을 눌러도 키보드가 내려가지 않게 입력칸에 다시 둔다
+        inputRef.current.focus();
     };
 
     // 사진을 고르거나 찍으면 바로 보낸다. 같은 사진을 다시 고를 수 있게 고른 값을 비운다
@@ -312,7 +315,7 @@ function MessageInputBar({isBlocked, onSend}) {
     };
 
     return (
-        <form onSubmit={handleSubmit} className={`fixed inset-x-0 bottom-0 z-10 mx-auto flex h-[calc(78.574px+env(safe-area-inset-bottom))] max-w-[var(--app-max-width)] items-start gap-[10px] pt-[12.58px] pr-[15.99px] pb-[env(safe-area-inset-bottom)] pl-[16px] ${barBackgroundClassName}`}>
+        <form onSubmit={handleSubmit} className={`fixed inset-x-0 bottom-[var(--vv-bottom,0px)] z-10 mx-auto flex h-[calc(78.574px+var(--vv-safe-bottom,env(safe-area-inset-bottom)))] max-w-[var(--app-max-width)] items-start gap-[10px] pt-[12.58px] pr-[15.99px] pb-[var(--vv-safe-bottom,env(safe-area-inset-bottom))] pl-[16px] ${barBackgroundClassName}`}>
             {/* 사진은 기기 사진 선택(파일 입력)으로 고르고, 백엔드가 받는 형식(jpg, jpeg, png, gif, webp)만 고를 수 있게 한다 */}
             <input ref={photoInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} onChange={handlePhotoChange} className="hidden"/>
             {/* 카메라: 앱은 기기 카메라, 웹 브라우저와 플러그인이 없는 예전 앱 빌드는 사진 촬영 입력 (휴대폰 브라우저는 카메라, PC 는 사진 고르기가 열린다) */}
@@ -331,7 +334,9 @@ function MessageInputBar({isBlocked, onSend}) {
             )}
             {/* 입력 안내 문구는 Figma 처럼 가운데에 두고, 입력한 글은 왼쪽부터 쓴다 (PROT / Input / Patterns, Kind=Secondary) */}
             <input
+                ref={inputRef}
                 type="text"
+                enterKeyHint="send"
                 aria-label="메시지"
                 placeholder={isBlocked ? '차단한 트레이너에게는 보낼 수 없어요' : '메시지 입력'}
                 disabled={isBlocked}
