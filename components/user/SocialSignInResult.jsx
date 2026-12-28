@@ -48,7 +48,8 @@ export default function SocialSignInResult({provider}) {
             const data = response.data.data;
 
             if (data.result === 'agree_required') return setSignupTicket(data.signup_ticket);
-            // 탈퇴한 계정처럼 아직 처리하지 않는 결과
+            // ponytail: 번호 없는 탈퇴 계정의 복구 API 가 없어 안내만 한다. 서버에 생기면 AccountRestoreModal 을 붙인다
+            if (data.result === 'withdrawn') return setFailure('탈퇴한 계정이에요. 휴대폰 번호로 로그인해 복구해 주세요.');
             if (data.result !== 'signed_in') return setFailure(failedMessage);
 
             setIsLeaving(true);
