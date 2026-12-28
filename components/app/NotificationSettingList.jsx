@@ -30,7 +30,7 @@ const rowClassName = 'group flex items-start justify-between border-t-[0.789px] 
 
 const labelPositionClassName = 'mt-[0.576px] group-first:mt-[0.562px]';
 
-function NotificationSettingCard({children, isBusy = false}) {
+export function NotificationSettingCard({children, isBusy = false}) {
     return (
         <ul aria-busy={isBusy || undefined} className="mt-[17.868px] mr-[19.99px] ml-[20.01px] rounded-[var(--prot-shared-cornerradius-24-852195739746094,24.852px)] border-[1.381px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] drop-shadow-[0px_1.381px_1.381px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:drop-shadow-none">
             {children}
@@ -38,7 +38,7 @@ function NotificationSettingCard({children, isBusy = false}) {
     );
 }
 
-function NotificationSettingRow({label, isEnabled, onToggle, disabled = false, children = null}) {
+export function NotificationSettingRow({label, isEnabled, onToggle, disabled = false, children = null}) {
     return (
         <li className={rowClassName}>
             <div className={`${labelPositionClassName} flex min-w-0 flex-col items-start`}>
