@@ -48,7 +48,7 @@ export default function LessonConfirmPrompt() {
                     <div className="flex flex-col gap-[8px]">
                         <h2 id={titleId} className={dialogTitleClassName}>PT 수업을 받으셨나요?</h2>
                         <p className={descriptionClassName}>{`${formatMonthDayWeekday(lesson.scheduled_started_at)} · ${lesson.trainer.name} 트레이너`}</p>
-                        <p className={descriptionClassName}>기한 내에 응답이 없으면 수업이 자동으로 완료되고 PT 1회가 차감돼요.</p>
+                        <p className={descriptionClassName}>수업일지가 도착한 뒤 기한 안에 응답이 없으면 자동으로 완료되고 PT 1회가 차감돼요.</p>
                     </div>
                     <div className={stateModalButtonRowClassName}>
                         <button type="button" onClick={() => confirmMutation.mutate(false)} disabled={confirmMutation.isPending} className={secondaryButtonClassName}>받지 않았어요</button>
