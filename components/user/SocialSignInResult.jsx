@@ -3,10 +3,12 @@
 import {useEffect, useId, useRef, useState} from "react";
 import Link from "next/link";
 import Cookies from "js-cookie";
+import {useRouter} from "next/navigation";
 import {useForm} from "react-hook-form";
 import {useMutation} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
 import {StateModalHeading, modalButtonClassName, modalPrimaryButtonClassName, stateModalButtonRowClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
+import {AccountRestoreModal} from "@/components/app/SignInResultModals";
 import SignUpAgreements from "@/components/app/SignUpAgreements";
 import {disabledPrimaryButtonClassName, primaryButtonClassName, secondaryButtonClassName} from "@/components/app/commonClassNames";
 import {agreements} from "@/components/user/SignUpForm";
@@ -38,9 +40,23 @@ export default function SocialSignInResult({provider}) {
     // 실패 모달에 띄울 문구. 서버 문구(정지된 계정 등)가 있으면 그대로 보여 준다. null 이면 실패하지 않은 것
     const [failure, setFailure] = useState(null);
     const [isLeaving, setIsLeaving] = useState(false);
+    // 탈퇴한 계정 {restore_ticket, withdrawn_user}. 번호 없는 계정도 있어 번호가 아니라 티켓으로 복구한다
+    const [withdrawn, setWithdrawn] = useState(null);
+    const router = useRouter();
     const isStartedRef = useRef(false);
     const {register, setValue, watch, handleSubmit} = useForm({defaultValues: {agrees: {age: false, terms: false, privacy: false, marketing: false}}});
     const agrees = watch('agrees');
+
+    const enter = (data, isNew = false) => {
+        setIsLeaving(true);
+        localStorage.setItem(LAST_PROVIDER_KEY, provider);
+        return login(data.user, data.token, isNew ? '/sign-up/nickname' : getSignedInPath(data.user, null), {replace: true});
+    };
+
+    const restoreMutation = useMutation({
+        mutationFn: () => socialAuthApi.restore({restore_ticket: withdrawn.restore_ticket}),
+        onSuccess: (response) => enter(response.data.data),
+    });
 
     const signInMutation = useMutation({
         mutationFn: (params) => socialAuthApi.signIn(provider, params, {skipAlert: true}),
@@ -48,13 +64,10 @@ export default function SocialSignInResult({provider}) {
             const data = response.data.data;
 
             if (data.result === 'agree_required') return setSignupTicket(data.signup_ticket);
-            // ponytail: 번호 없는 탈퇴 계정의 복구 API 가 없어 안내만 한다. 서버에 생기면 AccountRestoreModal 을 붙인다
-            if (data.result === 'withdrawn') return setFailure('탈퇴한 계정이에요. 휴대폰 번호로 로그인해 복구해 주세요.');
+            if (data.result === 'withdrawn') return setWithdrawn(data);
             if (data.result !== 'signed_in') return setFailure(failedMessage);
 
-            setIsLeaving(true);
-            localStorage.setItem(LAST_PROVIDER_KEY, provider);
-            return login(data.user, data.token, data.is_new ? '/sign-up/nickname' : getSignedInPath(data.user, null), {replace: true});
+            return enter(data, data.is_new);
         },
         onError: (error) => setFailure(error.response?.data?.message ?? failedMessage),
     });
@@ -85,6 +98,10 @@ export default function SocialSignInResult({provider}) {
                 </div>
             </CenterModal>
         );
+    }
+
+    if (withdrawn) {
+        return <AccountRestoreModal isOpen onClose={() => router.replace('/sign-in')} withdrawnUser={withdrawn.withdrawn_user} onRestore={() => restoreMutation.mutate()} isRestoring={restoreMutation.isPending || isLeaving}/>;
     }
 
     if (!signupTicket) return <p aria-busy="true" className={`px-[24px] pt-[80px] text-center ${textClassName}`}>로그인하고 있어요</p>;
