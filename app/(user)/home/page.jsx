@@ -3,6 +3,7 @@ import {cookies} from "next/headers";
 import Img from "@/components/Img";
 import UserTabBar from "@/components/user/UserTabBar";
 import AttendanceAdModal from "@/components/user/AttendanceAdModal";
+import CancelRuleChangePrompt from "@/components/user/CancelRuleChangePrompt";
 import LessonConfirmPrompt from "@/components/user/LessonConfirmPrompt";
 import HomeNotices, {homeNoticeParams} from "@/components/user/HomeNotices";
 import HomeGrowthCard from "@/components/user/HomeGrowthCard";
@@ -123,6 +124,7 @@ function HomeContent({serverMe = null, serverNotices = null, serverTodayWorkout 
             <AttendanceAdModal/>
 
             <LessonConfirmPrompt/>
+            <CancelRuleChangePrompt/>
         </div>
     );
 }

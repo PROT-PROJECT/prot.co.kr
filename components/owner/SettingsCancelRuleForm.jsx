@@ -68,6 +68,9 @@ function CancelRuleForm({center, className}) {
     const [isRestorable, setIsRestorable] = useState(saved.is_booking_restorable);
     const [effectiveOn, setEffectiveOn] = useState(saved.effective_on);
     const [confirmHours, setConfirmHours] = useState(String(center.lesson_confirm_hours));
+    // 기존 이용권에도 적용하려면 회원 동의를 요청한다 (법적문서 S12)
+    const [asksExisting, setAsksExisting] = useState(false);
+    const [changeReason, setChangeReason] = useState('');
     const selectedOption = policyOptions.find(option => option.value === value);
 
     const saveMutation = useMutation({
@@ -77,14 +80,19 @@ function CancelRuleForm({center, className}) {
             is_booking_restorable: isRestorable,
             effective_on: effectiveOn,
             lesson_confirm_hours: Number(confirmHours),
+            ...(asksExisting && {asks_existing: true, change_reason: changeReason.trim()}),
         }),
-        onSuccess: () => queryClient.invalidateQueries({queryKey: ownerCenterQueryKey}),
+        onSuccess: () => {
+            setAsksExisting(false);
+            setChangeReason('');
+            return queryClient.invalidateQueries({queryKey: ownerCenterQueryKey});
+        },
     });
     const isChanged = value !== getOptionValue(saved.booking_cancel_policy, saved.booking_cancel_hours)
         || isRestorable !== saved.is_booking_restorable
         || effectiveOn !== saved.effective_on
         || confirmHours !== String(center.lesson_confirm_hours);
-    const canSave = isChanged && effectiveOn >= today && Number(confirmHours) >= 1 && Number(confirmHours) <= 168 && !saveMutation.isPending;
+    const canSave = (isChanged || asksExisting) && (!asksExisting || changeReason.trim() !== '') && effectiveOn >= today && Number(confirmHours) >= 1 && Number(confirmHours) <= 168 && !saveMutation.isPending;
     const startLabel = effectiveOn > today ? `${effectiveOn.replaceAll('-', '.')}부터` : '지금부터';
 
     return (
@@ -124,6 +132,11 @@ function CancelRuleForm({center, className}) {
                 <label htmlFor={`${fieldId}-date`} className={`mt-[20px] ${labelClassName}`}>시행일</label>
                 <input id={`${fieldId}-date`} type="date" min={today} value={effectiveOn} onChange={event => setEffectiveOn(event.target.value)} className={`mt-[8px] ${fieldClassName}`}/>
                 <p className={`mt-[16px] ${settingsCardDescriptionClassName}`}>이전 이용권에는 결제할 때 동의한 규정이 유지됩니다.</p>
+                <label className={`mt-[12px] flex items-center gap-[8px] ${labelClassName}`}>
+                    <input type="checkbox" checked={asksExisting} onChange={event => setAsksExisting(event.target.checked)}/>
+                    기존 이용권 회원에게 변경 동의 요청
+                </label>
+                {asksExisting && <input type="text" aria-label="변경 사유" placeholder="변경 사유 (회원에게 보여요)" maxLength={200} value={changeReason} onChange={event => setChangeReason(event.target.value)} className={`mt-[8px] ${fieldClassName}`}/>}
             </section>
 
             <section aria-labelledby={`${fieldId}-preview`} className={`p-[24px] ${settingsCardClassName}`}>
