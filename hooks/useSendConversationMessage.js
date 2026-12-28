@@ -2,6 +2,9 @@ import {useMutation, useMutationState, useQueryClient} from "@tanstack/react-que
 import {getLatestMessagesQueryKey, getSendMessageMutationKey} from "@/hooks/useConversationQueries";
 import {getRealtimeReady} from "@/lib/util/realtime";
 
+const QUEUED_AFTER_MS = 3000;
+const QUEUED_SEND_GAP_MS = 1100;
+
 /*
  * 메시지 대화의 보내기. 낙관적 UI 로 보낸다 (사용자 지시 12-08)
  * 회원앱 UserConversation, 트레이너앱 TrainerConversation, 대표 웹 OwnerConversationPanel 이 같이 쓴다. 글(TEXT, body), 사진(PHOTO, photo_img), 파일(FILE, attachment_file)
@@ -14,6 +17,7 @@ import {getRealtimeReady} from "@/lib/util/realtime";
  *   보내는 중, 보내지 못한 메시지는 대화를 나갔다 들어와도 남는다 (mutation 캐시라 페이지를 새로 열면 사라진다)
  *   오프라인이면 실패로 바꾸지 않고 보내는 중으로 기다렸다가 다시 연결되면 보낸다. 앱을 내린 동안 차례를 기다리던 메시지는 앱으로 돌아오면 보낸다
  *     (TanStack Query mutation 의 기본 networkMode 'online' 과 화면 상태. 보내는 중인 메시지는 지울 수 없다)
+ *     밀려 있던 메시지는 간격을 두고 보낸다. 한꺼번에 나가면 서버의 도배 제한(계정마다 10초에 10개)에 걸린다
  * api: 대화 API (storeMessage), conversationQueryKey: 대화 상세 쿼리 키, conversationListQueryKey: 대화 목록 쿼리 키 (대표 웹은 대화 목록이 없어 null)
  * 돌려주는 값: send(params) 보내기, retry(message) 보내지 못한 메시지를 다시 보내기, discard(message) 보내지 못한 메시지를 지우기
  *   retry, discard 의 message 는 useConversationMessages 가 메시지 끝에 붙인 보내지 못한 메시지다
@@ -25,7 +29,11 @@ export default function useSendConversationMessage({api, conversationId, convers
     // 보내기 값은 {params: 보낸 값, sentAt: 보낸 시각(보내는 중 말풍선의 날짜 줄과 시각)} 이다
     const {mutate} = useMutation({
         mutationKey,
-        mutationFn: ({params}) => api.storeMessage(conversationId, params, {skipErrorPage: true}).then(response => response.data.data),
+        mutationFn: async ({params, sentAt}) => {
+            if (Date.now() - Date.parse(sentAt) > QUEUED_AFTER_MS) await new Promise(resolve => setTimeout(resolve, QUEUED_SEND_GAP_MS));
+            const response = await api.storeMessage(conversationId, params, {skipErrorPage: true});
+            return response.data.data;
+        },
         // 먼저 보낸 메시지가 먼저 저장되게 한 대화의 보내기는 하나씩 보낸다
         scope: {id: JSON.stringify(mutationKey)},
         // 보내지 못한 메시지는 다시 보내거나 지울 때까지 남긴다. 보낸 기록은 그 메시지가 받아 둔 페이지에 들어오면 useConversationMessages 가 지운다
