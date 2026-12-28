@@ -4,6 +4,8 @@ import {getRealtimeReady} from "@/lib/util/realtime";
 
 const QUEUED_AFTER_MS = 3000;
 const QUEUED_SEND_GAP_MS = 1100;
+// 밀린 메시지의 다음 차례. 서버 한도가 계정마다라 대화가 여럿이어도 한 줄로 센다
+let nextQueuedSendAt = 0;
 
 /*
  * 메시지 대화의 보내기. 낙관적 UI 로 보낸다 (사용자 지시 12-08)
@@ -30,7 +32,10 @@ export default function useSendConversationMessage({api, conversationId, convers
     const {mutate} = useMutation({
         mutationKey,
         mutationFn: async ({params, sentAt}) => {
-            if (Date.now() - Date.parse(sentAt) > QUEUED_AFTER_MS) await new Promise(resolve => setTimeout(resolve, QUEUED_SEND_GAP_MS));
+            if (Date.now() - Date.parse(sentAt) > QUEUED_AFTER_MS) {
+                nextQueuedSendAt = Math.max(nextQueuedSendAt, Date.now()) + QUEUED_SEND_GAP_MS;
+                await new Promise(resolve => setTimeout(resolve, nextQueuedSendAt - Date.now()));
+            }
             const response = await api.storeMessage(conversationId, params, {skipErrorPage: true});
             return response.data.data;
         },
