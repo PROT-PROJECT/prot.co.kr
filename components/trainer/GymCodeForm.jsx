@@ -1,6 +1,8 @@
 'use client';
 
+import {useState} from "react";
 import {useForm} from "react-hook-form";
+import CenterAgreementModal from "@/components/app/CenterAgreementModal";
 import CodeInputGroup, {codeDefaultValues, isCodeComplete} from "@/components/app/CodeInputGroup";
 import Skeleton from "@/components/app/Skeleton";
 import SignUpStepTitle from "@/components/app/SignUpStepTitle";
@@ -39,10 +41,16 @@ export default function GymCodeForm({centerId}) {
     const isAddDisabled = !isCodeComplete(codes) || isAdding;
 
     // 센터에 등록. 버튼과 5칸을 다 채웠을 때(onComplete)가 같이 쓴다. 보내는 중이거나 등록을 마쳤으면 다시 보내지 않는다
+    //   등록 전에 지점 개인정보 제공 동의를 받는다. 동의하면 보낸다
+    const [agreementCode, setAgreementCode] = useState(null);
     const addCenter = (code) => {
-        if (isAdding) return;
-        addMutation.mutate({code, center_id: centerId});
+        if (isAdding || !centerQuery.isSuccess) return;
+        setAgreementCode(code);
     };
+    const agreeAndAdd = () => addMutation.mutate(
+        {code: agreementCode, center_id: centerId, agrees: {third_party: true}},
+        {onSettled: () => setAgreementCode(null)},
+    );
 
     // 고른 센터를 불러오지 못하면(검색 뒤 지워진 센터 404, 서버 오류, 응답 없음) 오류를 던져 오류 화면(app/error.jsx)을 띄운다
     //   누구나 부르는 센터 API(/api/centers)는 회원 API 로 분류되어, 트레이너앱 화면에서는 axios 가 트레이너앱 오류 화면으로 보내지 않는다
@@ -75,6 +83,19 @@ export default function GymCodeForm({centerId}) {
                     센터에 등록
                 </button>
             </div>
+
+            {centerQuery.isSuccess && (
+                <CenterAgreementModal
+                    isTrainer
+                    isOpen={agreementCode !== null}
+                    onClose={() => !isAdding && setAgreementCode(null)}
+                    centerName={centerQuery.data.name}
+                    centerAddress={centerQuery.data.address}
+                    centerContact={centerQuery.data.contact}
+                    onAgree={agreeAndAdd}
+                    isAgreePending={isAdding}
+                />
+            )}
         </>
     );
 }
