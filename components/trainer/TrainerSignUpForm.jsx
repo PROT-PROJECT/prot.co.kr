@@ -31,11 +31,17 @@ import {TRAINER_GYM_ADD_PATH, TRAINER_NAME_MAX_LENGTH} from "@/lib/util/constant
 // 성함, 성별, 필수 약관을 채운 상태에서 휴대폰 번호를 11자리까지 넣으면 인증번호를 바로 보내고, 인증번호 6자리를 넣으면 바로 가입한다 (autoAdvance, 사용자 지시 12-07)
 //   휴대폰 번호나 인증번호를 다 넣는 순간 성함, 성별, 필수 약관이 채워져 있어야 넘어간다. 성함, 성별, 필수 약관을 나중에 채웠으면 아래 버튼으로 넘어간다
 // 가입하면 계정이 생기고 로그인한다. 소속 센터가 없어 헬스장 추가(TRAINER_GYM_ADD_PATH, 센터를 고른 뒤 초대 코드 입력)로 간다 (회원가입 뒤 센터 선택과 같은 순서)
+// 성별은 선택이다. 고르면 수집·이용과 공개 동의(선택)가 나오고, 둘 다 동의해야 서버가 성별을 저장한다
 // 로그인에서 가입 정보 없음으로 넘어오면 인증을 마친 번호(sessionStorage, handOverVerifiedContact)로 시작해 인증번호를 다시 받지 않는다
 const agreements = [
     {key: 'terms', tag: '[필수]', label: '서비스 이용약관 동의', isRequired: true, rowClassName: 'pt-[14px] pb-[6px]', Policy: TrainerTermsPolicy},
     {key: 'privacy', tag: '[필수]', label: '개인정보 처리 안내 확인', isRequired: true, rowClassName: 'py-[6px]', Policy: TrainerSignUpPrivacyNotice},
     {key: 'profile', tag: '[필수]', label: '프로필 공개 및 개인정보 제3자 제공 동의', isRequired: true, rowClassName: 'py-[6px]', Policy: TrainerProfileSharingPolicy},
+];
+
+const genderAgreements = [
+    {key: 'gender_collect', tag: '[선택]', label: '프로티가 프로필 표시와 검색 필터 적용을 위해 성별을 수집·이용하는 데 동의합니다.', isRequired: false, rowClassName: 'py-[6px]', Policy: TrainerProfileSharingPolicy},
+    {key: 'gender_public', tag: '[선택]', label: '성별을 회원용 프로필에 공개하고 성별 검색 필터에 이용하는 데 동의합니다.', isRequired: false, rowClassName: 'py-[6px]', Policy: TrainerProfileSharingPolicy},
 ];
 
 export default function TrainerSignUpForm() {
@@ -46,7 +52,7 @@ export default function TrainerSignUpForm() {
             gender: null,
             contact: '',
             code: '',
-            agrees: {terms: false, privacy: false, profile: false},
+            agrees: {terms: false, privacy: false, profile: false, gender_collect: false, gender_public: false},
         },
     });
     const name = watch('name');
@@ -63,7 +69,7 @@ export default function TrainerSignUpForm() {
         onSuccess: (response) => login(response.data.data.trainer, response.data.data.token, TRAINER_GYM_ADD_PATH, {replace: true}),
     });
 
-    const isFilled = name.trim() !== '' && gender !== null && agreements.every(agreement => agrees[agreement.key]);
+    const isFilled = name.trim() !== '' && agreements.every(agreement => agrees[agreement.key]);
 
     const verification = useContactVerification({contact, code, onResetCode: () => resetField('code'), submitMutation: signUpMutation, verificationApi: trainerContactVerificationsApi, autoAdvance: isFilled, getSubmitVariables: () => structuredClone(getValues()), onHandedOverContact: (handedOverContact) => setValue('contact', handedOverContact)});
 
@@ -80,10 +86,10 @@ export default function TrainerSignUpForm() {
 
             {/* 성별 칸은 Figma 에 없어 넣었다. 이대로 정했다 (사용자 지시 12-01, 확정된 것 00-2 일부) */}
             <div className="mt-[14px]">
-                <p id={genderLabelId} className={fieldLabelClassName}>성별</p>
+                <p id={genderLabelId} className={fieldLabelClassName}>성별 (선택)</p>
                 <div role="radiogroup" aria-labelledby={genderLabelId} className="mt-[8.01px] grid grid-cols-2 gap-[8px]">
                     {Object.values(Gender).map(genderValue => (
-                        <ChoiceButton key={genderValue} isSelected={genderValue === gender} onSelect={() => setValue('gender', genderValue)}>
+                        <ChoiceButton key={genderValue} isSelected={genderValue === gender} onSelect={() => setValue('gender', genderValue === gender ? null : genderValue)}>
                             {FormatGender[genderValue]}
                         </ChoiceButton>
                     ))}
@@ -96,7 +102,8 @@ export default function TrainerSignUpForm() {
                 <VerificationCodeField id="trainer-sign-up-code" control={control} name="code" remainingSeconds={verification.remainingSeconds} isVerified={verification.isVerified} onResend={verification.sendCode} isResending={verification.isSending} className="mt-[14px]"/>
             )}
 
-            <SignUpAgreements agreements={agreements} register={register} setValue={setValue} agrees={agrees}/>
+            {gender !== null && <p className="px-[20px] text-[12px] text-[color:var(--prot-color-text-secondary)]">성별은 아래 선택 항목 두 개에 모두 동의해야 저장돼요.</p>}
+            <SignUpAgreements agreements={gender === null ? agreements : [...agreements, ...genderAgreements]} register={register} setValue={setValue} agrees={agrees}/>
 
             <InfoCard>
                 받지 못한 경우 통신사 차단 설정을 확인해주세요.<br/>

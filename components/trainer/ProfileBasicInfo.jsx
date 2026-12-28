@@ -106,7 +106,7 @@ export default function ProfileBasicInfo({profile, career, onCareerChange, speci
                 <div className={rowClassName}>
                     <span className={labelClassName}>성별</span>
                     <span className="flex min-w-0 items-center gap-[8px]">
-                        <span className={valueClassName}>{FormatGender[profile.gender]}</span>
+                        <span className={valueClassName}>{FormatGender[profile.gender] ?? '선택 안 함'}</span>
                         <span className="size-[14px] flex-none"/>
                     </span>
                 </div>
