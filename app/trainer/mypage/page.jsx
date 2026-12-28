@@ -44,6 +44,9 @@ export default function Page() {
                     <Link href={TRAINER_POLICY_PATH} className={menuRowClassName}>
                         <MenuRowContent label="약관 및 정책"/>
                     </Link>
+                    <Link href="/trainer/mypage/consents" className={menuRowClassName}>
+                        <MenuRowContent label="약관·동의 관리"/>
+                    </Link>
                     <Link href="/trainer/mypage/account" className={menuRowClassName}>
                         <MenuRowContent label="계정 관리"/>
                     </Link>
