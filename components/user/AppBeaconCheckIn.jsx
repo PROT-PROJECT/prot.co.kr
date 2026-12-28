@@ -3,16 +3,18 @@
 import {useEffect, useRef, useState, useSyncExternalStore} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {useSelector} from "react-redux";
+import LocationAgreementModal from "@/components/app/LocationAgreementModal";
 import Toast, {useToast} from "@/components/app/Toast";
 import {formatCheckInRewardToast, useCheckInResultModals} from "@/components/user/CheckInResultModals";
 import {WorkoutStatus} from "@/enums/statuses";
 import useAuth from "@/hooks/useAuth";
 import useCheckIn from "@/hooks/useCheckIn";
+import useLocationAgreement from "@/hooks/useLocationAgreement";
 import useAppPlatform from "@/hooks/useAppPlatform";
 import useIsAppActive from "@/hooks/useIsAppActive";
 import {todayWorkoutQueryKey} from "@/hooks/useTodayWorkoutQuery";
 import workoutsApi from "@/lib/api/workoutsApi";
-import {addRssiSample, checkBeaconAuthorization, getCenterBeacon, getNearestBeacon, hasBeaconAuthorization, isCheckInRssi, isWaitingWorkoutCheckIn, loadBeaconPlugin, requestBeaconAuthorization, subscribeBeaconAuthorization, subscribeWorkoutCheckIn, subscribeWorkoutCheckInMissed, takeWorkoutCheckInRequest} from "@/lib/util/beacon";
+import {addRssiSample, checkBeaconAuthorization, getCenterBeacon, getNearestBeacon, hasBeaconAuthorization, isCheckInRssi, isWaitingWorkoutCheckIn, loadBeaconPlugin, requestBeaconAuthorization, requestWorkoutCheckIn, subscribeBeaconAuthorization, subscribeWorkoutCheckIn, subscribeWorkoutCheckInMissed, takeWorkoutCheckInRequest} from "@/lib/util/beacon";
 import {BACKGROUND_REQUEST_CONFIG, BACKGROUND_REQUEST_HANDLING_401_CONFIG, CHECK_IN_NO_MEMBERSHIP_MESSAGE} from "@/lib/util/constants";
 import {formatDate, isNetworkOrServerError, isRejectedWith} from "@/lib/util/utils";
 
@@ -32,7 +34,9 @@ export default function AppBeaconCheckIn() {
     const {user: me, isAuthenticated} = useAuth();
     const centerId = isAuthenticated && me.center ? me.center.id : null;
     const centerBeacon = centerId !== null ? getCenterBeacon(me.center) : null;
-    const isEnabled = centerBeacon !== null;
+    const {isLocationAgreed, agreeMutation} = useLocationAgreement();
+    // 위치기반서비스 이용약관에 동의하기 전에는 권한을 묻지도, 감지하거나 보내지도 않는다
+    const isEnabled = centerBeacon !== null && isLocationAgreed;
     const beaconUuid = isEnabled ? centerBeacon.uuid : null;
     const beaconMajor = isEnabled ? centerBeacon.major : null;
 
@@ -69,6 +73,20 @@ export default function AppBeaconCheckIn() {
     const {checkIn} = useCheckIn({requestConfig: BACKGROUND_REQUEST_CONFIG});
 
     useEffect(() => () => clearTimeout(retryTimerRef.current), []);
+
+    // 동의하지 않은 회원이 비콘 센터에서 운동을 시작하면 동의를 묻는다. 기다리는 시간이 지나도 모달은 답할 때까지 둔다
+    const [isAskingAgreement, setIsAskingAgreement] = useState(false);
+    const needsAgreement = isApp && centerBeacon !== null && !isLocationAgreed;
+    useEffect(() => {
+        if (needsAgreement && isWaitingCheckIn) setIsAskingAgreement(true);
+    }, [needsAgreement, isWaitingCheckIn]);
+
+    const agree = () => agreeMutation.mutate(undefined, {
+        onSuccess: () => {
+            setIsAskingAgreement(false);
+            requestWorkoutCheckIn();
+        },
+    });
 
     // [운동 시작] 뒤 센터 비콘이 잡히지 않으면 출석하지 못했다고 알린다. 비콘이 있는 센터의 앱에서, 오늘 출석이 아직 없을 때만
     const onBeaconMissedRef = useRef(null);
@@ -226,6 +244,14 @@ export default function AppBeaconCheckIn() {
     return (
         <>
             {resultModals}
+            <LocationAgreementModal
+                isOpen={isAskingAgreement && needsAgreement}
+                onClose={() => setIsAskingAgreement(false)}
+                onAgree={agree}
+                isAgreePending={agreeMutation.isPending}
+                title="비콘으로 출석을 확인할까요?"
+                description="운동을 시작한 뒤 앱 화면이 켜져 있을 때만 헬스장 비콘을 감지해 방문 지점과 시간을 기록해요. 동의하지 않아도 운동 기록은 남길 수 있어요."
+            />
             <Toast toast={rewardToast} isMultiline className="z-[60] bottom-[calc(150.571px+env(safe-area-inset-bottom))]"/>
         </>
     );
