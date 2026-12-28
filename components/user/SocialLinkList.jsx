@@ -13,7 +13,8 @@ export default function SocialLinkList() {
     const queryClient = useQueryClient();
     const {data, isLoading, isError} = useQuery({
         queryKey: ['social-links'],
-        queryFn: () => socialAuthApi.links().then(response => response.data.data.providers),
+        // 서버에 아직 없는 환경(404)에서도 오류 화면으로 넘기지 않는다
+        queryFn: () => socialAuthApi.links({skipErrorPage: true}).then(response => response.data.data.providers),
     });
     const unlinkMutation = useMutation({
         mutationFn: (provider) => socialAuthApi.unlink(provider),
@@ -31,8 +32,8 @@ export default function SocialLinkList() {
         if (confirmed) unlinkMutation.mutate(provider);
     };
 
-    // 실패 문구는 axiosInstance 가 알림으로 띄운다
-    if (isLoading || isError) return null;
+    if (isLoading) return null;
+    if (isError) return <p className={`mt-[20px] text-center text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${primaryTextClassName}`}>지금은 로그인 연결을 불러올 수 없어요.</p>;
 
     return (
         <>
