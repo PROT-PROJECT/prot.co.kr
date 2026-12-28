@@ -11,6 +11,7 @@ import MypageProfileCard from "@/components/user/MypageProfileCard";
 import MypageRewardMenus from "@/components/user/MypageRewardMenus";
 import UserTabBar from "@/components/user/UserTabBar";
 import {USER_POLICY_PATH, WITHDRAW_PATH} from "@/lib/util/constants";
+import {SOCIAL_PROVIDERS} from "@/lib/util/socialLogin";
 
 // 회원앱 마이. Figma 마이_회원(1:5194), 다크 마이_회원(31:25733) 390x844 기준
 // 좌표는 상태바(44px) 아래 본문 컨테이너(y 47) 기준이다
@@ -31,6 +32,8 @@ const menus = [
     {key: 'chat', label: '채팅 설정', href: '/mypage/chat-settings'},
     {key: 'notification', label: '알림 설정', href: '/mypage/notification-settings'},
     {key: 'inquiry', label: '문의/건의하기', href: '/mypage/inquiry'},
+    // 로그인 연결은 시안이 없다. 로그인 키가 없는 환경(Spring 을 올리기 전)에서는 행을 그리지 않는다
+    ...(Object.values(SOCIAL_PROVIDERS).some(({clientId}) => clientId) ? [{key: 'social', label: '로그인 연결', href: '/mypage/social-login'}] : []),
 ];
 
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';

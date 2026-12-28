@@ -21,6 +21,8 @@ import {getSignedInPath} from "@/lib/util/utils";
 // 실패 모달은 Figma 로그인 / 간편 인증 실패. 동의 화면은 시안이 없어 가입 화면의 동의 카드를 쓴다
 const textClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
+const LINK_SETTINGS_PATH = '/mypage/social-login';
+
 const failedMessage = '다시 시도하거나 휴대폰 번호로 로그인해 주세요.';
 
 const readReturnedValues = (provider) => {
@@ -44,6 +46,8 @@ export default function SocialSignInResult({provider}) {
     const [withdrawn, setWithdrawn] = useState(null);
     const router = useRouter();
     const isStartedRef = useRef(false);
+    // 마이에서 계정을 잇다가 돌아온 것인지
+    const [isLinking, setIsLinking] = useState(false);
     const {register, setValue, watch, handleSubmit} = useForm({defaultValues: {agrees: {age: false, terms: false, privacy: false, marketing: false}}});
     const agrees = watch('agrees');
 
@@ -72,6 +76,12 @@ export default function SocialSignInResult({provider}) {
         onError: (error) => setFailure(error.response?.data?.message ?? failedMessage),
     });
 
+    const linkMutation = useMutation({
+        mutationFn: (params) => socialAuthApi.link(provider, params, {skipAlert: true}),
+        onSuccess: () => router.replace(LINK_SETTINGS_PATH),
+        onError: (error) => setFailure(error.response?.data?.message ?? '잠시 후 다시 시도해 주세요.'),
+    });
+
     // 인가 코드는 한 번만 쓸 수 있다
     useEffect(() => {
         if (isStartedRef.current) return;
@@ -83,7 +93,13 @@ export default function SocialSignInResult({provider}) {
             setFailure(failedMessage);
             return;
         }
-        signInMutation.mutate({code, redirect_uri: getRedirectUri(provider), ...(provider === 'apple' ? {nonce: saved.nonce, ...(name ? {name} : {})} : {})});
+        const params = {code, redirect_uri: getRedirectUri(provider), ...(provider === 'apple' ? {nonce: saved.nonce} : {})};
+        if (saved.link) {
+            setIsLinking(true);
+            linkMutation.mutate(params);
+            return;
+        }
+        signInMutation.mutate({...params, ...(provider === 'apple' && name ? {name} : {})});
     // 화면을 열 때 한 번만 부른다
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -91,10 +107,10 @@ export default function SocialSignInResult({provider}) {
     if (failure !== null) {
         return (
             <CenterModal isOpen onClose={() => {}} dimClassName="bg-[rgba(0,0,0,0.65)]" labelledBy={titleId} panelClassName={stateModalPanelClassName}>
-                <StateModalHeading titleId={titleId} title="인증을 마치지 못했어요" gapClassName="gap-[8px]">{failure}</StateModalHeading>
+                <StateModalHeading titleId={titleId} title={isLinking ? '계정을 연결하지 못했어요' : '인증을 마치지 못했어요'} gapClassName="gap-[8px]">{failure}</StateModalHeading>
                 <div className={stateModalButtonRowClassName}>
-                    <Link href="/sign-in" replace className={`${modalButtonClassName} ${secondaryButtonClassName}`}>다른 방법으로 로그인</Link>
-                    <button type="button" onClick={() => startSocialLogin(provider)} className={`${modalButtonClassName} ${modalPrimaryButtonClassName}`}>재시도</button>
+                    <Link href={isLinking ? LINK_SETTINGS_PATH : '/sign-in'} replace className={`${modalButtonClassName} ${secondaryButtonClassName}`}>{isLinking ? '돌아가기' : '다른 방법으로 로그인'}</Link>
+                    <button type="button" onClick={() => startSocialLogin(provider, {link: isLinking})} className={`${modalButtonClassName} ${modalPrimaryButtonClassName}`}>재시도</button>
                 </div>
             </CenterModal>
         );
@@ -104,7 +120,7 @@ export default function SocialSignInResult({provider}) {
         return <AccountRestoreModal isOpen onClose={() => router.replace('/sign-in')} withdrawnUser={withdrawn.withdrawn_user} onRestore={() => restoreMutation.mutate()} isRestoring={restoreMutation.isPending || isLeaving}/>;
     }
 
-    if (!signupTicket) return <p aria-busy="true" className={`px-[24px] pt-[80px] text-center ${textClassName}`}>로그인하고 있어요</p>;
+    if (!signupTicket) return <p aria-busy="true" className={`px-[24px] pt-[80px] text-center ${textClassName}`}>{isLinking ? '계정을 연결하고 있어요' : '로그인하고 있어요'}</p>;
 
     const isDisabled = agreements.some(agreement => agreement.isRequired && !agrees[agreement.key]) || signInMutation.isPending || isLeaving;
 
