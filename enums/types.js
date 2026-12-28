@@ -177,6 +177,8 @@ export const FormatConsentDocument = {
     [ConsentDocument.MARKETING]: '선택 마케팅 정보 수신',
     [ConsentDocument.CENTER_THIRD_PARTY]: '센터 개인정보 제3자 제공',
     [ConsentDocument.LOCATION_TERMS]: '위치기반서비스 이용약관',
+    PT_CANCEL_RULE: 'PT 취소 규정 변경 동의',
+    PT_HEALTH: 'PT 건강정보 수집·이용',
 };
 
 export const ConsultationPurpose = {
