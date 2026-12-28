@@ -2,7 +2,9 @@
 
 import {useId, useRef, useState} from "react";
 import CenterModal from "@/components/app/CenterModal";
+import LocationAgreementModal, {BEACON_AGREEMENT_TEXT} from "@/components/app/LocationAgreementModal";
 import {dialogPanelClassName, dialogTitleClassName, modalButtonClassName, modalPrimaryButtonClassName} from "@/components/app/DoneModalParts";
+import useLocationAgreement from "@/hooks/useLocationAgreement";
 import {BEACON_CHECK_IN_DISTANCE, BEACON_NOT_DETERMINED_STATUS, checkBeaconAuthorization, isAuthorizedBeaconStatus, loadBeaconPlugin, requestBeaconAuthorization} from "@/lib/util/beacon";
 
 // 체크인 화면 아래의 비콘 체크인 안내 (Figma 에 없는 줄, 사용자 지시 12-11)
@@ -52,6 +54,8 @@ const workoutStartStep = `운동 시작이나 루틴 시작 버튼을 누르고 
 export default function BeaconCheckInHelp({platform, isShown}) {
     const [isOpen, setIsOpen] = useState(false);
     const titleId = useId();
+    const {isLocationAgreed, agreeMutation} = useLocationAgreement();
+    const [isAskingAgreement, setIsAskingAgreement] = useState(false);
 
     // 권한을 확인하는 중인지. 그사이 다시 눌러 권한 창을 두 번 띄우지 않게 한다
     const isCheckingAuthorizationRef = useRef(false);
@@ -60,6 +64,11 @@ export default function BeaconCheckInHelp({platform, isShown}) {
 
     // 비콘 감지 권한이 없으면 기기 권한 창을 먼저 띄우고, 권한 창으로 풀리지 않았으면 확인 모달을 연다
     const openHelp = () => {
+        // 위치기반서비스 이용약관에 동의하기 전에는 권한 창을 띄우지 않고 동의부터 묻는다
+        if (!isLocationAgreed) {
+            setIsAskingAgreement(true);
+            return;
+        }
         if (isCheckingAuthorizationRef.current) return;
         isCheckingAuthorizationRef.current = true;
 
@@ -95,6 +104,13 @@ export default function BeaconCheckInHelp({platform, isShown}) {
                 </div>
             )}
 
+            <LocationAgreementModal
+                isOpen={isAskingAgreement && !isLocationAgreed}
+                onClose={() => setIsAskingAgreement(false)}
+                onAgree={() => agreeMutation.mutate(undefined, {onSuccess: () => setIsAskingAgreement(false)})}
+                isAgreePending={agreeMutation.isPending}
+                {...BEACON_AGREEMENT_TEXT}
+            />
             {/* 확인 모달(ConfirmModal)과 같은 판과 딤에 버튼 하나다. 입력값이 없어 딤을 눌러도 닫는다 */}
             <CenterModal isOpen={isOpen} onClose={close} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.65)]" labelledBy={titleId} panelClassName={dialogPanelClassName}>
                 <h2 id={titleId} className={dialogTitleClassName}>체크인이 안 될 때</h2>
