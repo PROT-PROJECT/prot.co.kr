@@ -74,8 +74,9 @@ const config: CapacitorConfig = {
         // 개발 서버는 http 라서 허용한다. 운영 주소(https)면 꺼진다
         cleartext: serverUrl.startsWith('http://'),
         // 센터 카드의 [길찾기] 는 앱에서 지금 웹뷰를 카카오맵으로 옮긴다 (lib/util/kakaoMap.js 의 openKakaoMapLink)
+        // kauth, accounts.kakao.com, appleid.apple.com 은 카카오, Apple 로그인 (lib/util/socialLogin.js)
         // 여기 없는 주소는 Capacitor 가 웹뷰 밖(외부 브라우저)으로 연다. 휴대폰은 앱 연결 페이지(applink.map.kakao.com)와 모바일웹 지도(m.map.kakao.com)를 거친다
-        allowNavigation: ['map.kakao.com', '*.map.kakao.com'],
+        allowNavigation: ['map.kakao.com', '*.map.kakao.com', 'kauth.kakao.com', 'accounts.kakao.com', 'appleid.apple.com'],
     },
     // 네이티브 프로젝트는 앱마다 따로 둔다
     android: {

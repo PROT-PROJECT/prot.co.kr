@@ -24,7 +24,7 @@ import authApi from "@/lib/api/authApi";
 // 가입하면 계정이 생기고 로그인한다. 다음은 닉네임작성(/sign-up/nickname) 이다 (닉네임작성으로 들어오는 Figma 연결이 없어 가입 바로 뒤에 둔다. 01 프론트 연동 때 바꿀 것)
 // 로그인에서 가입 정보 없음으로 넘어오면 인증을 마친 번호(sessionStorage, handOverVerifiedContact)로 시작해 인증번호를 다시 받지 않는다
 // 약관 보기는 Figma 에 연결이 없어 같은 이름의 약관 글을 가입 화면 위에 겹쳐 띄운다 (Policy, SignUpAgreements). 만 14세 확인은 보여줄 글이 없어 보기를 두지 않는다
-const agreements = [
+export const agreements = [
     {key: 'age', tag: '[필수]', label: '만 14세 이상이에요', isRequired: true, rowClassName: 'pt-[14px] pb-[6px]'},
     {key: 'terms', tag: '[필수]', label: '서비스 이용약관 동의', isRequired: true, rowClassName: 'py-[6px]', Policy: UserTermsPolicy},
     {key: 'privacy', tag: '[필수]', label: '개인정보 처리 안내 확인', isRequired: true, rowClassName: 'py-[6px]', Policy: UserSignUpPrivacyNotice},

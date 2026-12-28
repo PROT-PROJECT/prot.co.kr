@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {cookies} from "next/headers";
 import Img from "@/components/Img";
+import SocialLoginButtons from "@/components/user/SocialLoginButtons";
 import Splash from "@/components/user/Splash";
 import {labelClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import {AUTH_GUARDS} from "@/lib/util/constants";
@@ -31,6 +32,7 @@ export default async function Page() {
                 </main>
 
                 <div className="mt-auto flex flex-col gap-[10px]">
+                    <SocialLoginButtons/>
                     {/* 누르면 회원가입(1:3717, /sign-up)으로 간다 */}
                     <Link href="/sign-up" className={`h-[52px] w-full ${primaryButtonClassName} ${labelClassName}`}>
                         휴대폰 번호로 시작하기
