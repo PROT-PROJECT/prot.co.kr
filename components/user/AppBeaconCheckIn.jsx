@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState, useSyncExternalStore} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {useSelector} from "react-redux";
-import LocationAgreementModal from "@/components/app/LocationAgreementModal";
+import LocationAgreementModal, {BEACON_AGREEMENT_TEXT} from "@/components/app/LocationAgreementModal";
 import Toast, {useToast} from "@/components/app/Toast";
 import {formatCheckInRewardToast, useCheckInResultModals} from "@/components/user/CheckInResultModals";
 import {WorkoutStatus} from "@/enums/statuses";
@@ -249,8 +249,7 @@ export default function AppBeaconCheckIn() {
                 onClose={() => setIsAskingAgreement(false)}
                 onAgree={agree}
                 isAgreePending={agreeMutation.isPending}
-                title="비콘으로 출석을 확인할까요?"
-                description="운동을 시작한 뒤 앱 화면이 켜져 있을 때만 헬스장 비콘을 감지해 방문 지점과 시간을 기록해요. 동의하지 않아도 운동 기록은 남길 수 있어요."
+                {...BEACON_AGREEMENT_TEXT}
             />
             <Toast toast={rewardToast} isMultiline className="z-[60] bottom-[calc(150.571px+env(safe-area-inset-bottom))]"/>
         </>
