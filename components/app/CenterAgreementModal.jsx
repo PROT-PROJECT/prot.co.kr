@@ -60,7 +60,7 @@ export default function CenterAgreementModal({isOpen, onClose, centerName, cente
             <div className={`flex flex-col gap-[8px] ${captionClassName}`}>
                 <PolicyStackedList
                     details={[
-                        ['제공하는 곳', '프로티(PROT)'],
+                        ['제공하는 곳', '프로티'],
                         ['제공받는 자', centerName],
                         ...(centerAddress ? [['사업장 주소', centerAddress]] : []),
                         ...variant.details,

@@ -51,7 +51,7 @@ export default function BillingTermsModal({isOpen, onClose, subscription, isPayN
     const terms = [
         {
             label: '계약 당사자',
-            detail: <>서비스를 제공하는 사업자 프로티(PROT), 서비스를 신청하는 센터 <OwnerCurrentCenterName/></>,
+            detail: <>서비스를 제공하는 사업자 프로티, 서비스를 신청하는 센터 <OwnerCurrentCenterName/></>,
         },
         {
             label: '서비스',

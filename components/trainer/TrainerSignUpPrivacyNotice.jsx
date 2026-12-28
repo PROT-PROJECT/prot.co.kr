@@ -9,7 +9,7 @@ import {PROT_EMAIL, PROT_PHONE} from "@/lib/util/constants";
 export default function TrainerSignUpPrivacyNotice({fallbackHref, onClose}) {
     return (
         <PolicyDocument title="가입 시 개인정보 처리 안내" fallbackHref={fallbackHref} onClose={onClose}>
-            <p>프로티(PROT)는 휴대폰 번호를 확인한 뒤 트레이너 계정을 만듭니다. 가입할 때 입력한 이름은 회원이 트레이너를 찾아 예약할 때에도 표시됩니다. 휴대폰 번호는 회원에게 공개되지 않습니다.</p>
+            <p>프로티는 휴대폰 번호를 확인한 뒤 트레이너 계정을 만듭니다. 가입할 때 입력한 이름은 회원이 트레이너를 찾아 예약할 때에도 표시됩니다. 휴대폰 번호는 회원에게 공개되지 않습니다.</p>
 
             <PolicySection title="가입할 때 사용하는 정보">
                 <PolicyCards

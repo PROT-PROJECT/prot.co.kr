@@ -40,7 +40,7 @@ const retentionRows = [
 export default function TrainerPrivacyPolicy({fallbackHref, onClose}) {
     return (
         <PolicyDocument title="개인정보 처리방침" fallbackHref={fallbackHref} onClose={onClose}>
-            <p>프로티(PROT)는 트레이너가 직접 가입하고 프로필을 관리하는 과정에서 개인정보를 처리합니다. 이 방침은 PROT 트레이너 앱과 연결된 웹 화면에 적용됩니다.</p>
+            <p>프로티는 트레이너가 직접 가입하고 프로필을 관리하는 과정에서 개인정보를 처리합니다. 이 방침은 PROT 트레이너 앱과 연결된 웹 화면에 적용됩니다.</p>
 
             <PolicySection title="1. 개인정보를 처리하는 주체">
                 <p>프로티는 트레이너 계정, 본인 인증, 서비스 알림, 고객 문의와 신고를 운영합니다. 헬스장이 자신의 회원 명부, 이용권, 출석, 수업과 정산 기록을 관리하기 위해 프로티에 처리를 맡긴 경우에는 해당 헬스장이 개인정보처리자이며 프로티는 그 업무를 위탁받아 처리합니다. 트레이너는 소속 헬스장이 맡긴 업무에 필요한 담당 회원정보만 취급합니다. 독립적으로 회원정보를 처리하는 사업자는 해당 업무의 목적과 계약에 따라 따로 책임을 집니다.</p>
