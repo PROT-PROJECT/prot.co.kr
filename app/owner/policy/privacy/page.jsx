@@ -12,7 +12,7 @@ const subheadingClassName = `mt-[8px] font-bold ${primaryTextClassName}`;
 export default function Page() {
     return (
         <OwnerPolicyDocument title="PROT 파트너 개인정보처리방침 및 계정운영 안내" effectiveDate={POLICY_EFFECTIVE_DATE}>
-            <p className="mt-[20px]">프로티(PROT)(이하 &quot;회사&quot;)는 제휴 헬스장의 대표 계정을 이용하는 대표자(이하 &quot;대표자&quot;)의 개인정보를 다음과 같이 처리합니다.</p>
+            <p className="mt-[20px]">프로티(이하 &quot;회사&quot;)는 제휴 헬스장의 대표 계정을 이용하는 대표자(이하 &quot;대표자&quot;)의 개인정보를 다음과 같이 처리합니다.</p>
 
             <PolicySection title="대표 계정 가입 시 안내">
                 <p>대표자는 센터명, 사업자등록번호, 센터 주소, 대표자 이름, 휴대전화번호, 이메일, 비밀번호를 입력합니다. 국세청 사업자등록 상태조회 서비스에는 사업자등록번호를 보내 사업 상태를 확인합니다. 가입과 비밀번호 찾기 시에는 문자로 휴대전화를 인증하고, 일반 로그인 시에는 센터 코드와 비밀번호를 사용합니다. 센터 주소에 해당하는 좌표가 있으면 센터 위치를 표시할 때 사용합니다.</p>
