@@ -3,6 +3,8 @@
 import {useState} from "react";
 import {redirect} from "next/navigation";
 import ThemeImg from "@/components/ThemeImg";
+import ContactRequiredModal from "@/components/user/ContactRequiredModal";
+import useAuth from "@/hooks/useAuth";
 import CenterAgreementModal from "@/components/app/CenterAgreementModal";
 import CenterDetailSheet from "@/components/app/CenterDetailSheet";
 import Skeleton from "@/components/app/Skeleton";
@@ -96,6 +98,8 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
     const {centerId, centerQuery} = useMapCenterQuery();
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [isAgreementOpen, setIsAgreementOpen] = useState(false);
+    const [isContactOpen, setIsContactOpen] = useState(false);
+    const {user} = useAuth();
     const exitFlow = useExitFlow(flowPath);
     const selectMutation = useSelectCenterMutation(() => exitFlow(selectHref));
 
@@ -120,8 +124,17 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
                 isOpen={isSheetOpen}
                 onClose={() => setIsSheetOpen(false)}
                 centerId={center.id}
-                onSelect={() => setIsAgreementOpen(true)}
+                // 번호 없는 회원은 번호 인증부터 한다 (카카오, Apple 로 가입)
+                onSelect={() => (!user?.contact ? setIsContactOpen(true) : setIsAgreementOpen(true))}
                 isSelectPending={isSelectPending}
+            />
+            <ContactRequiredModal
+                isOpen={isContactOpen}
+                onClose={() => setIsContactOpen(false)}
+                onVerified={() => {
+                    setIsContactOpen(false);
+                    setIsAgreementOpen(true);
+                }}
             />
             <CenterAgreementModal
                 isOpen={isAgreementOpen}
