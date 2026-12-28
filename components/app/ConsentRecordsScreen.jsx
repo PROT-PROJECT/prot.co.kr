@@ -49,7 +49,7 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
                         ))}
                     </ul>
                 )}
-                <p className={`mx-[24px] mt-[14px] ${secondaryClassName}`}>광고 수신 동의는 알림 설정에서 끌 수 있어요.<br/>그 밖의 동의 철회는 프로티 고객센터({PROT_EMAIL}, {PROT_PHONE}) 또는 해당 지점에 요청해 주세요.</p>
+                <p className={`mx-[24px] mt-[14px] ${secondaryClassName}`}>광고 수신 동의는 알림 설정에서 끌 수 있어요.<br/>{records?.some(record => record.document === "PT_HEALTH") && <>PT 건강정보 동의는 마이의 PT 건강정보에서 철회할 수 있어요.<br/></>}그 밖의 동의 철회는 프로티 고객센터({PROT_EMAIL}, {PROT_PHONE}) 또는 해당 지점에 요청해 주세요.</p>
             </main>
         </div>
     );
