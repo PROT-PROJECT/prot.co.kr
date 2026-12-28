@@ -90,6 +90,7 @@ export default function AdminCaseAccess({url, item, onItemChange, isOpenCase, cl
 
     const originalMutation = useMutation({
         mutationFn: () => axiosInstance.post(`${url}/${item.id}/original`, {reason: reason.trim()}),
+        onMutate: () => setIsRequested(false),
         onError: error => setNeedsApproval(error.response?.data?.message === approvalRequiredMessage),
         onSuccess: response => {
             onItemChange(response.data.data);

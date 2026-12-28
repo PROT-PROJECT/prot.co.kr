@@ -244,7 +244,7 @@ export default function AdminIndex({
                     </div>
 
                     {isListLoading && Array.from({length: 10}, (_, index) => (
-                        <div key={index} role="row" style={rowStyle} className={`grid h-[62.67px] items-center border-b-[0.667px] ${borderColorClassName}`}>
+                        <div key={index} role="row" style={rowStyle} className={`grid min-h-[62.67px] items-center border-b-[0.667px] ${borderColorClassName}`}>
                             {isBulkDestroyShown && <span className="pl-[18.48px]"><Skeleton className="size-[16px] rounded-[4px]"/></span>}
                             {columns.map((column, index) => <span key={column.key} className={getColumnPaddingClassName(index)}><Skeleton className="h-[14px] w-[70%] rounded-[4px]"/></span>)}
                             {panel && <span/>}
@@ -264,7 +264,7 @@ export default function AdminIndex({
                             role="row"
                             style={rowStyle}
                             onClick={panel ? () => openPanel(item) : undefined}
-                            className={`grid h-[62.67px] items-center border-b-[0.667px] ${borderColorClassName} ${panel ? 'cursor-pointer hover:bg-[var(--prot-color-surface-canvas)] dark:hover:bg-[var(--prot-dark-background-secondary)]' : ''}`}
+                            className={`grid min-h-[62.67px] items-center border-b-[0.667px] ${borderColorClassName} ${panel ? 'cursor-pointer hover:bg-[var(--prot-color-surface-canvas)] dark:hover:bg-[var(--prot-dark-background-secondary)]' : ''}`}
                         >
                             {isBulkDestroyShown && (
                                 <span role="cell" className="pl-[18.48px]">
