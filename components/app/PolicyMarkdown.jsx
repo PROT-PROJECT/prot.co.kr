@@ -14,12 +14,13 @@ function renderInline(text) {
 const cellClassName = 'border px-[8px] py-[8px] text-left align-top wrap-anywhere border-[var(--prot-color-supporting-0f172a-alpha-7)] dark:border-[var(--prot-dark-border-default)]';
 
 function renderBlock(block, index) {
-    const lines = block.split('\n');
+    // 들여 쓴 줄은 앞 항목에 이어지는 글이다
+    const lines = block.split(/\n(?! )/);
 
     if (block.startsWith('### ')) return <h3 key={index} className="mt-[6px] font-bold">{renderInline(block.slice(4))}</h3>;
     if (block.startsWith('## ')) return <h2 key={index} className="mt-[14px] font-bold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{renderInline(block.slice(3))}</h2>;
     if (block.startsWith('- ')) return <PolicyList key={index} isOrdered={false}>{lines.map((line, i) => <li key={i}>{renderInline(line.slice(2))}</li>)}</PolicyList>;
-    if (/^\d+\. /.test(block)) return <PolicyList key={index}>{lines.map((line, i) => <li key={i}>{renderInline(line.replace(/^\d+\. /, ''))}</li>)}</PolicyList>;
+    if (/^\d+\. /.test(block)) return <PolicyList key={index}>{lines.map((line, i) => <li key={i} className="whitespace-pre-line">{renderInline(line.replace(/^\d+\. /, '').replace(/\n +/g, '\n'))}</li>)}</PolicyList>;
     if (block.startsWith('|')) {
         const [head, , ...rows] = lines.map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
         return (
