@@ -1,5 +1,6 @@
 'use client';
 
+import Link from "next/link";
 import {useQuery} from "@tanstack/react-query";
 import BackButton from "@/components/app/BackButton";
 import Skeleton from "@/components/app/Skeleton";
@@ -16,6 +17,23 @@ const sources = {
 const secondaryClassName = 'font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
 const cardClassName = 'mx-[20px] mt-[18px] rounded-[24px] border-[1.381px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]';
+
+// 지금 게시한 본문의 버전(서버 ConsentRecord::CURRENT_VERSION). 같은 버전으로 동의한 기록에만 원문을 잇는다
+// ponytail: 본문을 바꿀 때는 지난 본문을 따로 남기고 버전별로 이어야 한다
+const publishedVersion = '2027-01-06';
+const originalPaths = {
+    USER_TERMS: '/policy/terms',
+    TRAINER_TERMS: '/trainer/policy/terms',
+    TRAINER_PROFILE: '/trainer/policy/profile-sharing',
+    LOCATION_TERMS: '/policy/location',
+    MARKETING: '/policy/marketing',
+};
+const getOriginalPath = (record, variant) => {
+    if (record.version !== publishedVersion) return null;
+    const path = originalPaths[record.document];
+    if (!path) return null;
+    return variant === 'trainer' && !path.startsWith('/trainer') ? `/trainer${path}` : path;
+};
 
 const formatDate = (dateTime) => dateTime.slice(0, 10).replaceAll('-', '.');
 
@@ -45,6 +63,7 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
                                 {record.center_name && <p className={`wrap-anywhere ${secondaryClassName}`}>{record.center_name}</p>}
                                 <p className={secondaryClassName}>동의 {formatDate(record.agreed_at)}{record.version && ` · 문서 버전 ${record.version}`}</p>
                                 {record.withdrawn_at && <p className={secondaryClassName}>철회 {formatDate(record.withdrawn_at)}</p>}
+                                {getOriginalPath(record, variant) && <Link href={getOriginalPath(record, variant)} className={`underline ${secondaryClassName}`}>동의한 원문 보기</Link>}
                             </li>
                         ))}
                     </ul>
