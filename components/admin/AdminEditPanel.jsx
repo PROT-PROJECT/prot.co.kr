@@ -308,7 +308,7 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
         .map(field => (field.type === 'pair' ? {...field, fields: field.fields.filter(pairField => !(isCreating ? pairField.isEditOnly : pairField.isCreateOnly))} : field));
     const editableFields = flattenFields(visibleFields).filter(field => editableTypes.includes(field.type));
 
-    const {register, handleSubmit, reset, control} = useForm({defaultValues: {}});
+    const {register, handleSubmit, reset, setValue, control} = useForm({defaultValues: {}});
     const values = useWatch({control});
 
     useEffect(() => {
@@ -316,6 +316,14 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
         reset(Object.fromEntries(editableFields.map(field => [field.key, toInputValue(field, isCreating ? field.defaultValue : getItemValue(field, item))])));
         dispatch(actions.setErrors({}));
     }, [isOpen, isItemReady, openSequence]);
+
+    // 패널 안에서 항목이 바뀌어 새로 보이는 칸(원문 열람)은 값을 같이 채운다
+    const changeItem = nextItem => {
+        flattenFields(config.fields)
+            .filter(field => editableTypes.includes(field.type) && field.isHidden?.(item) && !field.isHidden(nextItem))
+            .forEach(field => setValue(field.key, toInputValue(field, getItemValue(field, nextItem))));
+        setShownItem(nextItem);
+    };
 
     const finishChange = () => {
         onClose();
@@ -410,7 +418,7 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
                             return <div key={field.fields.map(pairField => pairField.key).join()} className="grid grid-cols-2 gap-[12px]">{field.fields.map(renderField)}</div>;
                         }
                         if (field.type === 'custom') {
-                            return <div key={field.key} className="min-w-0">{field.render(item, setShownItem)}</div>;
+                            return <div key={field.key} className="min-w-0">{field.render(item, changeItem)}</div>;
                         }
                         if (field.type === 'info') {
                             return (
