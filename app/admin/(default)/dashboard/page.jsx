@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {useQuery} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
+import AdminCenterMetrics from "@/components/admin/AdminCenterMetrics";
 import {canOpenAdminPath} from "@/components/admin/adminRoles";
 import {cardClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
 import {AccountStatus, ConversationReportStatus, InquiryStatus} from "@/enums/statuses";
@@ -61,6 +62,7 @@ export default function Page() {
                         </div>
                     </section>
                 ))}
+            {canOpenAdminPath(admin.role, '/admin/centers') && <AdminCenterMetrics/>}
         </div>
     );
 }
