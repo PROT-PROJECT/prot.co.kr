@@ -40,8 +40,8 @@ const agreements = [
 ];
 
 const genderAgreements = [
-    {key: 'gender_collect', tag: '[선택]', label: '성별 수집·이용 동의', isRequired: false, rowClassName: 'py-[6px]', Policy: TrainerProfileSharingPolicy},
-    {key: 'gender_public', tag: '[선택]', label: '성별 공개 동의', isRequired: false, rowClassName: 'py-[6px]', Policy: TrainerProfileSharingPolicy},
+    {key: 'gender_collect', tag: '[선택]', label: '프로티가 프로필 표시와 검색 필터 적용을 위해 성별을 수집·이용하는 데 동의합니다.', isRequired: false, rowClassName: 'py-[6px]', Policy: TrainerProfileSharingPolicy},
+    {key: 'gender_public', tag: '[선택]', label: '성별을 회원용 프로필에 공개하고 성별 검색 필터에 이용하는 데 동의합니다.', isRequired: false, rowClassName: 'py-[6px]', Policy: TrainerProfileSharingPolicy},
 ];
 
 export default function TrainerSignUpForm() {
@@ -102,6 +102,7 @@ export default function TrainerSignUpForm() {
                 <VerificationCodeField id="trainer-sign-up-code" control={control} name="code" remainingSeconds={verification.remainingSeconds} isVerified={verification.isVerified} onResend={verification.sendCode} isResending={verification.isSending} className="mt-[14px]"/>
             )}
 
+            {gender !== null && <p className="px-[20px] text-[12px] text-[color:var(--prot-color-text-secondary)]">성별은 아래 선택 항목 두 개에 모두 동의해야 저장돼요.</p>}
             <SignUpAgreements agreements={gender === null ? agreements : [...agreements, ...genderAgreements]} register={register} setValue={setValue} agrees={agrees}/>
 
             <InfoCard>
