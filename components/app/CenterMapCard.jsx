@@ -127,6 +127,7 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
                 isOpen={isAgreementOpen}
                 onClose={closeAgreementUnlessSelecting}
                 centerName={center.name}
+                centerAddress={center.address}
                 centerContact={center.contact}
                 onAgree={() => selectMutation.mutate({center_id: center.id, agrees: {third_party: true}})}
                 isAgreePending={isSelectPending}
