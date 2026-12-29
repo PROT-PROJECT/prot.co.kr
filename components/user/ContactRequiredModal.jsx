@@ -56,7 +56,7 @@ function ContactForm({onVerified, onLinkRequired}) {
             <ContactField id="gym-contact" control={control} name="contact" onClear={clearContact}/>
             {/* 이미 다른 계정이 쓰는 번호면 저장이 거절된다. 계정을 합치지 않아 그 계정으로 로그인할 길을 준다 */}
             {saveMutation.isError && (
-                <button type="button" onClick={() => logout({nextPath: '/sign-in', replace: true})} className={`mt-[14px] w-full ${modalButtonClassName} ${secondaryButtonClassName}`}>
+                <button type="button" onClick={() => logout({replace: true})} className={`mt-[14px] w-full ${modalButtonClassName} ${secondaryButtonClassName}`}>
                     기존 계정으로 로그인
                 </button>
             )}
