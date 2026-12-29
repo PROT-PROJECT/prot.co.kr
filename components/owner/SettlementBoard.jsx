@@ -74,7 +74,10 @@ export default function SettlementBoard() {
     const holdMutation = useMutation({
         mutationFn: ({lessonId, reason}) => ownerSettlementsApi.hold(lessonId, {reason}),
         onSuccess: () => setHoldLesson(null),
-        onSettled: refresh,
+        // 다시 받기를 기다리지 않는다. 기다리면 그 뒤에야 사유가 비워져 다음 보류 창에 앞 사유가 보인다
+        onSettled: () => {
+            refresh();
+        },
     });
     const releaseMutation = useMutation({
         mutationFn: lessonId => ownerSettlementsApi.release(lessonId),
