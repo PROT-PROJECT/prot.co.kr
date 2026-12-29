@@ -12,7 +12,7 @@ import BillingPaymentBoard from "@/components/owner/BillingPaymentBoard";
 import CenterExportCard from "@/components/owner/CenterExportCard";
 import BillingTermsModal from "@/components/owner/BillingTermsModal";
 import OwnerDotBadge from "@/components/owner/OwnerDotBadge";
-import {getCardText, getChargeAmountOn, getLastUsedOn, getNextBillingOn, getRetryGuide, getSubscriptionBadge, hasNoBilling, isPaymentDue} from "@/components/owner/ownerBilling";
+import {getCardText, getChargeAmountOn, getLastUsedOn, getNextBillingOn, getRetryGuide, getSubscriptionBadge, hasNoBilling, isPaymentDue, needsCard} from "@/components/owner/ownerBilling";
 import useOwnerSubscriptionQuery, {invalidateOwnerSubscription} from "@/hooks/useOwnerSubscriptionQuery";
 import ownerSubscriptionApi from "@/lib/api/owner/ownerSubscriptionApi";
 import {SubscriptionStatus} from "@/enums/statuses";
@@ -86,7 +86,8 @@ const getNotice = (subscription) => {
     const isRejected = subscription.card_number !== null && subscription.failure_message !== null;
 
     if (subscription.status === SubscriptionStatus.PAST_DUE) {
-        return {isFailed: true, lines: [`이용요금이 결제되지 않았어요. ${getRetryGuide(subscription)}`, '지금 결제하시거나 카드를 변경하시면 바로 결제되고 계속 이용하실 수 있어요.']};
+        const payGuide = subscription.card_number === null ? '등록된 결제 카드가 없어요. 카드를 등록하시면' : '지금 결제하시거나 카드를 변경하시면';
+        return {isFailed: true, lines: [`이용요금이 결제되지 않았어요. ${getRetryGuide(subscription)}`, `${payGuide} 바로 결제되고 계속 이용하실 수 있어요.`]};
     }
 
     if (subscription.status === SubscriptionStatus.CANCEL_RESERVED) {
@@ -107,6 +108,10 @@ const getNotice = (subscription) => {
         return {isFailed: false, lines: ['카드를 등록하고 첫 결제를 마치시면 바로 이용하실 수 있어요.']};
     }
 
+    if (needsCard(subscription)) {
+        return {isFailed: false, lines: [`등록된 결제 카드가 없어요. 다음 결제일인 ${formatMonthDayOrFullDate(subscription.next_charge_on)} 전에 카드를 등록해주세요. 지금 등록해도 바로 결제되지 않아요.`]};
+    }
+
     return null;
 };
 
@@ -119,7 +124,8 @@ const getRows = (subscription) => {
     return [
         {label: '이용 기간', value: subscription.period_started_on === null ? null : formatDateRange(subscription.period_started_on, subscription.period_ended_on, '.')},
         {label: '다음 결제일', value: status === SubscriptionStatus.ACTIVE ? formatRowDate(subscription.next_charge_on) : null},
-        {label: '결제 실패 사유', value: isPaymentDue(subscription) ? subscription.failure_message : null},
+        // 카드가 없을 때의 실패 사유는 지워진 카드(지점을 넘긴 이전 대표의 카드)의 것이라 보여주지 않는다. 이용이 끝난 센터는 서버가 늘 카드를 지우므로 그대로 보여준다
+        {label: '결제 실패 사유', value: isPaymentDue(subscription) && (subscription.card_number !== null || isEnded) ? subscription.failure_message : null},
         {label: '다음 재시도일', value: status === SubscriptionStatus.PAST_DUE ? formatRowDate(subscription.next_charge_on) : null},
         {label: '이용 종료일', value: status === SubscriptionStatus.CANCEL_RESERVED ? formatRowDate(subscription.period_ended_on) : null},
         {label: '이용 종료일', value: isEnded ? formatRowDate(getLastUsedOn(subscription)) : null},
@@ -152,8 +158,8 @@ export default function BillingPanel({cardReturn, className = ''}) {
         if (nextSubscription.has_confirming_payment === 1) return;
 
         showAlert(isCharged ? getPaidAlert(nextSubscription) : {
-            title: '결제 카드를 변경했어요',
-            description: `다음 결제일인 ${formatMonthDayOrFullDate(nextSubscription.next_charge_on)}부터 변경하신 카드로 결제돼요.`,
+            title: '결제 카드를 등록했어요',
+            description: `다음 결제일인 ${formatMonthDayOrFullDate(nextSubscription.next_charge_on)}부터 등록하신 카드로 결제돼요.`,
         });
     };
 
@@ -291,7 +297,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
         const nextBillingOn = getNextBillingOn(subscription);
         const isConfirmed = await showConfirm({
             title: '해지를 취소할까요?',
-            description: `취소하시면 ${formatMonthDayOrFullDate(nextBillingOn)}에 이용요금 ${formatNumber(getChargeAmountOn(subscription, nextBillingOn))}원이 결제되고, 회원과 트레이너에게 계속 이용한다고 바로 안내돼요.`,
+            description: `취소하시면 ${formatMonthDayOrFullDate(nextBillingOn)}에 이용요금 ${formatNumber(getChargeAmountOn(subscription, nextBillingOn))}원이 결제되고, 회원과 트레이너에게 계속 이용한다고 바로 안내돼요.${subscription.card_number === null ? ' 등록된 카드가 없어 취소한 뒤 카드를 등록해야 해요.' : ''}`,
             confirmLabel: '해지 취소',
         });
 
@@ -362,8 +368,8 @@ export default function BillingPanel({cardReturn, className = ''}) {
                                 {status === SubscriptionStatus.ENDED ? '카드 등록하고 다시 이용하기' : '카드 등록하고 결제하기'}
                             </button>
                         )}
-                        {hasPrice && hasCard && !isCanceled && (
-                            <button type="button" onClick={openCardRegistration} disabled={isBusy || !isEnabled} aria-haspopup={needsAgreement ? 'dialog' : undefined} className={secondaryButtonClassName}>카드 변경</button>
+                        {hasPrice && (hasCard || needsCard(subscription)) && !isCanceled && (
+                            <button type="button" onClick={openCardRegistration} disabled={isBusy || !isEnabled} aria-haspopup={needsAgreement ? 'dialog' : undefined} className={secondaryButtonClassName}>{hasCard ? '카드 변경' : '카드 등록'}</button>
                         )}
                         {isCanceled && subscription.is_period_ended === 0 && (
                             <button type="button" onClick={undoCancel} disabled={isBusy} className={primaryButtonClassName}>해지 취소</button>
