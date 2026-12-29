@@ -19,9 +19,11 @@ import {canTakeCase, formatAdminName} from "@/components/admin/adminRoles";
 import useAdminMe from "@/hooks/useAdminMe";
 import axiosInstance from "@/lib/util/axiosInstance";
 import {EMPTY_CELL_LABEL} from "@/lib/util/constants";
-import {AdminRole, FormatAdminRole} from "@/enums/types";
+import {AdminAccessTarget, AdminRole, FormatAdminRole} from "@/enums/types";
 
 const reasonMaxLength = 200;
+
+const approvalRequiredMessage = '원문 열람 승인이 필요합니다.';
 
 const assigneeOptionsQueryKey = ['/api/admin/admins', 'assignees'];
 
@@ -32,6 +34,11 @@ export const adminAssigneeColumn = {
     render: item => (item.assigned_admin === null
         ? <span className={`block ${tableMainTextClassName} ${tertiaryTextClassName}`}>{EMPTY_CELL_LABEL}</span>
         : <span className={`block truncate ${tableMainTextClassName}`}>{formatAdminName(item.assigned_admin)}</span>),
+};
+
+// 이 칸들은 바깥 <form> 안에 있어 Enter 가 '저장'을 누른다
+const blockEnterSubmit = event => {
+    if (event.key === 'Enter') event.preventDefault();
 };
 
 export default function AdminCaseAccess({url, item, onItemChange, isOpenCase, closedHint}) {
@@ -66,12 +73,36 @@ export default function AdminCaseAccess({url, item, onItemChange, isOpenCase, cl
         },
     });
 
+    // 다른 관리자의 승인이 있어야 열리는 원문(신고 대화, 문의의 연락처와 첨부). 승인 전이라고 서버가 알려 줄 때만 요청 버튼을 보인다
+    const [needsApproval, setNeedsApproval] = useState(false);
+    const [isRequested, setIsRequested] = useState(false);
+    // 본사 취급기준 I03 3: 필요한 항목과 범위, 열람 종료 시각을 적어 신청한다
+    const [scope, setScope] = useState('');
+    const [until, setUntil] = useState('');
+    const requestMutation = useMutation({
+        mutationFn: () => axiosInstance.post('/api/admin/access-requests', {
+            target_type: url.endsWith('/inquiries') ? AdminAccessTarget.INQUIRY : AdminAccessTarget.CONVERSATION,
+            target_id: item.id,
+            reason: reason.trim(),
+            scope: scope.trim(),
+            requested_until: until.replace('T', ' ') + ':00',
+        }),
+        onSuccess: () => {
+            setIsRequested(true);
+            setReason('');
+        },
+    });
+
     const originalMutation = useMutation({
         mutationFn: () => axiosInstance.post(`${url}/${item.id}/original`, {reason: reason.trim()}),
+        onMutate: () => setIsRequested(false),
+        onError: error => setNeedsApproval(error.response?.data?.message === approvalRequiredMessage),
         onSuccess: response => {
             onItemChange(response.data.data);
-            setIsOriginalOpened(true);
-            setReason('');
+            const isMasked = response.data.data.is_full_access === false;
+            setNeedsApproval(isMasked);
+            setIsOriginalOpened(!isMasked);
+            if (!isMasked) setReason('');
             return queryClient.invalidateQueries({queryKey: ['/api/admin/access-logs']});
         },
     });
@@ -125,6 +156,15 @@ export default function AdminCaseAccess({url, item, onItemChange, isOpenCase, cl
                         <p className={`min-w-0 ${adminFieldHintClassName}`}>원문을 열람하면 담당자, 열람 시각, 사유가 기록돼요.</p>
                         <button type="button" onClick={() => originalMutation.mutate()} disabled={reason.trim() === '' || originalMutation.isPending} className={adminSaveButtonClassName}>원문 열람</button>
                     </div>
+                    {needsApproval && !isRequested && (
+                        <div className="mt-[8px] flex flex-col gap-[8px]">
+                            <p className={adminFieldHintClassName}>가려진 내용은 다른 관리자가 승인해야 볼 수 있어요. 위에 사유를 적고, 필요한 범위와 종료 시각을 정해 요청해주세요.</p>
+                            <input onKeyDown={blockEnterSubmit} aria-label="필요한 항목과 범위" value={scope} maxLength={reasonMaxLength} onChange={event => setScope(event.target.value)} placeholder="필요한 항목과 범위 (예: 신고 전후 대화, 첨부 1건)" className={adminInputClassName}/>
+                            <input onKeyDown={blockEnterSubmit} aria-label="열람 종료 시각" type="datetime-local" value={until} onChange={event => setUntil(event.target.value)} className={adminInputClassName}/>
+                            <button type="button" onClick={() => requestMutation.mutate()} disabled={reason.trim() === '' || scope.trim() === '' || until === '' || requestMutation.isPending} className={`self-end ${adminCancelButtonClassName}`}>승인 요청</button>
+                        </div>
+                    )}
+                    {isRequested && <p className={`mt-[8px] ${adminFieldHintClassName}`}>승인을 요청했어요. 승인되면 다시 열람해주세요.</p>}
                 </div>
             )}
             {isOriginalOpened && (

@@ -89,7 +89,7 @@ function ConversationReports({reports}) {
                         <span className={`min-w-0 truncate font-bold ${primaryTextClassName}`}>{report.reporter_name} {senderTitles[report.reporter_type]}</span>
                         <span className={`flex-none text-[12px] ${tertiaryTextClassName}`}>{formatDateTime(report.created_at, '.')}</span>
                     </p>
-                    <p className="mt-[4px] break-words">{FormatConversationReportReason[report.reason]}</p>
+                    <p className="mt-[4px] break-words">{report.is_urgent && <strong className="mr-[6px] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-brand-primary)]">긴급</strong>}{FormatConversationReportReason[report.reason]}</p>
                     {report.handled_at === null && report.first_check_due_at && <p className={`text-[12px] ${tertiaryTextClassName}`}>최초 확인 기한 {formatDateTime(report.first_check_due_at, '.')}</p>}
                     <p className={`text-[12px] ${tertiaryTextClassName}`}>{report.handled_at === null ? FormatConversationReportStatus[ConversationReportStatus.PENDING] : `${FormatConversationReportStatus[ConversationReportStatus.HANDLED]} ${formatDateTime(report.handled_at, '.')}`}</p>
                 </li>
