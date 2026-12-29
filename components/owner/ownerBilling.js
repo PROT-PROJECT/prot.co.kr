@@ -51,6 +51,9 @@ export const getFirstPaymentGuide = (subscription) => (subscription.monthly_pric
 // 지금 화면에서 결제할 이용요금이 있는지 (첫 결제, 밀린 이용요금, 이용이 끝난 뒤 다시 하는 결제). 이때 카드를 등록하면 바로 결제된다 (백엔드 CenterSubscription::needsPayment)
 export const isPaymentDue = (subscription) => [SubscriptionStatus.PENDING, SubscriptionStatus.PAST_DUE, SubscriptionStatus.ENDED].includes(subscription.status);
 
+// 매달 결제하는 센터인데 등록된 카드가 없는지 (지점 이관, 이관받은 뒤 해지 취소). 지금 낼 요금은 없어 카드를 등록해도 결제되지 않고 다음 결제일부터 결제된다
+export const needsCard = (subscription) => subscription.status === SubscriptionStatus.ACTIVE && subscription.is_exempt === 0 && subscription.monthly_price !== null && subscription.card_number === null;
+
 // 결제한 이용 기간의 다음 날. 다음 이용 기간의 첫날이자 결제일이다
 export const getNextBillingOn = (subscription) => addDays(subscription.period_ended_on, 1);
 
