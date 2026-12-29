@@ -1,3 +1,4 @@
+import CenterTransferCard from "@/components/owner/CenterTransferCard";
 import SettingsHeader, {settingsTabs} from "@/components/owner/SettingsHeader";
 import SettingsAppInstallCard from "@/components/owner/SettingsAppInstallCard";
 import SettingsCheckInBeaconCard from "@/components/owner/SettingsCheckInBeaconCard";
@@ -22,6 +23,7 @@ export default function Page() {
             <SettingsAppInstallCard className="mt-[20px]"/>
             <SettingsTossPaymentsCard className="mt-[20px]"/>
             <SettingsPointCard className="mt-[20px]"/>
+            <CenterTransferCard className="mt-[20px]"/>
             <SettingsThemeModeCard className="mt-[20px]"/>
             <SettingsPolicyCard className="mt-[20px]"/>
         </div>

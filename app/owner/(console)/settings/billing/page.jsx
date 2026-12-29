@@ -1,5 +1,6 @@
 import {Suspense} from "react";
 import BillingPanel from "@/components/owner/BillingPanel";
+import CenterTransferCard from "@/components/owner/CenterTransferCard";
 import SettingsHeader, {settingsTabs} from "@/components/owner/SettingsHeader";
 
 export const metadata = {
@@ -38,6 +39,7 @@ export default async function Page(props) {
     return (
         <div className="px-[28.02px] pt-[22.019px] pb-[78.435px]">
             <SettingsHeader selectedTab={settingsTabs.billing}/>
+            <CenterTransferCard receivedOnly className="mt-[20.002px]"/>
             {/* 결제 내역의 페이지 주소(?page=)를 읽는 부분만 따로 기다린다 */}
             <Suspense fallback={null}>
                 <BillingPanel cardReturn={getCardReturn(searchParams)} className="mt-[20.002px]"/>
