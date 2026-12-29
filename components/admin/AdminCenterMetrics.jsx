@@ -16,17 +16,20 @@ const columns = [
     ['lesson_count_30d', '수업 (30일)'],
 ];
 
+// 요약 카드(긴급 신고)와 표가 같이 쓴다. 서버에 아직 없으면 값이 없다
+export const useCenterMetrics = (isEnabled = true) => useQuery({
+    queryKey: ['admin', 'center-metrics'],
+    queryFn: () => axiosInstance.get('/api/admin/center-metrics', {params: {per_page: 100}, skipAlert: true, skipErrorPage: true}).then(response => response.data.data),
+    enabled: isEnabled,
+});
+
 export default function AdminCenterMetrics() {
-    // 서버에 아직 없으면 아무것도 그리지 않는다
-    const {data: centers} = useQuery({
-        queryKey: ['admin', 'center-metrics'],
-        queryFn: () => axiosInstance.get('/api/admin/center-metrics', {params: {per_page: 100}, skipAlert: true, skipErrorPage: true}).then(response => response.data.data),
-    });
+    const {data: centers} = useCenterMetrics();
 
     if (!centers?.length) return null;
 
     return (
-        <section>
+        <section className="min-w-0 lg:flex-[2]">
             <h2 className={`mb-[10px] text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] font-extrabold ${primaryTextClassName}`}>지점별 현황</h2>
             <div className={`overflow-x-auto px-[20px] py-[8px] ${cardClassName}`}>
                 <table className={`w-full text-left text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] whitespace-nowrap ${primaryTextClassName}`}>

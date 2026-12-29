@@ -49,32 +49,53 @@ export default function Page() {
         },
     });
 
+    const isIncomplete = title.trim() === '' || body.trim() === '' || (isAll === 'pick' && targetIds.length === 0);
+    const targetCount = isAll === 'all' ? centers?.length : targetIds.length;
+
     return (
-        <div className="flex max-w-[720px] flex-col gap-[16px]">
-            <form onSubmit={handleSubmit(() => setIsConfirming(true))} className={`px-[24px] py-[20px] ${cardClassName}`}>
-                <p className={`${textClassName} ${secondaryTextClassName}`}>고른 지점의 대표에게 게시 시작일에 알림이 가요. 회원과 트레이너에게는 보이지 않아요.</p>
-                <label htmlFor={`${fieldId}-title`} className={`mt-[12px] ${authLabelClassName}`}>제목</label>
-                <input id={`${fieldId}-title`} maxLength={100} {...register('title')} className={`mt-[4px] ${authInputClassName}`}/>
-                <label htmlFor={`${fieldId}-body`} className={`mt-[12px] ${authLabelClassName}`}>내용</label>
-                <textarea id={`${fieldId}-body`} rows={6} maxLength={2000} {...register('body')} className={`mt-[4px] ${authInputClassName} !h-auto py-[10px]`}/>
-                <fieldset className={`mt-[12px] ${textClassName} ${primaryTextClassName}`}>
-                    <legend className={authLabelClassName}>대상 지점</legend>
-                    <div className="mt-[4px] flex gap-[16px]">
-                        <label className="flex items-center gap-[6px]"><input type="radio" value="all" {...register('isAll')}/>모든 지점</label>
-                        <label className="flex items-center gap-[6px]"><input type="radio" value="pick" {...register('isAll')}/>선택한 지점</label>
-                    </div>
-                    {isAll === 'pick' ? (
-                        <div className="mt-[8px] flex max-h-[180px] flex-col gap-[6px] overflow-y-auto">
-                            {(centers ?? []).map(center => <label key={center.id} className="flex items-center gap-[6px]"><input type="checkbox" value={center.id} {...register('center_ids')}/>{center.name}</label>)}
+        <div className="flex max-w-[960px] flex-col gap-[16px]">
+            {/* Figma 본사 '지점 공지 작성과 발행 확인' (2186:52771): 왼쪽 작성, 오른쪽 게시 전 확인 */}
+            <form onSubmit={handleSubmit(() => setIsConfirming(true))} className="grid gap-[16px] lg:grid-cols-2 lg:items-start">
+                <div className={`min-w-0 px-[24px] py-[20px] ${cardClassName}`}>
+                    <h2 className={`font-bold ${textClassName} ${primaryTextClassName}`}>공지 내용</h2>
+                    <p className={`mt-[4px] ${textClassName} ${secondaryTextClassName}`}>고른 지점의 대표에게 게시 시작일에 알림이 가요. 회원과 트레이너에게는 보이지 않아요.</p>
+                    <fieldset className={`mt-[12px] ${textClassName} ${primaryTextClassName}`}>
+                        <legend className={authLabelClassName}>대상 지점</legend>
+                        <div className="mt-[4px] flex gap-[16px]">
+                            <label className="flex items-center gap-[6px]"><input type="radio" value="all" {...register('isAll')}/>모든 지점</label>
+                            <label className="flex items-center gap-[6px]"><input type="radio" value="pick" {...register('isAll')}/>선택한 지점</label>
                         </div>
-                    ) : null}
-                </fieldset>
-                <div className="mt-[12px] flex gap-[12px]">
-                    <label className={`flex min-w-0 flex-1 flex-col ${authLabelClassName}`}>게시 시작일<input type="date" {...register('starts_on')} className={`mt-[4px] ${authInputClassName}`}/></label>
-                    <label className={`flex min-w-0 flex-1 flex-col ${authLabelClassName}`}>게시 종료일<input type="date" min={startsOn || undefined} {...register('ends_on')} className={`mt-[4px] ${authInputClassName}`}/></label>
+                        {isAll === 'pick' ? (
+                            <div className="mt-[8px] flex max-h-[180px] flex-col gap-[6px] overflow-y-auto">
+                                {(centers ?? []).map(center => <label key={center.id} className="flex items-center gap-[6px]"><input type="checkbox" value={center.id} {...register('center_ids')}/>{center.name}</label>)}
+                            </div>
+                        ) : null}
+                    </fieldset>
+                    <div className="mt-[12px] flex gap-[12px]">
+                        <label className={`flex min-w-0 flex-1 flex-col ${authLabelClassName}`}>게시 시작일<input type="date" {...register('starts_on')} className={`mt-[4px] ${authInputClassName}`}/></label>
+                        <label className={`flex min-w-0 flex-1 flex-col ${authLabelClassName}`}>게시 종료일<input type="date" min={startsOn || undefined} {...register('ends_on')} className={`mt-[4px] ${authInputClassName}`}/></label>
+                    </div>
+                    <p className={`mt-[4px] ${textClassName} ${secondaryTextClassName}`}>비우면 오늘부터 계속 게시해요.</p>
+                    <label htmlFor={`${fieldId}-title`} className={`mt-[12px] ${authLabelClassName}`}>제목</label>
+                    <input id={`${fieldId}-title`} maxLength={100} {...register('title')} className={`mt-[4px] ${authInputClassName}`}/>
+                    <label htmlFor={`${fieldId}-body`} className={`mt-[12px] ${authLabelClassName}`}>본문</label>
+                    <textarea id={`${fieldId}-body`} rows={6} maxLength={2000} {...register('body')} className={`mt-[4px] ${authInputClassName} !h-auto py-[10px]`}/>
                 </div>
-                <p className={`mt-[4px] ${textClassName} ${secondaryTextClassName}`}>비우면 오늘부터 계속 게시해요.</p>
-                <button type="submit" disabled={title.trim() === '' || body.trim() === '' || (isAll === 'pick' && targetIds.length === 0) || storeMutation.isPending} className={`mt-[16px] ${authSubmitClassName}`}>대표에게 올리기</button>
+                <div className={`min-w-0 px-[24px] py-[20px] ${cardClassName}`}>
+                    <h2 className={`font-bold ${textClassName} ${primaryTextClassName}`}>게시 전 확인</h2>
+                    <p className={`mt-[4px] ${textClassName} ${secondaryTextClassName}`}>발신 주체와 공개 범위를 확인해 주세요.</p>
+                    <p className={`mt-[16px] font-bold wrap-anywhere ${textClassName} ${primaryTextClassName}`}>{title || '제목'}</p>
+                    <p className={`mt-[8px] min-h-[96px] whitespace-pre-wrap wrap-anywhere ${textClassName} ${primaryTextClassName}`}>{body || '본문'}</p>
+                    <dl className={`mt-[12px] flex flex-col gap-[8px] border-t border-[var(--prot-color-supporting-0f172a-alpha-7)] pt-[12px] ${textClassName} dark:border-[var(--prot-dark-border-default)]`}>
+                        {[['발신', '프로티 본사'], ['대상', targetText(targetIds)], ['게시 기간', periodText(startsOn, endsOn)]].map(([label, value]) => (
+                            <div key={label} className="flex justify-between gap-[12px]">
+                                <dt className={`flex-none ${secondaryTextClassName}`}>{label}</dt>
+                                <dd className={`min-w-0 text-right font-semibold wrap-anywhere ${primaryTextClassName}`}>{isAll === 'pick' && targetIds.length === 0 && label === '대상' ? '선택 전' : value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                    <button type="submit" disabled={isIncomplete || storeMutation.isPending} className={`mt-[16px] ${authSubmitClassName}`}>{targetCount ? `${targetCount}개 지점에 게시` : '게시'}</button>
+                </div>
             </form>
 
             {/* ponytail: 최근 20건만 보여 준다. 더 쌓이면 페이지 넘김을 붙인다 */}
