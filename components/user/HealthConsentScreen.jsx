@@ -8,6 +8,7 @@ import Skeleton from "@/components/app/Skeleton";
 import PtHealthConsentDocument from "@/components/user/PtHealthConsentDocument";
 import PolicyOverlay from "@/components/app/PolicyOverlay";
 import ptHealthApi from "@/lib/api/ptHealthApi";
+import useGoBack from "@/hooks/useGoBack";
 import {pushOverlayClose} from "@/lib/util/overlayStack";
 import {PT_HEALTH_FIELDS} from "@/lib/util/ptHealth";
 
@@ -37,6 +38,7 @@ function Detail({item, onBack, onAsk, onShowDocument}) {
     const documentLink = <button type="button" aria-haspopup="dialog" onClick={onShowDocument} className={flowAccentClassName}>건강정보 처리 동의서 보기</button>;
     const agree = () => onAsk({item, isAgreed: true});
     const withdraw = () => onAsk({item, isAgreed: false});
+    const goBack = useGoBack('/mypage');
     const screen = {title: 'PT 건강정보', fallbackHref: '/mypage', onBack};
 
     if (item.status === 'AGREED') {
@@ -84,7 +86,10 @@ function Detail({item, onBack, onAsk, onShowDocument}) {
 
     return (
         <FlowScreen {...screen} badge="선택 사항" heading="건강정보 처리 동의" description="동의하지 않아도 PT 계약, 수업, 예약에 불이익이 없어요."
-                    footer={item.trainer_name && <button type="button" onClick={agree} className={flowPrimaryClassName}>동의하기</button>}>
+                    footer={item.trainer_name && <>
+                        <button type="button" onClick={onBack ?? goBack} className={flowSecondaryClassName}>동의하지 않고 계속</button>
+                        <button type="button" onClick={agree} className={flowPrimaryClassName}>동의하고 계속</button>
+                    </>}>
             <FlowSection title={item.name}>
                 <FlowRow label="처리 주체" value={item.center_name}/>
                 <FlowRow label="열람 대상" value={item.trainer_name ? `담당 ${item.trainer_name} 트레이너만` : '담당 트레이너만'}/>
