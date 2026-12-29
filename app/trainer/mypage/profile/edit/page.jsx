@@ -19,7 +19,7 @@ export default function Page() {
         <div className="min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] pb-[96.01px] dark:bg-[var(--prot-dark-background-secondary)]">
             {/* 루트 viewport 가 viewport-fit=cover 라 iOS 에서는 화면 맨 위가 상태바 밑이다. 레이아웃이 비운 위 안전 영역만큼 줄을 위로 올리고 그만큼 안쪽을 비운다 */}
             {/* Figma 뒤로가기 아이콘은 24px 이지만 BackButton 이 22px 이라 아이콘 가운데를 Figma 자리(30, 26)에 맞춘다. 제목은 Figma 에서 가운데보다 1.23px 오른쪽이지만 다른 화면처럼 가운데에 둔다 */}
-            <header className={`sticky top-0 z-10 -mt-[env(safe-area-inset-top)] grid h-[calc(52px+env(safe-area-inset-top))] grid-cols-[1fr_auto_1fr] items-start px-[19px] pt-[env(safe-area-inset-top)] ${headerBackgroundClassName}`}>
+            <header className={`sticky top-[var(--vv-top,0px)] z-20 -mt-[env(safe-area-inset-top)] grid h-[calc(52px+env(safe-area-inset-top))] grid-cols-[1fr_auto_1fr] items-start px-[19px] pt-[env(safe-area-inset-top)] ${headerBackgroundClassName}`}>
                 <BackButton fallbackHref="/trainer/mypage" className="mt-[15px]"/>
                 <h1 className={`mt-[12.146px] font-bold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>프로필 편집</h1>
             </header>

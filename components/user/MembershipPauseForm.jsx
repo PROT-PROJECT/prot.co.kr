@@ -1,12 +1,14 @@
 'use client';
 
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import Link from "next/link";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import BackButton from "@/components/app/BackButton";
+import DateInput from "@/components/app/DateInput";
 import {PauseBox, PauseRow} from "@/components/app/PauseParts";
 import useCurrentMembershipQuery from "@/hooks/useCurrentMembershipQuery";
 import membershipPausesApi from "@/lib/api/membershipPausesApi";
+import {pushOverlayClose} from "@/lib/util/overlayStack";
 import {addDays, countDays, daysLabel, countLabel, getMaxDays, isBlocked, kindLabel, monthDay, shortDate, todayText} from "@/lib/util/pause";
 
 /*
@@ -60,6 +62,12 @@ export default function MembershipPauseForm() {
     const [startedOn, setStartedOn] = useState(todayText);
     const [endedOn, setEndedOn] = useState('');
     const today = todayText();
+
+    // 내역, 신청 확인, 조기 해제는 같은 주소의 안쪽 화면이라 안드로이드 뒤로가기는 첫 화면으로 돌리고, iOS 밀기는 그동안 끈다 (overlayStack)
+    useEffect(() => {
+        if (view === 'main') return;
+        return pushOverlayClose(() => setView('main'));
+    }, [view]);
 
     const membershipQuery = useCurrentMembershipQuery({skipAlert: true});
     const centerName = membershipQuery.data?.center?.name;
@@ -236,7 +244,7 @@ export default function MembershipPauseForm() {
                     <Link href="/mypage/membership" className={primaryClassName}>이용권 보기</Link>
                 </>}
             >
-                {pauses.length > 0 && <button type="button" onClick={() => setView('history')} className="self-start underline">휴회 내역</button>}
+                {pauses.length > 0 && <button type="button" onClick={() => setView('history')} className="relative self-start underline touch-target">휴회 내역</button>}
             </Screen>
         );
     }
@@ -265,12 +273,12 @@ export default function MembershipPauseForm() {
                 </div>
             </PauseBox>
             <PauseBox title="휴회 기간 선택">
-                <label className="flex items-center justify-between">시작일<input type="date" min={today} value={startedOn} onChange={event => setStartedOn(event.target.value)} className={inputClassName}/></label>
-                <label className="flex items-center justify-between">종료일<input type="date" min={startedOn} value={endedOn} onChange={event => setEndedOn(event.target.value)} className={inputClassName}/></label>
+                <label className="flex items-center justify-between">시작일<DateInput type="date" min={today} value={startedOn} onChange={event => setStartedOn(event.target.value)} hint="날짜 선택" hintClassName="right-0" className={inputClassName}/></label>
+                <label className="flex items-center justify-between">종료일<DateInput type="date" min={startedOn} value={endedOn} onChange={event => setEndedOn(event.target.value)} hint="날짜 선택" hintClassName="right-0" className={inputClassName}/></label>
                 <PauseRow label="신청 기간" value={hasPeriod ? `${countDays(startedOn, endedOn)}일` : '-'}/>
                 <p className={subClassName}>오늘부터 신청할 수 있어요. 이용권 가운데 더 짧은 한도를 적용해요.</p>
             </PauseBox>
-            {pauses.length > 0 && <button type="button" onClick={() => setView('history')} className="self-start underline">휴회 내역</button>}
+            {pauses.length > 0 && <button type="button" onClick={() => setView('history')} className="relative self-start underline touch-target">휴회 내역</button>}
         </Screen>
     );
 }

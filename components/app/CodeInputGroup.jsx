@@ -75,6 +75,9 @@ export default function CodeInputGroup({form, label = '코드 번호', onComplet
                         type="text"
                         maxLength={1}
                         autoComplete="off"
+                        autoCapitalize="characters"
+                        autoCorrect="off"
+                        spellCheck={false}
                         aria-label={`코드 ${index + 1}번째 글자`}
                         {...register(`codes.${index}`, {onChange: event => changeCode(index, event)})}
                         onKeyDown={event => deleteCode(index, event)}

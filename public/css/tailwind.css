@@ -77,6 +77,12 @@
     & :is(button, a[href], [role="button"], label:has(input[type="checkbox"], input[type="radio"])):not(:disabled, [aria-disabled="true"]):active {
         opacity: 0.6;
     }
+
+    /* 버튼, 앱 안 링크를 길게 눌러도 링크 미리보기 메뉴가 뜨지 않게 한다. 새 창으로 여는 링크(채팅 사진, 파일, 외부 주소)는 저장, 복사할 수 있게 둔다 */
+    & :is(button, a[href]:not([target="_blank"])) {
+        -webkit-touch-callout: none;
+        -webkit-user-drag: none;
+    }
 }
 
 /* 회원앱, 트레이너앱 화면(AppFrame 이 건다)은 PC 에서 화면 전체의 스크롤바를 숨긴다 (사용자 지시 11-25)

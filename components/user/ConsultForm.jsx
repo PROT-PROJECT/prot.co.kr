@@ -1,7 +1,6 @@
 'use client';
 
 import {useForm} from "react-hook-form";
-import {useRouter} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import ScheduleDateSelect, {ScheduleDateSelectSkeleton} from "@/components/user/ScheduleDateSelect";
 import ScheduleRequestInput from "@/components/user/ScheduleRequestInput";
@@ -11,6 +10,7 @@ import ChoiceButton from "@/components/app/ChoiceButton";
 import consultationsApi from "@/lib/api/consultationsApi";
 import {ConsultationPurpose, FormatConsultationPurpose} from "@/enums/types";
 import {formatMonthDayWeekday, getScheduleSelection} from "@/lib/util/utils";
+import useExitFlow from "@/hooks/useExitFlow";
 
 // 상담신청_회원(1:6850) 의 방문 목적, 날짜 선택, 시간 선택, 요청 사항과 아래 고정 띠(선택 요약, 문의하기)
 // 날짜 칸과 시간 버튼은 GET /api/consultations/available-times (오늘부터 7일, 날짜마다 신청할 수 있는 'HH:MM') 로 그린다. 시가 없는 날은 마감이다
@@ -43,7 +43,7 @@ const purposeClassName = 'flex h-[46px] min-w-0 flex-1 cursor-pointer items-cent
 const otherPurposeClassName = 'border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] font-semibold text-[color:var(--prot-color-text-muted-contrast)] focus-visible:border-[rgba(245,67,54,0.4)] focus-visible:text-[color:var(--prot-color-text-primary)] dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)] dark:focus-visible:border-[rgba(245,67,54,0.4)]';
 
 export default function ConsultForm() {
-    const router = useRouter();
+    const exitFlow = useExitFlow('/pt/consult');
     const queryClient = useQueryClient();
     const {register, setValue, watch} = useForm({defaultValues});
     const selectedPurpose = watch('purpose');
@@ -61,7 +61,7 @@ export default function ConsultForm() {
         mutationFn: (params) => consultationsApi.store(params),
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: availableTimesQueryKey});
-            router.replace('/pt');
+            exitFlow('/pt');
         },
         // 그 사이 다른 회원이 같은 시를 신청했으면 서버 문구(axios 알림) 뒤 시간을 다시 받는다
         onError: () => queryClient.invalidateQueries({queryKey: availableTimesQueryKey}),

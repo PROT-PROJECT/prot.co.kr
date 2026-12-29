@@ -1,9 +1,9 @@
 'use client';
 
 import {useEffect, useRef, useState} from "react";
-import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
+import useExitFlow from "@/hooks/useExitFlow";
 import TodayWorkoutTabs from "@/components/user/TodayWorkoutTabs";
 import {bottomButtonBarClassName} from "@/components/app/commonClassNames";
 import {
@@ -54,7 +54,8 @@ export default function WorkoutTypeRecord({workoutId}) {
 
 // workout: 운동 진행 상황, measuredAt: 그 값을 받은 시각(밀리초, 운동 시간)
 function WorkoutTypeForm({workout, measuredAt}) {
-    const router = useRouter();
+    // 운동 진행 화면에서 [운동 종료] 로 왔으면 두 화면의 기록을 되감는다. 뒤로가기로 끝난 운동 화면에 돌아오지 않는다
+    const exitFlow = useExitFlow(['/routine/workout', '/workout/record']);
     const queryClient = useQueryClient();
     const [selectedTypes, setSelectedTypes] = useState(workout.types ?? []);
     const [isEmptyNoticeVisible, setIsEmptyNoticeVisible] = useState(false);
@@ -90,7 +91,7 @@ function WorkoutTypeForm({workout, measuredAt}) {
             queryClient.setQueryData(workoutQueryKey(workout.id), res.data.data);
             queryClient.resetQueries({queryKey: todayWorkoutQueryKey});
             queryClient.invalidateQueries({queryKey: ['check-ins']});
-            router.replace(CHECK_IN_PATH);
+            exitFlow(CHECK_IN_PATH);
         },
     });
 

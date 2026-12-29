@@ -4,7 +4,9 @@ import {useState} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import BackButton from "@/components/app/BackButton";
+import DateInput from "@/components/app/DateInput";
 import {bodySmallClassName, cardClassName, headerTitleClassName, primaryTextClassName, secondaryTextClassName} from "@/components/trainer/trainerClassNames";
+import useGoBack from "@/hooks/useGoBack";
 import trainerUsersApi from "@/lib/api/trainer/trainerUsersApi";
 import {showConfirm} from "@/lib/util/dialog";
 
@@ -27,7 +29,8 @@ export default function TrainerDirectLesson({centerUserId}) {
         queryFn: async () => (await trainerUsersApi.directLessonOptions(centerUserId)).data.data,
     });
     const ticket = data?.tickets.find(row => row.id === ticketId) ?? data?.tickets[0];
-    const goBack = () => router.replace(`/trainer/users/${centerUserId}`);
+    // 회원 상세를 replace 로 다시 열면 기록에 같은 화면이 두 번 남아 뒤로가기를 두 번 눌러야 한다
+    const goBack = useGoBack(`/trainer/users/${centerUserId}`);
 
     const storeMutation = useMutation({
         mutationFn: () => trainerUsersApi.storeDirectLesson(centerUserId, {
@@ -35,10 +38,7 @@ export default function TrainerDirectLesson({centerUserId}) {
             scheduled_started_at: `${startedAt.replace('T', ' ')}:00`,
             memo: memo.trim() || null,
         }, {skipAlertMessages: [OVERLAPPING_MESSAGE, NO_REMAINING_MESSAGE]}),
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({queryKey: ['trainer']});
-            goBack();
-        },
+        onSuccess: () => queryClient.invalidateQueries({queryKey: ['trainer']}),
         onError: async error => {
             const message = error.response?.data?.message;
 
@@ -75,7 +75,7 @@ export default function TrainerDirectLesson({centerUserId}) {
                     )}
                     {ticket && <>
                         <label className={`block font-bold ${rowClassName}`}>날짜와 시간
-                            <input type="datetime-local" step={600} value={startedAt} onChange={event => setStartedAt(event.target.value)} className="mt-[4px] block w-full bg-transparent font-normal"/>
+                            <DateInput type="datetime-local" step={600} value={startedAt} onChange={event => setStartedAt(event.target.value)} hint="날짜와 시간 선택" hintClassName="left-0" wrapperClassName="mt-[4px] block" className="block w-full bg-transparent font-normal"/>
                         </label>
                         <div className={rowClassName}>
                             <p className="flex justify-between font-bold"><span>남은 PT {ticket.remaining_count}회</span><span>등록 가능 {ticket.bookable_count}회</span></p>
@@ -91,7 +91,7 @@ export default function TrainerDirectLesson({centerUserId}) {
 
             <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[var(--app-max-width)] gap-[8px] bg-[var(--prot-color-surface-default)] px-[20px] pt-[12px] pb-[calc(16px+env(safe-area-inset-bottom))] dark:bg-[var(--prot-dark-background-main)]">
                 <button type="button" onClick={goBack} className="h-[48px] min-w-0 flex-1 cursor-pointer rounded-full border border-[var(--prot-color-supporting-0f172a-alpha-7)] font-bold dark:border-[var(--prot-dark-border-default)]">취소</button>
-                <button type="button" onClick={() => storeMutation.mutate()} disabled={!ticket || startedAt === '' || storeMutation.isPending} className="h-[48px] min-w-0 flex-1 cursor-pointer rounded-full bg-[var(--prot-color-brand-primary)] font-bold text-white disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">수업 등록하기</button>
+                <button type="button" onClick={() => storeMutation.mutate(undefined, {onSuccess: goBack})} disabled={!ticket || startedAt === '' || storeMutation.isPending} className="h-[48px] min-w-0 flex-1 cursor-pointer rounded-full bg-[var(--prot-color-brand-primary)] font-bold text-white disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">수업 등록하기</button>
             </div>
         </div>
     );

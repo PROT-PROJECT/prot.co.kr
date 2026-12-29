@@ -306,7 +306,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
                 />
             )}
             {!isTrainerLoading && (
-                <BookingDoneModal isOpen={isBooked} initial={trainerValues.initial} trainerName={trainerValues.name} careerLabel={trainerValues.careerLabel} ptBookingId={isBooked ? bookedBooking.id : null}/>
+                <BookingDoneModal isOpen={isBooked} trainerId={trainerId} initial={trainerValues.initial} trainerName={trainerValues.name} careerLabel={trainerValues.careerLabel} ptBookingId={isBooked ? bookedBooking.id : null}/>
             )}
             {payment !== null && (
                 <TossPaymentSheet
