@@ -40,8 +40,8 @@ export default function DialogHost() {
     useEffect(() => {
         const receiveAlert = (event) => {
             event.preventDefault();
-            const {title, description} = event.detail;
-            alertQueue.add({title, description}, queuedAlert => queuedAlert.title === title && queuedAlert.description === description);
+            const {title, description, onClose} = event.detail;
+            alertQueue.add({title, description, onClose}, queuedAlert => queuedAlert.title === title && queuedAlert.description === description);
         };
         const receiveConfirm = (event) => {
             event.preventDefault();
@@ -64,6 +64,7 @@ export default function DialogHost() {
 
     const closeAlert = () => {
         if (!alertQueue.isOpen) return;
+        alertQueue.firstItem.onClose?.();
         alertQueue.close([alertQueue.firstItem]);
     };
 

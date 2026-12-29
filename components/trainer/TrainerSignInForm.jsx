@@ -13,6 +13,7 @@ import useContactVerification from "@/hooks/useContactVerification";
 import trainerAuthApi from "@/lib/api/trainer/trainerAuthApi";
 import trainerContactVerificationsApi from "@/lib/api/trainer/trainerContactVerificationsApi";
 import {SIGN_IN_NOT_REGISTERED, SIGN_IN_SIGNED_IN} from "@/lib/util/constants";
+import {linkPendingTrainerSocial} from "@/lib/util/trainerSocialLink";
 
 // 트레이너앱 로그인 휴대폰 번호 입력과 인증. Figma 에 트레이너 로그인 화면이 없어 회원앱 로그인(SignInForm, 1:4790)과 같은 부품으로 그린다 (정해야할것 00-2)
 // 아래 버튼: 인증번호 받기(POST /api/trainer/contact-verifications) → 인증번호 칸이 나오고 로그인(/verify 뒤 POST /api/trainer/sign-in)
@@ -40,15 +41,18 @@ export default function TrainerSignInForm() {
     // 로그인하고 다음 화면으로 넘어가는 중인지. useAuth.login 은 조금 기다린 뒤 이동해서, 그동안 버튼을 다시 누르면 이미 쓴 인증으로 다시 부르게 된다
     const [isLeaving, setIsLeaving] = useState(false);
 
+    const enter = async (trainer, token) => {
+        setIsLeaving(true);
+        await linkPendingTrainerSocial(token);
+        return login(trainer, token, null, {replace: true});
+    };
+
     const signInMutation = useMutation({
         mutationFn: () => trainerAuthApi.signIn({contact}),
         onSuccess: (response) => {
             const signInData = response.data.data;
 
-            if (signInData.result === SIGN_IN_SIGNED_IN) {
-                setIsLeaving(true);
-                return login(signInData.trainer, signInData.token, null, {replace: true});
-            }
+            if (signInData.result === SIGN_IN_SIGNED_IN) return enter(signInData.trainer, signInData.token);
             if (signInData.result === SIGN_IN_NOT_REGISTERED) return setIsNotRegisteredOpen(true);
             // 나머지는 탈퇴한 계정이다
             setWithdrawnTrainer(signInData.withdrawn_trainer);
@@ -58,10 +62,7 @@ export default function TrainerSignInForm() {
 
     const restoreMutation = useMutation({
         mutationFn: () => trainerAuthApi.restore({contact}),
-        onSuccess: (response) => {
-            setIsLeaving(true);
-            return login(response.data.data.trainer, response.data.data.token, null, {replace: true});
-        },
+        onSuccess: (response) => enter(response.data.data.trainer, response.data.data.token),
     });
 
     const verification = useContactVerification({contact, code, onResetCode: () => resetField('code'), submitMutation: signInMutation, verificationApi: trainerContactVerificationsApi, autoAdvance: true});

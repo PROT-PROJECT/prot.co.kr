@@ -14,29 +14,42 @@ import {disabledPrimaryButtonClassName, primaryButtonClassName, secondaryButtonC
 import {agreements} from "@/components/user/SignUpForm";
 import useAuth from "@/hooks/useAuth";
 import socialAuthApi from "@/lib/api/socialAuthApi";
-import {LAST_PROVIDER_KEY, getRedirectUri, startSocialLogin, takeSocialRequest} from "@/lib/util/socialLogin";
+import trainerAuthApi from "@/lib/api/trainer/trainerAuthApi";
+import {AUTH_GUARDS, SIGN_IN_SIGNED_IN} from "@/lib/util/constants";
+import {LAST_PROVIDER_KEY, getRedirectUri, isTrainerState, startSocialLogin, takeSocialRequest} from "@/lib/util/socialLogin";
+import {savePendingTrainerLink} from "@/lib/util/trainerSocialLink";
 import {getLoginPath, getSignedInPath} from "@/lib/util/utils";
 
-// 카카오, Apple 에서 돌아온 화면. 서버가 로그인시키거나, 처음이면 약관 동의를 받고 계정을 만든다
+// 카카오, Apple 에서 돌아온 화면. 서버가 로그인시키거나, 처음이면 약관 동의를 받고 계정을 만든다. 트레이너앱의 요청도 이 주소로 돌아온다
 // 실패 모달은 Figma 로그인 / 간편 인증 실패. 동의 화면은 시안이 없어 가입 화면의 동의 카드를 쓴다
 const textClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
 const LINK_SETTINGS_PATH = '/mypage/social-login';
+const TRAINER_SIGN_IN_PATH = '/trainer/sign-in';
 
 const failedMessage = '다시 시도하거나 휴대폰 번호로 로그인해 주세요.';
 
 const readReturnedValues = (provider) => {
+    const query = new URLSearchParams(window.location.search);
     if (provider === 'apple') {
         const data = JSON.parse(Cookies.get('prot_apple_login') ?? '{}');
         Cookies.remove('prot_apple_login', {path: '/sign-in'});
-        return data;
+        // 새로고침하면 쿠키가 없어, 주소에 남겨 둔 state 로 트레이너앱인지 안다
+        return {state: query.get('state'), ...data};
     }
-    const query = new URLSearchParams(window.location.search);
     return {code: query.get('code'), state: query.get('state')};
+};
+
+const getTrainerPath = (path) => {
+    const redirect = new URLSearchParams(window.location.search).get('redirect');
+    return redirect ? `${path}?redirect=${encodeURIComponent(redirect)}` : path;
 };
 
 export default function SocialSignInResult({provider}) {
     const {login} = useAuth();
+    const {login: loginTrainer} = useAuth('trainer');
+    // 트레이너앱에서 보낸 요청인지
+    const [isTrainer, setIsTrainer] = useState(false);
     const titleId = useId();
     const [signupTicket, setSignupTicket] = useState(null);
     // 실패 모달에 띄울 문구. 서버 문구(정지된 계정 등)가 있으면 그대로 보여 준다. null 이면 실패하지 않은 것
@@ -82,6 +95,24 @@ export default function SocialSignInResult({provider}) {
         onError: (error) => setFailure(error.response?.data?.message ?? '잠시 후 다시 시도해 주세요.'),
     });
 
+    // 트레이너는 이어 둔 계정이면 로그인하고, 아니면 번호로 로그인(가입)한 뒤에 잇는다
+    const trainerSignInMutation = useMutation({
+        mutationFn: (params) => trainerAuthApi.socialSignIn(provider, params, {skipAlert: true, skipRedirect: true}),
+        onSuccess: (response) => {
+            const data = response.data.data;
+
+            if (data.result === SIGN_IN_SIGNED_IN) {
+                localStorage.setItem(LAST_PROVIDER_KEY, provider);
+                return loginTrainer(data.trainer, data.token, null, {replace: true});
+            }
+            if (data.result !== 'link_required') return setFailure(failedMessage);
+
+            savePendingTrainerLink(provider, data.link_ticket);
+            router.replace(getTrainerPath(TRAINER_SIGN_IN_PATH));
+        },
+        onError: (error) => setFailure(error.response?.data?.message ?? failedMessage),
+    });
+
     // 인가 코드는 한 번만 쓸 수 있다
     useEffect(() => {
         if (isStartedRef.current) return;
@@ -89,8 +120,12 @@ export default function SocialSignInResult({provider}) {
 
         const {code, state, name} = readReturnedValues(provider);
         const saved = takeSocialRequest(provider, state);
+        const fromTrainer = isTrainerState(state);
+        setIsTrainer(fromTrainer);
         // 로그인 첫 화면에서 받은 redirect 를 이 주소에 다시 싣는다. 로그인 뒤 이동(useAuth.login 이 외부 주소를 거른다), 재시도, 다른 방법으로 로그인이 이어받는다
-        if (saved?.redirect) window.history.replaceState(null, '', `?redirect=${encodeURIComponent(saved.redirect)}`);
+        // 트레이너는 state 도 남겨, 새로고침해도 트레이너 로그인으로 돌아간다
+        const kept = new URLSearchParams({...(fromTrainer ? {state} : {}), ...(saved?.redirect ? {redirect: saved.redirect} : {})});
+        if (kept.size > 0) window.history.replaceState(null, '', `?${kept}`);
         if (!code || !saved) {
             setFailure(failedMessage);
             return;
@@ -101,7 +136,8 @@ export default function SocialSignInResult({provider}) {
             linkMutation.mutate(params);
             return;
         }
-        signInMutation.mutate({...params, ...(provider === 'apple' && name ? {name} : {})});
+        const signInParams = {...params, ...(provider === 'apple' && name ? {name} : {})};
+        (fromTrainer ? trainerSignInMutation : signInMutation).mutate(signInParams);
     // 화면을 열 때 한 번만 부른다
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -111,8 +147,8 @@ export default function SocialSignInResult({provider}) {
             <CenterModal isOpen onClose={() => {}} dimClassName="bg-[rgba(0,0,0,0.65)]" labelledBy={titleId} panelClassName={stateModalPanelClassName}>
                 <StateModalHeading titleId={titleId} title={isLinking ? '계정을 연결하지 못했어요' : '인증을 마치지 못했어요'} gapClassName="gap-[8px]">{failure}</StateModalHeading>
                 <div className={stateModalButtonRowClassName}>
-                    <Link href={isLinking ? LINK_SETTINGS_PATH : getLoginPath()} replace className={`${modalButtonClassName} ${secondaryButtonClassName}`}>{isLinking ? '돌아가기' : '다른 방법으로 로그인'}</Link>
-                    <button type="button" onClick={() => startSocialLogin(provider, {link: isLinking})} className={`${modalButtonClassName} ${modalPrimaryButtonClassName}`}>재시도</button>
+                    <Link href={isLinking ? LINK_SETTINGS_PATH : isTrainer ? getTrainerPath(AUTH_GUARDS.trainer.loginPath) : getLoginPath()} replace className={`${modalButtonClassName} ${secondaryButtonClassName}`}>{isLinking ? '돌아가기' : '다른 방법으로 로그인'}</Link>
+                    <button type="button" onClick={() => startSocialLogin(provider, {link: isLinking, trainer: isTrainer})} className={`${modalButtonClassName} ${modalPrimaryButtonClassName}`}>재시도</button>
                 </div>
             </CenterModal>
         );

@@ -17,12 +17,13 @@ const buttons = [
 
 const subscribe = () => () => {};
 
-export default function SocialLoginButtons() {
+// trainer: 트레이너앱 첫 화면
+export default function SocialLoginButtons({trainer = false}) {
     // 저장소는 브라우저에서만 읽을 수 있어 서버 렌더에서는 표시하지 않는다
     const lastProvider = useSyncExternalStore(subscribe, () => localStorage.getItem(LAST_PROVIDER_KEY), () => null);
 
     return buttons.filter(({provider}) => SOCIAL_PROVIDERS[provider].clientId).map(({provider, label, className, icon}) => (
-        <button key={provider} type="button" onClick={() => startSocialLogin(provider)} className={`relative flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[100px] font-semibold text-[14px] leading-[20px] ${className}`}>
+        <button key={provider} type="button" onClick={() => startSocialLogin(provider, {trainer})} className={`relative flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[100px] font-semibold text-[14px] leading-[20px] ${className}`}>
             <svg className="absolute left-[20px]" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{icon}</svg>
             {label}
             {lastProvider === provider && <span className="absolute right-[10px] rounded-[100px] bg-white px-[10px] py-[4px] text-[12px] leading-[16px] text-[#191919] shadow-[0px_1px_3px_rgba(0,0,0,0.2)]">최근 로그인</span>}
