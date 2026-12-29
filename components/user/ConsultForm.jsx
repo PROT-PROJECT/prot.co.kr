@@ -19,8 +19,8 @@ import useExitFlow from "@/hooks/useExitFlow";
 // 방문 목적은 상담 신청 API 의 필수 값(purpose)이라 고를 수 있게 했다. Figma 에 고른 모습이 없어 시간 버튼과 같은 세트(PROT / Controls)의 Selected 모습으로 그린다 (05 프론트 연동 때 바꿀 것, 디자인 확인 필요)
 // 문의하기는 방문 목적, 날짜, 시간을 모두 골라야 누를 수 있다. 고르기 전 모습은 PROT / Button 의 Disabled 변형을 따른다
 // 새로고침이나 신청 실패 뒤 다시 받은 시간에 고른 날짜나 시간이 없으면 고르지 않은 것으로 본다
-// 문의하기는 Figma 가 마이피티(1:6119) 화면 전체를 겹쳐 띄우는(OVERLAY, MOVE_IN 아래에서 위 0.3초) 연결이라, 신청하면 마이피티(/pt)로 이동한다
-// 신청을 마친 폼으로 기기 뒤로가기가 돌아오지 않게 지금 기록을 바꿔서 이동한다. MOVE_IN 전환은 화면 이동이라 구현하지 않았다
+// 신청하면 방금 신청한 상담의 상세로 이동한다 (개발 수정 요청서 7쪽, Figma 의 문의하기 연결은 마이피티였다)
+// 신청을 마친 폼으로 기기 뒤로가기가 돌아오지 않게 지금 기록을 바꿔서 이동한다
 
 const availableTimesQueryKey = ['consultation-available-times'];
 
@@ -59,9 +59,10 @@ export default function ConsultForm() {
 
     const consultMutation = useMutation({
         mutationFn: (params) => consultationsApi.store(params),
-        onSuccess: () => {
+        onSuccess: (response) => {
             queryClient.invalidateQueries({queryKey: availableTimesQueryKey});
-            exitFlow('/pt');
+            queryClient.invalidateQueries({queryKey: ['consultations']});
+            exitFlow(`/pt/consult/${response.data.data.id}`);
         },
         // 그 사이 다른 회원이 같은 시를 신청했으면 서버 문구(axios 알림) 뒤 시간을 다시 받는다
         onError: () => queryClient.invalidateQueries({queryKey: availableTimesQueryKey}),
