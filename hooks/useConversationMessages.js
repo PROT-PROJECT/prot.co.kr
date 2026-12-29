@@ -146,12 +146,28 @@ export default function useConversationMessages({api, conversationId, conversati
     useEffect(() => {
         const container = hasScrollContainer ? scrollContainerRef.current : null;
         const scrollTarget = container === null ? window : container;
+        let shownHeight = getScrollState(container).clientHeight;
         const handleScroll = () => {
             const {scrollHeight, scrollTop} = getScrollState(container);
             distanceFromBottomRef.current = scrollHeight - scrollTop;
         };
+        // 안드로이드 앱은 키보드가 올라오면 화면 높이가 줄고 스크롤 위치는 그대로라 최신 메시지가 가려진다. 보던 아래 끝을 지킨다
+        //   키보드만큼 크게 바뀔 때만 옮긴다. 모바일 브라우저의 주소창이 접히는 정도로는 옮기지 않는다
+        const handleResize = () => {
+            const {scrollHeight, clientHeight} = getScrollState(container);
+            const bottomGap = distanceFromBottomRef.current - shownHeight;
+            const isKeyboardSized = Math.abs(clientHeight - shownHeight) > 150;
+            shownHeight = clientHeight;
+            if (!isKeyboardSized) return;
+            scrollToPosition(container, scrollHeight - clientHeight - bottomGap);
+            handleScroll();
+        };
         scrollTarget.addEventListener('scroll', handleScroll, {passive: true});
-        return () => scrollTarget.removeEventListener('scroll', handleScroll);
+        window.addEventListener('resize', handleResize);
+        return () => {
+            scrollTarget.removeEventListener('scroll', handleScroll);
+            window.removeEventListener('resize', handleResize);
+        };
     }, [hasScrollContainer, scrollContainerRef]);
 
     // 처음 그리면 맨 아래(가장 최근 메시지)로 내린다. Next 가 화면을 열 때 맨 위로 올리는 스크롤 처리(layout-router)가 같은 commit 에서 돌아서,
