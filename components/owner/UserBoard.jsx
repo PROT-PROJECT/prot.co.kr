@@ -17,6 +17,7 @@ import {OwnerRowCheckbox, OwnerTableHeadRow} from "@/components/owner/OwnerTable
 import UserRowMenu from "@/components/owner/UserRowMenu";
 import UserFormModal, {userFormModes} from "@/components/owner/UserFormModal";
 import UserMessagePanel from "@/components/owner/UserMessagePanel";
+import UserDetailPanel from "@/components/owner/UserDetailPanel";
 import useOwnerCenterUserSummaryQuery, {invalidateOwnerCenterUsers} from "@/hooks/useOwnerCenterUserSummaryQuery";
 import useQueryForm from "@/hooks/useQueryForm";
 import useListPageClamp from "@/hooks/useListPageClamp";
@@ -128,6 +129,8 @@ export default function UserBoard({className = ''}) {
     const [isMessagePanelOpen, setIsMessagePanelOpen] = useState(false);
     // 메시지 패널의 회원. 닫히는 동안에도 내용이 남게 닫을 때 비우지 않는다
     const [messageUser, setMessageUser] = useState(null);
+    const [isDetailOpen, setIsDetailOpen] = useState(false);
+    const [detailUser, setDetailUser] = useState(null);
     const [menuUserId, setMenuUserId] = useState(null);
 
     // 주소에 없는 상태 값이 들어오면 전체를 고른다
@@ -209,6 +212,11 @@ export default function UserBoard({className = ''}) {
     const openMessagePanel = centerUser => {
         setMessageUser(centerUser);
         setIsMessagePanelOpen(true);
+    };
+
+    const openDetail = centerUser => {
+        setDetailUser(centerUser);
+        setIsDetailOpen(true);
     };
 
     const openEditModal = centerUser => {
@@ -318,7 +326,9 @@ export default function UserBoard({className = ''}) {
                             <OwnerRowCheckbox label={`${centerUser.name} 고르기`} isChecked={selection.isSelected(centerUser.id)} onToggle={() => selection.toggle(centerUser.id)}/>
                             {/* 이름, 이메일, 회원권 이름은 API 값이라 칸 폭을 넘으면 말줄임한다 (표 글자 클래스의 truncate). Figma 수정본은 이름과 이메일이 행 가운데 높이의 한 줄이다 */}
                             <span role="cell" className="flex min-w-0 pt-[21.335px] pr-[12px]">
-                                <span className={`font-semibold ${tableMainTextClassName}`}>{centerUser.name}</span>
+                                <button type="button" aria-haspopup="dialog" aria-label={`${centerUser.name} 상세`} onClick={() => openDetail(centerUser)} className="flex min-w-0 cursor-pointer">
+                                    <span className={`font-semibold ${tableMainTextClassName}`}>{centerUser.name}</span>
+                                </button>
                             </span>
                             <span role="cell" className="flex min-w-0 pt-[22.335px] pr-[12px]">
                                 <span className={tableSubTextClassName}>{centerUser.email ?? addHyphen(centerUser.contact)}</span>
@@ -400,6 +410,7 @@ export default function UserBoard({className = ''}) {
             <UserFormModal mode={userFormModes.add} isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)}/>
             <UserFormModal mode={userFormModes.edit} isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} centerUser={editingCenterUser}/>
             <UserMessagePanel isOpen={isMessagePanelOpen} onClose={closeMessagePanel} centerUser={messageUser}/>
+            <UserDetailPanel isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} centerUser={detailUser}/>
         </>
     );
 }

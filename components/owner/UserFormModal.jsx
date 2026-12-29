@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useId} from "react";
+import {useEffect, useId, useState} from "react";
 import {useForm, useWatch} from "react-hook-form";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import Img from "@/components/Img";
@@ -15,6 +15,7 @@ import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
 import {invalidateOwnerCenterUsers} from "@/hooks/useOwnerCenterUserSummaryQuery";
 import useOwnerMembershipProductsQuery from "@/hooks/useOwnerMembershipProductsQuery";
 import useOwnerPtProductsQuery from "@/hooks/useOwnerPtProductsQuery";
+import useOwnerCentersQuery from "@/hooks/useOwnerCentersQuery";
 import {CenterTrainerStatus} from "@/enums/statuses";
 import {FormatPaymentMethod, PaymentMethod} from "@/enums/types";
 import {PAYMENT_INSTALLMENT_MONTHS} from "@/lib/util/constants";
@@ -79,7 +80,7 @@ const toJoinedOn = (joinYear, joinMonth, joinDay) => {
     return `${joinYear}-${joinMonth.padStart(2, '0')}-${joinDay.padStart(2, '0')}`;
 };
 
-const toCenterUserParams = (values, initialTrainerId, isPaid) => {
+const toCenterUserParams = (values, initialTrainerId, isPaid, needsPartnerConsent) => {
     const isTrainerSent = values.trainerId !== '' && (values.ptProductId !== '' || values.trainerId !== initialTrainerId);
 
     return {
@@ -92,6 +93,7 @@ const toCenterUserParams = (values, initialTrainerId, isPaid) => {
         trainer_id: isTrainerSent ? Number(values.trainerId) : null,
         method: isPaid ? values.method : null,
         installment_months: isPaid && values.method === PaymentMethod.CARD ? Number(values.installmentMonths) : 0,
+        ...(needsPartnerConsent && {partner_consent: true}),
     };
 };
 
@@ -137,6 +139,13 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
     const trainerOptions = getTrainerOptions(activeTrainerOptions, centerUser);
     const selectedMembershipProduct = findProduct(membershipProducts, membershipProductId);
     const selectedPtProduct = findProduct(ptProducts, ptProductId);
+    // 통합 회원권을 고르면 다른 지점에 회원 정보를 넘기는 동의를 확인해야 저장한다. 동의는 확인한 그 상품에만 남는다
+    const partnerCenterId = selectedMembershipProduct?.partner_center_id ?? null;
+    const needsPartnerConsent = partnerCenterId !== null;
+    const centersQuery = useOwnerCentersQuery({enabled: isOpen && needsPartnerConsent});
+    const partnerName = centersQuery.data?.find(item => item.id === partnerCenterId)?.name ?? '다른 지점';
+    const [consentedProductId, setConsentedProductId] = useState('');
+    const isPartnerConsented = consentedProductId === membershipProductId;
     const isPaid = hasPaidProduct([selectedMembershipProduct, selectedPtProduct]);
 
     const membershipOptions = membershipProducts.map(product => ({value: String(product.id), label: `${product.name} / ${formatWon(product.price)}`}));
@@ -149,7 +158,7 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
 
     const saveMutation = useMutation({
         mutationFn: values => {
-            const params = toCenterUserParams(values, initialTrainerId, isPaid);
+            const params = toCenterUserParams(values, initialTrainerId, isPaid, needsPartnerConsent);
             return isEdit ? ownerCenterUsersApi.update(centerUser.id, params) : ownerCenterUsersApi.store(params);
         },
         onSuccess: async () => {
@@ -161,7 +170,7 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
             onClose();
         },
     });
-    const isSubmitDisabled = name.trim() === '' || contact.length < contactMinLength || (joinedOn !== null && !isDateText(joinedOn)) || (isPaid && method === '') || saveMutation.isPending;
+    const isSubmitDisabled = name.trim() === '' || contact.length < contactMinLength || (joinedOn !== null && !isDateText(joinedOn)) || (isPaid && method === '') || (needsPartnerConsent && !isPartnerConsented) || saveMutation.isPending;
 
     const resetPaymentIfFree = selectedProducts => {
         if (hasPaidProduct(selectedProducts)) return;
@@ -197,7 +206,9 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
     const titleId = `${fieldId}-title`;
 
     useEffect(() => {
-        if (isOpen) reset(getFormValues(centerUser));
+        if (!isOpen) return;
+        reset(getFormValues(centerUser));
+        setConsentedProductId('');
     }, [isOpen, centerUser, reset]);
 
     return (
@@ -284,6 +295,12 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
                             className="h-[35.08px] gap-[9px] px-[9px]"
                         />
                     </div>
+                    {needsPartnerConsent && (
+                        <label className={`flex items-start gap-[8px] ${captionClassName} ${primaryTextClassName}`}>
+                            <input type="checkbox" checked={isPartnerConsented} onChange={event => setConsentedProductId(event.target.checked ? membershipProductId : '')} className="mt-[2px]"/>
+                            <span className="break-keep">{partnerName}에서도 이용하는 통합 회원권이에요. 회원에게 {partnerName}에 이름, 연락처를 제공하는 동의를 받았어요.</span>
+                        </label>
+                    )}
                     {isPaid && (
                         <div className="flex flex-col gap-[8px]">
                             <div className="flex items-center gap-[12px]">
