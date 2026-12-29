@@ -9,6 +9,7 @@ import InfoTip from "@/components/app/InfoTip";
 import Skeleton from "@/components/app/Skeleton";
 import BillingCancelModal from "@/components/owner/BillingCancelModal";
 import BillingPaymentBoard from "@/components/owner/BillingPaymentBoard";
+import CenterExportCard from "@/components/owner/CenterExportCard";
 import BillingTermsModal from "@/components/owner/BillingTermsModal";
 import OwnerDotBadge from "@/components/owner/OwnerDotBadge";
 import {getCardText, getChargeAmountOn, getLastUsedOn, getNextBillingOn, getRetryGuide, getSubscriptionBadge, hasNoBilling, isPaymentDue} from "@/components/owner/ownerBilling";
@@ -373,6 +374,8 @@ export default function BillingPanel({cardReturn, className = ''}) {
                     </div>
                 )}
             </section>
+
+            <CenterExportCard subscription={subscription} className="mt-[32px]"/>
 
             <BillingPaymentBoard className="mt-[32px]"/>
 
