@@ -69,8 +69,8 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
     const request = async (event) => {
         event.preventDefault();
         const isConfirmed = await showConfirm({
-            title: `${center.name} 지점의 대표를 바꿀까요?`,
-            description: `${email.trim()} 대표가 확인하면 지금 계정은 이 지점의 회원, 결제, 수업 자료를 볼 수 없어요. 다른 지점이 없으면 지금 계정으로 로그인할 수 없게 돼요. ${cardNotice}`,
+            title: `${center.name}의 대표를 바꿀까요?`,
+            description: `${email.trim()} 대표가 확인하면 지금 계정은 이 지점의 회원, 결제, 수업 자료를 볼 수 없어요. 이 지점의 헬스장 코드로는 새 대표만 로그인하고, 다른 지점이 없으면 지금 계정은 로그인할 수 없게 돼요. ${cardNotice}`,
             confirmLabel: '이관 요청',
             isDestructive: true,
         });
@@ -80,7 +80,7 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
 
     const accept = async (transfer) => {
         const isConfirmed = await showConfirm({
-            title: `${transfer.center_name} 지점을 이관받을까요?`,
+            title: `${transfer.center_name}, 이관받을까요?`,
             description: `확인하면 ${transfer.from_name} 대표의 권한이 바로 끝나고 지점 관리가 지금 계정으로 옮겨져요. ${cardNotice}`,
             confirmLabel: '이관받기',
         });
@@ -99,7 +99,7 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
 
             {received.map(transfer => (
                 <div key={transfer.id} className={`mt-[16px] ${rowClassName}`}>
-                    <span className="min-w-0 font-semibold break-keep">{transfer.from_name} 대표가 {transfer.center_name} 지점의 이관을 요청했어요</span>
+                    <span className="min-w-0 font-semibold break-keep">{transfer.from_name} 대표가 {transfer.center_name} 이관을 요청했어요</span>
                     <span className="flex gap-[8px]">
                         <button type="button" onClick={() => accept(transfer)} disabled={isBusy} className={settingsCardButtonClassName}>이관받기</button>
                         <button type="button" onClick={() => closeMutation.mutate(transfer.id)} disabled={isBusy} className={settingsCardButtonClassName}>거절</button>
