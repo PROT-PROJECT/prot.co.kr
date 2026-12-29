@@ -6,7 +6,7 @@ import BottomSheet from "@/components/app/BottomSheet";
 import MenuRowContent from "@/components/app/MenuRowContent";
 import SheetHandle from "@/components/app/SheetHandle";
 import {menuRowClassName} from "@/components/app/commonClassNames";
-import {PROT_PHONE} from "@/lib/util/constants";
+import {PROT_KAKAO_CHAT_URL, PROT_PHONE} from "@/lib/util/constants";
 
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
@@ -67,6 +67,17 @@ function SupportSheet({isOpen, onClose}) {
                     label="전화 문의"
                     detail={PROT_PHONE}
                     href={`tel:${PROT_PHONE}`}
+                />
+                <SupportRow
+                    icon={(
+                        <span className={`${iconBoxClassName} bg-[var(--prot-color-surface-brand-subtle)] dark:bg-[var(--prot-dark-surface-selected)]`}>
+                            <ThemeImg src="/images/owner-common/icon_message.svg" darkSrc="/images/owner-common/icon_message_dark.svg" width={20} height={20} alt=""/>
+                        </span>
+                    )}
+                    label="카카오톡 문의"
+                    detail="PROT 채널 1:1 채팅"
+                    href={PROT_KAKAO_CHAT_URL}
+                    linkProps={{target: '_blank', rel: 'noopener noreferrer'}}
                 />
             </div>
         </BottomSheet>
