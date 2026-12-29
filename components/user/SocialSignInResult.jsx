@@ -15,7 +15,7 @@ import {agreements} from "@/components/user/SignUpForm";
 import useAuth from "@/hooks/useAuth";
 import socialAuthApi from "@/lib/api/socialAuthApi";
 import {LAST_PROVIDER_KEY, getRedirectUri, startSocialLogin, takeSocialRequest} from "@/lib/util/socialLogin";
-import {getSignedInPath} from "@/lib/util/utils";
+import {getLoginPath, getSignedInPath} from "@/lib/util/utils";
 
 // 카카오, Apple 에서 돌아온 화면. 서버가 로그인시키거나, 처음이면 약관 동의를 받고 계정을 만든다
 // 실패 모달은 Figma 로그인 / 간편 인증 실패. 동의 화면은 시안이 없어 가입 화면의 동의 카드를 쓴다
@@ -89,6 +89,8 @@ export default function SocialSignInResult({provider}) {
 
         const {code, state, name} = readReturnedValues(provider);
         const saved = takeSocialRequest(provider, state);
+        // 로그인 첫 화면에서 받은 redirect 를 이 주소에 다시 싣는다. 로그인 뒤 이동(useAuth.login 이 외부 주소를 거른다), 재시도, 다른 방법으로 로그인이 이어받는다
+        if (saved?.redirect) window.history.replaceState(null, '', `?redirect=${encodeURIComponent(saved.redirect)}`);
         if (!code || !saved) {
             setFailure(failedMessage);
             return;
@@ -109,7 +111,7 @@ export default function SocialSignInResult({provider}) {
             <CenterModal isOpen onClose={() => {}} dimClassName="bg-[rgba(0,0,0,0.65)]" labelledBy={titleId} panelClassName={stateModalPanelClassName}>
                 <StateModalHeading titleId={titleId} title={isLinking ? '계정을 연결하지 못했어요' : '인증을 마치지 못했어요'} gapClassName="gap-[8px]">{failure}</StateModalHeading>
                 <div className={stateModalButtonRowClassName}>
-                    <Link href={isLinking ? LINK_SETTINGS_PATH : '/sign-in'} replace className={`${modalButtonClassName} ${secondaryButtonClassName}`}>{isLinking ? '돌아가기' : '다른 방법으로 로그인'}</Link>
+                    <Link href={isLinking ? LINK_SETTINGS_PATH : getLoginPath()} replace className={`${modalButtonClassName} ${secondaryButtonClassName}`}>{isLinking ? '돌아가기' : '다른 방법으로 로그인'}</Link>
                     <button type="button" onClick={() => startSocialLogin(provider, {link: isLinking})} className={`${modalButtonClassName} ${modalPrimaryButtonClassName}`}>재시도</button>
                 </div>
             </CenterModal>
@@ -117,7 +119,7 @@ export default function SocialSignInResult({provider}) {
     }
 
     if (withdrawn) {
-        return <AccountRestoreModal isOpen onClose={() => router.replace('/sign-in')} withdrawnUser={withdrawn.withdrawn_user} onRestore={() => restoreMutation.mutate()} isRestoring={restoreMutation.isPending || isLeaving}/>;
+        return <AccountRestoreModal isOpen onClose={() => router.replace(getLoginPath())} withdrawnUser={withdrawn.withdrawn_user} onRestore={() => restoreMutation.mutate()} isRestoring={restoreMutation.isPending || isLeaving}/>;
     }
 
     if (!signupTicket) return <p aria-busy="true" className={`px-[24px] pt-[80px] text-center ${textClassName}`}>{isLinking ? '계정을 연결하고 있어요' : '로그인하고 있어요'}</p>;
