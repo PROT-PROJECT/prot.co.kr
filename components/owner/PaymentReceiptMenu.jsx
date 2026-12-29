@@ -18,7 +18,7 @@ const dividedItemClassName = `h-[24px] pt-[1.5px] pb-[2px] ${rowMenuDividerClass
 // label: 버튼 이름에 쓰는 결제 건 이름, isOpen: 메뉴 열림, onOpen, onClose: 메뉴 열고 닫기
 // onPrintReceipt: 영수증 출력을 누를 때 (토스 결제가 아니면 null 이고 항목을 그리지 않는다), onPrintStatement: 거래명세서 출력을 누를 때
 // onRefund: 환불하기를 누를 때 (환불할 수 없는 결제면 null 이고 항목을 그리지 않는다)
-export default function PaymentReceiptMenu({label, isOpen, onOpen, onClose, onPrintReceipt, onPrintStatement, onRefund, buttonClassName}) {
+export default function PaymentReceiptMenu({label, isOpen, onOpen, onClose, onPrintReceipt, onPrintStatement, onRefund, onRefundRecord = null, buttonClassName}) {
     return (
         <OwnerRowMenu
             buttonLabel={`${label} 더보기`}
@@ -42,6 +42,11 @@ export default function PaymentReceiptMenu({label, isOpen, onOpen, onClose, onPr
                     {onRefund !== null && (
                         <button type="button" role="menuitem" aria-haspopup="dialog" onClick={() => runAndClose(onRefund)} className={dividedItemClassName}>
                             환불하기
+                        </button>
+                    )}
+                    {onRefundRecord !== null && (
+                        <button type="button" role="menuitem" aria-haspopup="dialog" onClick={() => runAndClose(onRefundRecord)} className={dividedItemClassName}>
+                            환불 기록
                         </button>
                     )}
                 </>
