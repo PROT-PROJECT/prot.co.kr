@@ -21,8 +21,10 @@ const pausesQueryKey = ['membership-pauses'];
 const inputClassName = 'h-[40px] rounded-[10px] bg-transparent text-right font-bold text-[#E25241]';
 const subClassName = `mt-[4px] ${flowSubClassName}`;
 
-// 이용 지점에서 PT 이용권만 멈추면 센터 출입은 그대로 된다
-const isPtOnly = tickets => tickets.length > 0 && !tickets.some(ticket => ticket.kind === 'membership');
+// 통합 회원권의 이용 지점 행(bundle_id 가 자기 id 와 다름)을 지금 쓰는 중이면 PT 이용권만 멈춰도 센터 출입은 된다. 서버 체크인 규칙과 같다
+// 회원권 항목은 new_started_on 이 없는 것만 멈춘 것이다 (날짜만 밀린 항목은 멈춘 것이 아니다). PHP 응답에는 bundle_id 가 없어 항상 출입 제한으로 안내한다
+const canEnter = (membership, tickets) => Boolean(membership?.is_active) && membership.bundle_id != null && membership.bundle_id !== membership.id
+    && !tickets.some(ticket => ticket.kind === 'membership' && ticket.new_started_on == null);
 
 function Screen(props) {
     return <FlowScreen fallbackHref="/mypage/membership" {...props}/>;
@@ -185,7 +187,7 @@ export default function MembershipPauseForm() {
             <Screen
                 title="휴회 내역" badge={isPausedNow ? '휴회 중' : '휴회 예정'}
                 heading={isPausedNow ? `${monthDay(addDays(approved.ended_on, 1))}부터 다시 이용해요` : `${monthDay(approved.started_on)}부터 휴회해요`}
-                description={isPtOnly(approved.tickets) ? '휴회 중에는 수업이 제한돼요.' : '휴회 중에는 출입과 수업이 제한돼요.'}
+                description={canEnter(membershipQuery.data, approved.tickets) ? '휴회 중에는 수업이 제한돼요.' : '휴회 중에는 출입과 수업이 제한돼요.'}
                 footer={<>
                     <button type="button" onClick={() => setView('history')} className={flowSecondaryClassName}>휴회 내역</button>
                     {isPausedNow && <button type="button" onClick={() => setView('release')} className={flowPrimaryClassName}>조기 해제하기</button>}
@@ -218,7 +220,7 @@ export default function MembershipPauseForm() {
                     </FlowSection>
                     <Cancellations title={`승인 시 취소될 PT ${preview.cancellations.length}건`} rows={preview.cancellations} isPreview/>
                     <FlowSection title="휴회 기간에는">
-                        <p>{isPtOnly(preview.tickets) ? '수업을 받을 수 없어요.' : '센터에 입장하거나 수업을 받을 수 없어요.'}</p>
+                        <p>{canEnter(membershipQuery.data, preview.tickets) ? '수업을 받을 수 없어요.' : '센터에 입장하거나 수업을 받을 수 없어요.'}</p>
                         <p>승인 전까지는 이용권이 유지돼요.</p>
                     </FlowSection>
                 </>}
