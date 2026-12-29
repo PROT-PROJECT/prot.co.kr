@@ -53,7 +53,7 @@ export function FlowSection({title = null, children}) {
 export function FlowRow({label, value, isAccent = false}) {
     return (
         <div className="flex items-start justify-between gap-[12px] py-[3px]">
-            <span className="min-w-0 wrap-anywhere text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{label}</span>
+            <span className="max-w-[55%] flex-none wrap-anywhere text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{label}</span>
             <span className={`min-w-0 break-keep wrap-anywhere text-right font-bold ${isAccent ? 'text-[#E25241]' : ''}`}>{value}</span>
         </div>
     );
