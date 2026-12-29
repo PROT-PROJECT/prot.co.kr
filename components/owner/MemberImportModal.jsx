@@ -57,7 +57,8 @@ export function MemberImportConsent({isOpen}) {
 // isOpen, onClose, onImport(body): 서버 호출, onImported: 저장한 뒤
 // scopeKey: 등록할 지점. 바뀌면 앞의 파일과 검사 결과를 버리고, 빈 값이면 파일을 고를 수 없다
 // header: 파일 고르기 위에 두는 것(관리자의 센터 고르기), footer: 결과 아래에 두는 것(대표의 대행 동의)
-export default function MemberImportModal({isOpen, onClose, onImport, onImported, scopeKey, header = null, footer = null}) {
+// scopeLabel: 등록할 지점의 이름. 있으면 미리보기와 결과에도 보여 준다 (관리자가 어느 센터에 등록하는지 확인하고 확정하도록)
+export default function MemberImportModal({isOpen, onClose, onImport, onImported, scopeKey, scopeLabel = null, header = null, footer = null}) {
     const titleId = useId();
     const [file, setFile] = useState(null);
     const [result, setResult] = useState(null);
@@ -115,8 +116,10 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
     const isSaved = shown !== null && !shown.data.dry_run;
     const counts = shown?.data.counts;
     const rows = shown ? [...shown.data.rows].sort((a, b) => statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status)) : [];
-    const memberCount = shown ? new Set(shown.data.rows.filter(row => row.status === 'NEW').map(row => shown.file.rows[row.row - 1].contact)).size : 0;
-    const panelWidthClassName = shown !== null && (!isSaved || rows.some(row => row.status !== 'NEW')) ? '!max-w-[760px]' : '!max-w-[520px]';
+    const memberCount = shown ? new Set(shown.data.rows.filter(row => row.status === 'NEW').map(row => normalizeContact(shown.file.rows[row.row - 1].contact))).size : 0;
+    // 결과 화면에는 안내할 것이 있는 줄만 남긴다: 건너뛰거나 고쳐야 하는 줄, 등록은 했지만 서버가 안내 문구를 붙인 줄(PT 정산 금액 0원 등)
+    const noticeRows = rows.filter(row => row.status !== 'NEW' || row.message);
+    const panelWidthClassName = shown !== null && (!isSaved || noticeRows.length > 0) ? '!max-w-[760px]' : '!max-w-[520px]';
 
     return (
         <CenterModal isOpen={isOpen} onClose={close} dimClassName="bg-[rgba(0,0,0,0.45)]" panelClassName={`${panelWidthClassName} rounded-[18px] ${surfaceClassName}`} sidePaddingClassName="px-[24px] !max-w-none" labelledBy={titleId}>
@@ -190,6 +193,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
                         </p>
                         <p className={`break-keep font-semibold ${captionClassName} ${brandTextClassName}`}>수정이 필요한 행은 등록되지 않습니다.</p>
                     </div>
+                    {scopeLabel && <ScopeLabel label={scopeLabel}/>}
                     <CountCards counts={counts} total={shown.data.rows.length}/>
                     <ResultTable rows={rows} file={shown.file} isSaved={false}/>
                     <p className={`break-keep ${captionClassName} ${secondaryTextClassName}`}>번호, 상품, 시작일이 모두 같은 행은 건너뜁니다. 오류가 난 행은 파일을 고쳐 다시 올려 주세요.</p>
@@ -199,8 +203,9 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
             {isSaved && (
                 <div className="flex flex-col gap-[16px] px-[24px] py-[20px]">
                     <p className={`text-center font-extrabold ${labelClassName} ${primaryTextClassName}`}>{counts.new}건 등록을 마쳤어요</p>
+                    {scopeLabel && <ScopeLabel label={scopeLabel}/>}
                     <CountCards counts={counts} total={shown.data.rows.length} savedLabels/>
-                    {rows.some(row => row.status !== 'NEW') && <ResultTable rows={rows.filter(row => row.status !== 'NEW')} file={shown.file} isSaved/>}
+                    {noticeRows.length > 0 && <ResultTable rows={noticeRows} file={shown.file} isSaved/>}
                 </div>
             )}
 
@@ -277,7 +282,7 @@ function ResultTable({rows, file, isSaved}) {
                                 <td className="px-[10px] py-[8px] whitespace-nowrap">{getRemaining(source)}</td>
                                 <td className="px-[10px] py-[8px]">
                                     <span className={`inline-block rounded-full px-[8px] py-[2px] font-semibold whitespace-nowrap ${status.badgeClassName}`}>{status[isSaved ? 'saved' : 'preview']}</span>
-                                    {row.status !== 'NEW' && <span className={`mt-[4px] block break-keep ${secondaryTextClassName}`}>{row.message}</span>}
+                                    {row.message && <span className={`mt-[4px] block break-keep ${secondaryTextClassName}`}>{row.message}</span>}
                                 </td>
                             </tr>
                         );
@@ -288,11 +293,25 @@ function ResultTable({rows, file, isSaved}) {
     );
 }
 
+// 서버(MemberImporter.phone)와 같게 공백, 하이픈을 지우고 엑셀이 숫자로 바꿔 맨 앞 0 이 빠진 번호(10…)는 0 을 붙인다. 같은 번호를 두 명으로 세지 않으려고 쓴다
+const normalizeContact = contact => {
+    const digits = String(contact ?? '').replace(/[\s-]/g, '');
+    return /^1\d{8,9}$/.test(digits) ? `0${digits}` : digits;
+};
+
 // 010-****-0931
 const maskContact = contact => {
-    const digits = String(contact ?? '').replace(/\D/g, '');
-    return digits.length >= 10 ? `${digits.slice(0, 3)}-****-${digits.slice(-4)}` : contact || '-';
+    const digits = normalizeContact(contact);
+    return /^0\d{9,10}$/.test(digits) ? `${digits.slice(0, 3)}-****-${digits.slice(-4)}` : contact || '-';
 };
+
+function ScopeLabel({label}) {
+    return (
+        <p className={`break-keep ${captionClassName} ${secondaryTextClassName}`}>
+            등록할 센터 · <strong className={`${bodySmallClassName} ${primaryTextClassName}`}>{label}</strong>
+        </p>
+    );
+}
 
 const getRemaining = source => [source.membership_days ? `${source.membership_days}일` : '', source.pt_count ? `${source.pt_count}회` : ''].filter(Boolean).join(' / ') || '-';
 
