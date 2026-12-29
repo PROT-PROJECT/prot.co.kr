@@ -9,7 +9,7 @@ import OwnerGymSwitchMenu from "@/components/owner/OwnerGymSwitchMenu";
 import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 import useOwnerCenterUsable from "@/hooks/useOwnerCenterUsable";
 import {formatNumber} from "@/lib/util/utils";
-import {OWNER_DASHBOARD_PATH} from "@/lib/util/constants";
+import {OWNER_DASHBOARD_PATH, PROT_KAKAO_CHAT_URL} from "@/lib/util/constants";
 
 // 대표 웹 왼쪽 메뉴. Figma PROT / Navigation (Theme=Light/Dark, Kind=Navigation 27~32) 인스턴스
 // Figma 는 화면마다 Kind 가 달라 메뉴 줄 간격이 조금씩 다르다. 가장 많은 화면(대시보드, 상담 신청, 문의)이 쓰는 Navigation 27 의 첫 간격 6px 로 통일했다 (퍼블리싱 결정 대표웹.md)
@@ -90,6 +90,9 @@ export default function OwnerSideNav() {
 
             {/* Figma 수정본은 메뉴 아래의 헬스장 가입 코드 카드(PROT / Card Kind=Schedule 125)를 지웠다. 가입 코드는 트레이너 관리의 트레이너 초대 모달에서 보여준다 */}
             <div className="mt-auto flex-none pt-[24px]">
+                <a href={PROT_KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer" className={`mx-[16px] mb-[8px] ${itemClassName} font-semibold text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>
+                    카카오톡 문의
+                </a>
                 {/* 현재 헬스장 버튼과 헬스장(지점) 바꾸기 메뉴. 바꾸기 메뉴는 Figma 에 시안이 없어 기존 대표 웹 부품으로 새로 만든 화면이다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면") */}
                 <OwnerGymSwitchMenu/>
             </div>
