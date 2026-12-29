@@ -20,7 +20,6 @@ import trainerAuthApi from "@/lib/api/trainer/trainerAuthApi";
 import trainerContactVerificationsApi from "@/lib/api/trainer/trainerContactVerificationsApi";
 import {FormatGender, Gender} from "@/enums/types";
 import {TRAINER_GYM_ADD_PATH, TRAINER_NAME_MAX_LENGTH} from "@/lib/util/constants";
-import {linkPendingTrainerSocial} from "@/lib/util/trainerSocialLink";
 
 // 트레이너 가입 이름, 성별, 휴대폰, 약관 입력. Figma 에 트레이너 가입 화면이 없어 회원가입(SignUpForm, 1:3717)과 같은 부품으로 그린다 (정해야할것 00-2)
 // 서버가 받는 값(POST /api/trainer/sign-up): 성함(name), 성별(gender), 인증을 마친 휴대폰(contact), 서비스 이용약관, 개인정보 처리방침, 프로필 공개 및 개인정보 제공 동의(agrees.terms, agrees.privacy, agrees.profile)
@@ -67,11 +66,7 @@ export default function TrainerSignUpForm() {
     // 가입하면 useAuth.login 이 조금 기다린 뒤 이동해서, 성공한 뒤에도(isSuccess) 이동할 때까지 버튼을 막는다
     const signUpMutation = useMutation({
         mutationFn: (form) => trainerAuthApi.signUp({name: form.name, gender: form.gender, contact: form.contact, agrees: form.agrees}),
-        onSuccess: async (response) => {
-            const {trainer, token} = response.data.data;
-            await linkPendingTrainerSocial(token);
-            return login(trainer, token, TRAINER_GYM_ADD_PATH, {replace: true});
-        },
+        onSuccess: (response) => login(response.data.data.trainer, response.data.data.token, TRAINER_GYM_ADD_PATH, {replace: true}),
     });
 
     const isFilled = name.trim() !== '' && agreements.every(agreement => agrees[agreement.key]);

@@ -12,6 +12,7 @@ import {disabledPrimaryButtonClassName, secondaryButtonClassName} from "@/compon
 import useAuth from "@/hooks/useAuth";
 import useContactVerification from "@/hooks/useContactVerification";
 import socialAuthApi from "@/lib/api/socialAuthApi";
+import {tokenRequestConfig} from "@/lib/util/socialLink";
 import {LAST_PROVIDER_KEY} from "@/lib/util/socialLogin";
 import {getSignedInPath} from "@/lib/util/utils";
 
@@ -19,7 +20,7 @@ import {getSignedInPath} from "@/lib/util/utils";
 // 이름을 받지 못하고 가입한 회원(기본값 "회원")은 헬스장 명부에 올라갈 성함도 받는다
 // 첫 안내는 Figma 로그인 / 첫 인증 안내, 이미 있는 번호는 Figma 로그인 / 기존 계정 연결. 번호 입력은 시안이 없어 로그인의 입력칸을 모달에 둔다
 
-const defaultName = '회원';
+export const defaultName = '회원';
 
 function ContactForm({onVerified, onLinkRequired}) {
     const {control, register, setValue, setFocus, watch, resetField, handleSubmit} = useForm({defaultValues: {name: '', contact: '', code: ''}});
@@ -70,15 +71,16 @@ function ContactForm({onVerified, onLinkRequired}) {
     );
 }
 
-export default function ContactRequiredModal({isOpen, onClose, onVerified}) {
+// initialLink, token: 로그인 정보를 저장하기 전에 합치기 확인만 띄울 때 (SocialContactSave)
+export default function ContactRequiredModal({isOpen, onClose, onVerified, initialLink = null, token = null}) {
     const titleId = useId();
     const [isFormShown, setIsFormShown] = useState(false);
     // 인증한 번호의 계정이 이미 있을 때 서버 응답 {masked_contact, link_ticket, name(없을 수 있음)}
-    const [link, setLink] = useState(null);
+    const [link, setLink] = useState(initialLink);
     const {login} = useAuth();
 
     const mergeMutation = useMutation({
-        mutationFn: () => socialAuthApi.mergeContact({link_ticket: link.link_ticket}),
+        mutationFn: () => socialAuthApi.mergeContact({link_ticket: link.link_ticket}, token ? tokenRequestConfig(token) : {}),
         onSuccess: (response) => {
             const {user, token} = response.data.data;
             return login(user, token, getSignedInPath(user, null), {replace: true});
@@ -87,7 +89,7 @@ export default function ContactRequiredModal({isOpen, onClose, onVerified}) {
 
     const close = () => {
         setIsFormShown(false);
-        setLink(null);
+        setLink(initialLink);
         onClose();
     };
 

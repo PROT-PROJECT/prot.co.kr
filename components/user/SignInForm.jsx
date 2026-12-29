@@ -12,6 +12,7 @@ import useAuth from "@/hooks/useAuth";
 import useContactVerification from "@/hooks/useContactVerification";
 import authApi from "@/lib/api/authApi";
 import {SIGN_IN_NOT_REGISTERED, SIGN_IN_SIGNED_IN} from "@/lib/util/constants";
+import {LAST_PROVIDER_KEY, SOCIAL_PROVIDERS} from "@/lib/util/socialLogin";
 import {getSignedInPath} from "@/lib/util/utils";
 
 // 로그인 휴대폰 번호 입력과 인증. Figma 로그인 · 기존 회원 프레임(1:4790), 다크(31:21582) 기준
@@ -34,6 +35,8 @@ export default function SignInForm() {
     const {login} = useAuth();
 
     const [isNotRegisteredOpen, setIsNotRegisteredOpen] = useState(false);
+    // 가입 정보 없음일 때 권할, 이 기기에서 로그인한 적 있는 간편 로그인
+    const [socialProvider, setSocialProvider] = useState(null);
     // 탈퇴한 계정 모달. 닫는 전환 동안 카드가 남게 탈퇴한 계정 값은 지우지 않는다
     const [isRestoreOpen, setIsRestoreOpen] = useState(false);
     const [withdrawnUser, setWithdrawnUser] = useState(null);
@@ -53,6 +56,8 @@ export default function SignInForm() {
             if (signInData.result === SIGN_IN_SIGNED_IN) return signIn(signInData.user, signInData.token);
 
             if (signInData.result === SIGN_IN_NOT_REGISTERED) {
+                const lastProvider = localStorage.getItem(LAST_PROVIDER_KEY);
+                setSocialProvider(SOCIAL_PROVIDERS[lastProvider]?.clientId ? lastProvider : null);
                 setIsNotRegisteredOpen(true);
                 return;
             }
@@ -91,7 +96,7 @@ export default function SignInForm() {
                 {verification.isCodeStep ? '로그인' : '인증번호 받기'}
             </VerificationCodeButton>
 
-            <NotRegisteredModal isOpen={isNotRegisteredOpen} onClose={() => setIsNotRegisteredOpen(false)} contact={contact}/>
+            <NotRegisteredModal isOpen={isNotRegisteredOpen} onClose={() => setIsNotRegisteredOpen(false)} contact={contact} socialProvider={socialProvider}/>
             <AccountRestoreModal isOpen={isRestoreOpen} onClose={() => setIsRestoreOpen(false)} withdrawnUser={withdrawnUser} onRestore={() => restoreMutation.mutate()} isRestoring={restoreMutation.isPending || isLeaving}/>
         </form>
     );

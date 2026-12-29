@@ -10,14 +10,15 @@ import CenterModal from "@/components/app/CenterModal";
 import {StateModalHeading, modalButtonClassName, modalPrimaryButtonClassName, stateModalButtonRowClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
 import {AccountRestoreModal} from "@/components/app/SignInResultModals";
 import SignUpAgreements from "@/components/app/SignUpAgreements";
-import {disabledPrimaryButtonClassName, primaryButtonClassName, secondaryButtonClassName} from "@/components/app/commonClassNames";
+import {disabledPrimaryButtonClassName, labelClassName, primaryButtonClassName, secondaryButtonClassName} from "@/components/app/commonClassNames";
 import {agreements} from "@/components/user/SignUpForm";
+import SocialContactSave from "@/components/user/SocialContactSave";
 import useAuth from "@/hooks/useAuth";
 import socialAuthApi from "@/lib/api/socialAuthApi";
 import trainerAuthApi from "@/lib/api/trainer/trainerAuthApi";
 import {AUTH_GUARDS, SIGN_IN_SIGNED_IN} from "@/lib/util/constants";
+import {clearPendingLink, savePendingLink} from "@/lib/util/socialLink";
 import {LAST_PROVIDER_KEY, getRedirectUri, isTrainerState, startSocialLogin, takeSocialRequest} from "@/lib/util/socialLogin";
-import {savePendingTrainerLink} from "@/lib/util/trainerSocialLink";
 import {getLoginPath, getSignedInPath} from "@/lib/util/utils";
 
 // 카카오, Apple 에서 돌아온 화면. 서버가 로그인시키거나, 처음이면 약관 동의를 받고 계정을 만든다. 트레이너앱의 요청도 이 주소로 돌아온다
@@ -48,6 +49,10 @@ const getTrainerPath = (path) => {
 export default function SocialSignInResult({provider}) {
     const {login} = useAuth();
     const {login: loginTrainer} = useAuth('trainer');
+    // 번호 로그인의 '가입된 정보가 없어요' 에서 온 경우 인증한 번호
+    const contactRef = useRef(null);
+    // 그 번호를 계정에 저장하는 단계 {contact, data, isNew}
+    const [saving, setSaving] = useState(null);
     // 트레이너앱에서 보낸 요청인지
     const [isTrainer, setIsTrainer] = useState(false);
     const titleId = useId();
@@ -64,10 +69,15 @@ export default function SocialSignInResult({provider}) {
     const {register, setValue, watch, handleSubmit} = useForm({defaultValues: {agrees: {age: false, terms: false, privacy: false, marketing: false}}});
     const agrees = watch('agrees');
 
+    const finish = (user, token, isNew) => login(user, token, isNew ? '/sign-up/nickname' : getSignedInPath(user, null), {replace: true, provider});
+
     const enter = (data, isNew = false) => {
         setIsLeaving(true);
         localStorage.setItem(LAST_PROVIDER_KEY, provider);
-        return login(data.user, data.token, isNew ? '/sign-up/nickname' : getSignedInPath(data.user, null), {replace: true});
+        const contact = contactRef.current;
+        contactRef.current = null;
+        if (contact && !data.user.contact) return setSaving({contact, data, isNew});
+        return finish(data.user, data.token, isNew);
     };
 
     const restoreMutation = useMutation({
@@ -103,11 +113,11 @@ export default function SocialSignInResult({provider}) {
 
             if (data.result === SIGN_IN_SIGNED_IN) {
                 localStorage.setItem(LAST_PROVIDER_KEY, provider);
-                return loginTrainer(data.trainer, data.token, null, {replace: true});
+                return loginTrainer(data.trainer, data.token, null, {replace: true, provider});
             }
             if (data.result !== 'link_required') return setFailure(failedMessage);
 
-            savePendingTrainerLink(provider, data.link_ticket);
+            savePendingLink('trainer', provider, data.link_ticket);
             router.replace(getTrainerPath(TRAINER_SIGN_IN_PATH));
         },
         onError: (error) => setFailure(error.response?.data?.message ?? failedMessage),
@@ -122,6 +132,7 @@ export default function SocialSignInResult({provider}) {
         const saved = takeSocialRequest(provider, state);
         const fromTrainer = isTrainerState(state);
         setIsTrainer(fromTrainer);
+        contactRef.current = saved?.contact ?? null;
         // 로그인 첫 화면에서 받은 redirect 를 이 주소에 다시 싣는다. 로그인 뒤 이동(useAuth.login 이 외부 주소를 거른다), 재시도, 다른 방법으로 로그인이 이어받는다
         // 트레이너는 state 도 남겨, 새로고침해도 트레이너 로그인으로 돌아간다
         const kept = new URLSearchParams({...(fromTrainer ? {state} : {}), ...(saved?.redirect ? {redirect: saved.redirect} : {})});
@@ -142,13 +153,15 @@ export default function SocialSignInResult({provider}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    if (saving) return <SocialContactSave contact={saving.contact} data={saving.data} onDone={(user) => finish(user, saving.data.token, saving.isNew)}/>;
+
     if (failure !== null) {
         return (
             <CenterModal isOpen onClose={() => {}} dimClassName="bg-[rgba(0,0,0,0.65)]" labelledBy={titleId} panelClassName={stateModalPanelClassName}>
                 <StateModalHeading titleId={titleId} title={isLinking ? '계정을 연결하지 못했어요' : '인증을 마치지 못했어요'} gapClassName="gap-[8px]">{failure}</StateModalHeading>
                 <div className={stateModalButtonRowClassName}>
                     <Link href={isLinking ? LINK_SETTINGS_PATH : isTrainer ? getTrainerPath(AUTH_GUARDS.trainer.loginPath) : getLoginPath()} replace className={`${modalButtonClassName} ${secondaryButtonClassName}`}>{isLinking ? '돌아가기' : '다른 방법으로 로그인'}</Link>
-                    <button type="button" onClick={() => startSocialLogin(provider, {link: isLinking, trainer: isTrainer})} className={`${modalButtonClassName} ${modalPrimaryButtonClassName}`}>재시도</button>
+                    <button type="button" onClick={() => startSocialLogin(provider, {link: isLinking, trainer: isTrainer, contact: contactRef.current})} className={`${modalButtonClassName} ${modalPrimaryButtonClassName}`}>재시도</button>
                 </div>
             </CenterModal>
         );
@@ -163,10 +176,19 @@ export default function SocialSignInResult({provider}) {
     const isDisabled = agreements.some(agreement => agreement.isRequired && !agrees[agreement.key]) || signInMutation.isPending || isLeaving;
 
     return (
-        <form onSubmit={handleSubmit(form => signInMutation.mutate({signup_ticket: signupTicket, agrees: form.agrees}))} className="px-[24px] pt-[40px]">
+        <form onSubmit={handleSubmit(form => {
+            // 새 계정을 고르면 남아 있던 연결은 버린다
+            clearPendingLink('api');
+            signInMutation.mutate({signup_ticket: signupTicket, agrees: form.agrees});
+        })} className="px-[24px] pt-[40px]">
             <h1 className="font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">약관에 동의해 주세요</h1>
             <SignUpAgreements agreements={agreements} register={register} setValue={setValue} agrees={agrees}/>
             <button type="submit" disabled={isDisabled} className={`mt-[24px] h-[52px] w-full ${isDisabled ? disabledPrimaryButtonClassName : `cursor-pointer ${primaryButtonClassName}`}`}>가입하기</button>
+            {/* 다른 방법으로 이미 가입한 회원. 쓰던 방법으로 로그인하면 지금 계정을 거기에 잇는다. 시안이 없는 예비 버튼이다 */}
+            <button type="button" disabled={signInMutation.isPending || isLeaving} onClick={() => {
+                savePendingLink('api', provider, signupTicket);
+                router.replace(getLoginPath());
+            }} className={`mt-[10px] h-[52px] w-full ${secondaryButtonClassName} ${labelClassName}`}>이미 쓰던 계정이 있어요</button>
         </form>
     );
 }
