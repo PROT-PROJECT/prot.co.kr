@@ -1,5 +1,5 @@
 import BackButton from "@/components/app/BackButton";
-import MarketingCenterList from "@/components/app/MarketingCenterList";
+import {MarketingSettingsLink} from "@/components/app/MarketingSettingsScreen";
 import NotificationSettingList from "@/components/app/NotificationSettingList";
 
 // 알림 설정 화면. Figma 알림설정_회원(1:5308, 다크 31:25847), 알림설정_트레이너(1:8605, 다크 31:31781) 390x844 기준
@@ -21,7 +21,7 @@ export default function NotificationSettingsScreen({fallbackHref, variant}) {
 
             <main>
                 <NotificationSettingList variant={variant}/>
-                <MarketingCenterList variant={variant}/>
+                <MarketingSettingsLink variant={variant}/>
                 <p className="mt-[13.278px] mr-[24.23px] ml-[24px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]">야간(21:00~08:00)에는 마케팅 알림이 발송되지 않아요.<br/>기기 설정에서 PROT 알림이 켜져 있어야 수신됩니다.</p>
             </main>
         </div>
