@@ -83,7 +83,7 @@ function SettingRowContent({label, value}) {
 
 // availability 가 있으면 수정 시트다 (Figma '예약 가능 시간 / 수정'). 삭제와 수정 완료는 onClose 로 닫는다. 이미 잡힌 수업은 그대로 남는다
 // isOpen: 열림 여부, onClose: 닫기 (손잡이, 취소, 딤, 끌어내리기), onSubmit: 등록이 끝났을 때 등록한 가능시간(응답)으로 부른다 (등록 완료 모달을 띄운다)
-// viewedDate: 등록할 때 시간표에서 보고 있는 날짜. 뒤의 주를 보고 있으면 서버가 첫 날짜를 그 주부터 잡는다 (수정은 누른 칸의 날짜를 보낸다)
+// viewedDate: 등록할 때 시간표에서 보고 있는 날짜. 저장 요청의 date 로 보낸다 (수정은 누른 칸의 날짜). 서버가 date 를 받아야 뒤의 주에 등록한 시간이 그 주에 생긴다
 export default function AvailabilitySheet({isOpen, onClose, onSubmit, availability = null, viewedDate}) {
     const isEdit = availability !== null;
     const queryClient = useQueryClient();
