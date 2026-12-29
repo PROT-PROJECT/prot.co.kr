@@ -14,6 +14,7 @@ export const settingsTabs = {
     products: 'products',
     cancelRule: 'cancelRule',
     exercises: 'exercises',
+    settlement: 'settlement',
     billing: 'billing',
 };
 
@@ -22,6 +23,7 @@ const tabs = [
     {key: settingsTabs.products, label: '헬스장 상품', href: '/owner/settings/products'},
     {key: settingsTabs.cancelRule, label: 'PT 취소 규정', href: '/owner/settings/cancel-rule'},
     {key: settingsTabs.exercises, label: '보유 기구', href: '/owner/settings/exercises'},
+    {key: settingsTabs.settlement, label: '정산 설정', href: '/owner/settings/settlement'},
     {key: settingsTabs.billing, label: '요금 결제', href: OWNER_BILLING_PATH, isBilling: true},
 ];
 
