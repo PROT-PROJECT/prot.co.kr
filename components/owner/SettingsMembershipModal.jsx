@@ -7,6 +7,8 @@ import ThemeImg from "@/components/ThemeImg";
 import CenterModal from "@/components/app/CenterModal";
 import OwnerPriceInput from "@/components/owner/OwnerPriceInput";
 import {ownerMembershipProductsQueryKey} from "@/hooks/useOwnerMembershipProductsQuery";
+import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
+import useOwnerCentersQuery from "@/hooks/useOwnerCentersQuery";
 import ownerMembershipProductsApi from "@/lib/api/owner/ownerMembershipProductsApi";
 import {extractNumber} from "@/lib/util/utils";
 import {
@@ -44,7 +46,7 @@ const texts = {
     [membershipModalModes.edit]: {title: '회원권 수정', submitLabel: '상품 수정'},
 };
 
-const emptyValues = {name: '', months: '', price: ''};
+const emptyValues = {name: '', months: '', price: '', partnerCenterId: ''};
 
 // 상품명 최대 길이 (서버 규칙 name max:50)
 const nameMaxLength = 50;
@@ -52,11 +54,17 @@ const nameMaxLength = 50;
 // 수정은 고른 회원권(정기 회원권 카드 줄 MembershipProduct) 값으로 시작한다. 숫자 칸은 글자로 둔다
 const getFormValues = membership => {
     if (!membership) return emptyValues;
-    return {name: membership.name, months: String(membership.months), price: String(membership.price)};
+    return {name: membership.name, months: String(membership.months), price: String(membership.price), partnerCenterId: String(membership.partner_center_id ?? '')};
 };
 
 // 저장 요청 값
-const toProductParams = values => ({name: values.name.trim(), months: Number(values.months), price: Number(values.price)});
+// 통합 이용 지점은 고를 수 있을 때만 보낸다
+const toProductParams = (values, hasPartnerField) => ({
+    name: values.name.trim(),
+    months: Number(values.months),
+    price: Number(values.price),
+    ...(hasPartnerField && {partner_center_id: values.partnerCenterId === '' ? null : Number(values.partnerCenterId)}),
+});
 
 // mode: add, edit (membershipModalModes), isOpen: 열림, onClose: 닫기
 // membership: 수정할 회원권 (정기 회원권 카드 줄). 추가는 없다
@@ -68,9 +76,14 @@ export default function SettingsMembershipModal({mode, isOpen, onClose, membersh
     const {title, submitLabel} = texts[mode];
     const titleId = `${fieldId}-title`;
     const isEdit = mode === membershipModalModes.edit;
+    // 통합 회원권: 지점이 둘 이상이고 서버가 지점 규정 값을 줄 때(배포 뒤)만 같이 이용할 지점을 고른다
+    const {data: center} = useOwnerCenterQuery();
+    const centersQuery = useOwnerCentersQuery({enabled: isOpen});
+    const otherCenters = (centersQuery.data ?? []).filter(item => item.id !== center?.id);
+    const hasPartnerField = center?.multi_pause_rule !== undefined && otherCenters.length > 0;
 
     const saveMutation = useMutation({
-        mutationFn: values => (isEdit ? ownerMembershipProductsApi.update(membership.id, toProductParams(values)) : ownerMembershipProductsApi.store(toProductParams(values))),
+        mutationFn: values => (isEdit ? ownerMembershipProductsApi.update(membership.id, toProductParams(values, hasPartnerField)) : ownerMembershipProductsApi.store(toProductParams(values, hasPartnerField))),
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: ownerMembershipProductsQueryKey});
             onClose();
@@ -126,6 +139,17 @@ export default function SettingsMembershipModal({mode, isOpen, onClose, membersh
                         <OwnerPriceInput control={control} name="price" id={`${fieldId}-price`}/>
                     </div>
                 </div>
+
+                {hasPartnerField && (
+                    <>
+                        <label htmlFor={`${fieldId}-partner`} className={`mt-[13.022px] ${modalFieldLabelClassName}`}>통합 이용 지점</label>
+                        <select id={`${fieldId}-partner`} {...register('partnerCenterId')} className={`px-[8px] ${modalInputClassName}`}>
+                            <option value="">이 지점만</option>
+                            {otherCenters.map(item => <option key={item.id} value={item.id}>{item.name}에서도 이용</option>)}
+                        </select>
+                        <p className={`mt-[6px] ${modalDescriptionClassName}`}>고른 지점에도 같은 날짜의 회원권이 생기고, 매출은 판매한 지점에만 기록돼요.</p>
+                    </>
+                )}
             </div>
 
             {isEdit && membership && (

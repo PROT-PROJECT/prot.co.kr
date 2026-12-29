@@ -10,6 +10,7 @@ import PaymentReceiptMenu from "@/components/owner/PaymentReceiptMenu";
 import PaymentReceiptModal from "@/components/owner/PaymentReceiptModal";
 import PaymentRegisterModal from "@/components/owner/PaymentRegisterModal";
 import PaymentRefundModal from "@/components/owner/PaymentRefundModal";
+import PaymentRefundRecordModal from "@/components/owner/PaymentRefundRecordModal";
 import PaymentStatementModal from "@/components/owner/PaymentStatementModal";
 import {PeriodPicker, customPeriodKey, formatShortPeriodRange, getInitialPeriodForm, getSelectedPeriod} from "@/components/owner/PeriodRangeFilter";
 import useQueryForm from "@/hooks/useQueryForm";
@@ -95,6 +96,8 @@ export default function PaymentBoard({className = ''}) {
     // 환불 모달의 결제. 닫히는 동안에도 내용이 남게 닫을 때 비우지 않는다
     const [refundPayment, setRefundPayment] = useState(null);
     const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
+    const [recordPayment, setRecordPayment] = useState(null);
+    const [isRecordModalOpen, setIsRecordModalOpen] = useState(false);
     // 영수증 모달, 거래명세서 모달의 결제. 환불 모달과 같은 이유로 닫을 때 비우지 않는다
     const [receiptPayment, setReceiptPayment] = useState(null);
     const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
@@ -122,6 +125,11 @@ export default function PaymentBoard({className = ''}) {
     const openRefundModal = payment => {
         setRefundPayment(payment);
         setIsRefundModalOpen(true);
+    };
+
+    const openRecordModal = payment => {
+        setRecordPayment(payment);
+        setIsRecordModalOpen(true);
     };
 
     const openReceiptModal = payment => {
@@ -224,6 +232,8 @@ export default function PaymentBoard({className = ''}) {
                                         onPrintReceipt={payment.is_toss_payment === 1 ? () => openReceiptModal(payment) : null}
                                         onPrintStatement={() => openStatementModal(payment)}
                                         onRefund={payment.is_refundable === 1 ? () => openRefundModal(payment) : null}
+                                        // 서버가 기록 수를 주지 않으면(배포 전) 메뉴를 두지 않는다
+                                        onRefundRecord={payment.refund_record_count !== undefined ? () => openRecordModal(payment) : null}
                                         buttonClassName={moreButtonClassName}
                                     />
                                 </span>
@@ -247,6 +257,7 @@ export default function PaymentBoard({className = ''}) {
             <PaymentReceiptModal payment={receiptPayment} isOpen={isReceiptModalOpen} onClose={() => setIsReceiptModalOpen(false)}/>
             <PaymentStatementModal payment={statementPayment} isOpen={isStatementModalOpen} onClose={() => setIsStatementModalOpen(false)}/>
             <PaymentRefundModal payment={refundPayment} isOpen={isRefundModalOpen} onClose={() => setIsRefundModalOpen(false)}/>
+            <PaymentRefundRecordModal payment={recordPayment} isOpen={isRecordModalOpen} onClose={() => setIsRecordModalOpen(false)}/>
         </section>
     );
 }

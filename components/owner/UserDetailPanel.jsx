@@ -53,6 +53,7 @@ export default function UserDetailPanel({isOpen, onClose, centerUser}) {
                             ['상품', centerUser.membership.name],
                             ['기간', formatDateRange(centerUser.membership.started_on, centerUser.membership.ended_on, '.')],
                             ['남은 기간', centerUser.membership.remaining_days < 0 ? '만료' : `${centerUser.membership.remaining_days}일`],
+                            ...(centerUser.membership.bundle_id ? [['구분', '두 지점 통합 회원권']] : []),
                         ]}/>
 
                         <Card title="PT 이용권" rows={centerUser.pt_ticket === null ? [['이용 중인 PT', '없음']] : [
