@@ -136,7 +136,8 @@ export default function SocialSignInResult({provider}) {
         // 로그인 첫 화면에서 받은 redirect 를 이 주소에 다시 싣는다. 로그인 뒤 이동(useAuth.login 이 외부 주소를 거른다), 재시도, 다른 방법으로 로그인이 이어받는다
         // 트레이너는 state 도 남겨, 새로고침해도 트레이너 로그인으로 돌아간다
         const kept = new URLSearchParams({...(fromTrainer ? {state} : {}), ...(saved?.redirect ? {redirect: saved.redirect} : {})});
-        if (kept.size > 0) window.history.replaceState(null, '', `?${kept}`);
+        // URLSearchParams.size 는 iOS 17 부터라 쓰지 않는다 (앱은 16.4 부터)
+        if (kept.toString() !== '') window.history.replaceState(null, '', `?${kept}`);
         if (!code || !saved) {
             setFailure(failedMessage);
             return;
