@@ -186,7 +186,7 @@ function TrainerSettlement({trainer, onHold, onRelease, isReleasing}) {
                             <span role="cell" className={`truncate font-semibold ${lesson.state === 'CONFIRMED' || lesson.state === 'READY' ? primaryTextClassName : brandTextClassName}`}>{lessonStateLabels[lesson.state]}</span>
                             <span role="cell" className={`truncate font-semibold ${primaryTextClassName}`}>{formatWon(lesson.fee)}</span>
                             <span role="cell" className="flex min-w-0 items-center gap-[8px]">
-                                {lesson.is_changed && <span className={`truncate ${brandTextClassName}`}>마감 뒤 복구·취소됨</span>}
+                                {lesson.is_changed && <span className={`truncate ${brandTextClassName}`}>마감 뒤 수업이 바뀜</span>}
                                 {lesson.hold_reason !== null && <span title={lesson.hold_reason} className={`min-w-0 truncate ${secondaryTextClassName}`}>{lesson.hold_reason}</span>}
                                 {lesson.state !== 'CONFIRMED' && (
                                     <button type="button" disabled={isReleasing} onClick={() => (lesson.state === 'HELD' ? onRelease(lesson.id) : onHold(lesson))} className={`ml-auto flex-none cursor-pointer rounded-[8px] border px-[10px] py-[4px] font-semibold disabled:cursor-default ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`}>
