@@ -91,7 +91,7 @@ export default function SignUpGymForm() {
                     <label htmlFor={`${fieldId}-contact`} className={authLabelClassName}>대표자 휴대폰</label>
                     <div className={`mt-[4.33px] flex items-center ${authInputBoxClassName}`}>
                         {/* 연락처는 숫자만 값으로 두고 하이픈을 붙여 보여 준다 */}
-                        <ContactInput control={control} name="contact" id={`${fieldId}-contact`} labelClassName="block h-full min-w-0 flex-1" className={`h-full w-full bg-transparent pr-[2px] pl-[15.67px] ${authInputTextClassName}`}/>
+                        <ContactInput isMobile control={control} name="contact" id={`${fieldId}-contact`} labelClassName="block h-full min-w-0 flex-1" className={`h-full w-full bg-transparent pr-[2px] pl-[15.67px] ${authInputTextClassName}`}/>
                         <AuthSendCodeButton verification={verification} contact={values.contact} disabledClassName="disabled:opacity-40" className={`h-full flex-none cursor-pointer pr-[9.42px] pl-[7.99px] font-semibold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}/>
                     </div>
                 </div>
