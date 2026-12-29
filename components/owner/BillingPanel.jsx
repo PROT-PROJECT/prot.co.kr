@@ -86,7 +86,7 @@ const getNotice = (subscription) => {
     const isRejected = subscription.card_number !== null && subscription.failure_message !== null;
 
     if (subscription.status === SubscriptionStatus.PAST_DUE) {
-        const payGuide = subscription.card_number === null ? '카드를 등록하시면' : '지금 결제하시거나 카드를 변경하시면';
+        const payGuide = subscription.card_number === null ? '등록된 결제 카드가 없어요. 카드를 등록하시면' : '지금 결제하시거나 카드를 변경하시면';
         return {isFailed: true, lines: [`이용요금이 결제되지 않았어요. ${getRetryGuide(subscription)}`, `${payGuide} 바로 결제되고 계속 이용하실 수 있어요.`]};
     }
 
@@ -124,7 +124,8 @@ const getRows = (subscription) => {
     return [
         {label: '이용 기간', value: subscription.period_started_on === null ? null : formatDateRange(subscription.period_started_on, subscription.period_ended_on, '.')},
         {label: '다음 결제일', value: status === SubscriptionStatus.ACTIVE ? formatRowDate(subscription.next_charge_on) : null},
-        {label: '결제 실패 사유', value: isPaymentDue(subscription) ? subscription.failure_message : null},
+        // 카드가 없을 때의 실패 사유는 지워진 카드(지점을 넘긴 이전 대표의 카드)의 것이라 보여주지 않는다. 이용이 끝난 센터는 서버가 늘 카드를 지우므로 그대로 보여준다
+        {label: '결제 실패 사유', value: isPaymentDue(subscription) && (subscription.card_number !== null || isEnded) ? subscription.failure_message : null},
         {label: '다음 재시도일', value: status === SubscriptionStatus.PAST_DUE ? formatRowDate(subscription.next_charge_on) : null},
         {label: '이용 종료일', value: status === SubscriptionStatus.CANCEL_RESERVED ? formatRowDate(subscription.period_ended_on) : null},
         {label: '이용 종료일', value: isEnded ? formatRowDate(getLastUsedOn(subscription)) : null},

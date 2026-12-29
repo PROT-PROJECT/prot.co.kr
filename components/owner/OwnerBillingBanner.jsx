@@ -16,7 +16,10 @@ import {formatMonthDayOrFullDate} from "@/lib/util/utils";
 
 // 배너 문구. 안내할 상태가 아니면 null
 const getBannerMessage = (subscription) => {
-    if (subscription.status === SubscriptionStatus.PAST_DUE) return `이용요금이 결제되지 않았어요. ${getRetryGuide(subscription)}`;
+    if (subscription.status === SubscriptionStatus.PAST_DUE) {
+        const cardGuide = subscription.card_number === null && subscription.is_billing_enabled === 1 ? '등록된 결제 카드가 없으니 카드를 등록해주세요. ' : '';
+        return `이용요금이 결제되지 않았어요. ${cardGuide}${getRetryGuide(subscription)}`;
+    }
     if (subscription.status === SubscriptionStatus.CANCEL_RESERVED) return `해지를 신청하셔서 ${formatMonthDayOrFullDate(subscription.period_ended_on)}까지 이용하실 수 있어요.`;
     // 카드를 등록할 수 없는 서버(자동결제 키 없음)에서는 버튼이 막혀 있어 알리지 않는다
     if (needsCard(subscription) && subscription.is_billing_enabled === 1) return `등록된 결제 카드가 없어요. 다음 결제일인 ${formatMonthDayOrFullDate(subscription.next_charge_on)} 전에 카드를 등록해주세요.`;
