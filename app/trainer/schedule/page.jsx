@@ -22,7 +22,9 @@ export default function Page() {
 
             <TrainerTabBar selectedTabKey="schedule"/>
             {/* + 버튼은 탭바 위에 그린다 (Figma 레이어 순서) */}
-            <AvailabilityRegister/>
+            <Suspense fallback={null}>
+                <AvailabilityRegister/>
+            </Suspense>
         </div>
     );
 }

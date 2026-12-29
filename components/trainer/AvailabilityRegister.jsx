@@ -6,6 +6,8 @@ import FloatingAddIcon from "@/components/trainer/FloatingAddIcon";
 import {floatingButtonBarClassName, floatingButtonClassName} from "@/components/trainer/trainerClassNames";
 import AvailabilitySheet from "@/components/trainer/AvailabilitySheet";
 import AvailabilityDoneModal from "@/components/trainer/AvailabilityDoneModal";
+import useQueryForm from "@/hooks/useQueryForm";
+import {formatDate, isDateText} from "@/lib/util/utils";
 
 // 일정 화면 오른쪽 아래 + 버튼(PROT / Icon Button, Kind=Icon Button 42)과 그 버튼이 띄우는 가능시간 등록 바텀시트, 등록 완료 모달
 // Figma 는 + 버튼에 연결을 걸지 않았지만 바텀시트 프레임 이름이 "+버튼 후 바텀시트"이고 일정 위에 시트가 뜬 모습(1:10215)이 있어 + 버튼이 띄운다
@@ -16,6 +18,10 @@ export default function AvailabilityRegister() {
     const [isDoneOpen, setIsDoneOpen] = useState(false);
     // 등록한 가능시간 (등록 완료 모달이 그린다). 닫는 전환 동안 모달 내용이 남게 지우지 않는다
     const [registeredAvailability, setRegisteredAvailability] = useState(null);
+    // 시간표가 보고 있는 주 (TrainerWeekSchedule 의 ?date=)
+    const today = formatDate(new Date());
+    const {form} = useQueryForm({date: today});
+    const viewedDate = isDateText(form.date) ? form.date : today;
 
     const showDone = (availability) => {
         setRegisteredAvailability(availability);
@@ -37,7 +43,7 @@ export default function AvailabilityRegister() {
                     <FloatingAddIcon/>
                 </button>
             </div>
-            <AvailabilitySheet isOpen={isSheetOpen} onClose={() => setIsSheetOpen(false)} onSubmit={showDone}/>
+            <AvailabilitySheet isOpen={isSheetOpen} onClose={() => setIsSheetOpen(false)} onSubmit={showDone} viewedDate={viewedDate}/>
             <AvailabilityDoneModal isOpen={isDoneOpen} onConfirm={finishRegister} availability={registeredAvailability}/>
         </>
     );
