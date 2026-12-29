@@ -25,13 +25,13 @@ import {
  */
 const statusLabels = {REQUESTED: '확인 대기', ACCEPTED: '이관 완료', DECLINED: '거절', CANCELED: '취소'};
 const queryKey = ['owner', 'center-transfers'];
-const cardNotice = '등록된 결제 카드는 변경하기 전까지 이 지점의 이용요금에 계속 쓰여요.';
+const cardNotice = '지점을 넘기면 지금 등록된 카드의 자동결제가 해제되고, 받는 대표가 카드를 등록해야 해요.';
 
 export default function CenterTransferCard({receivedOnly = false, className = ''}) {
     const titleId = useId();
     const emailId = useId();
     const queryClient = useQueryClient();
-    const {updateUser} = useAuth('owner');
+    const {updateUser, refreshUser} = useAuth('owner');
     const {data: center} = useOwnerCenterQuery();
     const [email, setEmail] = useState('');
     const {data: transfers = []} = useQuery({queryKey, queryFn: () => ownerCenterTransfersApi.index({}, {skipAlert: true}).then(response => response.data.data)});
@@ -39,21 +39,29 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
     const refresh = () => queryClient.invalidateQueries({queryKey});
 
     const requestMutation = useMutation({
-        mutationFn: () => ownerCenterTransfersApi.store({email: email.trim()}),
+        mutationFn: (values) => ownerCenterTransfersApi.store(values),
         onSuccess: () => setEmail(''),
         onSettled: refresh,
+        // 다른 탭에서 지점을 바꿔 거절된 경우 화면의 지점도 다시 받는다
+        onError: () => queryClient.invalidateQueries({queryKey: ['owner']}),
     });
     const closeMutation = useMutation({mutationFn: (id) => ownerCenterTransfersApi.close(id), onSettled: refresh});
     // 옮겨 받은 지점을 지금 지점으로 고르고 대표 웹 값을 다시 받는다 (OwnerGymSwitchMenu 의 지점 바꾸기와 같다)
     const acceptMutation = useMutation({
         mutationFn: async (transfer) => {
             await ownerCenterTransfersApi.accept(transfer.id);
-            return ownerCentersApi.select(transfer.center_id);
+            try {
+                const response = await ownerCentersApi.select(transfer.center_id, {}, {skipAlert: true});
+                updateUser(response.data.data);
+            } catch {
+                // 이관은 이미 끝났다. 지점 번호를 먼저 바꾸고 내 정보를 받는다 (그냥 받으면 이전 지점 헤더를 따라 이전 지점이 온다)
+                updateUser({center_id: transfer.center_id});
+                await refreshUser().catch(() => {});
+            }
         },
-        onSuccess: async (response) => {
-            updateUser(response.data.data);
+        onSuccess: async () => {
             await queryClient.resetQueries({queryKey: ['owner']});
-            showAlert({title: '지점을 이관받았어요', description: cardNotice});
+            showAlert({title: '지점을 이관받았어요', description: '이용요금을 결제할 카드를 등록해 주세요.'});
         },
         onError: refresh,
     });
@@ -68,14 +76,16 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
 
     const request = async (event) => {
         event.preventDefault();
+        // 확인창에 보인 지점과 이메일을 그대로 보낸다 (서버가 지금 지점과 다르면 거절한다)
+        const values = {center_id: center.id, email: email.trim()};
         const isConfirmed = await showConfirm({
             title: `${center.name}의 대표를 바꿀까요?`,
-            description: `${email.trim()} 대표가 확인하면 지금 계정은 이 지점의 회원, 결제, 수업 자료를 볼 수 없어요. 이 지점의 헬스장 코드로는 새 대표만 로그인하고, 다른 지점이 없으면 지금 계정은 로그인할 수 없게 돼요. ${cardNotice}`,
+            description: `${values.email} 대표가 확인하면 지금 계정은 이 지점의 회원, 결제, 수업 자료를 볼 수 없어요. 이 지점의 헬스장 코드로는 새 대표만 로그인하고, 다른 지점이 없으면 지금 계정은 로그인할 수 없게 돼요. ${cardNotice}`,
             confirmLabel: '이관 요청',
             isDestructive: true,
         });
 
-        if (isConfirmed) requestMutation.mutate();
+        if (isConfirmed) requestMutation.mutate(values);
     };
 
     const accept = async (transfer) => {
