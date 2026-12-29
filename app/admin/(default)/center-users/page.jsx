@@ -1,7 +1,12 @@
 'use client';
 
-import {Suspense} from "react";
-import AdminIndex, {AdminCellText, getAdminCenterColumn} from "@/components/admin/AdminIndex";
+import {Suspense, useState} from "react";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
+import AdminIndex, {AdminCellText, fetchAllAdminPages, getAdminCenterColumn} from "@/components/admin/AdminIndex";
+import AdminToolSelect from "@/components/admin/AdminToolSelect";
+import {adminLineButtonClassName} from "@/components/admin/adminClassNames";
+import MemberImportModal from "@/components/owner/MemberImportModal";
+import axiosInstance from "@/lib/util/axiosInstance";
 import {withAccountStatus} from "@/components/admin/adminAccounts";
 import {tableMainTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
 import {NAME_SEARCH_WORD_MAX_LENGTH} from "@/lib/util/constants";
@@ -52,6 +57,30 @@ const panel = {
     },
 };
 
+// 센터를 대신해 엑셀로 등록한다. 대표가 대표 웹에서 처리위탁에 동의한 센터만 된다 (서버가 막는다)
+function CenterUserImport() {
+    const queryClient = useQueryClient();
+    const [isOpen, setIsOpen] = useState(false);
+    const [centerId, setCenterId] = useState('');
+    const centersQuery = useQuery({queryKey: ['/api/admin/centers', 'options'], queryFn: async () => (await fetchAllAdminPages('/api/admin/centers')).map(center => ({value: String(center.id), label: center.name})), enabled: isOpen});
+
+    return (
+        <>
+            <div className="mb-[12px] flex justify-end">
+                <button type="button" aria-haspopup="dialog" onClick={() => setIsOpen(true)} className={adminLineButtonClassName}>엑셀 등록 대행</button>
+            </div>
+            <MemberImportModal
+                isOpen={isOpen}
+                onClose={() => setIsOpen(false)}
+                onImport={body => axiosInstance.post(`/api/admin/centers/${centerId}/member-imports`, body)}
+                onImported={() => queryClient.invalidateQueries({queryKey: ['/api/admin/center-users']})}
+                scopeKey={centerId}
+                header={<div className="flex"><AdminToolSelect label="등록할 센터" value={centerId} onChange={setCenterId} options={[{value: '', label: '등록할 센터 고르기'}, ...(centersQuery.data ?? [])]}/></div>}
+            />
+        </>
+    );
+}
+
 function CenterUserIndex() {
     return (
         <AdminIndex
@@ -83,6 +112,7 @@ function CenterUserIndex() {
 export default function Page() {
     return (
         <Suspense>
+            <CenterUserImport/>
             <CenterUserIndex/>
         </Suspense>
     );
