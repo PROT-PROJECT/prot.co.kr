@@ -75,7 +75,7 @@ export default function PasswordResetForm() {
                 <label htmlFor={`${fieldId}-contact`} className={`mt-[11px] ${authLabelClassName}`}>대표자 휴대폰</label>
                 <div className="mt-[4.33px] flex gap-[10px]">
                     {/* 연락처는 숫자만 값으로 두고 하이픈을 붙여 보여 준다 */}
-                    <ContactInput control={control} name="contact" id={`${fieldId}-contact`} labelClassName="block min-w-0 flex-1" className={authInputClassName}/>
+                    <ContactInput isMobile control={control} name="contact" id={`${fieldId}-contact`} labelClassName="block min-w-0 flex-1" className={authInputClassName}/>
                     <AuthSendCodeButton verification={verification} contact={values.contact} disabledClassName="disabled:opacity-40" className={sendCodeButtonClassName}/>
                 </div>
 

@@ -16,6 +16,7 @@ import OwnerListFooter from "@/components/owner/OwnerListFooter";
 import {OwnerRowCheckbox, OwnerTableHeadRow} from "@/components/owner/OwnerTableParts";
 import UserRowMenu from "@/components/owner/UserRowMenu";
 import UserFormModal, {userFormModes} from "@/components/owner/UserFormModal";
+import MemberImportModal, {MemberImportConsent} from "@/components/owner/MemberImportModal";
 import UserMessagePanel from "@/components/owner/UserMessagePanel";
 import UserDetailPanel from "@/components/owner/UserDetailPanel";
 import useOwnerCenterUserSummaryQuery, {invalidateOwnerCenterUsers} from "@/hooks/useOwnerCenterUserSummaryQuery";
@@ -124,6 +125,7 @@ export default function UserBoard({className = ''}) {
     const {form, setForm, searchTerm, onWordChange, search} = useQueryForm({status: '', page: 1});
     const queryClient = useQueryClient();
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+    const [isImportModalOpen, setIsImportModalOpen] = useState(false);
     const [editingCenterUser, setEditingCenterUser] = useState(null);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isMessagePanelOpen, setIsMessagePanelOpen] = useState(false);
@@ -235,7 +237,7 @@ export default function UserBoard({className = ''}) {
             {/* 카드. 다크 시안은 그림자가 없다 */}
             <section aria-label="회원 목록" className={`${cardClassName} ${className}`}>
                 {/* 도구 줄. Figma 는 카드 위 테두리에 0.25px 걸쳐 그렸다. 다크 시안은 아래 선이 border/control 이다 */}
-                <div className="-mt-[0.245px] flex h-[68px] items-start justify-between gap-[12px] border-b-[0.667px] border-[var(--prot-color-supporting-0f172a-alpha-7)] pr-[10.12px] pl-[19.48px] dark:border-[var(--prot-dark-border-control)]">
+                <div className="-mt-[0.245px] flex min-h-[68px] flex-wrap items-start justify-between gap-x-[12px] border-b-[0.667px] border-[var(--prot-color-supporting-0f172a-alpha-7)] pr-[10.12px] pl-[19.48px] dark:border-[var(--prot-dark-border-control)]">
                     {/* 상태 탭. 고른 탭만 흰 칸으로 감싼다. Figma 수정본은 고르지 않은 탭 글자 사이가 탭마다 달라 첫 두 탭 글자 사이(23.97px)로 맞췄다 */}
                     <OwnerStatusTabs
                         label="회원 상태"
@@ -246,7 +248,8 @@ export default function UserBoard({className = ''}) {
                         tabClassName="gap-[4px] px-[8px]"
                     />
 
-                    <div className="mt-[16.66px] flex min-w-0 items-center gap-[var(--prot-shared-itemspacing-6,6px)]">
+                    {/* 창이 좁아 검색칸이 눌리면 아래 줄로 내린다 */}
+                    <div className="mt-[16.66px] mb-[12px] flex min-w-0 grow basis-[500px] items-center justify-end gap-[var(--prot-shared-itemspacing-6,6px)]">
                         <OwnerSearchForm label="회원 이름 검색" searchTerm={searchTerm} onWordChange={onWordChange} onSubmit={search} maxLength={NAME_SEARCH_WORD_MAX_LENGTH}/>
                         <OwnerSortLabel>가입일 ↓</OwnerSortLabel>
                         {/* 일괄 연동 (PROT / Controls Kind=Secondary). 일괄 연동, 회원 추가 글자는 Figma 수정본 대로 Label small SemiBold(12px)이고 글자 양옆이 테두리 포함 16px 다. 보내는 동안은 다시 누를 수 없다
@@ -260,6 +263,16 @@ export default function UserBoard({className = ''}) {
                             className={`flex h-[39px] flex-none cursor-pointer items-center justify-center rounded-[10px] border border-[var(--prot-color-brand-primary)] px-[15px] font-semibold whitespace-nowrap ${labelSmallClassName} text-[color:var(--prot-light-brand-cta-accessible)] disabled:cursor-default dark:border-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-primary)] ${surfaceClassName}`}
                         >
                             일괄 연동
+                        </button>
+                        {/* 회원 엑셀 일괄 등록. Figma 에 없는 버튼이라 일괄 연동 모양을 그대로 쓴 예비 시안 */}
+                        <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            aria-expanded={isImportModalOpen}
+                            onClick={() => setIsImportModalOpen(true)}
+                            className={`flex h-[39px] flex-none cursor-pointer items-center justify-center rounded-[10px] border border-[var(--prot-color-brand-primary)] px-[15px] font-semibold whitespace-nowrap ${labelSmallClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:border-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-primary)] ${surfaceClassName}`}
+                        >
+                            엑셀 등록
                         </button>
                         {/* 회원 추가 (PROT / Controls Kind=Add trailing) */}
                         <button
@@ -409,6 +422,14 @@ export default function UserBoard({className = ''}) {
 
             <UserFormModal mode={userFormModes.add} isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)}/>
             <UserFormModal mode={userFormModes.edit} isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} centerUser={editingCenterUser}/>
+            <MemberImportModal
+                isOpen={isImportModalOpen}
+                onClose={() => setIsImportModalOpen(false)}
+                onImport={body => ownerCenterUsersApi.importRows(body)}
+                onImported={() => invalidateOwnerCenterUsers(queryClient)}
+                scopeKey="current"
+                footer={<MemberImportConsent isOpen={isImportModalOpen}/>}
+            />
             <UserMessagePanel isOpen={isMessagePanelOpen} onClose={closeMessagePanel} centerUser={messageUser}/>
             <UserDetailPanel isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} centerUser={detailUser}/>
         </>
