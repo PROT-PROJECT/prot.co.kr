@@ -32,15 +32,19 @@ const views = {
 export const isVisitPassed = ({status, visited_at: visitedAt}) => status === ConsultationStatus.PENDING && visitedAt.slice(0, 16) <= formatDateTime(new Date());
 const passedView = {chip: '미승인', title: '신청 시간이 지났어요', description: '센터가 방문 시간까지 승인하지 않았어요.', section: '신청한 상담', result: '접수 현황'};
 
-const getResultRows = ({status, center, visited_at: visitedAt, reject_reason: rejectReason}, isPassed) => {
+const getResultRows = ({status, center, visited_at: visitedAt, reject_reason: rejectReason, created_at: createdAt}, isPassed) => {
+    const createdRow = {key: 'created', label: '신청 일시', value: `${formatMonthDayWeekday(createdAt)} ${formatTime(createdAt)}`};
+
     if (status === ConsultationStatus.REJECTED) {
         return [
+            createdRow,
             {key: 'reason', label: '반려 사유', value: rejectReason},
             {key: 'visit', label: '방문 일정', value: '미확정', isHighlighted: true},
         ];
     }
 
     return [
+        createdRow,
         {key: 'center', label: '접수처', value: center.name},
         {key: 'visit', label: '방문 일정', value: status === ConsultationStatus.PENDING ? (isPassed ? '미확정' : '확인 중') : `${formatMonthDayWeekday(visitedAt)} ${formatTime(visitedAt)}`, isHighlighted: isPassed},
     ];

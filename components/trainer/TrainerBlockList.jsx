@@ -4,6 +4,7 @@ import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import trainerBlocksApi from "@/lib/api/trainer/trainerBlocksApi";
+import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
 import {showConfirm} from "@/lib/util/dialog";
 
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
@@ -17,8 +18,9 @@ export default function TrainerBlockList() {
         staleTime: 0,
     });
     const unblockMutation = useMutation({
-        mutationFn: (id) => trainerBlocksApi.destroy(id),
-        onSuccess: () => Promise.all([
+        // 다른 기기에서 이미 해제했으면(404) 오류 화면 대신 목록만 다시 받는다
+        mutationFn: (id) => trainerBlocksApi.destroy(id, {}, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG),
+        onSettled: () => Promise.all([
             queryClient.invalidateQueries({queryKey: ['trainer', 'blocks']}),
             queryClient.invalidateQueries({queryKey: ['trainer', 'conversations']}),
         ]),
