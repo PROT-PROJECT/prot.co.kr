@@ -36,6 +36,11 @@ export const adminAssigneeColumn = {
         : <span className={`block truncate ${tableMainTextClassName}`}>{formatAdminName(item.assigned_admin)}</span>),
 };
 
+// 이 칸들은 바깥 <form> 안에 있어 Enter 가 '저장'을 누른다
+const blockEnterSubmit = event => {
+    if (event.key === 'Enter') event.preventDefault();
+};
+
 export default function AdminCaseAccess({url, item, onItemChange, isOpenCase, closedHint}) {
     const fieldId = useId();
     const queryClient = useQueryClient();
@@ -154,8 +159,8 @@ export default function AdminCaseAccess({url, item, onItemChange, isOpenCase, cl
                     {needsApproval && !isRequested && (
                         <div className="mt-[8px] flex flex-col gap-[8px]">
                             <p className={adminFieldHintClassName}>가려진 내용은 다른 관리자가 승인해야 볼 수 있어요. 위에 사유를 적고, 필요한 범위와 종료 시각을 정해 요청해주세요.</p>
-                            <input aria-label="필요한 항목과 범위" value={scope} maxLength={reasonMaxLength} onChange={event => setScope(event.target.value)} placeholder="필요한 항목과 범위 (예: 신고 전후 대화, 첨부 1건)" className={adminInputClassName}/>
-                            <input aria-label="열람 종료 시각" type="datetime-local" value={until} onChange={event => setUntil(event.target.value)} className={adminInputClassName}/>
+                            <input onKeyDown={blockEnterSubmit} aria-label="필요한 항목과 범위" value={scope} maxLength={reasonMaxLength} onChange={event => setScope(event.target.value)} placeholder="필요한 항목과 범위 (예: 신고 전후 대화, 첨부 1건)" className={adminInputClassName}/>
+                            <input onKeyDown={blockEnterSubmit} aria-label="열람 종료 시각" type="datetime-local" value={until} onChange={event => setUntil(event.target.value)} className={adminInputClassName}/>
                             <button type="button" onClick={() => requestMutation.mutate()} disabled={reason.trim() === '' || scope.trim() === '' || until === '' || requestMutation.isPending} className={`self-end ${adminCancelButtonClassName}`}>승인 요청</button>
                         </div>
                     )}

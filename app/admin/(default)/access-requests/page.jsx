@@ -21,7 +21,7 @@ function Decision({request}) {
     const [decisionReason, setDecisionReason] = useState('');
     const mutation = useMutation({
         mutationFn: isApproved => axiosInstance.patch(`/api/admin/access-requests/${request.id}`, {is_approved: isApproved, decision_reason: decisionReason.trim()}),
-        onSuccess: () => queryClient.invalidateQueries({queryKey: ['/api/admin/access-requests']}),
+        onSettled: () => queryClient.invalidateQueries({queryKey: ['/api/admin/access-requests']}),
     });
 
     if (request.status !== 'PENDING' || request.admin.id === me.id) {
