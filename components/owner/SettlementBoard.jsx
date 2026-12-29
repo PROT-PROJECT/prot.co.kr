@@ -64,7 +64,8 @@ export default function SettlementBoard() {
 
     // 실패 문구는 axiosInstance 가 알림으로 띄운다. 다른 곳에서 먼저 바꾼 경우가 있어 실패해도 다시 받는다
     const closeMutation = useMutation({
-        mutationFn: () => ownerSettlementsApi.close({month}),
+        // 화면에서 본 합계와 건수를 같이 보낸다. 그 사이 대상이 바뀌면 서버가 확정하지 않는다
+        mutationFn: expected => ownerSettlementsApi.close({month, ...expected}),
         onSettled: () => {
             setIsCloseModalOpen(false);
             return refresh();
@@ -72,10 +73,8 @@ export default function SettlementBoard() {
     });
     const holdMutation = useMutation({
         mutationFn: ({lessonId, reason}) => ownerSettlementsApi.hold(lessonId, {reason}),
-        onSettled: () => {
-            setHoldLesson(null);
-            return refresh();
-        },
+        onSuccess: () => setHoldLesson(null),
+        onSettled: refresh,
     });
     const releaseMutation = useMutation({
         mutationFn: lessonId => ownerSettlementsApi.release(lessonId),
@@ -141,12 +140,12 @@ export default function SettlementBoard() {
                 title={isClosed ? `${monthLabel} 정산을 추가로 확정할까요?` : `${monthLabel} 정산을 마감할까요?`}
                 description={`수업 ${readyCount}건, ${formatWon(data?.ready_amount ?? 0)}을 확정해요. 확정한 금액은 바꿀 수 없어요. 돈은 보내지 않아요.`}
                 confirmLabel={isClosed ? '추가 확정' : '마감하기'}
-                onConfirm={() => closeMutation.mutate()}
+                onConfirm={() => closeMutation.mutate({expected_amount: data.ready_amount, expected_count: readyCount})}
                 isConfirmDisabled={closeMutation.isPending}
                 cancelLabel="취소"
                 onCancel={() => setIsCloseModalOpen(false)}
             />
-            <SettlementHoldModal lesson={holdLesson} isPending={holdMutation.isPending} onHold={reason => holdMutation.mutate({lessonId: holdLesson.id, reason})} onClose={() => setHoldLesson(null)}/>
+            <SettlementHoldModal lesson={holdLesson} isPending={holdMutation.isPending} onHold={(reason, onSuccess) => holdMutation.mutate({lessonId: holdLesson.id, reason}, {onSuccess})} onClose={() => setHoldLesson(null)}/>
         </>
     );
 }

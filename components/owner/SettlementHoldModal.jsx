@@ -14,7 +14,7 @@ import {
     modalTitleBarClassName,
 } from "@/components/owner/ownerClassNames";
 
-// lesson: 보류할 수업 (null 이면 닫힘), onHold(reason): 보류, onClose: 닫기
+// lesson: 보류할 수업 (null 이면 닫힘), onHold(reason, onSuccess): 보류, onClose: 닫기. 실패하면 입력한 사유를 남긴다
 export default function SettlementHoldModal({lesson, isPending, onHold, onClose}) {
     const fieldId = useId();
     const titleId = `${fieldId}-title`;
@@ -39,10 +39,7 @@ export default function SettlementHoldModal({lesson, isPending, onHold, onClose}
             </div>
             <div className={modalFooterClassName}>
                 <button type="button" onClick={close} disabled={isPending} className={`${modalCancelButtonClassName} disabled:cursor-default`}>취소</button>
-                <button type="button" onClick={() => {
-                    onHold(reason.trim());
-                    setReason('');
-                }} disabled={isPending || reason.trim() === ''} className={modalSaveButtonClassName}>보류하기</button>
+                <button type="button" onClick={() => onHold(reason.trim(), () => setReason(''))} disabled={isPending || reason.trim() === ''} className={modalSaveButtonClassName}>보류하기</button>
             </div>
         </CenterModal>
     );
