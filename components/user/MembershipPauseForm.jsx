@@ -2,10 +2,11 @@
 
 import {useEffect, useState} from "react";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import BackButton from "@/components/app/BackButton";
 import DateInput from "@/components/app/DateInput";
-import {PauseBox, PauseRow} from "@/components/app/PauseParts";
+import FlowScreen, {FlowRow, FlowSection, StateModal, flowPrimaryClassName, flowSecondaryClassName, flowSubClassName} from "@/components/app/FlowScreen";
+import {PauseRow} from "@/components/app/PauseParts";
 import useCurrentMembershipQuery from "@/hooks/useCurrentMembershipQuery";
 import membershipPausesApi from "@/lib/api/membershipPausesApi";
 import {pushOverlayClose} from "@/lib/util/overlayStack";
@@ -17,48 +18,38 @@ import {addDays, countDays, daysLabel, countLabel, getMaxDays, isBlocked, kindLa
  */
 const pausesQueryKey = ['membership-pauses'];
 
-const primaryClassName = 'flex h-[48px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full bg-[var(--prot-color-brand-primary)] font-bold text-white disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]';
-const secondaryClassName = 'flex h-[48px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full border border-[var(--prot-color-supporting-0f172a-alpha-7)] font-bold dark:border-[var(--prot-dark-border-default)]';
 const inputClassName = 'h-[40px] rounded-[10px] bg-transparent text-right font-bold text-[#E25241]';
-const subClassName = 'mt-[4px] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
+const subClassName = `mt-[4px] ${flowSubClassName}`;
 
-function Screen({title, onBack = null, badge, heading, description, footer, children}) {
-    return (
-        <div className="pb-[120px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">
-            <header className="grid grid-cols-[1fr_auto_1fr] items-start px-[20px] pt-[8.33px]">
-                <BackButton fallbackHref="/mypage/membership" onBack={onBack} className="mt-[1.67px]"/>
-                <h1 className="font-bold whitespace-nowrap text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)]">{title}</h1>
-            </header>
-
-            <main className="mt-[20px] flex flex-col gap-[16px] px-[20px]">
-                <div>
-                    {badge && <span className="inline-block rounded-full border border-[var(--prot-color-supporting-0f172a-alpha-7)] px-[10px] py-[2px] font-bold text-[length:var(--prot-caption-fontsize)] dark:border-[var(--prot-dark-border-default)]">{badge}</span>}
-                    <h2 className="mt-[8px] font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)]">{heading}</h2>
-                    <p className={subClassName}>{description}</p>
-                </div>
-                {children}
-            </main>
-
-            {footer && <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[var(--app-max-width)] gap-[8px] bg-[var(--prot-color-surface-default)] px-[20px] pt-[12px] pb-[calc(16px+env(safe-area-inset-bottom))] dark:bg-[var(--prot-dark-background-main)]">{footer}</div>}
-        </div>
-    );
+function Screen(props) {
+    return <FlowScreen fallbackHref="/mypage/membership" {...props}/>;
 }
 
-function Cancellations({title, rows, isDone = false}) {
+// isPreview: 신청 전 확인 화면은 트레이너가 왼쪽, 수업 일시가 오른쪽이다
+function Cancellations({title, rows, isPreview = false, isDone = false}) {
     return (
-        <PauseBox title={title}>
+        <FlowSection title={title}>
             {rows.length === 0 && <p>취소될 PT 예약이 없어요</p>}
-            {rows.map(row => (
-                <PauseRow key={row.scheduled_started_at} label={`${monthDay(row.scheduled_started_at)} ${row.scheduled_started_at.slice(11, 16)}`} value={`${row.trainer_name} 트레이너`}/>
-            ))}
-            {isDone && rows.length > 0 && <p className={subClassName}>휴회를 조기에 해제해도 예약은 복구되지 않아요. <Link href="/trainers" className="underline">다시 예약하기</Link></p>}
-        </PauseBox>
+            {rows.map(row => {
+                const when = `${monthDay(row.scheduled_started_at)} ${row.scheduled_started_at.slice(11, 16)}`;
+                const trainer = `${row.trainer_name} 트레이너`;
+
+                return <PauseRow key={row.scheduled_started_at} label={isPreview ? trainer : when} value={isPreview ? when : trainer}/>;
+            })}
+            {isPreview && rows.length > 0 && <p className={subClassName}>승인되면 이 수업은 자동으로 취소돼요.</p>}
+            {isDone && rows.length > 0 && <>
+                <PauseRow label="처리 상태" value="취소 완료" isAccent/>
+                <p className={subClassName}>휴회를 조기에 해제해도 예약은 복구되지 않아요. <Link href="/trainers" className="underline">다시 예약하기</Link></p>
+            </>}
+        </FlowSection>
     );
 }
 
 export default function MembershipPauseForm() {
     const queryClient = useQueryClient();
     const [view, setView] = useState('main');
+    const [isNoticeClosed, setIsNoticeClosed] = useState(false);
+    const router = useRouter();
     const [startedOn, setStartedOn] = useState(todayText);
     const [endedOn, setEndedOn] = useState('');
     const today = todayText();
@@ -117,8 +108,8 @@ export default function MembershipPauseForm() {
                 heading={isPausedNow ? '휴회하고 있어요' : '이용권을 사용할 수 있어요'}
                 description="취소된 수업은 복구되지 않으니 다시 예약해 주세요."
                 footer={<>
-                    <Link href="/mypage/membership" className={secondaryClassName}>이용권 보기</Link>
-                    <Link href="/pt" className={primaryClassName}>PT 다시 예약</Link>
+                    <Link href="/mypage/membership" className={flowSecondaryClassName}>이용권 보기</Link>
+                    <Link href="/pt" className={flowPrimaryClassName}>PT 다시 예약</Link>
                 </>}
             >
                 {pauses.length === 0 && <p>휴회 내역이 없어요</p>}
@@ -126,13 +117,15 @@ export default function MembershipPauseForm() {
                     const isRejected = pause.status === 'REJECTED';
                     const label = pause.status === 'PENDING' ? '승인 대기' : isRejected ? '신청 거절' : pause.is_released === 1 ? '조기 해제' : pause.ended_on < today ? '자동 종료' : '휴회';
                     const date = pause.released_on ?? (isRejected || pause.status === 'PENDING' ? pause.created_at.slice(0, 10) : pause.ended_on);
+                    const period = pause.days > 0 ? `${monthDay(pause.started_on)} – ${monthDay(pause.ended_on)} · ${pause.days}일` : '시작한 날 해제';
 
                     return (
-                        <PauseBox key={pause.id} title={`${monthDay(date)} · ${label}`}>
-                            <PauseRow label={isRejected ? '요청한 기간' : '휴회 기간'} value={pause.days > 0 ? `${shortDate(pause.started_on)} – ${shortDate(pause.ended_on)} · ${pause.days}일` : '시작한 날 해제'}/>
-                            {pause.reject_reason && <PauseRow label="거절 사유" value={pause.reject_reason}/>}
-                            {pause.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={`${kindLabel(ticket.kind)} 새 만료일`} value={shortDate(ticket.new_ended_on)}/>)}
-                        </PauseBox>
+                        <FlowSection key={pause.id} title={`${monthDay(date)} · ${label}`}>
+                            {pause.reject_reason && <p className="break-keep wrap-anywhere">{pause.reject_reason}</p>}
+                            <FlowRow label={isRejected ? '요청한 기간' : '휴회 기간'} value={period}/>
+                            {isRejected && <FlowRow label="만료일" value="변경 없음"/>}
+                            {pause.tickets.length > 0 && <FlowRow label="새 만료일" value={pause.tickets.map(ticket => `${kindLabel(ticket.kind)} ${shortDate(ticket.new_ended_on)}`).join(' · ')}/>}
+                        </FlowSection>
                     );
                 })}
             </Screen>
@@ -142,6 +135,7 @@ export default function MembershipPauseForm() {
     if (view === 'release' && isPausedNow) {
         const usedDays = countDays(approved.started_on, today) - 1;
         const returnedDays = countDays(today, approved.ended_on);
+        const usedUp = limits.find(limit => limit.remaining_count === 0);
 
         return (
             <Screen
@@ -149,16 +143,17 @@ export default function MembershipPauseForm() {
                 badge={`${approved.days}일 중 ${usedDays}일 사용`}
                 heading="지금 바로 이용할까요?"
                 description="함께 멈춘 이용권을 동시에 다시 사용할 수 있어요."
-                footer={<button type="button" onClick={() => releaseMutation.mutate()} disabled={releaseMutation.isPending} className={primaryClassName}>휴회 해제하고 바로 이용하기</button>}
+                footer={<button type="button" onClick={() => releaseMutation.mutate()} disabled={releaseMutation.isPending} className={flowPrimaryClassName}>휴회 해제하고 바로 이용하기</button>}
             >
-                <PauseBox title={`실제로 쉰 ${usedDays}일만 연장해요`}>
-                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={`${shortDate(ticket.new_ended_on)} → ${shortDate(addDays(ticket.new_ended_on, -returnedDays))}`}/>)}
-                </PauseBox>
-                <PauseBox title="남은 휴회 한도">
+                <FlowSection title={`실제로 쉰 ${usedDays}일만 연장해요`}>
+                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={`${shortDate(ticket.ended_on)} → ${shortDate(addDays(ticket.new_ended_on, -returnedDays))}`}/>)}
+                </FlowSection>
+                <FlowSection title="남은 휴회 한도">
                     <PauseRow label="돌려받는 일수" value={`${returnedDays}일`} isAccent/>
                     {limits.map(limit => <PauseRow key={`${limit.kind}-${limit.id}`} label={`${kindLabel(limit.kind)} 휴회 횟수`} value={`${limit.used_count}회 사용${limit.remaining_count === null ? '' : ` · ${limit.remaining_count}회 남음`}`}/>)}
                     <p className={subClassName}>해제해도 이번 휴회는 1회 사용한 것으로 남아요.</p>
-                </PauseBox>
+                    {usedUp && <p className={subClassName}>일수가 남아도 {kindLabel(usedUp.kind)}의 휴회 횟수를 모두 사용해 다시 신청할 수 없어요.</p>}
+                </FlowSection>
             </Screen>
         );
     }
@@ -169,14 +164,14 @@ export default function MembershipPauseForm() {
                 title="휴회 내역" badge="승인 대기" heading="센터에서 신청을 확인하고 있어요"
                 description="승인 전에는 이용권과 PT 예약이 그대로 유지돼요."
                 footer={<>
-                    <Link href="/mypage/inquiry" className={secondaryClassName}>센터에 문의</Link>
-                    <button type="button" onClick={() => setView('history')} className={primaryClassName}>내역 확인</button>
+                    <Link href="/mypage/inquiry" className={flowSecondaryClassName}>센터에 문의</Link>
+                    <button type="button" onClick={() => setView('history')} className={flowPrimaryClassName}>내역 확인</button>
                 </>}
             >
-                <PauseBox title="신청한 기간">
+                <FlowSection title="신청한 기간">
                     <PauseRow label={centerName ?? '휴회 기간'} value={`${monthDay(pending.started_on)} – ${monthDay(pending.ended_on)}`}/>
                     {preview?.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={`${kindLabel(ticket.kind)} 만료 예정일`} value={`${shortDate(ticket.ended_on)} → ${shortDate(ticket.new_ended_on)}`}/>)}
-                </PauseBox>
+                </FlowSection>
                 {preview && <Cancellations title="승인되면 취소될 수업" rows={preview.cancellations}/>}
             </Screen>
         );
@@ -189,14 +184,14 @@ export default function MembershipPauseForm() {
                 heading={isPausedNow ? `${monthDay(addDays(approved.ended_on, 1))}부터 다시 이용해요` : `${monthDay(approved.started_on)}부터 휴회해요`}
                 description="휴회 중에는 출입과 수업이 제한돼요."
                 footer={<>
-                    <button type="button" onClick={() => setView('history')} className={secondaryClassName}>휴회 내역</button>
-                    {isPausedNow && <button type="button" onClick={() => setView('release')} className={primaryClassName}>조기 해제하기</button>}
+                    <button type="button" onClick={() => setView('history')} className={flowSecondaryClassName}>휴회 내역</button>
+                    {isPausedNow && <button type="button" onClick={() => setView('release')} className={flowPrimaryClassName}>조기 해제하기</button>}
                 </>}
             >
-                <PauseBox title="함께 중지한 이용권">
+                <FlowSection title="함께 중지한 이용권">
                     <PauseRow label="휴회 기간" value={`${monthDay(approved.started_on)} – ${monthDay(approved.ended_on)}`}/>
                     {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={`${kindLabel(ticket.kind)} 만료일`} value={`${shortDate(ticket.ended_on)} → ${shortDate(ticket.new_ended_on)}`}/>)}
-                </PauseBox>
+                </FlowSection>
                 <Cancellations title={approved.cancellations.length > 0 ? 'PT 예약이 자동 취소됐어요' : '취소된 PT 예약'} rows={approved.cancellations} isDone/>
             </Screen>
         );
@@ -209,20 +204,20 @@ export default function MembershipPauseForm() {
                 heading={preview?.tickets.length === 1 ? '이용권을 멈출까요?' : '이용권을 함께 멈출까요?'}
                 description={`${monthDay(startedOn)} – ${monthDay(endedOn)} · ${countDays(startedOn, endedOn)}일 동안`}
                 footer={<>
-                    <button type="button" onClick={() => setView('main')} className={secondaryClassName}>기간 변경</button>
-                    <button type="button" onClick={() => storeMutation.mutate()} disabled={!preview || preview.rejected_message !== null || storeMutation.isPending} className={primaryClassName}>휴회 신청</button>
+                    <button type="button" onClick={() => setView('main')} className={flowSecondaryClassName}>기간 변경</button>
+                    <button type="button" onClick={() => storeMutation.mutate()} disabled={!preview || preview.rejected_message !== null || storeMutation.isPending} className={flowPrimaryClassName}>휴회 신청</button>
                 </>}
             >
                 {preview?.rejected_message && <p role="alert" className="font-semibold text-[#E25241]">{preview.rejected_message}</p>}
                 {preview && <>
-                    <PauseBox title="만료일 변경 예정">
+                    <FlowSection title="만료일 변경 예정">
                         {preview.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={`${shortDate(ticket.ended_on)} → ${shortDate(ticket.new_ended_on)}`}/>)}
-                    </PauseBox>
-                    <Cancellations title={`승인 시 취소될 PT ${preview.cancellations.length}건`} rows={preview.cancellations}/>
-                    <PauseBox title="휴회 기간에는">
+                    </FlowSection>
+                    <Cancellations title={`승인 시 취소될 PT ${preview.cancellations.length}건`} rows={preview.cancellations} isPreview/>
+                    <FlowSection title="휴회 기간에는">
                         <p>센터에 입장하거나 수업을 받을 수 없어요.</p>
                         <p>승인 전까지는 이용권이 유지돼요.</p>
-                    </PauseBox>
+                    </FlowSection>
                 </>}
             </Screen>
         );
@@ -233,18 +228,27 @@ export default function MembershipPauseForm() {
     if (limits.length === 0 || blocked) {
         const reason = !blocked ? '휴회할 수 있는 이용권이 없어요.'
             : blocked.is_allowed !== 1 ? `${blocked.name} 상품은 휴회할 수 없어요.`
-            : blocked.remaining_count === 0 ? `${kindLabel(blocked.kind)} 휴회 횟수를 모두 사용했어요.`
+            : blocked.remaining_count === 0 ? `${kindLabel(blocked.kind)} 휴회 횟수 ${blocked.used_count}회를 모두 사용했어요.`
             : `${kindLabel(blocked.kind)} 휴회 일수를 모두 사용했어요.`;
+        const leftDays = blocked?.is_allowed === 1 && blocked.remaining_count === 0 && blocked.remaining_days > 0 ? blocked.remaining_days : null;
 
         return (
             <Screen
                 title="휴회 신청" heading="지금은 휴회할 수 없어요" description={reason}
                 footer={<>
-                    <Link href="/mypage/inquiry" className={secondaryClassName}>센터 문의</Link>
-                    <Link href="/mypage/membership" className={primaryClassName}>이용권 보기</Link>
+                    <Link href="/mypage/inquiry" className={flowSecondaryClassName}>센터 문의</Link>
+                    <Link href="/mypage/membership" className={flowPrimaryClassName}>이용권 보기</Link>
                 </>}
             >
                 {pauses.length > 0 && <button type="button" onClick={() => setView('history')} className="relative self-start underline touch-target">휴회 내역</button>}
+                <StateModal
+                    isOpen={!isNoticeClosed} onClose={() => setIsNoticeClosed(true)} title="지금은 휴회할 수 없어요"
+                    cancelLabel="센터 문의" onCancel={() => router.push('/mypage/inquiry')}
+                    confirmLabel="이용권 보기" onConfirm={() => router.push('/mypage/membership')}
+                >
+                    {reason}
+                    {leftDays !== null && <><br/>남은 {leftDays}일은 따로 신청할 수 없어요.</>}
+                </StateModal>
             </Screen>
         );
     }
@@ -257,9 +261,9 @@ export default function MembershipPauseForm() {
             title="휴회 신청" badge={centerName}
             heading={maxDays === null ? '원하는 기간만큼 쉴 수 있어요' : `최대 ${maxDays}일 동안 쉴 수 있어요`}
             description="같은 헬스장의 회원권과 PT는 함께 휴회해요."
-            footer={<button type="button" onClick={() => setView('confirm')} disabled={!hasPeriod} className={primaryClassName}>휴회 일정 확인하기</button>}
+            footer={<button type="button" onClick={() => setView('confirm')} disabled={!hasPeriod} className={flowPrimaryClassName}>휴회 일정 확인하기</button>}
         >
-            <PauseBox title="이용권별 남은 한도">
+            <FlowSection title="이용권별 남은 한도">
                 <div className="grid grid-cols-2 gap-[8px]">
                     {limits.map(limit => (
                         <div key={`${limit.kind}-${limit.id}`} className="min-w-0 rounded-[12px] bg-[var(--prot-color-supporting-fafbfd)] p-[10px] dark:bg-[var(--prot-dark-background-secondary)]">
@@ -271,13 +275,13 @@ export default function MembershipPauseForm() {
                 <div className="mt-[8px]">
                     {limits.map(limit => <PauseRow key={`${limit.kind}-${limit.id}`} label={`${kindLabel(limit.kind)} 누적 잔여`} value={daysLabel(limit.remaining_days)}/>)}
                 </div>
-            </PauseBox>
-            <PauseBox title="휴회 기간 선택">
+            </FlowSection>
+            <FlowSection title="휴회 기간 선택">
                 <label className="flex items-center justify-between">시작일<DateInput type="date" min={today} value={startedOn} onChange={event => setStartedOn(event.target.value)} hint="날짜 선택" hintClassName="right-0" className={inputClassName}/></label>
                 <label className="flex items-center justify-between">종료일<DateInput type="date" min={startedOn} value={endedOn} onChange={event => setEndedOn(event.target.value)} hint="날짜 선택" hintClassName="right-0" className={inputClassName}/></label>
                 <PauseRow label="신청 기간" value={hasPeriod ? `${countDays(startedOn, endedOn)}일` : '-'}/>
                 <p className={subClassName}>오늘부터 신청할 수 있어요. 이용권 가운데 더 짧은 한도를 적용해요.</p>
-            </PauseBox>
+            </FlowSection>
             {pauses.length > 0 && <button type="button" onClick={() => setView('history')} className="relative self-start underline touch-target">휴회 내역</button>}
         </Screen>
     );

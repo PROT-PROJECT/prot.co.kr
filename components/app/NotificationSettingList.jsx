@@ -15,7 +15,7 @@ import {PUSH_PERMISSION_DENIED_ALERT, PUSH_SETUP_FAILED_ALERT} from "@/lib/util/
 import {showAlert} from "@/lib/util/dialog";
 import {checkPushPermission, registerPush} from "@/lib/util/pushNotifications";
 
-const notificationSettingSources = {
+export const notificationSettingSources = {
     user: {api: notificationSettingsApi, queryKey: ['notification-settings'], guard: 'api'},
     trainer: {api: trainerNotificationSettingsApi, queryKey: ['trainer', 'notification-settings'], guard: 'trainer'},
 };

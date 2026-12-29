@@ -73,7 +73,7 @@ function ContactForm({onVerified, onLinkRequired}) {
 export default function ContactRequiredModal({isOpen, onClose, onVerified}) {
     const titleId = useId();
     const [isFormShown, setIsFormShown] = useState(false);
-    // 인증한 번호의 계정이 이미 있을 때 서버 응답 {masked_contact, link_ticket}
+    // 인증한 번호의 계정이 이미 있을 때 서버 응답 {masked_contact, link_ticket, name(없을 수 있음)}
     const [link, setLink] = useState(null);
     const {login} = useAuth();
 
@@ -100,7 +100,7 @@ export default function ContactRequiredModal({isOpen, onClose, onVerified}) {
         <CenterModal isOpen={isOpen} onClose={close} dimClassName="bg-[rgba(0,0,0,0.65)]" labelledBy={titleId} panelClassName={stateModalPanelClassName}>
             {isLinkShown ? (
                 <>
-                    <StateModalHeading titleId={titleId} title="기존 계정에 연결할까요?" gapClassName="gap-[8px]">{link.masked_contact}<br/>인증한 {providerName} 계정으로 로그인할 수 있어요.</StateModalHeading>
+                    <StateModalHeading titleId={titleId} title="기존 계정에 연결할까요?" gapClassName="gap-[8px]">{link.name && `${link.name} · `}{link.masked_contact}<br/>인증한 {providerName} 계정으로 로그인할 수 있어요.</StateModalHeading>
                     <div className={stateModalButtonRowClassName}>
                         <button type="button" onClick={close} disabled={isMerging} className={`${modalButtonClassName} ${secondaryButtonClassName}`}>취소</button>
                         <button type="button" onClick={() => mergeMutation.mutate()} disabled={isMerging} className={`${modalButtonClassName} ${isMerging ? disabledPrimaryButtonClassName : modalPrimaryButtonClassName}`}>연결하기</button>
