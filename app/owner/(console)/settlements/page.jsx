@@ -5,7 +5,7 @@ export const metadata = {
     title: '월 정산',
 };
 
-// 대표 웹 월 정산. 시안이 없어 기존 대표 웹 부품으로 만든 예비 화면이다
+// 대표 웹 월 정산. Figma 27 / 수업료와 월 정산 (2186-41869)의 틀이고, 시안에 있어도 서버에 없는 값은 그리지 않았다 (SettlementBoard 주석)
 export default function Page() {
     return (
         <div className="px-[28px] pt-[22.019px] pb-[40px]">
