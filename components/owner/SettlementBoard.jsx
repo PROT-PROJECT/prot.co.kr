@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import ConfirmModal from "@/components/app/ConfirmModal";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import ThemeImg from "@/components/ThemeImg";
@@ -11,6 +10,7 @@ import OwnerSelect, {selectChevronClassName, selectGroupClassName} from "@/compo
 import SettlementHoldModal from "@/components/owner/SettlementHoldModal";
 import useQueryForm from "@/hooks/useQueryForm";
 import ownerSettlementsApi from "@/lib/api/owner/ownerSettlementsApi";
+import {showConfirm} from "@/lib/util/dialog";
 import {formatDate, formatDateTime, formatWon} from "@/lib/util/utils";
 import {
     bodySmallClassName,
@@ -53,7 +53,6 @@ export default function SettlementBoard() {
     const monthOptions = getMonthOptions();
     const month = form.month || monthOptions[0].value;
     const queryClient = useQueryClient();
-    const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
     const [holdLesson, setHoldLesson] = useState(null);
 
     const query = useQuery({
@@ -64,12 +63,8 @@ export default function SettlementBoard() {
 
     // 실패 문구는 axiosInstance 가 알림으로 띄운다. 다른 곳에서 먼저 바꾼 경우가 있어 실패해도 다시 받는다
     const closeMutation = useMutation({
-        // 화면에서 본 합계와 건수를 같이 보낸다. 그 사이 대상이 바뀌면 서버가 확정하지 않는다
-        mutationFn: expected => ownerSettlementsApi.close({month, ...expected}),
-        onSettled: () => {
-            setIsCloseModalOpen(false);
-            return refresh();
-        },
+        mutationFn: values => ownerSettlementsApi.close(values),
+        onSettled: refresh,
     });
     const holdMutation = useMutation({
         mutationFn: ({lessonId, reason}) => ownerSettlementsApi.hold(lessonId, {reason}),
@@ -95,6 +90,19 @@ export default function SettlementBoard() {
         : isClosed ? `${formatDateTime(data.closed_at, '.')} 에 마감했어요. 뒤에 풀린 수업은 추가로 확정할 수 있어요.`
         : `마감 예정일은 ${data.due_on.replaceAll('-', '.')} 이에요. 마감하면 금액이 확정돼요.`;
 
+    // 확인창에 보인 합계와 건수를 같이 보낸다. 그 사이 대상이 바뀌면 서버가 확정하지 않는다
+    const confirmClose = async () => {
+        const values = {month, expected_amount: data.ready_amount, expected_count: readyCount};
+        const isConfirmed = await showConfirm({
+            title: isClosed ? `${monthLabel} 정산을 추가로 확정할까요?` : `${monthLabel} 정산을 마감할까요?`,
+            description: `수업 ${readyCount}건, ${formatWon(data.ready_amount)}을 확정해요. 확정한 금액은 바꿀 수 없어요. 돈은 보내지 않아요.`,
+            confirmLabel: isClosed ? '추가 확정' : '마감하기',
+            cancelLabel: '취소',
+        });
+
+        if (isConfirmed) closeMutation.mutate(values);
+    };
+
     return (
         <>
             <div className="flex flex-wrap items-center justify-between gap-[12px]">
@@ -107,7 +115,7 @@ export default function SettlementBoard() {
                         <ThemeImg className={`pointer-events-none absolute top-1/2 right-[10px] size-[18px] -translate-y-1/2 ${selectChevronClassName}`} src="/images/owner-common/icon_select.svg" darkSrc="/images/owner-common/icon_select_dark.svg" width={18} height={18} alt=""/>
                     </div>
                     <Link href="/owner/settings/settlement" className={settingsCardButtonClassName}>정산 설정</Link>
-                    <button type="button" onClick={() => setIsCloseModalOpen(true)} disabled={data === undefined || !data.is_ended || hasMissingRate || readyCount === 0 || closeMutation.isPending} className={`flex h-[40px] cursor-pointer items-center rounded-[10px] bg-[var(--prot-color-brand-primary)] px-[16px] font-bold whitespace-nowrap text-[color:var(--prot-color-surface-default)] disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)] ${bodySmallClassName}`}>
+                    <button type="button" onClick={confirmClose} disabled={data === undefined || !data.is_ended || hasMissingRate || readyCount === 0 || closeMutation.isPending} className={`flex h-[40px] cursor-pointer items-center rounded-[10px] bg-[var(--prot-color-brand-primary)] px-[16px] font-bold whitespace-nowrap text-[color:var(--prot-color-surface-default)] disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)] ${bodySmallClassName}`}>
                         {isClosed ? '추가 확정' : `${monthLabel} 정산 마감`}
                     </button>
                 </div>
@@ -137,17 +145,6 @@ export default function SettlementBoard() {
                 </>
             )}
 
-            <ConfirmModal
-                isOpen={isCloseModalOpen}
-                onClose={() => setIsCloseModalOpen(false)}
-                title={isClosed ? `${monthLabel} 정산을 추가로 확정할까요?` : `${monthLabel} 정산을 마감할까요?`}
-                description={`수업 ${readyCount}건, ${formatWon(data?.ready_amount ?? 0)}을 확정해요. 확정한 금액은 바꿀 수 없어요. 돈은 보내지 않아요.`}
-                confirmLabel={isClosed ? '추가 확정' : '마감하기'}
-                onConfirm={() => closeMutation.mutate({expected_amount: data.ready_amount, expected_count: readyCount})}
-                isConfirmDisabled={closeMutation.isPending}
-                cancelLabel="취소"
-                onCancel={() => setIsCloseModalOpen(false)}
-            />
             <SettlementHoldModal lesson={holdLesson} isPending={holdMutation.isPending} onHold={(reason, onSuccess) => holdMutation.mutate({lessonId: holdLesson.id, reason}, {onSuccess})} onClose={() => setHoldLesson(null)}/>
         </>
     );
