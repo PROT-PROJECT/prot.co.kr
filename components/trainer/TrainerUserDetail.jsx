@@ -177,7 +177,7 @@ export default function TrainerUserDetail({centerUserId}) {
                 <CoachingMemoSheet isOpen={isMemoSheetOpen} onClose={() => setIsMemoSheetOpen(false)} centerUserId={centerUserId} memo={trainerUser.coaching_memo}/>
             </section>
 
-            <HealthRecordSection centerUserId={centerUserId}/>
+            <HealthRecordSection centerUserId={centerUserId} memberName={trainerUser.center_user.name}/>
 
             {/* Figma 코칭 메모 카드는 묶음 상자보다 7px 아래로 나와 있어서, 다음 묶음은 카드 아래 끝에서 25px 떨어져 있다 */}
             <section className="mt-[25px]">
