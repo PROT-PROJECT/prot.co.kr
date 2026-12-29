@@ -62,7 +62,7 @@ function CenterUserImport() {
     const queryClient = useQueryClient();
     const [isOpen, setIsOpen] = useState(false);
     const [centerId, setCenterId] = useState('');
-    const centersQuery = useQuery({queryKey: ['/api/admin/centers', 'options'], queryFn: async () => (await fetchAllAdminPages('/api/admin/centers')).map(center => ({value: String(center.id), label: center.name})), enabled: isOpen});
+    const centersQuery = useQuery({queryKey: ['/api/admin/centers', 'import-options'], queryFn: async () => (await fetchAllAdminPages('/api/admin/centers')).map(center => ({value: String(center.id), label: `${center.name} (${center.code})`})), enabled: isOpen});
 
     return (
         <>
