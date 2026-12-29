@@ -25,6 +25,7 @@ const menuItems = [
     {key: 'trainers', label: '트레이너 관리', href: '/owner/trainers', paths: ['/owner/trainers'], icon: 'nav_trainers', countKey: 'trainers_count'},
     {key: 'notices', label: '공지/이벤트', href: '/owner/notices', paths: ['/owner/notices'], icon: 'nav_notices'},
     {key: 'payments', label: '결제 내역', href: '/owner/payments', paths: ['/owner/payments'], icon: 'nav_payments'},
+    {key: 'settlements', label: '월 정산', href: '/owner/settlements', paths: ['/owner/settlements'], icon: 'nav_payments'},
     {key: 'points', label: '포인트/쿠폰', href: '/owner/points', paths: ['/owner/points'], icon: 'nav_payments'},
 ];
 
