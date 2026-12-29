@@ -29,7 +29,7 @@ export default function AdminCenterMetrics() {
     if (!centers?.length) return null;
 
     return (
-        <section className="min-w-0 lg:flex-[2]">
+        <section className="min-w-0 min-[1440px]:flex-1">
             <h2 className={`mb-[10px] text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] font-extrabold ${primaryTextClassName}`}>지점별 현황</h2>
             <div className={`overflow-x-auto px-[20px] py-[8px] ${cardClassName}`}>
                 <table className={`w-full text-left text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] whitespace-nowrap ${primaryTextClassName}`}>

@@ -88,10 +88,11 @@ export default function Page() {
                     </SummaryCard>
                 )}
             </div>
-            <div className="flex flex-col gap-[16px] lg:flex-row lg:items-start">
+            {/* 표가 잘리지 않게 시안 폭(1441px)부터 옆에 놓는다 */}
+            <div className="flex flex-col gap-[16px] min-[1440px]:flex-row min-[1440px]:items-start">
                 {canSeeCenters && <AdminCenterMetrics/>}
                 {todos.length > 0 && (
-                    <section className="min-w-0 lg:flex-1">
+                    <section className="min-w-0 min-[1440px]:w-[300px] min-[1440px]:flex-none">
                         <h2 className={headingClassName}>처리할 일</h2>
                         <div className={`px-[20px] py-[4px] ${cardClassName}`}>
                             {todos.map(item => <DashboardCount key={item.label} {...item} isRow/>)}
