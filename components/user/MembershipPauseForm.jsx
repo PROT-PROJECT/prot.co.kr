@@ -21,6 +21,9 @@ const pausesQueryKey = ['membership-pauses'];
 const inputClassName = 'h-[40px] rounded-[10px] bg-transparent text-right font-bold text-[#E25241]';
 const subClassName = `mt-[4px] ${flowSubClassName}`;
 
+// 이용 지점에서 PT 이용권만 멈추면 센터 출입은 그대로 된다
+const isPtOnly = tickets => tickets.length > 0 && !tickets.some(ticket => ticket.kind === 'membership');
+
 function Screen(props) {
     return <FlowScreen fallbackHref="/mypage/membership" {...props}/>;
 }
@@ -146,7 +149,7 @@ export default function MembershipPauseForm() {
                 footer={<button type="button" onClick={() => releaseMutation.mutate()} disabled={releaseMutation.isPending} className={flowPrimaryClassName}>휴회 해제하고 바로 이용하기</button>}
             >
                 <FlowSection title={`실제로 쉰 ${usedDays}일만 연장해요`}>
-                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={`${shortDate(ticket.ended_on)} → ${shortDate(addDays(ticket.new_ended_on, -returnedDays))}`}/>)}
+                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={`${shortDate(ticket.ended_on)} → ${shortDate(addDays(ticket.new_ended_on, -Math.min(returnedDays, ticket.pushed_days ?? returnedDays)))}`}/>)}
                 </FlowSection>
                 <FlowSection title="남은 휴회 한도">
                     <PauseRow label="돌려받는 일수" value={`${returnedDays}일`} isAccent/>
@@ -182,7 +185,7 @@ export default function MembershipPauseForm() {
             <Screen
                 title="휴회 내역" badge={isPausedNow ? '휴회 중' : '휴회 예정'}
                 heading={isPausedNow ? `${monthDay(addDays(approved.ended_on, 1))}부터 다시 이용해요` : `${monthDay(approved.started_on)}부터 휴회해요`}
-                description="휴회 중에는 출입과 수업이 제한돼요."
+                description={isPtOnly(approved.tickets) ? '휴회 중에는 수업이 제한돼요.' : '휴회 중에는 출입과 수업이 제한돼요.'}
                 footer={<>
                     <button type="button" onClick={() => setView('history')} className={flowSecondaryClassName}>휴회 내역</button>
                     {isPausedNow && <button type="button" onClick={() => setView('release')} className={flowPrimaryClassName}>조기 해제하기</button>}
@@ -215,7 +218,7 @@ export default function MembershipPauseForm() {
                     </FlowSection>
                     <Cancellations title={`승인 시 취소될 PT ${preview.cancellations.length}건`} rows={preview.cancellations} isPreview/>
                     <FlowSection title="휴회 기간에는">
-                        <p>센터에 입장하거나 수업을 받을 수 없어요.</p>
+                        <p>{isPtOnly(preview.tickets) ? '수업을 받을 수 없어요.' : '센터에 입장하거나 수업을 받을 수 없어요.'}</p>
                         <p>승인 전까지는 이용권이 유지돼요.</p>
                     </FlowSection>
                 </>}
