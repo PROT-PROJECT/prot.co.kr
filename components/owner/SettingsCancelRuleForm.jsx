@@ -92,7 +92,7 @@ function CancelRuleForm({center, className}) {
         || isRestorable !== saved.is_booking_restorable
         || effectiveOn !== saved.effective_on
         || confirmHours !== String(center.lesson_confirm_hours);
-    const canSave = (isChanged || asksExisting) && (!asksExisting || changeReason.trim() !== '') && effectiveOn >= today && Number(confirmHours) >= 1 && Number(confirmHours) <= 168 && !saveMutation.isPending;
+    const canSave = (isChanged || asksExisting) && (!asksExisting || changeReason.trim() !== '') && effectiveOn >= today && Number.isInteger(Number(confirmHours)) && Number(confirmHours) >= 1 && Number(confirmHours) <= 168 && !saveMutation.isPending;
     const startLabel = effectiveOn > today ? `${effectiveOn.replaceAll('-', '.')}부터` : '지금부터';
 
     return (
