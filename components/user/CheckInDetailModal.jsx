@@ -9,7 +9,7 @@ import {FormatWorkoutType} from "@/enums/types";
 
 // 서버는 최고 무게와 반복 합만 줘서 세트마다의 값처럼 쓰지 않는다. 무게나 횟수가 없는 운동(유산소)은 있는 것만 쓴다
 const formatExercise = ({max_weight: weight, total_reps: reps, set_count: sets}) => [
-    Number(weight) > 0 ? `최고 ${formatWorkoutWeight(Number(weight))}kg` : null,
+    Number(weight) > 0 ? `최고 ${formatWorkoutWeight(Number(weight))}` : null,
     reps > 0 ? `총 ${reps}회` : null,
     `${sets}세트`,
 ].filter(part => part !== null).join(' · ');
