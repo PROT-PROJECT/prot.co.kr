@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {formatMemberSchedule} from "@/components/trainer/trainerBookingFormat";
@@ -32,9 +32,27 @@ export default function useTrainerBookingResponse(onSettled = () => {}) {
     const [dialog, setDialog] = useState(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
 
+    const isMountedRef = useRef(true);
+
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+        };
+    }, []);
+
     const openDialog = (nextDialog) => {
+        // 화면을 떠난 뒤 온 응답은 창을 그릴 곳이 없어 공용 알림으로 알린다
+        if (!isMountedRef.current) return showAlert({title: nextDialog.title, description: nextDialog.description});
         setDialog(nextDialog);
         setIsDialogOpen(true);
+    };
+
+    // 이미 처리 내역이 있는 화면이면 주소를 바꾸지 않고 바로 내린다 (주소에 #responded 가 남아 있으면 다시 이동해도 움직이지 않는다)
+    const goToResponded = () => {
+        const section = document.getElementById('responded');
+        if (section) section.scrollIntoView();
+        else router.replace(respondedPath);
     };
 
     const openResult = (booking, isAccepted) => openDialog(isAccepted ? {
@@ -48,7 +66,7 @@ export default function useTrainerBookingResponse(onSettled = () => {}) {
         title: '예약을 거절했어요',
         description: `${booking.center_user.name} 회원에게 거절 알림을 보냈어요.\n처리 내역에서 확인할 수 있어요.`,
         confirmLabel: '거절 내역 보기',
-        onConfirm: () => router.replace(respondedPath),
+        onConfirm: goToResponded,
         cancelLabel: '신청 목록으로',
         onCancel: () => router.replace(listPath),
     });
@@ -66,6 +84,8 @@ export default function useTrainerBookingResponse(onSettled = () => {}) {
     };
 
     const mutation = useMutation({
+        // 오프라인에서 눌러도 요청을 붙잡아 두지 않고 바로 실패시켜 안내한다
+        networkMode: 'always',
         mutationFn: ({booking, isAccepted}) => {
             const config = {...SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG, skipErrorPage: true, skipAlertMessages: [lessonOverlapMessage, alreadyRespondedMessage]};
 
@@ -73,7 +93,8 @@ export default function useTrainerBookingResponse(onSettled = () => {}) {
         },
         onSuccess: (response, {booking, isAccepted}) => {
             onSettled();
-            openResult(booking, isAccepted);
+            // 그 사이 회원이 시간을 바꿨을 수 있어 승인 응답의 값으로 덮는다 (응답에는 회원 정보가 없어 합친다)
+            openResult({...booking, ...response.data.data}, isAccepted);
             return Promise.all([
                 queryClient.invalidateQueries({queryKey: ['trainer', 'pt-bookings']}),
                 queryClient.invalidateQueries({queryKey: ['trainer', 'lessons']}),
@@ -89,10 +110,14 @@ export default function useTrainerBookingResponse(onSettled = () => {}) {
                 description: `${error.response === undefined ? '네트워크 연결이 끊어졌어요. ' : ''}처리 내역을 확인한 뒤 다시 시도해 주세요.`,
                 confirmLabel: '처리 내역 확인',
                 onConfirm: () => {
+                    // 끊긴 채 화면을 옮기면 앱의 오프라인 화면으로 바뀔 수 있다
+                    if (!navigator.onLine) return showAlert({title: '아직 연결되지 않았어요', description: '연결을 확인한 뒤 다시 시도해 주세요.'});
                     queryClient.invalidateQueries({queryKey: ['trainer', 'pt-bookings']});
-                    router.replace(respondedPath);
+                    goToResponded();
                 },
                 cancelLabel: '닫기',
+                // 서버 오류는 연결이 살아 있어 다시 받을 계기가 없으므로 닫을 때 받는다
+                onCancel: error.response && (() => queryClient.invalidateQueries({queryKey: ['trainer', 'pt-bookings']})),
             });
             if (isRejectedWith(error, lessonOverlapMessage)) showAlert({title: '이 시간에 다른 수업이 있어요', description: '겹치는 수업을 확인해주세요'});
             if (isRejectedWith(error, alreadyRespondedMessage)) openAlreadyResponded(booking.id);
