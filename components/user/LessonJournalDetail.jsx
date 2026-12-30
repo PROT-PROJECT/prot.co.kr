@@ -95,7 +95,7 @@ export default function LessonJournalDetail({lessonId}) {
                             <ExerciseCardHead>
                                 <h3 className={exerciseNameClassName}>{journalExercise.exercise.name}</h3>
                                 {/* 대표 세트. 기록한 세트가 없으면 줄을 그리지 않는다 */}
-                                <ExerciseBestSet bestSet={journalExercise.best_set} className="mt-[1.227px]"/>
+                                <ExerciseBestSet bestSet={journalExercise.best_set} separator="·" className="mt-[1.227px]"/>
                             </ExerciseCardHead>
                             {/* 코멘트는 선택 입력이라 쓰지 않은 운동은 코멘트 상자를 그리지 않는다 */}
                             {journalExercise.comment && <TrainerCommentBox comment={journalExercise.comment} className={commentBoxClassName}/>}

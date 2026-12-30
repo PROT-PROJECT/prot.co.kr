@@ -130,7 +130,7 @@ export default function ConsultForm() {
             </div>
 
             <ScheduleSubmitBar summary={summary} price={CONSULT_PRICE} canSubmit={canSubmit} onSubmit={submit}>
-                문의하기
+                방문 상담 신청하기
             </ScheduleSubmitBar>
         </>
     );
