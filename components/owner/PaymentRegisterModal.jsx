@@ -243,7 +243,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                                 ['판매 금액', formatWon(product.price), true],
                                 ['수업', `${product.lesson_count}회 × ${formatWon(Math.round(product.price / product.lesson_count))}`],
                                 ['담당 트레이너', product.trainer.name],
-                                ['휴회', product.valid_days === 0 ? '남은 횟수 유지' : '회원권과 함께 멈춤'],
+                                ['동시 휴회', product.valid_days === 0 ? '남은 횟수 유지' : '회원권과 함께 멈춤'],
                                 ['현장 전자계약', '-'],
                             ]}/>
                         )}
