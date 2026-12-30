@@ -1,5 +1,7 @@
 'use client';
 
+import {showToast} from "@/lib/util/toast";
+import {showConfirm} from "@/lib/util/dialog";
 import Link from "next/link";
 import {useId, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
@@ -40,10 +42,13 @@ const useSettingMutation = mutationFn => {
 
     return useMutation({
         mutationFn,
-        onSuccess: () => Promise.all([
-            queryClient.invalidateQueries({queryKey}),
-            queryClient.invalidateQueries({queryKey: ['owner', 'settlements']}),
-        ]),
+        onSuccess: () => {
+            showToast('변경 사항을 저장했습니다.');
+            return Promise.all([
+                queryClient.invalidateQueries({queryKey}),
+                queryClient.invalidateQueries({queryKey: ['owner', 'settlements']}),
+            ]);
+        },
     });
 };
 
@@ -82,7 +87,10 @@ export default function SettingsSettlementForm({className = ''}) {
 
             <div className="mt-[16px] grid grid-cols-[minmax(240px,300px)_minmax(0,1fr)] items-start gap-[16px]">
                 <section aria-label="트레이너" className={`p-[18px] ${settingsCardClassName}`}>
-                    <h3 className={settingsCardTitleClassName}>트레이너</h3>
+                    <div className="flex items-center justify-between gap-[8px]">
+                        <h3 className={settingsCardTitleClassName}>트레이너</h3>
+                        {settlement !== undefined && <span className={`flex-none ${captionClassName} ${secondaryTextClassName}`}>이번 달 수업 {[...lessonCounts.values()].filter(Boolean).length}명</span>}
+                    </div>
                     <ul className="mt-[12px] flex flex-col gap-[8px]">
                         {data.trainers.map(trainer => {
                             const isSelected = trainer === selected;
@@ -168,6 +176,16 @@ function TrainerPanel({trainer}) {
     const isChanged = employmentType !== savedType || payRate !== savedRate;
     const isRateValid = payRate === '' || (Number.isInteger(Number(payRate)) && Number(payRate) >= 0 && Number(payRate) <= 100);
     const cancel = () => setEdits({});
+    // Figma 18 정산 조건 / 저장 확인
+    const confirmSave = async () => {
+        const isConfirmed = await showConfirm({
+            title: '변경한 조건을 저장할까요?',
+            description: '새 조건은 아직 마감하지 않은 수업에 적용합니다. 이미 마감한 정산액은 바뀌지 않습니다.',
+            confirmLabel: '조건 저장',
+            cancelLabel: '다시 확인',
+        });
+        if (isConfirmed) saveMutation.mutate(undefined, {onSuccess: cancel});
+    };
 
     return (
         <section aria-labelledby={`${fieldId}-title`} inert={saveMutation.isPending} className={`p-[24px] ${settingsCardClassName}`}>
@@ -176,6 +194,20 @@ function TrainerPanel({trainer}) {
                 <span className={`flex h-[24px] items-center rounded-[8px] bg-[rgba(15,23,42,0.06)] px-[10px] font-semibold dark:bg-[rgba(255,255,255,0.08)] ${captionClassName} ${trainer.pay_rate === null ? brandTextClassName : secondaryTextClassName}`}>
                     {trainer.pay_rate === null ? '지급률 미설정 (100%로 계산)' : `현재 ${trainer.pay_rate}%`}
                 </span>
+                {/* 상품별 수업료, 공제 항목, 기본급, 판매수당, 적용 시작일, 예외 조건은 서버에 없어 자리만 둔다 */}
+                <div className="ml-auto flex gap-[8px]">
+                    <button type="button" disabled className={settingsCardButtonClassName}>상품별 수업료</button>
+                    <button type="button" disabled className={settingsCardButtonClassName}>공제 항목</button>
+                </div>
+            </div>
+
+            <div className="mt-[20px] grid grid-cols-3 gap-[12px]">
+                {['기본급', '판매수당', '적용 시작일'].map(label => (
+                    <label key={label} className={labelClassName}>
+                        {label}
+                        <input type="text" disabled value="-" readOnly className={`mt-[8px] h-[40px] opacity-60 ${fieldClassName}`}/>
+                    </label>
+                ))}
             </div>
 
             <span className={`mt-[20px] ${labelClassName}`}>고용 형태</span>
@@ -192,22 +224,29 @@ function TrainerPanel({trainer}) {
                     <p className={settingsCardDescriptionClassName}>0~100% 사이로 입력해 주세요.</p>
                 </div>
                 <div className="flex flex-none items-center gap-[6px]">
-                    <input id={`${fieldId}-rate`} type="number" min={0} max={100} placeholder="미설정" value={payRate} onChange={event => setPayRate(event.target.value)} className={`h-[40px] !w-[100px] text-right ${fieldClassName}`}/>
+                    <input id={`${fieldId}-rate`} type="number" min={0} max={100} placeholder="미설정" value={payRate} onChange={event => setPayRate(event.target.value)} aria-invalid={!isRateValid} className={`h-[40px] !w-[100px] text-right ${fieldClassName} ${isRateValid ? '' : '!border-[var(--prot-color-brand-primary)]'}`}/>
                     <span className={`${bodySmallClassName} ${secondaryTextClassName}`}>%</span>
                 </div>
             </div>
             {/* 비워 두면 서버는 100% 로 계산한다. 손잡이를 0 에 두되 흐리게 그려 0% 와 구분한다 */}
-            <input type="range" aria-label={`${trainer.name} 기본 수업료 비율 조절`} min={0} max={100} value={payRate === '' || !isRateValid ? 0 : payRate} onChange={event => setPayRate(event.target.value)} className={`mt-[16px] w-full cursor-pointer accent-[var(--prot-color-brand-primary)] ${payRate === '' ? 'opacity-40' : ''}`}/>
+            <input type="range" aria-label={`${trainer.name} 기본 수업료 비율 조절`} min={0} max={100} value={payRate === '' ? 0 : Math.min(100, Math.max(0, Number(payRate)))} onChange={event => setPayRate(event.target.value)} className={`mt-[16px] w-full cursor-pointer accent-[var(--prot-color-brand-primary)] ${payRate === '' ? 'opacity-40' : ''}`}/>
             <div aria-hidden="true" className={`flex justify-between ${captionClassName} ${secondaryTextClassName}`}>
                 {[0, 25, 50, 75, 100].map(tick => <span key={tick} className={String(tick) === payRate ? `font-bold ${brandTextClassName}` : ''}>{tick}%</span>)}
             </div>
-            <p className={`mt-[20px] rounded-[14px] bg-[rgba(15,23,42,0.03)] px-[18px] py-[14px] break-keep dark:bg-[rgba(255,255,255,0.04)] ${bodySmallClassName} ${secondaryTextClassName}`}>
-                수업료 = 이용권 회당 단가 × 지급률. 지급률을 정해야 그 트레이너의 정산을 마감할 수 있어요.
+            <p className={`mt-[20px] rounded-[14px] bg-[rgba(15,23,42,0.03)] px-[18px] py-[14px] break-keep dark:bg-[rgba(255,255,255,0.04)] ${bodySmallClassName} ${isRateValid ? secondaryTextClassName : brandTextClassName}`}>
+                {isRateValid ? '수업료 = 이용권 회당 단가 × 지급률. 지급률을 정해야 그 트레이너의 정산을 마감할 수 있어요.' : '기본 비율을 0% 이상 100% 이하 정수로 입력해 주세요.'}
             </p>
 
+            <div className={`mt-[20px] flex items-center justify-between gap-[12px] border-t pt-[20px] ${borderColorClassName}`}>
+                <div className="min-w-0">
+                    <p className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>상품별 예외 조건</p>
+                    <p className={settingsCardDescriptionClassName}>상품별로 지급률 또는 회당 고정액 하나만 적용합니다.</p>
+                </div>
+                <button type="button" disabled className={settingsCardButtonClassName}>예외 추가</button>
+            </div>
             <div className="mt-[20px] flex justify-end gap-[8px]">
                 <button type="button" onClick={cancel} disabled={!isChanged || saveMutation.isPending} className={settingsCardButtonClassName}>취소</button>
-                <button type="button" onClick={() => saveMutation.mutate(undefined, {onSuccess: cancel})} disabled={!isChanged || !isRateValid || saveMutation.isPending} className={modalSaveButtonClassName}>조건 저장</button>
+                <button type="button" onClick={confirmSave} disabled={!isChanged || !isRateValid || saveMutation.isPending} className={modalSaveButtonClassName}>조건 저장</button>
             </div>
         </section>
     );

@@ -1,5 +1,6 @@
 'use client';
 
+import {showToast} from "@/lib/util/toast";
 import {useEffect, useId} from "react";
 import {useForm, useWatch} from "react-hook-form";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
@@ -85,6 +86,7 @@ export default function SettingsMembershipModal({mode, isOpen, onClose, membersh
     const saveMutation = useMutation({
         mutationFn: values => (isEdit ? ownerMembershipProductsApi.update(membership.id, toProductParams(values, hasPartnerField)) : ownerMembershipProductsApi.store(toProductParams(values, hasPartnerField))),
         onSuccess: async () => {
+            if (isEdit) showToast('변경 사항을 저장했습니다.');
             await queryClient.invalidateQueries({queryKey: ownerMembershipProductsQueryKey});
             onClose();
         },

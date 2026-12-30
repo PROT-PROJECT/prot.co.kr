@@ -26,6 +26,7 @@ import {findCenterLocation} from "@/lib/util/kakaoMap";
 import Regex from "@/lib/util/regex";
 import {getNameInitial, getTodayWeekday} from "@/lib/util/utils";
 import {addressSearchButtonClassName, bodySmallClassName, borderColorClassName, labelClassName, labelSmallClassName, outlineButtonClassName, primaryTextClassName, settingsCardClassName, textareaClassName} from "@/components/owner/ownerClassNames";
+import {showToast} from "@/lib/util/toast";
 
 // 헬스장 정보 설정 본문. 기본 정보 카드, 운영 시간 카드, 아래 버튼 줄과 띄우는 미리보기 패널, 이미지 편집 모달
 // Figma 설정01_헬스장 정보(1:14584), 다크(31:37475). 좌표는 카드 테두리(1.717px) 안쪽 기준이다
@@ -289,6 +290,7 @@ function GymInfoFields({center, operationHours, onRestart, className}) {
         },
         onSuccess: async ({isLocationMissing}) => {
             if (isLocationMissing) showAlert(CENTER_LOCATION_MISSING_ALERT);
+            else showToast('변경 사항을 저장했습니다.');
             await Promise.all([
                 queryClient.invalidateQueries({queryKey: ownerCenterQueryKey}),
                 queryClient.invalidateQueries({queryKey: ownerCentersQueryKey}),

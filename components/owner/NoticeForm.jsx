@@ -20,6 +20,7 @@ import {IMAGE_UPLOAD_ACCEPT, NOTICE_DELETE_CONFIRM} from "@/lib/util/constants";
 import {formatDate, formatDateTime, hasEditorContent} from "@/lib/util/utils";
 import {showConfirm} from "@/lib/util/dialog";
 import {bodySmallClassName, captionClassName, errorTextClassName, labelClassName, labelSmallClassName, primaryTextClassName, secondaryTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
+import {showToast} from "@/lib/util/toast";
 
 // 공지·이벤트 게시글 작성(1:14114, 다크 31:36892)과 수정(1:14263, 다크 31:37041) 화면. 두 시안은 제목, 아래 버튼 문구만 다르다
 //   수정 시안만 임시저장 버튼 글자가 Bold 이고 노출 대상 글자가 Bold 이거나 14px 라서 작성 시안(12px SemiBold)으로 맞췄다
@@ -198,7 +199,10 @@ function NoticeFields({notice}) {
             const params = toNoticeParams(getValues(), images, status);
             return isEdit ? ownerNoticesApi.update(notice.id, params) : ownerNoticesApi.store(params);
         },
-        onSuccess: async () => {
+        onSuccess: async (response, status) => {
+            if (status === NoticeStatus.DRAFT) showToast('게시글을 임시저장했습니다.');
+            else if (status === NoticeStatus.SCHEDULED) showToast('예약 발행을 설정했습니다.');
+            else if (isEdit) showToast('변경 사항을 저장했습니다.');
             await queryClient.invalidateQueries({queryKey: ['owner', 'notices']});
             router.replace('/owner/notices');
         },
@@ -207,6 +211,7 @@ function NoticeFields({notice}) {
     const deleteMutation = useMutation({
         mutationFn: () => ownerNoticesApi.destroy(notice.id),
         onSuccess: async () => {
+            showToast('게시글을 삭제했습니다.');
             await Promise.all([
                 queryClient.invalidateQueries({queryKey: ['owner', 'notices', 'list']}),
                 queryClient.invalidateQueries({queryKey: ['owner', 'notices', 'summary']}),
@@ -222,12 +227,28 @@ function NoticeFields({notice}) {
         if (isConfirmed) deleteMutation.mutate();
     };
 
+    // 예약 발행은 한 번 묻는다 (Figma 15 공지 / 예약 확인)
+    const confirmPublish = async () => {
+        if (values.status === NoticeStatus.SCHEDULED) {
+            const isConfirmed = await showConfirm({
+                title: '공지 발행을 예약할까요?',
+                description: `${values.publishDate} ${values.publishTime}에 게시됩니다. ${values.title.trim()}`,
+                confirmLabel: '예약하기',
+                cancelLabel: '취소',
+            });
+            if (!isConfirmed) return;
+        }
+        saveMutation.mutate(values.status);
+    };
+
     const isSaving = saveMutation.isPending || deleteMutation.isPending;
     const isTitleEmpty = values.title.trim() === '';
     // 기간 종료일이 시작일보다 앞이면 저장 버튼을 막고 칸 아래에 안내한다 (날짜 입력칸 값은 'YYYY-MM-DD' 라 글자 순서가 날짜 순서다)
     const isPeriodReversed = values.startedOn !== '' && values.endedOn !== '' && values.endedOn < values.startedOn;
     const canSaveDraft = !isTitleEmpty && values.audiences.length > 0 && !isPeriodReversed;
-    const canPublish = canSaveDraft && hasEditorContent(values.description) && (values.status !== NoticeStatus.SCHEDULED || (values.publishDate !== '' && values.publishTime !== ''));
+    // 종료일이 지난 뒤에 발행하면 두 서버 모두 끝난 글로 봐 앱에 나오지 않는다
+    const isPublishAfterEnd = values.status === NoticeStatus.SCHEDULED && values.endedOn !== '' && values.publishDate > values.endedOn;
+    const canPublish = canSaveDraft && !isPublishAfterEnd && hasEditorContent(values.description) && (values.status !== NoticeStatus.SCHEDULED || (values.publishDate !== '' && values.publishTime !== ''));
 
     // 연달아 눌러도 앞서 바꾼 값 위에서 바꾸도록 지금 폼 값을 읽는다
     const toggleAudience = audience => {
@@ -287,7 +308,7 @@ function NoticeFields({notice}) {
                     {/* 게시하기(작성), 저장하기(수정) (PROT / Controls Kind=Confirm). 다크 시안은 그림자가 없고 체크 아이콘이 회색이다 */}
                     <button
                         type="button"
-                        onClick={() => saveMutation.mutate(values.status)}
+                        onClick={confirmPublish}
                         disabled={!canPublish || isSaving}
                         className={`flex h-[37.988px] w-[99.922px] flex-none cursor-pointer items-center justify-center gap-[10.992px] rounded-[14.33px] bg-[var(--prot-color-brand-primary)] font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-40 ${labelSmallClassName} text-[color:var(--prot-color-surface-default)] drop-shadow-[0px_5.732px_8.598px_rgba(245,67,54,0.2)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none`}
                     >
@@ -438,7 +459,7 @@ function NoticeFields({notice}) {
 
                     {/* 예약 발행 날짜와 시각 (Figma 13 예약 발행). 브라우저 기본 입력칸이다 */}
                     {values.status === NoticeStatus.SCHEDULED && (
-                        <section aria-label="예약 발행 시각" className={`flex gap-[8px] p-[16px] dark:drop-shadow-none ${sideCardClassName}`}>
+                        <section aria-label="예약 발행 시각" className={`flex flex-wrap gap-[8px] p-[16px] dark:drop-shadow-none ${sideCardClassName}`}>
                             <label className="min-w-0 flex-[145]">
                                 <span className={`mb-[8px] block font-bold ${bodySmallClassName} ${primaryTextClassName}`}>발행 날짜</span>
                                 <input type="date" {...register('publishDate')} className={`${dateInputClassName} px-[8px]!`}/>
@@ -447,6 +468,7 @@ function NoticeFields({notice}) {
                                 <span className={`mb-[8px] block font-bold ${bodySmallClassName} ${primaryTextClassName}`}>발행 시각</span>
                                 <input type="time" {...register('publishTime')} className={`${dateInputClassName} px-[8px]!`}/>
                             </label>
+                            {isPublishAfterEnd && <p className={`basis-full font-normal ${bodySmallClassName} ${errorTextClassName}`}>발행 날짜를 기간 종료일과 같은 날이나 그 전으로 넣어주세요.</p>}
                         </section>
                     )}
 
