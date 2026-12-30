@@ -56,7 +56,8 @@ export default function SatisfactionInboxModal({isOpen, onClose, trainers, initi
                     </span>
                 </label>
 
-                <div role="radiogroup" aria-label="조회 범위" className="mt-[12px] grid grid-cols-3 gap-[8px]">
+                <p aria-hidden="true" className="mt-[14px] font-bold">조회 범위</p>
+                <div role="radiogroup" aria-label="조회 범위" className="mt-[6px] grid grid-cols-3 gap-[8px]">
                     {filters.map(filter => (
                         <button key={filter.key} type="button" role="radio" aria-checked={filter.key === filterKey} onClick={() => setFilterKey(filter.key)} className={`${chipClassName} ${filter.key === filterKey ? 'border-transparent bg-[var(--prot-color-brand-primary)] text-white' : borderColorClassName}`}>
                             {data ? `${filter.label} ${data.filter(filter.match).length}` : filter.label}
@@ -68,7 +69,7 @@ export default function SatisfactionInboxModal({isOpen, onClose, trainers, initi
                 {rows?.length === 0 && <p className="mt-[16px]">응답이 없습니다</p>}
                 <ul className="mt-[14px] flex flex-col gap-[10px]">
                     {rows?.map(row => (
-                        <li key={row.id} className={`rounded-[12px] border p-[14px] ${borderColorClassName}`}>
+                        <li key={row.id} className="rounded-[14px] bg-[#fbfbfb] p-[16px] dark:bg-[#303030]">
                             <p className={`flex justify-between gap-[8px] ${captionClassName} ${secondaryTextClassName}`}>
                                 <span>{`${Number(row.scheduled_started_at.slice(5, 7))}월 ${Number(row.scheduled_started_at.slice(8, 10))}일 / ${row.scheduled_started_at.slice(11, 16)}`}</span>
                                 <span className="font-bold">{row.satisfaction === 'LIKE' ? '만족해요' : '아쉬워요'}</span>
