@@ -25,7 +25,8 @@ export const askDiscard = () => showConfirm({
  * ask: 묻는 창을 화면이 따로 그릴 때 넘긴다 (나가면 true 로 끝나는 Promise). 비우면 아래 '저장하지 않고 나갈까요?' 창이다
  * PC 브라우저의 뒤로가기 버튼, 새로고침, 탭 닫기는 묻지 않는다 (브라우저 기본 창으로만 물을 수 있어서다)
  */
-export default function useLeaveConfirm(isLeaveGuarded, ask = askDiscard) {
+// exemptPath: 이 주소로 시작하는 링크는 묻지 않는다 (편집 흐름 안의 하위 화면)
+export default function useLeaveConfirm(isLeaveGuarded, ask = askDiscard, exemptPath = null) {
     const router = useRouter();
     const askRef = useRef(ask);
 
@@ -59,6 +60,7 @@ export default function useLeaveConfirm(isLeaveGuarded, ask = askDiscard) {
             const url = new URL(anchor.href);
             const isSamePage = url.pathname === window.location.pathname && url.search === window.location.search;
             if (url.origin !== window.location.origin || isSamePage) return;
+            if (exemptPath !== null && url.pathname.startsWith(exemptPath)) return;
 
             event.preventDefault();
             confirmLeave().then(isConfirmed => {
@@ -73,5 +75,5 @@ export default function useLeaveConfirm(isLeaveGuarded, ask = askDiscard) {
             removeLeaveConfirm();
             document.removeEventListener('click', stopLinkLeave, true);
         };
-    }, [isLeaveGuarded, router]);
+    }, [isLeaveGuarded, router, exemptPath]);
 }

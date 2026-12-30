@@ -17,16 +17,28 @@ const buttons = [
 
 const subscribe = () => () => {};
 
+// 저장소는 브라우저에서만 읽을 수 있어 서버 렌더에서는 표시하지 않는다
+const useLastProvider = () => useSyncExternalStore(subscribe, () => localStorage.getItem(LAST_PROVIDER_KEY), () => null);
+
+// 트레이너 로그인 시안의 검은 말풍선 (왼쪽 꼬리)
+const darkBadgeClassName = 'absolute right-[10px] rounded-[100px] bg-[#141414] px-[10px] py-[4px] font-semibold text-[12px] leading-[16px] text-white before:absolute before:top-1/2 before:right-full before:-translate-y-1/2 before:border-y-[4px] before:border-r-[6px] before:border-y-transparent before:border-r-[#141414]';
+
+// 휴대폰 번호 버튼의 '최근 로그인'
+export function LastPhoneLoginBadge() {
+    return useLastProvider() === 'phone' ? <span className={darkBadgeClassName}>최근 로그인</span> : null;
+}
+
 // trainer: 트레이너앱 첫 화면
 export default function SocialLoginButtons({trainer = false}) {
-    // 저장소는 브라우저에서만 읽을 수 있어 서버 렌더에서는 표시하지 않는다
-    const lastProvider = useSyncExternalStore(subscribe, () => localStorage.getItem(LAST_PROVIDER_KEY), () => null);
+    const lastProvider = useLastProvider();
 
     return buttons.filter(({provider}) => SOCIAL_PROVIDERS[provider].clientId).map(({provider, label, className, icon}) => (
         <button key={provider} type="button" onClick={() => startSocialLogin(provider, {trainer})} className={`relative flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[100px] font-semibold text-[14px] leading-[20px] ${className}`}>
             <svg className="absolute left-[20px]" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{icon}</svg>
             {label}
-            {lastProvider === provider && <span className="absolute right-[10px] rounded-[100px] bg-white px-[10px] py-[4px] text-[12px] leading-[16px] text-[#191919] shadow-[0px_1px_3px_rgba(0,0,0,0.2)]">최근 로그인</span>}
+            {lastProvider === provider && (trainer
+                ? <span className={darkBadgeClassName}>최근 로그인</span>
+                : <span className="absolute right-[10px] rounded-[100px] bg-white px-[10px] py-[4px] text-[12px] leading-[16px] text-[#191919] shadow-[0px_1px_3px_rgba(0,0,0,0.2)]">최근 로그인</span>)}
         </button>
     ));
 }

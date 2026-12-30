@@ -4,7 +4,7 @@ import {useId, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
 import Skeleton from "@/components/app/Skeleton";
-import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName, dialogTitleClassName} from "@/components/owner/ownerClassNames";
+import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
 import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
 import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 
@@ -39,13 +39,14 @@ export default function SatisfactionInboxModal({isOpen, onClose, trainers, initi
             onClose={onClose}
             dimClassName="bg-[rgba(0,0,0,0.45)]"
             labelledBy={titleId}
-            panelClassName="flex max-h-[calc(100dvh-48px)] max-w-[560px] flex-col rounded-[var(--prot-shared-cornerradius-18,18px)] bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-background-main)]"
+            panelClassName="flex max-h-[calc(100dvh-48px)] max-w-[562px] flex-col rounded-[24px] bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-background-main)]"
         >
-            <h2 id={titleId} className={`px-[24px] pt-[24px] ${dialogTitleClassName}`}>대표 전용 의견함</h2>
+            <h2 id={titleId} className={`px-[26px] pt-[26px] font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>{isError ? '의견을 불러오지 못했습니다' : '대표 전용 의견함'}</h2>
 
-            <div className={`min-h-0 overflow-y-auto px-[24px] pt-[8px] pb-[24px] ${bodySmallClassName} ${primaryTextClassName}`}>
-                <p className={secondaryTextClassName}>{`${center?.name ?? '지금 센터'}에서 진행한 수업의 의견만 볼 수 있습니다.`}</p>
+            <div className={`min-h-0 overflow-y-auto px-[26px] pt-[8px] pb-[26px] ${bodySmallClassName} ${primaryTextClassName}`}>
+                <p className={secondaryTextClassName}>{isError ? '연결을 확인한 후 다시 시도해 주세요.' : `${center?.name ?? '지금 센터'}에서 진행한 수업의 의견만 볼 수 있습니다.`}</p>
 
+                {!isError && <>
                 <label className="mt-[14px] block font-bold">트레이너
                     <span className="relative mt-[6px] block">
                         <select value={selectedId ?? ''} onChange={event => setTrainerId(Number(event.target.value))} className={`h-[44px] w-full cursor-pointer appearance-none rounded-[12px] border bg-transparent pr-[56px] pl-[12px] ${borderColorClassName}`}>
@@ -55,7 +56,8 @@ export default function SatisfactionInboxModal({isOpen, onClose, trainers, initi
                     </span>
                 </label>
 
-                <div role="radiogroup" aria-label="조회 범위" className="mt-[12px] grid grid-cols-3 gap-[8px]">
+                <p aria-hidden="true" className="mt-[14px] font-bold">조회 범위</p>
+                <div role="radiogroup" aria-label="조회 범위" className="mt-[6px] grid grid-cols-3 gap-[8px]">
                     {filters.map(filter => (
                         <button key={filter.key} type="button" role="radio" aria-checked={filter.key === filterKey} onClick={() => setFilterKey(filter.key)} className={`${chipClassName} ${filter.key === filterKey ? 'border-transparent bg-[var(--prot-color-brand-primary)] text-white' : borderColorClassName}`}>
                             {data ? `${filter.label} ${data.filter(filter.match).length}` : filter.label}
@@ -64,16 +66,10 @@ export default function SatisfactionInboxModal({isOpen, onClose, trainers, initi
                 </div>
 
                 {isLoading && <Skeleton className="mt-[14px] h-[180px] rounded-[12px]"/>}
-                {isError && (
-                    <div role="alert" className="mt-[20px] text-center">
-                        <p className="font-bold">의견을 불러오지 못했습니다</p>
-                        <p className={secondaryTextClassName}>연결을 확인한 후 다시 시도해 주세요.</p>
-                    </div>
-                )}
                 {rows?.length === 0 && <p className="mt-[16px]">응답이 없습니다</p>}
                 <ul className="mt-[14px] flex flex-col gap-[10px]">
                     {rows?.map(row => (
-                        <li key={row.id} className={`rounded-[12px] border p-[14px] ${borderColorClassName}`}>
+                        <li key={row.id} className="rounded-[14px] bg-[#fbfbfb] p-[16px] dark:bg-[#303030]">
                             <p className={`flex justify-between gap-[8px] ${captionClassName} ${secondaryTextClassName}`}>
                                 <span>{`${Number(row.scheduled_started_at.slice(5, 7))}월 ${Number(row.scheduled_started_at.slice(8, 10))}일 / ${row.scheduled_started_at.slice(11, 16)}`}</span>
                                 <span className="font-bold">{row.satisfaction === 'LIKE' ? '만족해요' : '아쉬워요'}</span>
@@ -83,9 +79,10 @@ export default function SatisfactionInboxModal({isOpen, onClose, trainers, initi
                     ))}
                 </ul>
                 <p className={`mt-[14px] ${captionClassName} ${secondaryTextClassName}`}>수업 당시 센터의 대표만 열람할 수 있습니다.</p>
-                <div className="mt-[14px] flex gap-[8px]">
-                    {isError && <button type="button" onClick={onClose} className={`h-[44px] flex-1 cursor-pointer rounded-[100px] border font-semibold ${borderColorClassName}`}>닫기</button>}
-                    <button type="button" onClick={isError ? () => refetch() : onClose} className="h-[44px] flex-1 cursor-pointer rounded-[100px] bg-[var(--prot-color-brand-primary)] font-semibold text-white dark:bg-[var(--prot-dark-brand-primary)]">{isError ? '다시 시도' : '확인'}</button>
+                </>}
+                <div className={`mt-[20px] flex gap-[8px] border-t pt-[20px] ${borderColorClassName}`}>
+                    {isError && <button type="button" onClick={onClose} className={`h-[44px] w-[120px] flex-none cursor-pointer rounded-[14px] border font-semibold ${borderColorClassName}`}>닫기</button>}
+                    <button type="button" onClick={isError ? () => refetch() : onClose} className="h-[44px] flex-1 cursor-pointer rounded-[14px] bg-[var(--prot-color-brand-primary)] font-semibold text-white dark:bg-[var(--prot-dark-brand-primary)]">{isError ? '다시 시도' : '확인'}</button>
                 </div>
             </div>
         </CenterModal>

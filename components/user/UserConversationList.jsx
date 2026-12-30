@@ -3,7 +3,7 @@
 import {useInfiniteQuery} from "@tanstack/react-query";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
-import {EmptyNoticeWithLink} from "@/components/app/EmptyNoticeLink";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import {MessageListRow, MessageListSkeleton} from "@/components/app/MessageList";
 import {userConversationsQueryKey} from "@/hooks/useConversationQueries";
 import conversationsApi from "@/lib/api/conversationsApi";
@@ -29,7 +29,7 @@ export default function UserConversationList() {
     if (isError) return null;
 
     if (getTotal(data) === 0) {
-        return <EmptyNoticeWithLink className="mt-[40px]" notice="아직 주고받은 메시지가 없어요" href="/trainers" linkLabel="트레이너 찾기" isCentered/>;
+        return <UserEmptyState className="mt-[150px]" title="아직 나눈 대화가 없어요" description={'트레이너의 프로필에서 메시지를 눌러\n궁금한 점을 물어보세요.'} actionLabel="트레이너 찾기" href="/trainers"/>;
     }
 
     return (

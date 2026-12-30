@@ -21,7 +21,7 @@ export default function UserSignUpPrivacyNotice({onClose}) {
                 </PolicyList>
                 <PolicyOverlayButton Policy={UserPrivacyPolicy} label="개인정보 처리방침">개인정보 처리방침 전체 보기</PolicyOverlayButton>
                 <p>서비스 이용약관 동의와 광고성 정보 수신 동의는 동의한 문서의 버전과 일시, 동의한 이용 환경(iOS 앱, Android 앱, 웹 브라우저)을 함께 기록합니다.</p>
-                <p>광고성 정보 수신은 직접 선택할 수 있습니다. 동의하지 않아도 가입하거나 기본 기능을 이용할 수 있습니다. 예약 확인, 인증번호 등 서비스 이용에 필요한 안내는 별도로 받을 수 있습니다. 광고성 정보는 앱 푸시로만 보내며, 앱의 알림 설정에서 프로모션을 끄거나 고객센터에 수신 거부를 요청할 수 있습니다.</p>
+                <p>광고성 정보 수신은 직접 선택할 수 있습니다. 동의하지 않아도 가입하거나 기본 기능을 이용할 수 있습니다. 예약 확인, 인증번호 등 서비스 이용에 필요한 안내는 별도로 받을 수 있습니다. 광고성 정보는 앱 푸시로만 보내며, 앱의 알림 설정에서 광고 알림을 끄거나 고객센터에 수신 거부를 요청할 수 있습니다.</p>
             </PolicySection>
 
             <PolicySection title="헬스장 연결과 위치 기능">

@@ -18,7 +18,7 @@ export default function Page() {
                 <WithdrawNotice className="mt-[24px]"/>
 
                 <p className={`mt-[24px] font-normal whitespace-pre-line ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>
-                    {'지금까지 PROT를 사용해주셔서 감사합니다.\n\n회원님이 느끼셨던 점을 공유해주시면 더욱 건강한 서비스를 제공할 수 있도록 하겠습니다.'}
+                    {'탈퇴 사유를 알려주세요 (선택)\n\n사유를 고르지 않고 건너뛰어도 돼요.'}
                 </p>
 
                 <WithdrawForm/>

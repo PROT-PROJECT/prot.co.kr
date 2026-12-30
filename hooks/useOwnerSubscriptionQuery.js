@@ -21,11 +21,15 @@ export const invalidateOwnerSubscription = (queryClient) => Promise.all([
     queryClient.invalidateQueries({queryKey: ['owner', 'centers']}),
 ]);
 
-// 지금 센터의 계약 조건 (없으면 null). 계약 조건을 모르는 예전 서버에서는 오류 화면 없이 조건이 없는 것으로 둔다
+// 지금 센터의 계약 조건 (없으면 null). 계약 조건을 모르는 예전 서버(404)는 조건이 없는 것으로 둔다
+// 다른 실패는 조건이 있는지 모르는 것이라 data 를 비워 둔다. 없는 것으로 두면 계약 센터에 결제 버튼이 보인다
 export function useOwnerContractQuery() {
     return useQuery({
         queryKey: [...ownerSubscriptionQueryKey, 'contract'],
-        queryFn: () => ownerSubscriptionApi.contract({}, backgroundRequestConfig).then(response => response.data.data),
+        queryFn: () => ownerSubscriptionApi.contract({}, backgroundRequestConfig).then(response => response.data.data, error => {
+            if (error.response?.status === 404) return null;
+            throw error;
+        }),
         retry: false,
     });
 }

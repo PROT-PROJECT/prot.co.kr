@@ -35,6 +35,7 @@ export default function DialogHost() {
     const alertQueue = useModalQueue();
     const confirmQueue = useModalQueue();
     const pathname = usePathname();
+    const isMemberApp = !/^\/(trainer|owner|admin)(\/|$)/.test(pathname);
     const [policyOpenedConfirm, setPolicyOpenedConfirm] = useState(null);
 
     useEffect(() => {
@@ -58,7 +59,7 @@ export default function DialogHost() {
 
     useEffect(() => {
         if (confirmQueue.items.length === 0) return;
-        confirmQueue.items.forEach(confirm => confirm.resolve(false));
+        confirmQueue.items.forEach(confirm => confirm.resolve(null));
         confirmQueue.close(confirmQueue.items);
     }, [pathname]);
 
@@ -83,14 +84,16 @@ export default function DialogHost() {
             <NoticeModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description}/>
             <ConfirmModal
                 isOpen={confirmQueue.isOpen}
-                onClose={() => answerConfirm(false)}
+                onClose={() => answerConfirm(null)}
                 title={shownConfirm.title}
                 description={shownConfirm.description}
                 confirmLabel={shownConfirm.confirmLabel}
                 onConfirm={() => answerConfirm(true)}
                 cancelLabel={shownConfirm.cancelLabel}
                 onCancel={() => answerConfirm(false)}
-                isDestructive={shownConfirm.isDestructive}
+                // 회원앱 확인창 시안은 아이콘 없이 가운데 정렬이고, 지우기·취소도 확인 버튼이 오른쪽이다. 트레이너앱, 대표, 관리자는 그대로 둔다
+                isDestructive={!isMemberApp && shownConfirm.isDestructive}
+                isPlain={isMemberApp}
             >
                 {shownConfirm.policy !== null && (
                     <button type="button" aria-haspopup="dialog" onClick={() => setPolicyOpenedConfirm(confirmQueue.firstItem)} className={policyLinkButtonClassName}>{shownConfirm.policy.label} 보기</button>

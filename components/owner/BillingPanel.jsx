@@ -157,7 +157,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
     // 실결제액: 청구 내역 첫 쪽에서 가장 최근에 결제한 것
     const latestPayment = useSubscriptionPaymentsQuery(1).data?.data.find(payment => payment.paid_at !== null);
     const {data: subscription, isLoading, refetch} = useOwnerSubscriptionQuery();
-    const {data: contract, isLoading: isContractLoading} = useOwnerContractQuery();
+    const {data: contract, isLoading: isContractLoading, refetch: refetchContract} = useOwnerContractQuery();
     const [termsModal, setTermsModal] = useState({isOpen: false, isPayNow: false});
     // 해지 관련 창 (BillingCancelModal 의 step)
     const [cancelStep, setCancelStep] = useState(null);
@@ -250,12 +250,17 @@ export default function BillingPanel({cardReturn, className = ''}) {
 
     // 결제 내역은 구독과 따로 받으므로 구독을 기다리지 않고 같이 그린다
     // 계약 조건이 있는 센터에 결제 버튼이 잠깐 보이지 않게 조건도 받은 뒤 그린다
-    if (subscription === undefined || isContractLoading) {
+    if (subscription === undefined || contract === undefined) {
         return (
             <div className={`${columnsClassName} ${className}`}>
                 {isLoading || isContractLoading
                     ? <BillingCardSkeleton titleId={titleId}/>
-                    : <EmptyNotice>이용요금을 불러오지 못했어요. 화면을 새로고침해주세요.</EmptyNotice>}
+                    : (
+                        <div className="flex flex-col items-start gap-[12px]">
+                            <EmptyNotice>이용요금을 불러오지 못했어요.</EmptyNotice>
+                            <button type="button" onClick={() => { refetch(); refetchContract(); }} className={secondaryButtonClassName}>다시 시도</button>
+                        </div>
+                    )}
                 <BillingPaymentBoard/>
             </div>
         );
@@ -479,35 +484,38 @@ function ContractCard({contract, centerName, titleId}) {
         if (isConfirmed) agreeMutation.mutate();
     };
 
+    // 청구서 창은 카드 밖에 그린다. 카드의 drop-shadow 안에서는 화면이 아니라 카드 기준으로 놓인다
     return (
-        <section aria-labelledby={titleId} className={`flex min-w-0 flex-col p-[24px] ${settingsCardClassName}`}>
-            <div className="flex items-start justify-between gap-[12px]">
-                <div className="min-w-0">
-                    <h2 id={titleId} className={settingsCardTitleClassName}>센터 이용 요금</h2>
-                    {centerName !== undefined && <p className={`mt-[4px] truncate ${bodySmallClassName} ${secondaryTextClassName}`}>{centerName}의 계약 조건입니다.</p>}
+        <>
+            <section aria-labelledby={titleId} className={`flex min-w-0 flex-col p-[24px] ${settingsCardClassName}`}>
+                <div className="flex items-start justify-between gap-[12px]">
+                    <div className="min-w-0">
+                        <h2 id={titleId} className={settingsCardTitleClassName}>센터 이용 요금</h2>
+                        {centerName !== undefined && <p className={`mt-[4px] truncate ${bodySmallClassName} ${secondaryTextClassName}`}>{centerName}의 계약 조건입니다.</p>}
+                    </div>
+                    <OwnerDotBadge label={isAgreed ? '동의 완료' : '동의 필요'} tone={isAgreed ? badgeTones.success : badgeTones.warning} className={`flex-none ${tableDotBadgeClassName}`} dotClassName={tableDotBadgeDotClassName}/>
                 </div>
-                <OwnerDotBadge label={isAgreed ? '동의 완료' : '동의 필요'} tone={isAgreed ? badgeTones.success : badgeTones.warning} className={`flex-none ${tableDotBadgeClassName}`} dotClassName={tableDotBadgeDotClassName}/>
-            </div>
 
-            <div className={`mt-[16px] flex items-center justify-between gap-[12px] rounded-[14px] px-[18px] py-[14px] ${defaultNoticeToneClassName}`}>
-                <div className="min-w-0">
-                    <p className={`${bodySmallClassName} ${secondaryTextClassName}`}>이번 달 계약 금액 · {getPhaseStatusText(currentPhase)}</p>
-                    <p className={`mt-[2px] tabular-nums ${priceClassName}`}>{amountText}</p>
+                <div className={`mt-[16px] flex items-center justify-between gap-[12px] rounded-[14px] px-[18px] py-[14px] ${defaultNoticeToneClassName}`}>
+                    <div className="min-w-0">
+                        <p className={`${bodySmallClassName} ${secondaryTextClassName}`}>이번 달 계약 금액 · {getPhaseStatusText(currentPhase)}</p>
+                        <p className={`mt-[2px] tabular-nums ${priceClassName}`}>{amountText}</p>
+                    </div>
+                    <button type="button" onClick={() => setIsBillOpen(true)} aria-haspopup="dialog" className={secondaryButtonClassName}>청구서 보기</button>
                 </div>
-                <button type="button" onClick={() => setIsBillOpen(true)} aria-haspopup="dialog" className={secondaryButtonClassName}>청구서 보기</button>
-            </div>
 
-            <div className={`${noticeClassName} ${defaultNoticeToneClassName}`}>
-                <p>{isAgreed ? `${formatDate(contract.agreed_at, '.')}에 동의하셨어요.` : '아래 금액과 일정에 동의하기 전에는 청구하지 않아요.'}</p>
-                <p>자동 청구는 아직 시작되지 않아 지금은 결제되지 않아요.</p>
-            </div>
+                <div className={`${noticeClassName} ${defaultNoticeToneClassName}`}>
+                    <p>{isAgreed ? `${formatDate(contract.agreed_at, '.')}에 동의하셨어요.` : '아래 금액과 일정에 동의하기 전에는 청구하지 않아요.'}</p>
+                    <p>자동 청구는 아직 시작되지 않아 지금은 결제되지 않아요.</p>
+                </div>
 
-            <dl className="mt-[12px]">
-                {contract.phases.map(phase => <BillingRow key={phase.type} label={contractPhaseLabels[phase.type]}>{getPhaseText(phase)}</BillingRow>)}
-                {contract.next_charge !== null && <BillingRow label="청구 예정">{formatDate(contract.next_charge.on, '.')} {formatNumber(contract.next_charge.amount)}원</BillingRow>}
-            </dl>
+                <dl className="mt-[12px]">
+                    {contract.phases.map(phase => <BillingRow key={phase.type} label={contractPhaseLabels[phase.type]}>{getPhaseText(phase)}</BillingRow>)}
+                    {contract.next_charge !== null && <BillingRow label="청구 예정">{formatDate(contract.next_charge.on, '.')} {formatNumber(contract.next_charge.amount)}원</BillingRow>}
+                </dl>
 
-            {!isAgreed && <button type="button" onClick={confirmAgreement} disabled={agreeMutation.isPending} className={`mt-[16px] w-full ${primaryButtonClassName}`}>금액과 일정에 동의하기</button>}
+                {!isAgreed && <button type="button" onClick={confirmAgreement} disabled={agreeMutation.isPending} className={`mt-[16px] w-full ${primaryButtonClassName}`}>금액과 일정에 동의하기</button>}
+            </section>
 
             <BillingDialog
                 isOpen={isBillOpen}
@@ -531,7 +539,7 @@ function ContractCard({contract, centerName, titleId}) {
             >
                 <button type="button" onClick={() => setIsBillOpen(false)} className={billingDialogPrimaryClassName}>확인</button>
             </BillingDialog>
-        </section>
+        </>
     );
 }
 

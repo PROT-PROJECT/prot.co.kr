@@ -111,7 +111,7 @@ export function RecentKeywordSection({keywords, onSelect, onRemove, onClearAll})
     const confirmClearAll = async () => {
         const isConfirmed = await showConfirm({
             title: '최근 검색을 모두 지울까요?',
-            description: '검색 목록에 저장된 단어를 모두 지워요. 지운 검색 기록은 복원할 수 없어요.',
+            description: '검색 목록에 저장된 단어를 모두 지워요.\n지운 검색 기록은 복원할 수 없어요.',
             confirmLabel: '모두 지우기',
             cancelLabel: '취소',
         });

@@ -270,6 +270,8 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
                         {isReviewActive && <p className={characterCountClassName}>{`${review.length} / ${LESSON_JOURNAL_REVIEW_MAX_LENGTH}`}</p>}
                     </div>
                 </section>
+
+                <p className={`text-center font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>건강정보는 여기에 적지 마세요.</p>
             </main>
 
             <LessonRecordBottomBar notice={notice}>

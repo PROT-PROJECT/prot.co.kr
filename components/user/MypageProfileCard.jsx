@@ -117,9 +117,9 @@ export default function MypageProfileCard() {
                         <button type="button" aria-label={`헬스장 변경, 지금 헬스장 ${me.center.name}`} aria-haspopup="dialog" aria-expanded={isGymChangeOpen} onClick={() => setIsGymChangeOpen(true)} className="relative flex min-w-0 cursor-pointer items-start gap-[2px] text-left before:absolute before:-inset-x-[4px] before:-top-[4px] before:-bottom-[20px]">
                             {/* Figma 는 '스트롱핏 강남점 · 회원' 이지만 뒤의 '회원' 은 늘 같은 글자라 빼고 센터명만 둔다 (사용자 지시 11-25) */}
                             <span className={`min-w-0 wrap-anywhere font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>{me.center.name}</span>
-                            {/* 센터명 옆 아래 화살표 (CenterChevronIcon). 글자 줄(20px) 가운데에 둔다 */}
+                            {/* 센터명 옆 화살표 (CenterChevronIcon). 글자 줄(20px) 가운데에 둔다 */}
                             <span className="mt-[3px] flex flex-none">
-                                <CenterChevronIcon chevronDirection="down"/>
+                                <CenterChevronIcon chevronDirection="right"/>
                             </span>
                         </button>
                         {/* 이어서 달성한 주가 없으면(0주) 뱃지를 그리지 않는다. 예전 연속 출석일 뱃지와 같이 Figma 에 없는 모습이다 (정해야할것 확정된 것 연동-31 일부) */}

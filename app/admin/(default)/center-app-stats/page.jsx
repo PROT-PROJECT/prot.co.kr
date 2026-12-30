@@ -49,7 +49,7 @@ const channelColumns = [
         .map(([key, label]) => ({key, label, width: '18.5%', render: row => (row[key] === null ? '—' : formatNumber(row[key]))})),
 ];
 
-const headerSelectClassName = `mt-[5px] h-[38px] w-[191px] cursor-pointer rounded-[12px] border px-[14px] font-bold [text-align-last:center] ${bodySmallClassName} ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`;
+const headerSelectClassName = `h-[38px] w-[191px] cursor-pointer rounded-[12px] border px-[14px] font-bold ${bodySmallClassName} ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`;
 
 function AppStatOverview() {
     const {form, setForm} = useQueryForm({period: initialPeriod});
@@ -84,37 +84,47 @@ function AppStatOverview() {
     return (
         <div>
             <AdminPageHeader title="앱 유입 통계" description="관리 권한이 있는 센터의 유입 경로를 비교하세요.">
-                <select aria-label="지점" value={centerId} onChange={event => setCenterId(event.target.value)} className={headerSelectClassName}>
-                    <option value="">전체 지점</option>
-                    {centers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-                <select aria-label="기간" value={form.period} onChange={event => setForm({period: event.target.value})} className={headerSelectClassName}>
-                    {CENTER_APP_STAT_PERIOD_DAYS.map(days => (
-                        <option key={days} value={String(days)}>
-                            {String(days) === form.period && summary ? `${formatDate(summary.started_on, '.')} – ${formatDate(summary.ended_on, '.').slice(5)}` : `최근 ${days}일`}
-                        </option>
-                    ))}
-                </select>
+                <div className="mt-[2px] mr-[4px] flex gap-[14px]">
+                    {/* 시안은 지점 이름 바로 뒤에 작은 화살표가 붙는다. 기본 목록은 그렇게 못 그려 투명하게 덮는다 */}
+                    <span className={`relative flex items-center justify-center gap-[4px] has-[:focus-visible]:outline-2 ${headerSelectClassName}`}>
+                        <span aria-hidden="true" className="truncate">{center?.name ?? '전체 지점'}</span><span aria-hidden="true" className="text-[10px]">▾</span>
+                        <select aria-label="지점" value={centerId} onChange={event => setCenterId(event.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0">
+                            <option value="">전체 지점</option>
+                            {centers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                        </select>
+                    </span>
+                    <select aria-label="기간" value={form.period} onChange={event => setForm({period: event.target.value})} className={`appearance-none [text-align-last:center] ${headerSelectClassName}`}>
+                        {CENTER_APP_STAT_PERIOD_DAYS.map(days => (
+                            <option key={days} value={String(days)}>
+                                {String(days) === form.period && summary ? `${formatDate(summary.started_on, '.')} – ${formatDate(summary.ended_on, '.').slice(5)}` : `최근 ${days}일`}
+                            </option>
+                        ))}
+                    </select>
+                </div>
             </AdminPageHeader>
             {summaryQuery.isError && <p role="alert" className={`mt-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>유입 통계를 불러오지 못했어요.</p>}
-            <div className="mt-[39px] grid grid-cols-4 gap-[22px]">
+            <div className="mt-[36px] grid grid-cols-4 gap-[19px]">
                 {metrics.map(metric => (
                     <section key={metric.title} className={`min-h-[164px] min-w-0 p-[20px] ${cardClassName}`}>
                         <h2 className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>{metric.title}</h2>
                         <p className={`mt-[16px] truncate text-[28px] leading-[36px] font-bold ${metric.isAccent ? 'text-[#c52f25] dark:text-[#ff8075]' : primaryTextClassName}`}>{metric.value === null ? '-' : `${formatNumber(metric.value)}건`}</p>
                         {/* 막대는 링크 클릭 대비 비율 */}
-                        <div aria-hidden="true" className="mt-[14px] h-[4px] rounded-full bg-[var(--prot-color-supporting-f7f7f7)] dark:bg-[var(--prot-dark-background-secondary)]">
+                        <div aria-hidden="true" className="mt-[14px] h-[4px] rounded-full bg-[var(--prot-color-supporting-f7f7f7)] dark:bg-[var(--prot-dark-admin-fill)]">
                             <div style={{width: `${clicks && metric.value ? Math.min(100, metric.value / clicks * 100) : 0}%`}} className="h-full rounded-full bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]"/>
                         </div>
-                        <p className={`mt-[14px] ${captionClassName} ${secondaryTextClassName}`}>{metric.description}</p>
+                        <p className={`mt-[16px] ${captionClassName} ${secondaryTextClassName}`}>{metric.description}</p>
                     </section>
                 ))}
             </div>
-            <AdminCard title="채널별 집계" description="출처를 알 수 없는 유입은 미확인으로 표시해요." className="mt-[24px] min-h-[519px] p-[28px]! pt-[22px]!">
-                <div className="mt-[20px]">
+            <AdminCard title="채널별 집계" description="출처를 알 수 없는 유입은 미확인으로 표시해요." className="mt-[24px] min-h-[519px] p-[24px]! pt-[22px]!">
+                <div className="mt-[27px]">
                     <AdminCaseTable label="채널별 집계" columns={channelColumns} rows={rows} isLoading={false} emptyText="" rowClassName="h-[51px]"/>
                 </div>
-                <p className={`mt-[18px] flex gap-[16px] ${captionClassName} ${secondaryTextClassName}`}><span>— 출처 확인 불가</span><span aria-hidden="true">/</span><span>0 유입 없음</span></p>
+                <p className={`mt-[21px] flex gap-[21px] ${bodySmallClassName} ${secondaryTextClassName}`}>
+                    <span className="flex gap-[9px]"><span>—</span>출처 확인 불가</span>
+                    <span aria-hidden="true">/</span>
+                    <span className="flex gap-[15px]"><span>0</span>유입 없음</span>
+                </p>
             </AdminCard>
         </div>
     );

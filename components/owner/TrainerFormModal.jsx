@@ -12,7 +12,7 @@ import {bodySmallClassName, borderColorClassName, captionClassName, labelSmallCl
 import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
 import {CenterTrainerStatus, FormatCenterTrainerStatus} from "@/enums/statuses";
 import {TRAINER_NAME_MAX_LENGTH} from "@/lib/util/constants";
-import {toSelectOptions} from "@/lib/util/utils";
+import {formatDate, toSelectOptions} from "@/lib/util/utils";
 
 // 트레이너 정보 수정 모달. Figma 트레이너 관리02_ 트레이너 정보 수정(1:13629, 다크 31:36293) 451.05x409.59
 // 트레이너 행 더보기 메뉴의 수정하기로 띄운다. Figma 에 여는 연결이 없어서 대표 웹의 다른 가운데 모달(설정02.1 회원권추가 1:14977)과 같은
@@ -21,8 +21,8 @@ import {toSelectOptions} from "@/lib/util/utils";
 // 칸은 설계대로 Figma 와 다르게 둔다 (설계 11 프론트 연동 9, 정해야할것 11-J, 11-R, 대표연동-11)
 //   이름: 트레이너 계정 이름이라 다른 센터와 트레이너앱에서도 바뀐다. 50자까지
 //   연락처: 트레이너 로그인 번호라 보기만 한다
-//   이메일: 트레이너 계정에 이메일 칸이 없어 그리지 않는다
-//   회원권 (PT권) 묶음: 트레이너 소속에 회원권이 없어 그리지 않고, 그 자리에 이 센터 소속 상태(활동중, 휴직, 퇴사) 칸을 둔다
+//   이메일: 트레이너 계정에 이메일 칸이 없어 비활성 칸에 '-' 로 둔다
+//   근무 정보: 입사일은 고치는 API 가 없어 보기만 하고, 근무 상태(활동중, 휴직, 퇴사)만 저장한다
 // 입력칸은 고른 트레이너 값으로 시작한다. 밝은 시안은 값 글자를 안내 문구 색(#666)으로, 다크 시안은 입력 값 색으로 그렸다. 입력 값이라 입력 값 색으로 그린다
 // 변경사항 저장: PATCH /api/owner/center-trainers/{centerTrainer} (name, status). 이름을 비우면 누를 수 없다
 //   예정된 수업이나 대기 중인 예약 신청이 있는 트레이너를 퇴사로 바꾸면 서버 문구가 알림으로 뜨고 모달에 머문다
@@ -110,20 +110,35 @@ export default function TrainerFormModal({isOpen, onClose, centerTrainer, onSave
                         />
                     </div>
                 </div>
+                {/* 트레이너 계정에 이메일 칸이 없어 자리만 둔다 */}
                 <div className="mt-[7.69px]">
-                    <label htmlFor={`${fieldId}-status`} className={formFieldLabelClassName}>상태</label>
-                    {/* 상태 칸(이메일, 회원권 칸 대신). 누르면 고르는 목록(OwnerSelect)을 펼친다 (사용자 지시 12-10. 대표가 이름을 바꾸는지는 정해야할것 11-R 에 남음) */}
-                    <div className={`relative ${selectGroupClassName}`}>
-                        <Controller
-                            control={control}
-                            name="status"
-                            render={({field}) => (
-                                <OwnerSelect id={`${fieldId}-status`} label="상태" value={field.value} options={statusOptions} onChange={field.onChange} className={selectClassName}>
-                                    <span className="min-w-0 truncate">{FormatCenterTrainerStatus[field.value]}</span>
-                                </OwnerSelect>
-                            )}
-                        />
-                        <ThemeImg className={`pointer-events-none absolute top-[calc(50%+1.89px)] right-[11.57px] size-[18px] -translate-y-1/2 ${selectChevronClassName}`} src="/images/owner-common/icon_select.svg" darkSrc="/images/owner-common/icon_select_dark.svg" width={18} height={18} alt=""/>
+                    <label htmlFor={`${fieldId}-email`} className={formFieldLabelClassName}>이메일</label>
+                    <input id={`${fieldId}-email`} type="text" value="-" disabled readOnly className={`px-[12px] opacity-40 ${inputBoxClassName} ${inputTextClassName}`}/>
+                </div>
+                <OwnerFormSectionTitle className="mt-[15.35px] gap-[5.85px]">근무 정보</OwnerFormSectionTitle>
+                <div className="mt-[5.1px] grid grid-cols-2 gap-x-[11.69px]">
+                    {/* 입사일은 고치는 API 가 없어 보기만 한다 */}
+                    <div className="min-w-0">
+                        <label htmlFor={`${fieldId}-joined`} className={formFieldLabelClassName}>입사일</label>
+                        <div className="relative">
+                            <input id={`${fieldId}-joined`} type="text" value={centerTrainer ? formatDate(centerTrainer.joined_on, '.') : ''} disabled readOnly className={`pr-[41.15px] pl-[10.34px] opacity-40 ${inputBoxClassName} ${inputTextClassName}`}/>
+                            <ThemeImg className={`pointer-events-none absolute top-[calc(50%+1.89px)] right-[11.57px] size-[18px] -translate-y-1/2 opacity-40 ${selectChevronClassName}`} src="/images/owner-common/icon_select.svg" darkSrc="/images/owner-common/icon_select_dark.svg" width={18} height={18} alt=""/>
+                        </div>
+                    </div>
+                    <div className="min-w-0">
+                        <label htmlFor={`${fieldId}-status`} className={formFieldLabelClassName}>근무 상태</label>
+                        <div className={`relative ${selectGroupClassName}`}>
+                            <Controller
+                                control={control}
+                                name="status"
+                                render={({field}) => (
+                                    <OwnerSelect id={`${fieldId}-status`} label="근무 상태" value={field.value} options={statusOptions} onChange={field.onChange} className={selectClassName}>
+                                        <span className="min-w-0 truncate">{FormatCenterTrainerStatus[field.value]}</span>
+                                    </OwnerSelect>
+                                )}
+                            />
+                            <ThemeImg className={`pointer-events-none absolute top-[calc(50%+1.89px)] right-[11.57px] size-[18px] -translate-y-1/2 ${selectChevronClassName}`} src="/images/owner-common/icon_select.svg" darkSrc="/images/owner-common/icon_select_dark.svg" width={18} height={18} alt=""/>
+                        </div>
                     </div>
                 </div>
             </div>

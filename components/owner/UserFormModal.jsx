@@ -342,7 +342,7 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
                     <OwnerFormCancelButton onClick={closeModal}/>
                     <button type="button" onClick={handleSubmit(values => saveMutation.mutate(values))} disabled={isSubmitDisabled} className={`flex h-[36px] flex-none cursor-pointer disabled:cursor-default disabled:opacity-40 items-center justify-center gap-[var(--prot-shared-itemspacing-4,4px)] rounded-[10px] bg-[var(--prot-color-brand-primary)] pr-[var(--prot-shared-paddingright-12,12px)] pl-[14px] font-bold whitespace-nowrap ${labelSmallClassName} text-[color:var(--prot-color-surface-default)] drop-shadow-[0px_4px_6px_rgba(245,67,54,0.2)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none`}>
                         {submitLabel}
-                        <Img className="size-[16px] flex-none" src="/images/owner-users/icon_add.svg" width={16} height={16} alt=""/>
+                        {!isEdit && <Img className="size-[16px] flex-none" src="/images/owner-users/icon_add.svg" width={16} height={16} alt=""/>}
                     </button>
                 </div>
             </div>

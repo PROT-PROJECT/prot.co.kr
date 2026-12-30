@@ -4,7 +4,7 @@ import {useId, useState} from "react";
 import {useInfiniteQuery} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
 import Skeleton from "@/components/app/Skeleton";
-import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName, dialogTitleClassName} from "@/components/owner/ownerClassNames";
+import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
 import ownerNotificationsApi from "@/lib/api/owner/ownerNotificationsApi";
 import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 import {formatKoreanDate, formatReceivedTime, getNextPageParam} from "@/lib/util/utils";
@@ -19,7 +19,7 @@ const getContent = ({type, title, message, center_id: centerId}, currentCenterId
 
     return `${title} / ${message}`;
 };
-const primaryButtonClassName = 'flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-[var(--prot-color-brand-primary)] font-bold text-white dark:bg-[var(--prot-dark-brand-primary)]';
+const primaryButtonClassName = 'flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[14px] bg-[var(--prot-color-brand-primary)] font-bold text-white dark:bg-[var(--prot-dark-brand-primary)]';
 const openLabels = {OWNER_INQUIRY_RECEIVED: '답변하기', OWNER_CONSULTATION_REQUESTED: '상담 상세', OWNER_LESSON_DISPUTED: '수업 확인', OWNER_NOTICE_PUBLISHED: '공지 보기'};
 
 function getStatusLabel(notification) {
@@ -51,10 +51,10 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
     ];
 
     return (
-        <CenterModal isOpen onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName="flex max-h-[calc(100dvh-48px)] max-w-[1120px] flex-col rounded-[var(--prot-shared-cornerradius-18,18px)] bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-background-main)]">
-            <h2 id={titleId} className={`px-[24px] pt-[24px] ${dialogTitleClassName}`}>알림 내역</h2>
+        <CenterModal isOpen onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName="flex max-h-[calc(100dvh-48px)] max-w-[1120px] flex-col rounded-[24px] bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-background-main)]">
+            <h2 id={titleId} className={`px-[26px] pt-[26px] font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>알림 내역</h2>
 
-            <div className={`min-h-0 overflow-y-auto px-[24px] pt-[8px] pb-[24px] ${bodySmallClassName} ${primaryTextClassName}`}>
+            <div className={`min-h-0 overflow-y-auto px-[26px] pt-[8px] pb-[26px] ${bodySmallClassName} ${primaryTextClassName}`}>
                 {center?.name && <p className={`mb-[12px] ${secondaryTextClassName}`}>{`${center.name} · ${formatKoreanDate(new Date())}`}</p>}
                 <div className="flex flex-wrap items-center gap-[8px]">
                     {tabs.map(([key, label, count]) => (
@@ -64,11 +64,11 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
                 </div>
 
                 <div role="table" aria-label="알림 내역" className={`mt-[14px] overflow-x-auto rounded-[12px] border ${borderColorClassName}`}>
-                    <div role="row" className={`${rowClassName} h-[40px] font-bold ${captionClassName} ${secondaryTextClassName}`}>
+                    <div role="row" className={`${rowClassName} h-[46px] bg-[var(--prot-color-supporting-f7f7f7)] font-bold dark:bg-[var(--prot-dark-background-secondary)] ${captionClassName} ${secondaryTextClassName}`}>
                         {['읽음 상태', '유형', '내용', '처리 상태', '시각', '바로가기'].map(label => <span key={label} role="columnheader">{label}</span>)}
                     </div>
                     {notifications?.map(notification => (
-                        <div role="row" key={notification.id} className={`${rowClassName} min-h-[56px] border-t py-[10px]`}>
+                        <div role="row" key={notification.id} className={`${rowClassName} min-h-[78px] border-t py-[10px]`}>
                             <span role="cell" className={secondaryTextClassName}>{notification.read_at === null ? '읽지 않음' : '읽음'}</span>
                             <span role="cell" className={secondaryTextClassName}>{typeLabels[notification.type]}</span>
                             <span role="cell" className="font-bold wrap-anywhere">{getContent(notification, center?.id)}</span>
@@ -88,10 +88,10 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
                 <button type="button" onClick={onClose} className={`mt-[14px] ${primaryButtonClassName}`}>닫기</button>
             </div>
             {isDeletedOpen && (
-                <CenterModal isOpen onClose={() => setIsDeletedOpen(false)} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={`${titleId}-deleted`} panelClassName="max-w-[420px] rounded-[var(--prot-shared-cornerradius-18,18px)] bg-[var(--prot-color-surface-default)] p-[24px] dark:bg-[var(--prot-dark-background-main)]">
-                    <p id={`${titleId}-deleted`} className={`font-extrabold ${primaryTextClassName}`}>이미 삭제된 내역입니다</p>
+                <CenterModal isOpen onClose={() => setIsDeletedOpen(false)} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={`${titleId}-deleted`} panelClassName="max-w-[562px] rounded-[24px] bg-[var(--prot-color-surface-default)] p-[26px] dark:bg-[var(--prot-dark-background-main)]">
+                    <p id={`${titleId}-deleted`} className={`font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>이미 삭제된 내역입니다</p>
                     <p className={`mt-[6px] ${bodySmallClassName} ${secondaryTextClassName}`}>이 알림에 연결된 내용을 더 이상 볼 수 없습니다.</p>
-                    <button type="button" onClick={() => setIsDeletedOpen(false)} className={`mt-[16px] ${primaryButtonClassName} ${bodySmallClassName}`}>알림 목록으로</button>
+                    <div className={`mt-[20px] border-t pt-[20px] ${borderColorClassName}`}><button type="button" onClick={() => setIsDeletedOpen(false)} className={`${primaryButtonClassName} ${bodySmallClassName}`}>알림 목록으로</button></div>
                 </CenterModal>
             )}
         </CenterModal>

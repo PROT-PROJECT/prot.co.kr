@@ -12,11 +12,15 @@ import {
     AdminCard,
     AdminInfoRow,
     AdminNote,
+    AdminUntilNote,
+    MetaSlash,
     bodySmallClassName,
     caseCancelButtonClassName,
+    caseCheckboxClassName,
     caseInputClassName,
     caseLabelClassName,
     casePrimaryButtonClassName,
+    caseSelectClassName,
     caseTextareaClassName,
     caseNumber,
 } from "@/components/admin/AdminCaseParts";
@@ -70,7 +74,7 @@ function TypeAndTitleFields({form, setForm, idPrefix}) {
     return (
         <>
             <label htmlFor={`${idPrefix}-type`} className={`mt-[14px] ${caseLabelClassName}`}>유형</label>
-            <select id={`${idPrefix}-type`} value={form.type} onChange={event => setForm({...form, type: event.target.value})} className={`mt-[8px] ${caseInputClassName}`}>
+            <select id={`${idPrefix}-type`} value={form.type} onChange={event => setForm({...form, type: event.target.value})} className={`mt-[8px] ${caseSelectClassName}`}>
                 {Object.values(InquiryType).map(type => <option key={type} value={type}>{FormatInquiryType[type]}</option>)}
             </select>
             <label htmlFor={`${idPrefix}-title`} className={`mt-[14px] ${caseLabelClassName}`}>제목</label>
@@ -130,8 +134,8 @@ function InquiryManage({inquiry}) {
     };
 
     return (
-        <details className={`mt-[24px] border-t pt-[16px] ${borderColorClassName}`}>
-            <summary className={`cursor-pointer font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>유형·제목 수정, 삭제</summary>
+        <details className="min-w-0 px-[4px]">
+            <summary className={`cursor-pointer truncate font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>제목: {inquiry.title}<MetaSlash/>유형·제목 수정, 삭제</summary>
             <TypeAndTitleFields form={form} setForm={setDraft} idPrefix="manage"/>
             <div className="mt-[14px] flex justify-end gap-[10px]">
                 <button type="button" onClick={destroy} disabled={destroyMutation.isPending} className={caseCancelButtonClassName}>삭제</button>
@@ -175,41 +179,44 @@ function OriginalCard({inquiry}) {
     else if (!canView) blockedHint = '배정된 담당자만 원문을 열람할 수 있어요.';
 
     return (
-        <AdminCard
-            title="일반 문의 열람"
-            description={inquiry.assigned_admin === null ? '담당자가 배정되지 않은 문의입니다.' : `${formatAdminName(inquiry.assigned_admin)} 담당자에게 배정된 문의입니다.`}
-        >
-            <div className="mt-[14px]">
-                <AdminInfoRow label="작성자">{isAnonymous ? `${shown.center_user.name} (익명)` : shown.center_user.name}</AdminInfoRow>
-                <AdminInfoRow label="연락처">{formatNullableContact((shown.center_user.user ?? shown.center_user).contact)}</AdminInfoRow>
-                {!opened && <AdminInfoRow label="제목">{shown.title}</AdminInfoRow>}
-            </div>
+        <div className="flex min-w-0 flex-col gap-[16px]">
+            <AdminCard
+                title="일반 문의 열람"
+                className="flex min-h-[700px] flex-1 flex-col pb-[36px]!"
+                description={inquiry.assigned_admin === null ? '담당자가 배정되지 않은 문의입니다.' : `${formatAdminName(inquiry.assigned_admin)} 담당자에게 배정된 문의입니다.`}
+            >
+                <div className="mt-[22px]">
+                    <AdminInfoRow label="작성자">{isAnonymous ? `${shown.center_user.name} (익명)` : shown.center_user.name}</AdminInfoRow>
+                    <AdminInfoRow label="연락처">{formatNullableContact((shown.center_user.user ?? shown.center_user).contact)}</AdminInfoRow>
+                </div>
 
-            {opened ? (
-                <>
-                    <OpenedInquiry inquiry={opened} onClose={() => setOpened(null)}/>
-                    {/* 추가 승인을 받은 뒤 다시 열람한다. 쓰던 답변은 그대로 둔다 */}
-                    <PurposeSelect id="inquiry-reopen-purpose" value={purpose} onChange={setPurpose} className="mt-[14px]"/>
-                    <div className="mt-[10px] flex gap-[10px]">
-                        <input aria-label="다시 열람 사유" value={reason} maxLength={200} onChange={event => setReason(event.target.value)} placeholder="추가 승인을 받았다면 사유를 적어 주세요" className={`flex-1 ${caseInputClassName}`}/>
-                        <button type="button" onClick={() => openMutation.mutate()} disabled={purpose === '' || reason.trim() === '' || openMutation.isPending} className={caseCancelButtonClassName}>다시 열람</button>
-                    </div>
-                </>
-            ) : (
-                <>
-                    <PurposeSelect id="inquiry-purpose" value={purpose} onChange={setPurpose} disabled={!canView} className="mt-[14px]"/>
-                    <label htmlFor="inquiry-reason" className={`mt-[20px] ${caseLabelClassName}`}>사유</label>
-                    <textarea id="inquiry-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(toOneLine(event.target.value))} placeholder="열람이 필요한 이유를 한 줄로 적어 주세요" className={`mt-[8px] ${caseTextareaClassName}`}/>
-                    <AdminNote className="mt-[12px]">담당자와 열람 시각, 사유가 기록돼요.<br/>담당자가 바뀌거나 처리가 끝나면 접근이 종료돼요.</AdminNote>
-                    {blockedHint && <p className={hintClassName}>{blockedHint}</p>}
-                    <div className="mt-[24px] flex gap-[10px]">
-                        <button type="button" onClick={() => router.push('/admin/inquiries')} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
-                        <button type="button" onClick={() => openMutation.mutate()} disabled={!canView || purpose === '' || reason.trim() === '' || openMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>사유 기록 후 열람</button>
-                    </div>
-                    <InquiryManage inquiry={inquiry}/>
-                </>
-            )}
-        </AdminCard>
+                {opened ? (
+                    <>
+                        <OpenedInquiry inquiry={opened} onClose={() => setOpened(null)}/>
+                        {/* 추가 승인을 받은 뒤 다시 열람한다. 쓰던 답변은 그대로 둔다 */}
+                        <PurposeSelect id="inquiry-reopen-purpose" value={purpose} onChange={setPurpose} className="mt-[14px]"/>
+                        <div className="mt-[10px] flex gap-[10px]">
+                            <input aria-label="다시 열람 사유" value={reason} maxLength={200} onChange={event => setReason(event.target.value)} placeholder="추가 승인을 받았다면 사유를 적어 주세요" className={`flex-1 ${caseInputClassName}`}/>
+                            <button type="button" onClick={() => openMutation.mutate()} disabled={purpose === '' || reason.trim() === '' || openMutation.isPending} className={caseCancelButtonClassName}>다시 열람</button>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <PurposeSelect id="inquiry-purpose" value={purpose} onChange={setPurpose} disabled={!canView} className="mt-[27px]"/>
+                        <label htmlFor="inquiry-reason" className={`mt-[26px] ${caseLabelClassName}`}>사유</label>
+                        <textarea id="inquiry-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(toOneLine(event.target.value))} placeholder="열람이 필요한 이유를 한 줄로 적어 주세요" className={`mt-[8px] ${caseTextareaClassName}`}/>
+                        <AdminNote className="mt-[34px] min-h-[78px]">담당자와 열람 시각, 사유가 기록돼요.<br/>담당자가 바뀌거나 처리가 끝나면 접근이 종료돼요.</AdminNote>
+                        {blockedHint && <p className={hintClassName}>{blockedHint}</p>}
+                        <div className="mt-auto flex gap-[10px] pt-[24px]">
+                            <button type="button" onClick={() => router.push('/admin/inquiries')} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
+                            <button type="button" onClick={() => openMutation.mutate()} disabled={!canView || purpose === '' || reason.trim() === '' || openMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>사유 기록 후 열람</button>
+                        </div>
+                    </>
+                )}
+            </AdminCard>
+            {/* 시안에 없는 것: 원문을 열지 않고 하는 수정, 삭제 */}
+            {!opened && <InquiryManage inquiry={inquiry}/>}
+        </div>
     );
 }
 
@@ -250,34 +257,35 @@ function ApprovalCard({inquiry}) {
     if (items.length === 1) buttonLabel = items[0] === 'PHOTOS' ? '사진 열람 요청' : '연락처 열람 요청';
 
     return (
-        <AdminCard title="추가 열람 승인" description="업무에 필요한 항목만 선택해 주세요.">
-            <div className="mt-[20px]">
-                {options.map(option => (
-                    <label key={option.label} className={`flex h-[60px] items-center gap-[10px] font-bold ${bodySmallClassName} ${option.isDisabled ? 'opacity-40' : 'cursor-pointer'}`}>
-                        <input
-                            type="checkbox"
-                            disabled={option.isDisabled}
-                            checked={items.includes(option.value)}
-                            onChange={event => setItems(event.target.checked ? [...items, option.value] : items.filter(item => item !== option.value))}
-                            className="size-[22px] accent-[var(--prot-color-brand-primary)]"
-                        />
-                        {option.label}
-                    </label>
-                ))}
-            </div>
-            <PurposeSelect id="access-purpose" value={purpose} onChange={setPurpose} disabled={!canView} className="mt-[14px]"/>
-            <label htmlFor="access-reason" className={`mt-[14px] ${caseLabelClassName}`}>요청 사유</label>
-            <textarea id="access-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(toOneLine(event.target.value))} className={`mt-[8px] ${caseTextareaClassName}`}/>
-            <label htmlFor="access-until" className={`mt-[14px] ${caseLabelClassName}`}>열람 종료 시각</label>
-            <input id="access-until" type="datetime-local" value={until} disabled={!canView} onChange={event => setUntil(event.target.value)} className={`mt-[8px] ${caseInputClassName}`}/>
-            <AdminNote className="mt-[14px]">승인된 항목만 정해진 시간 동안 확인할 수 있어요.</AdminNote>
-            {isRequested && <p className={hintClassName}>승인을 요청했어요. 승인되면 다시 열람해 주세요.</p>}
-            <div className="mt-[24px] flex gap-[10px]">
-                <button type="button" onClick={reset} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
-                <button type="button" onClick={() => requestMutation.mutate()} disabled={!canView || items.length === 0 || purpose === '' || reason.trim() === '' || until === '' || requestMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>{buttonLabel}</button>
-            </div>
-            <Link href="/admin/access-requests" className={`mt-[14px] block text-center font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>열람 요청 내역 보기</Link>
-        </AdminCard>
+        <div className="flex min-w-0 flex-col gap-[16px]">
+            <AdminCard title="추가 열람 승인" description="업무에 필요한 항목만 선택해 주세요." className="flex min-h-[700px] flex-1 flex-col pb-[36px]!">
+                <div className="mt-[34px]">
+                    {options.map(option => (
+                        <label key={option.label} className={`flex h-[60px] items-center gap-[10px] ${bodySmallClassName} ${items.includes(option.value) ? 'font-bold' : `font-medium ${secondaryTextClassName}`} ${option.isDisabled ? 'opacity-60' : 'cursor-pointer'}`}>
+                            <input
+                                type="checkbox"
+                                disabled={option.isDisabled}
+                                checked={items.includes(option.value)}
+                                onChange={event => setItems(event.target.checked ? [...items, option.value] : items.filter(item => item !== option.value))}
+                                className={caseCheckboxClassName}
+                            />
+                            {option.label}
+                        </label>
+                    ))}
+                </div>
+                <PurposeSelect id="access-purpose" value={purpose} onChange={setPurpose} disabled={!canView} className="mt-[22px]"/>
+                <label htmlFor="access-reason" className={`mt-[22px] ${caseLabelClassName}`}>요청 사유</label>
+                <textarea id="access-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(toOneLine(event.target.value))} className={`mt-[8px] ${caseTextareaClassName}`}/>
+                <AdminUntilNote className="mt-[22px]" value={until} onChange={setUntil} disabled={!canView}>승인된 항목만 정해진 시간 동안 확인할 수 있어요.</AdminUntilNote>
+                {isRequested && <p className={hintClassName}>승인을 요청했어요. 승인되면 다시 열람해 주세요.</p>}
+                <div className="mt-auto flex gap-[10px] pt-[24px]">
+                    <button type="button" onClick={reset} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
+                    <button type="button" onClick={() => requestMutation.mutate()} disabled={!canView || items.length === 0 || purpose === '' || reason.trim() === '' || until === '' || requestMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>{buttonLabel}</button>
+                </div>
+            </AdminCard>
+            {/* 시안에 없는 링크 */}
+            <Link href="/admin/access-requests" className={`px-[4px] text-right font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>열람 요청 내역 보기</Link>
+        </div>
     );
 }
 
@@ -293,12 +301,12 @@ export default function Page() {
         <>
             <AdminPageHeader
                 title="문의 상세"
-                description={inquiry ? <>{caseNumber('INQUIRY', inquiry.id)}<span className="px-[10px]">/</span>{inquiry.center.name}<span className="px-[10px]">/</span>{FormatInquiryType[inquiry.type]}</> : ' '}
+                description={inquiry ? <>{caseNumber('INQUIRY', inquiry.id)}<MetaSlash/>{inquiry.center.name}<MetaSlash/>{FormatInquiryType[inquiry.type]}</> : ' '}
             />
             {itemQuery.isError && <p className={`py-[60px] text-center ${bodySmallClassName} ${secondaryTextClassName}`}>문의를 불러오지 못했어요.</p>}
             {itemQuery.isLoading && <Skeleton className="h-[690px] w-full rounded-[18px]"/>}
             {inquiry && (
-                <div className="mt-[45px] grid items-stretch gap-[23px] min-[1200px]:grid-cols-2">
+                <div className="mt-[41px] grid items-stretch gap-[21px] min-[1200px]:grid-cols-2">
                     <OriginalCard inquiry={inquiry}/>
                     <ApprovalCard inquiry={inquiry}/>
                 </div>

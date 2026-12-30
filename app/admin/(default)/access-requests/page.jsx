@@ -43,7 +43,8 @@ const getScopeLabel = request => {
     const from = request.approved_message_from ?? request.message_from;
     const until = request.approved_message_until ?? request.message_until;
     const labels = items.map(item => FormatAdminAccessItem[item]).join(', ');
-    return from && until ? `${labels} (${formatShortDateTime(from)} – ${formatShortDateTime(until)})` : labels;
+    const hasMessages = items.includes(AdminAccessItem.ORIGINAL) || items.includes(AdminAccessItem.PHOTOS);
+    return hasMessages && from && until ? `${labels} (${formatShortDateTime(from)} – ${formatShortDateTime(until)})` : labels;
 };
 
 // 다른 관리자의 신청 내용. 대기 중이면 승인, 거절한다 (본인 신청은 서버도 막는다). 승인, 거절 모두 이유를 남긴다 (I03 3)
@@ -116,30 +117,38 @@ function AccessRequestIndex() {
             const isPending = request.state === 'PENDING';
             return <button type="button" aria-expanded={reviewingId === request.id} onClick={() => setReviewingId(id => (id === request.id ? null : request.id))} className={`${linkClassName} ${isPending ? accentTextClassName : ''}`}>{isPending ? '승인 검토' : '내용 보기'}</button>;
         }
-        if (request.state === 'APPROVED') return <Link href={getCasePath(request)} className={`${linkClassName} ${accentTextClassName}`}>열람하기</Link>;
+        if (request.state === 'APPROVED') return <Link href={getCasePath(request)} className={`${linkClassName} ${accentTextClassName}`}>{request.items?.join() === 'PHOTOS' ? '사진 보기' : '열람하기'}</Link>;
         if (request.state === 'PENDING') return '잠김';
         if (request.state === 'REJECTED') return <button type="button" onClick={() => showAlert({title: '거절 사유', description: request.decision_reason})} className={linkClassName}>사유 보기</button>;
         if (request.state === 'EXPIRED') return <Link href={getCasePath(request)} className={linkClassName}>재요청</Link>;
         return '종료';
     };
 
+    // 시안 아래 한 줄: 내가 받은 가장 최근 문의 열람 승인에서 열린 것과 가려진 것
+    const approved = rows.find(request => request.admin.id === me.id && request.state === 'APPROVED' && request.items?.length);
+    const hidden = approved && [['CONTACT', '작성자 연락처와'], ['PHOTOS', '첨부 사진과']].filter(([item]) => !approved.items.includes(item)).map(([, label]) => label);
+
     const columns = [
-        {key: 'target', label: '사건번호', render: request => <Link href={getCasePath(request)}>{caseNumber(request.target_type, request.target_id)}</Link>},
-        {key: 'items', label: '열람 항목', render: getScopeLabel},
-        {key: 'created_at', label: '요청 시각', render: request => formatShortDateTime(request.created_at)},
-        {key: 'state', label: '상태', render: request => <span className={request.state === 'APPROVED' ? accentTextClassName : ''}>{stateLabels[request.state]}</span>},
-        {key: 'expires_at', label: '승인 종료', render: request => (request.expires_at ? formatShortDateTime(request.expires_at) : '—')},
-        {key: 'action', label: '열람', render: renderAction},
+        {key: 'target', label: '사건번호', width: '15%', render: request => <Link href={getCasePath(request)}>{caseNumber(request.target_type, request.target_id)}</Link>},
+        {key: 'items', label: '열람 항목', width: '19%', render: getScopeLabel},
+        {key: 'created_at', label: '요청 시각', width: '17%', render: request => formatShortDateTime(request.created_at)},
+        {key: 'state', label: '상태', width: '16%', render: request => <span className={request.state === 'APPROVED' ? accentTextClassName : ''}>{stateLabels[request.state]}</span>},
+        {key: 'expires_at', label: '승인 종료', width: '18%', render: request => (request.expires_at ? formatShortDateTime(request.expires_at) : '—')},
+        {key: 'action', label: '열람', width: '15%', render: renderAction},
     ];
 
     return (
         <>
             <AdminPageHeader title="열람 요청 내역" description="내가 낸 요청과 내가 승인할 수 있는 요청을 확인할 수 있어요."/>
-            <AdminCard title="추가 열람 요청" description="담당자가 바뀌거나 처리가 끝나면 남은 시간에 관계없이 열람이 종료됩니다." className="mt-[45px] min-h-[698px]">
-                <div className="mt-[32px]">
+            <AdminCard title="추가 열람 요청" description="담당자가 바뀌거나 처리가 끝나면 남은 시간에 관계없이 열람이 종료됩니다." className="mt-[41px] min-h-[700px]">
+                <div className="mt-[36px]">
                     <AdminCaseTable label="열람 요청 목록" columns={columns} rows={rows} isLoading={isLoading} emptyText={listQuery.isError ? '목록을 불러오지 못했어요.' : '열람 요청이 없어요.'} rowClassName="h-[73px]" expandedId={reviewingId} renderExpanded={request => <Decision request={request}/>}/>
                 </div>
-                <AdminNote className={`mt-[32px] ${secondaryTextClassName}`}>승인된 항목만 정해진 시간 동안 확인할 수 있어요.</AdminNote>
+                <AdminNote className="mt-[50px] py-[23px]!">
+                    {approved
+                        ? <><span className="mr-[18px]">{caseNumber(approved.target_type, approved.target_id)}</span>{getScopeLabel(approved)}만 승인됐어요. {[...hidden, '중요 원문'].join(' ')}은 계속 가려집니다.</>
+                        : '승인된 항목만 정해진 시간 동안 확인할 수 있어요.'}
+                </AdminNote>
                 <OwnerListFooter
                     countLabel={listQuery.isSuccess && !isLoading ? formatListCountLabel(listQuery.data.meta, '건') : null}
                     page={form.page}

@@ -144,12 +144,12 @@ export const FormatWorkoutType = {
 };
 
 export const FormatWorkoutTypeRange = {
-    [WorkoutType.LOWER]: '다리, 엉덩이',
-    [WorkoutType.UPPER]: '가슴, 등, 팔',
+    [WorkoutType.LOWER]: '다리 · 엉덩이',
+    [WorkoutType.UPPER]: '가슴 · 등 · 팔',
     [WorkoutType.SHOULDER]: '어깨 근력',
     [WorkoutType.CARDIO]: '심폐 지구력',
-    [WorkoutType.CORE]: '복부, 몸통',
-    [WorkoutType.STRETCHING]: '유연성, 회복',
+    [WorkoutType.CORE]: '복부 · 몸통',
+    [WorkoutType.STRETCHING]: '유연성 · 회복',
 };
 
 export const CenterHourType = {
@@ -365,8 +365,8 @@ export const NotificationSettingType = {
 
 export const FormatNotificationSettingType = {
     [NotificationSettingType.PUSH]: '푸시 알림 허용',
-    [NotificationSettingType.NEWS]: '소식/공지',
-    [NotificationSettingType.PROMOTION]: '프로모션',
+    [NotificationSettingType.NEWS]: '소식 · 공지',
+    [NotificationSettingType.PROMOTION]: '광고 알림',
     [NotificationSettingType.MESSAGE]: '트레이너 메시지',
     [NotificationSettingType.ATTENDANCE]: '출석 알림',
     [NotificationSettingType.PT_REQUEST_RESULT]: 'PT 신청 결과',

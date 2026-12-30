@@ -20,6 +20,7 @@ import TodayWorkoutTabs from "@/components/user/TodayWorkoutTabs";
 import useWorkoutPauseMutation from "@/hooks/useWorkoutPauseMutation";
 import useWorkoutQuery, {workoutQueryKey} from "@/hooks/useWorkoutQuery";
 import workoutsApi from "@/lib/api/workoutsApi";
+import {showConfirm} from "@/lib/util/dialog";
 import {findPreviousSet, formatClockTime, formatWorkoutWeight} from "@/lib/util/utils";
 import {FormatBodyPart} from "@/enums/types";
 
@@ -110,12 +111,21 @@ const getFocusPoints = (comment) => {
 // children: 제목 자리 (로딩 중에는 회색 상자), endHref: [운동 종료] 가 갈 운동 기록 주소 (진행 중인 운동만, 없으면 버튼을 그리지 않는다)
 // [운동 종료] 는 Figma 대로 바탕 없는 글자 버튼(78x32)이고 머리줄 위에 붙는다. 누르는 영역은 44px 로 넓힌다
 function WorkoutHeader({children, endHref}) {
+    const router = useRouter();
+
+    // 남은 세트가 있는 채로 끝내는 것이라 한 번 묻는다
+    const confirmEnd = async (event) => {
+        event.preventDefault();
+        const isConfirmed = await showConfirm({title: '운동을 마칠까요?', description: '아직 완료하지 않은 세트가 있어요.\n완료한 세트만 운동 기록에 반영해요.', cancelLabel: '계속 운동', confirmLabel: '운동 종료'});
+        if (isConfirmed) router.push(endHref);
+    };
+
     return (
         <header className="grid grid-cols-[78px_minmax(0,1fr)_78px] items-center gap-x-[12px] px-[20px] pt-[12px] pb-[12px]">
             <BackButton icon="close" fallbackHref="/routine"/>
             {children}
             {endHref !== undefined && (
-                <Link href={endHref} className="relative flex h-[32px] items-center justify-center self-start rounded-[100px] px-[8px] font-bold whitespace-nowrap touch-target text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]">운동 종료</Link>
+                <Link href={endHref} onClick={confirmEnd} className="relative flex h-[32px] items-center justify-center self-start rounded-[100px] px-[8px] font-bold whitespace-nowrap touch-target text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]">운동 종료</Link>
             )}
         </header>
     );
@@ -271,7 +281,10 @@ function InProgressWorkout({workout, currentExercise, measuredAt, restTimer, onC
     });
 
     // 휴식 시간은 운동마다 트레이너가 정한다. 비어 있거나 0초면 휴식 문구 없이 그린다 (세트를 마쳐도 휴식 시간을 세지 않는다)
-    const completeLabel = hasRestTime(currentExercise.rest_seconds) ? `세트 완료 (휴식 ${currentExercise.rest_seconds}초)` : '세트 완료';
+    // 루틴의 마지막 남은 세트를 마치면 운동 기록으로 넘어간다 (Figma 루틴 / 마지막 세트)
+    const isLastSet = workout.routine.routine_exercises.flatMap(routineExercise => routineExercise.routine_sets).filter(routineSet => !completedRoutineSetIds.has(routineSet.id)).length === 1;
+    const restLabel = hasRestTime(currentExercise.rest_seconds) ? `세트 완료 (휴식 ${currentExercise.rest_seconds}초)` : '세트 완료';
+    const completeLabel = isLastSet ? '세트 완료 · 운동 기록' : restLabel;
 
     // [세트 완료] 가 나타난 시각. 나타난 직후(0.5초)의 누르기는 받지 않는다
     // 휴식 막대를 빠르게 두 번 누르거나 휴식이 끝나는 순간 막대를 누르면, 같은 자리에 나타난 [세트 완료] 가 눌려 하지 않은 세트가 기록되기 때문이다 (세트를 남긴 직후 다음 세트 화면도 같다)

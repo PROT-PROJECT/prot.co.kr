@@ -7,7 +7,7 @@ import NoticeMetricCards from "@/components/owner/NoticeMetricCards";
 import OwnerCurrentCenterName from "@/components/owner/OwnerCurrentCenterName";
 
 export const metadata = {
-    title: '공지/이벤트',
+    title: '소식 관리',
 };
 
 // 대표 웹 공지/이벤트 목록. Figma 공지 이벤트01(1:13819), 다크(31:36597) 1440x960 기준
@@ -21,9 +21,9 @@ export default function Page() {
     return (
         // Figma 목록 카드는 화면 아래 25.69px 위에서 끝난다
         <div className="px-[28px] pt-[22.1px] pb-[25.69px]">
-            <h1 className="font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">공지/이벤트</h1>
+            <h1 className="font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">소식 관리</h1>
             {/* 센터 이름이 들어가는 문구라 길면 줄을 바꾼다 */}
-            <p className="mt-[1.56px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]"><OwnerCurrentCenterName separator=" "/>회원 앱에 노출되는 공지사항과 이벤트를 관리하세요</p>
+            <p className="mt-[1.56px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]"><OwnerCurrentCenterName separator=" · "/>회원과 트레이너에게 전할 소식을 관리하세요.</p>
 
             <HqNoticeList/>
 

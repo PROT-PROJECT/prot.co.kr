@@ -10,6 +10,7 @@ import CenterModal from "@/components/app/CenterModal";
 import {StateModalHeading, modalButtonClassName, modalPrimaryButtonClassName, stateModalButtonRowClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
 import {AccountRestoreModal} from "@/components/app/SignInResultModals";
 import SignUpAgreements from "@/components/app/SignUpAgreements";
+import TrainerDialog from "@/components/trainer/TrainerDialog";
 import {disabledPrimaryButtonClassName, labelClassName, primaryButtonClassName, secondaryButtonClassName} from "@/components/app/commonClassNames";
 import {agreements} from "@/components/user/SignUpForm";
 import SocialContactSave from "@/components/user/SocialContactSave";
@@ -161,6 +162,18 @@ export default function SocialSignInResult({provider}) {
     }, []);
 
     if (saving) return <SocialContactSave contact={saving.contact} data={saving.data} onDone={(user) => finish(user, saving.data.token, saving.isNew)}/>;
+
+    // 트레이너 시안 '로그인 / 본인 확인 실패'는 버튼을 위아래로 둔다
+    if (failure !== null && isTrainer && !isLinking) {
+        return <TrainerDialog isOpen onClose={() => {}} dialog={{
+            title: '인증을 마치지 못했어요',
+            description: failure === failedMessage ? '잠시 후 다시 시도하거나 휴대전화 번호로\n로그인할 수 있어요.' : failure,
+            confirmLabel: '다시 시도',
+            cancelLabel: '다른 방법으로 로그인',
+            onConfirm: () => startSocialLogin(provider, {trainer: true, contact: contactRef.current}),
+            onCancel: () => router.replace(getTrainerPath(AUTH_GUARDS.trainer.loginPath)),
+        }}/>;
+    }
 
     if (failure !== null) {
         return (

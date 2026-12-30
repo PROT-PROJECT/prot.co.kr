@@ -20,7 +20,7 @@ export const dialogTitleClassName = 'font-semibold break-keep text-[length:var(-
 // 수정본 모달의 제목(Title SemiBold)과 안내(BodySmall Regular). 둘은 '제목과 설명' 묶음으로 6px(로그인 결과는 8px) 띄운다
 export const stateModalTitleClassName = 'w-full text-center font-semibold break-keep text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
-export const stateModalDescriptionClassName = `w-full text-center font-normal break-keep ${bodySmallClassName} ${secondaryTextClassName}`;
+export const stateModalDescriptionClassName = `w-full text-center font-normal break-keep whitespace-pre-line ${bodySmallClassName} ${secondaryTextClassName}`;
 
 // 수정본 모달의 '제목과 설명' 묶음 (Figma 914:). 쓰는 모달은 모두 가운데 정렬이다
 // titleId: 제목 id (CenterModal labelledBy), title: 제목, children: 설명, gapClassName: 제목과 설명 사이 (로그인 결과, 확인 모달은 8px)

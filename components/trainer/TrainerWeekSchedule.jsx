@@ -87,7 +87,7 @@ const formatWeekRange = (startedOn, endedOn) => {
     const start = getMonthDayWeekday(startedOn);
     const end = getMonthDayWeekday(endedOn);
 
-    return start.month === end.month ? `${formatMonthDay(startedOn)} – ${end.day}일` : `${formatMonthDay(startedOn)} – ${formatMonthDay(endedOn)}`;
+    return start.month === end.month ? `${formatMonthDay(startedOn)} ~ ${end.day}일` : `${formatMonthDay(startedOn)} ~ ${formatMonthDay(endedOn)}`;
 };
 
 export default function TrainerWeekSchedule() {
