@@ -14,6 +14,7 @@ import GymCard, {GymCardSkeleton, toGymCardItem} from "@/components/app/GymCard"
 import LocationAgreementModal from "@/components/app/LocationAgreementModal";
 import {boldPrimaryButtonClassName, bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassName, labelClassName, labelLargeClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import useDeviceLocationRequest from "@/hooks/useDeviceLocationRequest";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
 import useQueryForm from "@/hooks/useQueryForm";
 import centersApi from "@/lib/api/centersApi";
 import {TRAINER_GYM_CODE_PATH} from "@/lib/util/constants";
@@ -128,7 +129,17 @@ function CenterSelectFormContent({variant}) {
     // 내 주변보기로 받은 기기 위치 {latitude, longitude}. 받으면 목록에 위치를 넣어 가까운 순으로 받고 카드에 거리가 나온다 (검색어와 같이 쓴다)
     //   검색어와 달리 주소에 두지 않는다. 사람의 위치가 주소와 방문 기록에 남지 않게 한다
     const [nearbyLocation, setNearbyLocation] = useState(null);
-    const {isLocating, requestLocation, agreementModalProps} = useDeviceLocationRequest({failedConfirm: locationFailedConfirm});
+    const {openDialog, dialogProps} = useTrainerDialog();
+    const {isLocating, requestLocation, agreementModalProps} = useDeviceLocationRequest({
+        failedConfirm: locationFailedConfirm,
+        onDenied: variant !== 'trainer' ? undefined : () => openDialog({
+            title: '위치 권한이 꺼져 있어요',
+            description: '위치를 허용하면 가까운 센터를 찾을 수 있어요.\n센터 이름으로 직접 검색해도 돼요.',
+            confirmLabel: '이름으로 검색',
+            // 창이 닫히며 초점을 돌려놓은 뒤에 검색칸으로 옮긴다
+            onConfirm: () => setTimeout(() => document.querySelector('form[role=search] input')?.focus(), 300),
+        }),
+    });
 
     const router = useRouter();
     const {data, isLoading, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
@@ -170,6 +181,7 @@ function CenterSelectFormContent({variant}) {
                 <NearbyButton onClick={showNearbyCenters} isLocating={isLocating}/>
                 {/* 목록을 받는 동안과 받은 뒤에 같은 자리에 둔다. 동의 모달이 열려 있을 때 목록이 와도 모달이 다시 만들어지지 않는다 */}
                 <LocationAgreementModal {...agreementModalProps}/>
+                <TrainerDialog {...dialogProps}/>
                 <CenterListSkeleton/>
             </>
         );
@@ -183,6 +195,7 @@ function CenterSelectFormContent({variant}) {
             <SearchBox value={searchTerm} onChange={onWordChange} onSubmit={searchCenters}/>
             <NearbyButton onClick={showNearbyCenters} isLocating={isLocating}/>
             <LocationAgreementModal {...agreementModalProps}/>
+            <TrainerDialog {...dialogProps}/>
 
             {isEmpty ? (
                 variant === 'trainer' ? (

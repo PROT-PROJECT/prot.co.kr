@@ -34,7 +34,7 @@ export function useTrainerDialog() {
 }
 
 // dialog: {title, description, confirmLabel, cancelLabel?, isCancelDisabled?, onConfirm?, onCancel?, onDismiss?(딤, 기기 뒤로가기로 닫을 때)}
-// isCancelDisabled 는 시안에는 있고 서버에 없는 동작 자리에 쓴다
+// extra 는 설명 아래에 두는 링크 같은 것. isCancelDisabled 는 시안에는 있고 서버에 없는 동작 자리에 쓴다
 export default function TrainerDialog({isOpen, onClose, dialog}) {
     const titleId = useId();
 
@@ -60,6 +60,7 @@ export default function TrainerDialog({isOpen, onClose, dialog}) {
                         <h2 id={titleId} className="font-semibold tracking-[-0.015em] text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)]">{dialog.title}</h2>
                         <p className="font-normal whitespace-pre-line wrap-anywhere tracking-[-0.03em] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]">{dialog.description}</p>
                     </div>
+                    {dialog.extra}
                     <div className="flex flex-col">
                         <button type="button" onClick={() => answer(dialog.onConfirm)} className={`${primaryButtonClassName} ${buttonClassName}`}>{dialog.confirmLabel}</button>
                         {dialog.cancelLabel && (

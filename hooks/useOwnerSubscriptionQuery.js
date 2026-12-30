@@ -21,6 +21,19 @@ export const invalidateOwnerSubscription = (queryClient) => Promise.all([
     queryClient.invalidateQueries({queryKey: ['owner', 'centers']}),
 ]);
 
+// 지금 센터의 계약 조건 (없으면 null). 계약 조건을 모르는 예전 서버(404)는 조건이 없는 것으로 둔다
+// 다른 실패는 조건이 있는지 모르는 것이라 data 를 비워 둔다. 없는 것으로 두면 계약 센터에 결제 버튼이 보인다
+export function useOwnerContractQuery() {
+    return useQuery({
+        queryKey: [...ownerSubscriptionQueryKey, 'contract'],
+        queryFn: () => ownerSubscriptionApi.contract({}, backgroundRequestConfig).then(response => response.data.data, error => {
+            if (error.response?.status === 404) return null;
+            throw error;
+        }),
+        retry: false,
+    });
+}
+
 /*
  * 대표 지금 센터가 프로티에 내는 월 이용요금의 구독 (GET /api/owner/subscription, 고객 답 12-14). 설정의 요금 결제 화면이 쓴다
  * 토스페이먼츠의 답을 받지 못해 결제 결과를 확인하는 동안(has_confirming_payment)은 5초마다 다시 받는다

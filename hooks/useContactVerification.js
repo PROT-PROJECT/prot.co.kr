@@ -66,13 +66,14 @@ const rejectionDialogs = {
     '입력 횟수를 초과했습니다. 인증번호를 다시 발송해주세요.': {title: '다시 인증해 주세요', description: '잘못된 번호를 여러 번 입력했어요.\n새 인증번호를 받아 다시 시도해 주세요.', cancelLabel: '번호 변경', confirmLabel: '인증번호 받기', isResend: true},
 };
 
-export default function useContactVerification({contact, code, onResetCode, submitMutation, verificationApi = contactVerificationsApi, submitDialog = null, onChangeContact, initialVerifiedContact = null, autoAdvance = false, getSubmitVariables, onHandedOverContact}) {
+export default function useContactVerification({contact, code, onResetCode, submitMutation, verificationApi = contactVerificationsApi, submitDialog = null, onChangeContact, initialVerifiedContact = null, autoAdvance = false, getSubmitVariables, onHandedOverContact, onSendError, onVerifyError, onExpire}) {
     const [sentContact, setSentContact] = useState(null);
     const [verifiedContact, setVerifiedContact] = useState(initialVerifiedContact);
     // 로그인에서 넘겨받은 인증을 마친 번호 (onHandedOverContact)
     const [handedOverContact, setHandedOverContact] = useState(null);
     const {remainingSeconds, start: startCountdown} = useCountdown();
     // 마지막으로 보낸 휴대폰 번호와 확인을 보낸 인증번호 (버튼과 autoAdvance 모두). autoAdvance 가 거절된 값을 저절로 다시 보내지 않으려고 둔다
+    const lastVariablesRef = useRef();
     const lastSentContactRef = useRef(null);
     const lastVerifiedCodeRef = useRef(null);
 
@@ -101,8 +102,13 @@ export default function useContactVerification({contact, code, onResetCode, subm
 
     // 같은 번호로 다시 보내면 서버가 앞서 보낸 인증번호와 확인한 인증을 새 인증번호로 바꾼다
     const sendMutation = useMutation({
-        mutationFn: (sendingContact) => verificationApi.store({contact: sendingContact}, requestConfig),
-        onError: (error, sendingContact) => offerRetry(error, 'send', () => sendMutation.mutate(sendingContact)),
+        // 대표 웹은 onSendError 로, 회원앱은 submitDialog 로 실패 창을 띄운다
+        mutationFn: (sendingContact) => verificationApi.store({contact: sendingContact}, onSendError ? {skipAlert: true} : requestConfig),
+        onError: (error, sendingContact) => {
+            const retry = () => sendMutation.mutate(sendingContact);
+            if (onSendError) onSendError(error, retry);
+            else offerRetry(error, 'send', retry);
+        },
         onSuccess: (response, sendingContact) => {
             setSentContact(sendingContact);
             setVerifiedContact(null);
@@ -112,8 +118,11 @@ export default function useContactVerification({contact, code, onResetCode, subm
 
     // 틀린 번호, 만료, 입력 횟수 초과는 서버 문구가 알림으로 뜨고 인증번호 칸에 머문다
     const verifyMutation = useMutation({
-        mutationFn: ({contact: verifyingContact, code: verifyingCode}) => verificationApi.verify({contact: verifyingContact, code: verifyingCode}, requestConfig),
-        onError: (error) => offerRetry(error, 'verify', () => verifyAndSubmit()),
+        mutationFn: ({contact: verifyingContact, code: verifyingCode}) => verificationApi.verify({contact: verifyingContact, code: verifyingCode}, onVerifyError ? {skipAlert: true} : requestConfig),
+        onError: (error, variables) => {
+            if (onVerifyError) onVerifyError(error, {resend: () => sendCode(), retry: () => verifyAndSubmit(lastVariablesRef.current)});
+            else offerRetry(error, 'verify', () => verifyAndSubmit(lastVariablesRef.current));
+        },
         onSuccess: (response, {contact: verifyingContact}) => setVerifiedContact(verifyingContact),
     });
 
@@ -142,6 +151,7 @@ export default function useContactVerification({contact, code, onResetCode, subm
 
     const verifyAndSubmit = (variables = getSubmitVariables?.()) => {
         lastVerifiedCodeRef.current = code;
+        lastVariablesRef.current = variables;
         verifyMutation.mutate({contact, code}, {onSuccess: () => submitVerified(variables)});
     };
 
@@ -192,6 +202,13 @@ export default function useContactVerification({contact, code, onResetCode, subm
     // 화면을 열 때 한 번만 읽는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // 인증 시간이 끝나면 다시 받을지 묻는다 (onExpire 를 준 화면만)
+    const isExpired = hasSentCode && !isVerified && remainingSeconds === 0;
+    useEffect(() => {
+        if (isExpired) onExpire?.(sendCode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isExpired]);
 
     return {
         hasSentCode,

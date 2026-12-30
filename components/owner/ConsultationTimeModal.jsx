@@ -1,5 +1,6 @@
 'use client';
 
+import {showAlert} from "@/lib/util/dialog";
 import {useEffect, useMemo} from "react";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
@@ -64,6 +65,15 @@ export default function ConsultationTimeModal({isOpen, onClose}) {
     });
     const isSubmitDisabled = !isReady || !isOwnerHoursFilled([...weekHours, holidayHours]) || saveMutation.isPending;
 
+    const save = () => {
+        const wrongDay = [...weekHours, holidayHours].find(day => !day.isClosed && day.end <= day.start);
+        if (wrongDay) {
+            showAlert({title: '상담 종료 시각을 확인해 주세요', description: '종료 시각은 시작 시각보다 늦어야 합니다.', detail: `${wrongDay.label} · ${wrongDay.start} – ${wrongDay.end}`, buttonLabel: '시간 수정'});
+            return;
+        }
+        saveMutation.mutate();
+    };
+
     return (
         <CenterModal
             isOpen={isOpen}
@@ -100,7 +110,7 @@ export default function ConsultationTimeModal({isOpen, onClose}) {
                         취소
                     </button>
                     {/* PROT / Controls (Kind=Save). 다크 시안은 높이가 40px 이고 그림자가 없다 */}
-                    <button type="button" onClick={() => saveMutation.mutate()} disabled={isSubmitDisabled} className="flex h-[44px] cursor-pointer disabled:cursor-default disabled:opacity-40 items-center justify-center gap-[8px] rounded-[17.168px] bg-[var(--prot-color-brand-primary)] px-[14px] text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] font-bold whitespace-nowrap text-[color:var(--prot-color-surface-default)] drop-shadow-[0px_6.867px_10.301px_rgba(245,67,54,0.2)] dark:h-[40.018px] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none">
+                    <button type="button" onClick={save} disabled={isSubmitDisabled} className="flex h-[44px] cursor-pointer disabled:cursor-default disabled:opacity-40 items-center justify-center gap-[8px] rounded-[17.168px] bg-[var(--prot-color-brand-primary)] px-[14px] text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] font-bold whitespace-nowrap text-[color:var(--prot-color-surface-default)] drop-shadow-[0px_6.867px_10.301px_rgba(245,67,54,0.2)] dark:h-[40.018px] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none">
                         <ThemeImg className="size-[16px] flex-none" src="/images/trainer-products/icon_check.svg" darkSrc="/images/trainer-products/icon_check_dark.svg" width={16} height={16} alt=""/>
                         작성 완료
                     </button>

@@ -2,10 +2,10 @@
 
 import {Suspense, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
-import InfoTip from "@/components/app/InfoTip";
 import {AdminCard, AdminCaseTable, bodySmallClassName} from "@/components/admin/AdminCaseParts";
 import AdminIndex, {AdminCellText, fetchAllAdminPages} from "@/components/admin/AdminIndex";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import CenterAppStatSummary from "@/components/admin/CenterAppStatSummary";
 import {borderColorClassName, captionClassName, cardClassName, primaryTextClassName, secondaryTextClassName, surfaceClassName, tableMainTextClassName, tableSubTextClassName} from "@/components/owner/ownerClassNames";
 import {DeviceOs, FormatDeviceOs} from "@/enums/types";
 import useQueryForm from "@/hooks/useQueryForm";
@@ -40,7 +40,7 @@ const columns = [
     },
 ];
 
-// 유입 경로. 서버는 클릭과 첫 실행에 경로를 남기지 않아 전체 수가 모두 '미확인'이다
+// 유입 경로. 서버는 유입 경로를 남기지 않아 전체 수가 모두 '미확인'이다
 const channelNames = ['헬스장 QR 코드', '문자', '트레이너 초대', 'SNS', '홈페이지', '미확인'];
 
 const channelColumns = [
@@ -68,13 +68,17 @@ function AppStatOverview() {
     const clicks = centerId === '' ? summary?.install_click.total_count ?? null : center?.install_click_count ?? null;
     // 앱 첫 실행은 어느 센터에서 왔는지 알 수 없어 지점을 고르면 비운다
     const installs = centerId === '' ? summary?.app_install.total_count ?? null : null;
+    // 회원가입은 센터를 알 수 없고, 연동은 센터별로도 센다. 이 값을 주지 않는 서버에서는 비운다
+    const signUps = centerId === '' ? summary?.sign_up?.total_count ?? null : null;
+    const linkSummary = summary?.center_link;
+    const links = !linkSummary ? null : centerId === '' ? linkSummary.total_count : linkSummary.by_center.find(item => String(item.center_id) === centerId)?.count ?? 0;
     const metrics = [
         {title: '링크 클릭', value: clicks, description: centerId === '' ? '설치 링크를 누른 횟수' : '센터 링크를 누른 횟수'},
         {title: '앱 첫 실행', value: installs, description: '설치 후 앱을 처음 연 수'},
-        {title: '회원가입', value: null, description: '가입을 마친 계정 수'},
-        {title: '헬스장 연동', value: null, description: '센터 연결을 마친 계정 수', isAccent: true},
+        {title: '회원가입', value: signUps, description: '가입을 마친 계정 수'},
+        {title: '헬스장 연동', value: links, description: '센터 연결을 마친 계정 수', isAccent: true},
     ];
-    const rows = channelNames.map(name => ({id: name, name, clicks: name === '미확인' ? clicks : null, installs: name === '미확인' ? installs : null, signUps: null, links: null}));
+    const rows = channelNames.map(name => ({id: name, name, clicks: name === '미확인' ? clicks : null, installs: name === '미확인' ? installs : null, signUps: name === '미확인' ? signUps : null, links: name === '미확인' ? links : null}));
 
     // 세로 flex 안에서는 여백이 겹치지 않아 한 덩어리로 감싼다
     return (
@@ -130,15 +134,9 @@ function CenterAppStatIndex() {
     return (
         <div className="flex flex-col gap-[16px]">
             <AppStatOverview/>
-            {/* 시안에 없는 지점별 표. 있던 기능이라 아래에 남긴다 */}
-            <div className="mt-[24px] flex items-center gap-[6px]">
-                <h2 className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>센터별 이용 현황</h2>
-                <InfoTip label="센터별 이용 현황 항목 설명" maxWidthClassName="max-w-[440px]">
-                    앱 연결 회원은 센터 회원명부에 앱 계정이 연결된 회원 수예요. 기간과 상관없이 오늘 기준으로 집계돼요.<br/>
-                    앱 이용 회원과 웹 이용 회원은 기간 안에 회원앱이나 웹 브라우저로 그 센터의 화면이나 기능을 이용한 연결 회원 수예요. 여러 번 이용해도 한 명으로 집계되고, 1명에서 4명이면 회원을 알아볼 수 있어 숫자 대신 5명 미만으로 표시돼요. 5명 미만인 센터끼리는 정렬 순서로도 많고 적음이 나뉘지 않아요.<br/>
-                    출석은 기간 안의 체크인 수, PT 예약은 기간 안에 회원이 신청한 PT 예약 수예요. 거절되거나 취소된 신청도 집계돼요.
-                </InfoTip>
-            </div>
+            {/* 시안에 없는 요약과 지점별 표. 있던 기능이라 아래에 남긴다 */}
+            <CenterAppStatSummary initialPeriod={initialPeriod}/>
+            <h2 className={`mt-[8px] font-bold ${bodySmallClassName} ${primaryTextClassName}`}>센터별 이용 현황</h2>
             <AdminIndex
                 url="/api/admin/center-app-stats"
                 name="센터"

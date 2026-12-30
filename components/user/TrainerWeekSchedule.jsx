@@ -5,13 +5,14 @@ import {useQuery} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import ThemeImg from "@/components/ThemeImg";
+import useSwipe from "@/hooks/useSwipe";
 import trainersApi from "@/lib/api/trainersApi";
-import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
+import {BOOKING_DAYS, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
 import {addDays, formatDate, formatTime, getMinutesOfDay, getMonthDayWeekday, getWeekStartDate, isNotFoundError} from "@/lib/util/utils";
 
 // 회원앱 트레이너 시간표의 주간 격자. Figma 시간표보기_회원(1:7437), 다크(31:24636) 기준
 // GET /api/trainers/{trainer}/availabilities 로 이번 주(월 ~ 일)의 예약 가능 칸(availabilities)과 마감 칸(closed)을 그린다 (07 화면별 API 27)
-//   이번 주와 다음 주를 넘긴다. 예약은 오늘부터 7일(서버 Availability::BOOKING_DAYS)이라 그 뒤의 가능 칸은 그리지 않고, 오늘이 월요일이면 다음 주로 넘기지 않는다
+//   화살표나 좌우로 밀어 주를 넘긴다. 예약은 오늘부터 BOOKING_DAYS 일이라 그 뒤의 가능 칸은 그리지 않고, 마지막 예약 가능 날짜가 든 주까지만 넘긴다
 //   요일 머리 날짜는 started_on 부터 7일, 강조 열은 오늘이다
 //   칸 세로 자리와 높이는 시작, 끝 시각으로 계산한다 (07 프론트 연동 때 바꿀 것)
 // 마감 칸은 그 트레이너의 예정 수업과 대기 신청이다. 이어진 마감 칸(10:00 - 11:00, 11:00 - 12:00)은 Figma 화요일처럼 한 칸으로 합쳐 그린다
@@ -138,22 +139,34 @@ const pastAvailabilityClassName = `${grayCellClassName} ${solidBorderClassName}`
 
 // trainerId: 주소의 트레이너 id
 export default function TrainerWeekSchedule({trainerId}) {
-    const [isNextWeek, setIsNextWeek] = useState(false);
+    // 보고 있는 주의 월요일 (null 은 이번 주). 몇 주 뒤인지로 기억하면 켜 둔 채 월요일이 지날 때 보던 주가 한 주 밀린다
+    const [selectedMonday, setSelectedMonday] = useState(null);
     const today = formatDate(new Date());
-    const lastBookableDate = addDays(today, 6);
+    const lastBookableDate = addDays(today, BOOKING_DAYS - 1);
     const thisMonday = getWeekStartDate(today);
-    const nextMonday = addDays(thisMonday, 7);
-    const {data: schedule, isLoading, isError, error} = useQuery({
-        queryKey: ['availabilities', Number(trainerId), isNextWeek ? nextMonday : thisMonday],
-        queryFn: () => trainersApi.availabilities(trainerId, isNextWeek ? {date: nextMonday} : {}, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG).then(response => response.data.data),
+    // 보던 주가 지나갔으면 이번 주
+    const monday = selectedMonday && selectedMonday > thisMonday ? selectedMonday : thisMonday;
+    const canGoPrevious = monday > thisMonday;
+    const canGoNext = addDays(monday, 7) <= lastBookableDate;
+    const showPreviousWeek = () => {
+        if (canGoPrevious) setSelectedMonday(addDays(monday, -7));
+    };
+    const showNextWeek = () => {
+        if (canGoNext) setSelectedMonday(addDays(monday, 7));
+    };
+    const swipeHandlers = useSwipe(showPreviousWeek, showNextWeek);
+    const {data: schedule, isLoading, isPlaceholderData, isError, error} = useQuery({
+        queryKey: ['availabilities', Number(trainerId), monday],
+        queryFn: () => trainersApi.availabilities(trainerId, {date: monday}, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG).then(response => response.data.data),
         staleTime: 0,
     });
 
     const weekNavigation = (
-        <WeekNavigation monday={isNextWeek ? nextMonday : thisMonday} isNextWeek={isNextWeek} canGoNext={!isNextWeek && nextMonday <= lastBookableDate} onChange={setIsNextWeek}/>
+        <WeekNavigation monday={monday} canGoPrevious={canGoPrevious} canGoNext={canGoNext} onToday={() => setSelectedMonday(null)} onPrevious={showPreviousWeek} onNext={showNextWeek}/>
     );
 
-    if (isLoading) {
+    // 다른 주를 받는 동안 이전 주 표를 새 주 제목 아래에 두지 않는다
+    if (isLoading || isPlaceholderData) {
         return (
             <>
                 {weekNavigation}
@@ -184,7 +197,7 @@ export default function TrainerWeekSchedule({trainerId}) {
     return (
         <>
             {weekNavigation}
-            <div className={boardClassName}>
+            <div className={boardClassName} {...swipeHandlers}>
                 <div className={headerRowClassName}>
                     <div/>
                     {weekDates.map((date, index) => {
@@ -225,17 +238,17 @@ export default function TrainerWeekSchedule({trainerId}) {
 }
 
 // 주 이동 줄. Figma '트레이너 시간표 / 이번 주', '다음 주'
-function WeekNavigation({monday, isNextWeek, canGoNext, onChange}) {
+function WeekNavigation({monday, canGoPrevious, canGoNext, onToday, onPrevious, onNext}) {
     const start = getMonthDayWeekday(monday);
     const end = getMonthDayWeekday(addDays(monday, 6));
     const endText = start.month === end.month ? `${end.day}일` : `${end.month}월 ${end.day}일`;
 
     return (
         <div className="relative mx-[20px] mt-[16px] flex h-[44px] items-center justify-center">
-            <button type="button" onClick={() => onChange(false)} className={`absolute left-0 h-[44px] cursor-pointer font-extrabold ${bodySmallClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]`}>오늘</button>
-            <WeekMoveButton label="이전 주" disabled={!isNextWeek} onClick={() => onChange(false)}/>
+            <button type="button" onClick={onToday} className={`absolute left-0 h-[44px] cursor-pointer font-extrabold ${bodySmallClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]`}>오늘</button>
+            <WeekMoveButton label="이전 주" disabled={!canGoPrevious} onClick={onPrevious}/>
             <span aria-live="polite" className={`w-[158px] text-center font-extrabold whitespace-nowrap ${bodySmallClassName} ${dateTextClassName}`}>{`${start.month}월 ${start.day}일 – ${endText}`}</span>
-            <WeekMoveButton label="다음 주" disabled={!canGoNext} onClick={() => onChange(true)} iconClassName="rotate-180 -scale-y-100"/>
+            <WeekMoveButton label="다음 주" disabled={!canGoNext} onClick={onNext} iconClassName="rotate-180 -scale-y-100"/>
         </div>
     );
 }

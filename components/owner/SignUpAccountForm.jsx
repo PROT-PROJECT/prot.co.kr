@@ -12,27 +12,27 @@ import {bodySmallClassName, captionClassName, primaryTextClassName, tertiaryText
 import useAuth from "@/hooks/useAuth";
 import ownerAuthApi from "@/lib/api/owner/ownerAuthApi";
 import {CENTER_LOCATION_MISSING_ALERT, CONTACT_VERIFICATION_REQUIRED_MESSAGE} from "@/lib/util/constants";
-import {showAlert} from "@/lib/util/dialog";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {findCenterLocation} from "@/lib/util/kakaoMap";
 import Regex from "@/lib/util/regex";
 import {addHyphen, isRejectedWith} from "@/lib/util/utils";
 
-// 대표 웹 센터 가입 2단계 계정 만들기 입력. 대표자 이름, 이메일, 비밀번호, 비밀번호 확인. 약관 동의는 '약관 확인하고 계속하기' 가 띄우는 창(SignUpTermsModal)에서 한다
+// 대표 웹 센터 가입 2단계 계정 만들기 입력. 대표자 이름, 비밀번호, 비밀번호 확인. 약관 동의는 '약관 확인하고 계속하기' 가 띄우는 창(SignUpTermsModal)에서 한다
 // 입력칸, 칸 이름, 제출 버튼은 센터 가입 헬스장 정보(SignUpGymForm)와 같은 모양이고, 칸은 비워 두고 시작한다
-// 약관 확인하고 계속하기는 이름, 이메일 모양, 비밀번호 규칙, 비밀번호 확인이 맞아야 누를 수 있고, 가입은 창에서 필수 약관에 모두 동의해야 누를 수 있다
-//   이메일 모양은 브라우저 type="email" 검증보다 느슨하지 않은 Regex.EMAIL, 비밀번호 규칙은 백엔드와 같은 Regex.PASSWORD 다
+// 약관 확인하고 계속하기는 이름, 비밀번호 규칙, 비밀번호 확인이 맞아야 누를 수 있고, 가입은 창에서 필수 약관에 모두 동의해야 누를 수 있다
+//   비밀번호 규칙은 백엔드와 같은 Regex.PASSWORD 다
 // 1단계 헬스장 정보 값은 가입 중인 입력값(SignUpDraftProvider, useSignUpDraft 의 gymInfo)으로 읽는다
 //   새로고침이나 주소로 바로 열어 1단계 값이 없으면 가입할 수 없어 1단계로 기록을 바꿔(replace) 보낸다
 
+
 const emptyValues = {
     name: '',
-    email: '',
     password: '',
     passwordConfirm: '',
     agrees: {terms: false, privacy: false},
 };
 
-// Figma 01 · 로그인·센터 등록의 센터 가입 / 계정 만들기. 시안에 없는 이메일 칸은 가입 요청(서버)이 요구해서 둔다
+// Figma 01 · 로그인·센터 등록의 센터 가입 / 계정 만들기.
 export default function SignUpAccountForm() {
     const fieldId = useId();
     const router = useRouter();
@@ -43,7 +43,6 @@ export default function SignUpAccountForm() {
     const [isTermsOpen, setIsTermsOpen] = useState(false);
     const isAllAgreed = values.agrees.terms && values.agrees.privacy;
     const isFilled = values.name.trim() !== ''
-        && Regex.EMAIL.test(values.email.trim())
         && Regex.PASSWORD.test(values.password)
         && values.passwordConfirm === values.password;
 
@@ -56,7 +55,7 @@ export default function SignUpAccountForm() {
     }, []);
 
     // 가입 완료: POST /api/owner/sign-up (01). 1단계 헬스장 정보와 이 계정 값을 같이 보낸다. 서버가 사업자를 다시 확인하고 1단계에서 확인한 휴대폰 인증을 소비한다
-    //   이미 쓰는 이메일, 이미 가입된 휴대폰, 계속사업자가 아닌 번호는 서버 문구가 알림으로 뜨고 이 화면에 머문다
+    //   이미 가입된 휴대폰, 계속사업자가 아닌 번호는 서버 문구가 알림으로 뜨고 이 화면에 머문다
     //   1단계에서 확인한 인증이 30분이 지나 '휴대폰 인증을 완료해 주세요.' 로 거절되면, 알림 뒤 확인한 번호를 지우고 1단계로 돌아가 인증번호를 다시 받게 한다 (1단계 입력값은 남는다)
     // 가입하면 응답의 대표와 토큰으로 로그인하고 센터 가입 · 코드 발급 완료(1:14519)로 간다. 가입을 마치는 이동이라 기록을 바꿔(replace) 이 화면 기록을 코드 발급 완료로 바꾼다
     //   그래서 코드 발급 완료에서 뒤로가기를 누르면 이 화면이 아니라 1단계 헬스장 정보로 간다
@@ -74,11 +73,10 @@ export default function SignUpAccountForm() {
                 latitude: location.latitude,
                 longitude: location.longitude,
                 name: accountValues.name.trim(),
-                email: accountValues.email.trim(),
                 password: accountValues.password,
                 password_confirmation: accountValues.passwordConfirm,
                 agrees: {terms: 1, privacy: 1},
-            });
+            }, {skipAlert: true});
             return {response, isLocationMissing: location.latitude === null};
         },
         onSuccess: ({response, isLocationMissing}) => {
@@ -88,9 +86,14 @@ export default function SignUpAccountForm() {
         },
         onError: (error) => {
             setIsTermsOpen(false);
+            if (!(error.response?.status < 500)) {
+                showConfirm({title: '가입 결과를 확인하고 있습니다', description: '저장 중 연결이 끊겼습니다. 가입을 다시 신청하기 전에 등록 여부를 확인해 주세요.', confirmLabel: '등록 여부 확인', cancelLabel: '돌아가기'})
+                    .then(isCheck => isCheck && router.push('/owner/login'));
+                return;
+            }
+            showAlert({title: error.response.data.message});
             if (!isRejectedWith(error, CONTACT_VERIFICATION_REQUIRED_MESSAGE)) return;
             setVerifiedContact(null);
-            // 계정 만들기는 늘 1단계의 다음으로(push)에서 들어온다 (1단계 값이 없으면 위에서 1단계로 보낸다)
             router.back();
         },
     });
@@ -102,9 +105,6 @@ export default function SignUpAccountForm() {
             <label htmlFor={`${fieldId}-name`} className={authLabelClassName}>대표자 이름</label>
             <input id={`${fieldId}-name`} type="text" autoComplete="name" {...register('name')} className={`mt-[4.33px] ${authInputClassName}`}/>
 
-            <label htmlFor={`${fieldId}-email`} className={`mt-[11px] ${authLabelClassName}`}>이메일</label>
-            <input id={`${fieldId}-email`} type="email" autoComplete="email" {...register('email')} className={`mt-[4.33px] ${authInputClassName}`}/>
-
             <AuthPasswordFields register={register} control={control} label="비밀번호"/>
 
             {/* 1단계에서 인증한 헬스장 */}
@@ -115,7 +115,12 @@ export default function SignUpAccountForm() {
 
             <p className={`mt-[10px] break-keep ${captionClassName} ${tertiaryTextClassName}`}>가입 약관을 확인해 주세요.</p>
 
-            <button type="submit" disabled={!isFilled || isDraftEmpty} aria-haspopup="dialog" className={`mt-[14px] ${authSubmitClassName}`}>약관 확인하고 계속하기</button>
+            <div onClick={() => {
+                if (values.passwordConfirm === '' || values.passwordConfirm === values.password) return;
+                showAlert({title: '비밀번호가 서로 다릅니다', description: '처음 입력한 비밀번호와 동일하게 입력해 주세요.', buttonLabel: '다시 입력'});
+            }} className="mt-[14px]">
+            <button type="submit" disabled={!isFilled || isDraftEmpty} aria-haspopup="dialog" className={`disabled:pointer-events-none ${authSubmitClassName}`}>약관 확인하고 계속하기</button>
+            </div>
             {/* 1단계는 늘 이 화면 바로 앞 기록이다 (위에서 1단계 값이 없으면 1단계로 보낸다) */}
             <button type="button" onClick={() => router.back()} className={`mt-[14px] block w-full cursor-pointer text-center font-bold ${captionClassName} ${tertiaryTextClassName}`}>헬스장 정보 수정</button>
             {/* 성공한 뒤에도(isSuccess) 코드 발급 완료로 넘어갈 때까지 막는다 */}

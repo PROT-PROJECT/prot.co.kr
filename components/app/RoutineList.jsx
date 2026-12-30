@@ -50,10 +50,10 @@ export const routineStartButtonClassName = 'flex h-[40px] w-full items-center ju
 
 // routine: 루틴 API 응답 한 건, isSelected: 선택된 카드인지, action: 선택된 카드 아래에 보일 시작 버튼
 // onSelect: 카드를 눌렀을 때. 없으면 고르지 않는 카드라 버튼이 아닌 상자로 그린다 (RoutineCardList)
-function RoutineCard({routine, isSelected = false, onSelect = null, action = null}) {
+function RoutineCard({routine, isSelected = null, onSelect = null, action = null}) {
     const isSelectable = onSelect !== null;
     const ContentTag = isSelectable ? 'button' : 'div';
-    const contentProps = isSelectable ? {type: 'button', onClick: onSelect, 'aria-pressed': isSelected, className: `cursor-pointer text-left ${cardContentClassName}`} : {className: cardContentClassName};
+    const contentProps = isSelectable ? {type: 'button', onClick: onSelect, ...(isSelected === null ? {'aria-haspopup': 'dialog'} : {'aria-pressed': isSelected}), className: `cursor-pointer text-left ${cardContentClassName}`} : {className: cardContentClassName};
 
     return (
         <li className={`${cardClassName} ${isSelected ? selectedBorderClassName : defaultBorderClassName}`}>
@@ -167,10 +167,10 @@ export function SelectableRoutineList({data, renderAction}) {
 
 // 고르지 않는 루틴 카드 목록. 카드를 눌러도 동작이 없고 버튼도 없다. 대표 웹 작성된 루틴 패널이 보기만 할 때 쓴다
 // data: 루틴 목록 useInfiniteQuery 결과 (비어 있지 않다)
-export function RoutineCardList({data}) {
+export function RoutineCardList({data, onSelect = null}) {
     return (
         <ul className={routineListClassName}>
-            <InfiniteList data={data} renderer={routine => <RoutineCard key={routine.id} routine={routine}/>}/>
+            <InfiniteList data={data} renderer={routine => <RoutineCard key={routine.id} routine={routine} onSelect={onSelect && (() => onSelect(routine))}/>}/>
         </ul>
     );
 }

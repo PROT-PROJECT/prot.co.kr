@@ -19,6 +19,9 @@ export default function TrainerAccountMenu() {
 
             <h2 className={titleClassName}>계정</h2>
             <div className="flex flex-col gap-[8px]">
+                <Link href="/trainer/mypage/consents" className={menuRowClassName}>
+                    <MenuRowContent label="내 약관·동의 관리"/>
+                </Link>
                 <LogoutMenuButton guard="trainer"/>
                 <TrainerWithdrawButton/>
             </div>

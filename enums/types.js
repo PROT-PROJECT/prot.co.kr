@@ -8,6 +8,31 @@ export const FormatAdminAccessTarget = {
     [AdminAccessTarget.CONVERSATION]: '대화',
 };
 
+export const AdminAccessPurpose = {
+    INQUIRY_REPLY: 'INQUIRY_REPLY',
+    REPORT_ACTION: 'REPORT_ACTION',
+    DISPUTE: 'DISPUTE',
+};
+
+export const FormatAdminAccessPurpose = {
+    [AdminAccessPurpose.INQUIRY_REPLY]: '문의 답변',
+    [AdminAccessPurpose.REPORT_ACTION]: '신고 사실 확인·피해 조치',
+    [AdminAccessPurpose.DISPUTE]: '분쟁 처리',
+};
+
+// 원문 열람 신청 항목. 중요 원문(ORIGINAL)은 신고 대상 대화 구간의 본문이다
+export const AdminAccessItem = {
+    ORIGINAL: 'ORIGINAL',
+    CONTACT: 'CONTACT',
+    PHOTOS: 'PHOTOS',
+};
+
+export const FormatAdminAccessItem = {
+    [AdminAccessItem.ORIGINAL]: '중요 원문',
+    [AdminAccessItem.CONTACT]: '연락처',
+    [AdminAccessItem.PHOTOS]: '첨부 원본',
+};
+
 export const AdminRole = {
     SUPER: 'SUPER',
     GENERAL: 'GENERAL',

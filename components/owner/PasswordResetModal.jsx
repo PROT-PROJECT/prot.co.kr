@@ -1,5 +1,6 @@
 'use client';
 
+import {getVerificationDialogs} from "@/components/owner/ownerAuthDialogs";
 import {useId, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useForm, useWatch} from "react-hook-form";
@@ -94,6 +95,7 @@ function PasswordResetSteps({titleId, onClose}) {
         onResetCode: () => setValue('verifyCode', ''),
         submitMutation: verifiedMutation,
         verificationApi: ownerContactVerificationsApi,
+        ...getVerificationDialogs(() => setEditing('account')),
     });
 
     if (resetMutation.isSuccess) {

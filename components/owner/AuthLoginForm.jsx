@@ -1,5 +1,8 @@
 'use client';
 
+import {useRouter} from "next/navigation";
+import {isRejectedWith} from "@/lib/util/utils";
+import {showConfirm} from "@/lib/util/dialog";
 import {useId, useState} from "react";
 import Link from "next/link";
 import {useForm, useWatch} from "react-hook-form";
@@ -20,11 +23,14 @@ import PasswordInput from "@/components/app/PasswordInput";
 //   들어온 지점이 지금 센터가 되고, 로그인 전에 보던 화면이나 대시보드로 기록을 바꿔(replace) 간다 (useAuth.login). 코드나 비밀번호가 틀리거나 5회 틀려 잠기면 서버 문구를 axiosInstance 가 알림으로 띄운다
 // Figma 비밀번호 찾기는 글자 오른쪽 끝이 입력칸보다 6.29px 밖에 있다. 입력칸 오른쪽 끝에 맞췄다
 
+const SIGN_IN_FAILED_MESSAGE = '헬스장 코드 또는 비밀번호가 맞지 않습니다.';
+
 const dividerLineClassName = 'h-px min-w-0 flex-1 bg-[var(--prot-color-supporting-0f172a-alpha-7)] dark:bg-[var(--prot-dark-border-default)]';
 
 export default function AuthLoginForm() {
     const fieldId = useId();
     const {login} = useAuth('owner');
+    const router = useRouter();
     const {register, handleSubmit, control} = useForm({defaultValues: {gymCode: '', password: '', keepLogin: false}});
     const [gymCode, password, keepLogin] = useWatch({control, name: ['gymCode', 'password', 'keepLogin']});
     const isFilled = gymCode.trim() !== '' && password !== '';
@@ -34,7 +40,12 @@ export default function AuthLoginForm() {
 
     // Figma 로그인 버튼(31:76884) → 대시보드(1:88)
     const signInMutation = useMutation({
-        mutationFn: () => ownerAuthApi.signIn({code: gymCode.trim(), password, keep_login: keepLogin ? 1 : 0}),
+        mutationFn: () => ownerAuthApi.signIn({code: gymCode.trim(), password, keep_login: keepLogin ? 1 : 0}, {skipAlertMessages: [SIGN_IN_FAILED_MESSAGE]}),
+        onError: async (error) => {
+            if (!isRejectedWith(error, SIGN_IN_FAILED_MESSAGE)) return;
+            const isRetry = await showConfirm({title: '로그인 정보를 확인해 주세요', description: '헬스장 코드 또는 비밀번호가 올바르지 않습니다.', confirmLabel: '다시 입력', cancelLabel: '비밀번호 찾기'});
+            if (isRetry === false) router.push('/owner/password-reset');
+        },
         onSuccess: (response) => {
             const signInData = response.data.data;
 

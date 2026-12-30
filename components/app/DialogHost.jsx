@@ -31,6 +31,11 @@ function useModalQueue() {
     return {items, firstItem, isOpen: firstItem !== null && !closingItems.includes(firstItem), add, close};
 }
 
+// 대표 웹 시안의 창 안 회색 요약 칸
+export const detailBox = detail => detail && (
+    <p className="w-full rounded-[14px] bg-[var(--prot-color-supporting-fafbfd)] px-[14px] py-[10px] break-keep whitespace-pre-line text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:bg-[var(--prot-dark-background-secondary)] dark:text-[color:var(--prot-dark-text-primary)]">{detail}</p>
+);
+
 export default function DialogHost() {
     const alertQueue = useModalQueue();
     const confirmQueue = useModalQueue();
@@ -41,8 +46,8 @@ export default function DialogHost() {
     useEffect(() => {
         const receiveAlert = (event) => {
             event.preventDefault();
-            const {title, description, onClose} = event.detail;
-            alertQueue.add({title, description, onClose}, queuedAlert => queuedAlert.title === title && queuedAlert.description === description);
+            const {title, description, buttonLabel, detail, isCentered, onClose} = event.detail;
+            alertQueue.add({title, description, buttonLabel, detail, isCentered, onClose}, queuedAlert => queuedAlert.title === title && queuedAlert.description === description);
         };
         const receiveConfirm = (event) => {
             event.preventDefault();
@@ -63,9 +68,10 @@ export default function DialogHost() {
         confirmQueue.close(confirmQueue.items);
     }, [pathname]);
 
-    const closeAlert = () => {
+    // 버튼을 눌러 닫았는지(true) ESC, 바깥 클릭인지 알려 준다
+    const closeAlert = (isPressed = false) => {
         if (!alertQueue.isOpen) return;
-        alertQueue.firstItem.onClose?.();
+        alertQueue.firstItem.onClose?.(isPressed);
         alertQueue.close([alertQueue.firstItem]);
     };
 
@@ -81,9 +87,15 @@ export default function DialogHost() {
 
     return (
         <>
-            <NoticeModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description}/>
+            {pathname.startsWith('/owner') && !shownAlert.isCentered ? (
+                <ConfirmModal isOpen={alertQueue.isOpen} onClose={() => closeAlert()} title={shownAlert.title} description={shownAlert.description} confirmLabel={shownAlert.buttonLabel ?? '확인'} onConfirm={() => closeAlert(true)} cancelLabel={null}>{detailBox(shownAlert.detail)}</ConfirmModal>
+            ) : (
+                <NoticeModal isOpen={alertQueue.isOpen} onClose={() => closeAlert()} title={shownAlert.title} description={shownAlert.description} buttonLabel={shownAlert.buttonLabel} onConfirm={() => closeAlert(true)}/>
+            )}
+            {/* 가운데 정렬에 버튼 하나인 창 (대표 웹 Figma 97 저장 실패) */}
+            <NoticeModal isOpen={confirmQueue.isOpen && !!shownConfirm.isCentered} onClose={() => answerConfirm(null)} title={shownConfirm.title} description={shownConfirm.description} buttonLabel={shownConfirm.confirmLabel} onConfirm={() => answerConfirm(true)}/>
             <ConfirmModal
-                isOpen={confirmQueue.isOpen}
+                isOpen={confirmQueue.isOpen && !shownConfirm.isCentered}
                 onClose={() => answerConfirm(null)}
                 title={shownConfirm.title}
                 description={shownConfirm.description}
@@ -91,10 +103,11 @@ export default function DialogHost() {
                 onConfirm={() => answerConfirm(true)}
                 cancelLabel={shownConfirm.cancelLabel}
                 onCancel={() => answerConfirm(false)}
-                // 회원앱 확인창 시안은 아이콘 없이 가운데 정렬이고, 지우기·취소도 확인 버튼이 오른쪽이다. 트레이너앱, 대표, 관리자는 그대로 둔다
-                isDestructive={!isMemberApp && shownConfirm.isDestructive}
+                // 회원앱 확인창 시안은 아이콘 없이 가운데 정렬이다. 회원앱과 대표 웹 시안은 지우기·취소도 확인 버튼이 오른쪽이고, 트레이너앱, 관리자는 그대로 둔다
+                isDestructive={!isMemberApp && !pathname.startsWith('/owner') && shownConfirm.isDestructive}
                 isPlain={isMemberApp}
             >
+                {detailBox(shownConfirm.detail)}
                 {shownConfirm.policy !== null && (
                     <button type="button" aria-haspopup="dialog" onClick={() => setPolicyOpenedConfirm(confirmQueue.firstItem)} className={policyLinkButtonClassName}>{shownConfirm.policy.label} 보기</button>
                 )}

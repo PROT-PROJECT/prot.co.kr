@@ -33,10 +33,10 @@ const maskContact = contact => {
 
 const rowsClassName = 'mt-[14px] flex flex-col gap-[9px]';
 
-const Row = ({label, value}) => (
+const Row = ({label, value, isWrapped = false}) => (
     <div className="flex justify-between gap-[12px]">
         <dt className={`min-w-0 font-normal wrap-anywhere ${bodySmallClassName} ${secondaryTextClassName}`}>{label}</dt>
-        <dd className={`flex-none text-right font-semibold ${bodySmallClassName} ${primaryTextClassName}`}>{value}</dd>
+        <dd className={`${isWrapped ? 'min-w-0 wrap-anywhere' : 'flex-none'} text-right font-semibold ${bodySmallClassName} ${primaryTextClassName}`}>{value}</dd>
     </div>
 );
 
@@ -114,6 +114,19 @@ export default function UserDetailPanel({isOpen, onClose, centerUser, onOpenMess
                                 <Row label="마지막 방문" value={centerUser.last_checked_in_at === null ? EMPTY_CELL_LABEL : formatLastVisit(centerUser.last_checked_in_at)}/>
                             </dl>
                             <Link href={`/owner/pauses?center_user_id=${centerUser.id}`} className={secondaryButtonClassName}>출석 및 휴회 이력</Link>
+                        </section>
+
+                        {/* 시안에 없는 값. 원래 있던 정보라 아래에 둔다 (예비 시안) */}
+                        <section className={cardClassName}>
+                            <h3 className={cardTitleClassName}>추가 정보</h3>
+                            <dl className={rowsClassName}>
+                                <Row label="이메일" value={centerUser.email ?? EMPTY_CELL_LABEL} isWrapped/>
+                                <Row label="앱 연동" value={centerUser.user?.deleted_at ? '앱 탈퇴' : centerUser.user_id === null ? '연동필요' : '연동됨'}/>
+                                <Row label="방문 수" value={`${centerUser.check_in_count}회`}/>
+                                {membership !== null && <Row label="회원권 시작일" value={toDate(membership.started_on)}/>}
+                                {ptTicket !== null && <Row label="PT 진행" value={`${ptTicket.used_count}/${ptTicket.lesson_count}회`}/>}
+                                {ptTicket !== null && <Row label="PT 만료일" value={toDate(ptTicket.expired_on)}/>}
+                            </dl>
                         </section>
 
                         <button type="button" aria-haspopup="dialog" onClick={() => setIsJournalOpen(true)} disabled={ptTicket === null} className={`mt-[16px] flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-[var(--prot-color-brand-primary)] font-bold disabled:cursor-default disabled:opacity-40 ${bodySmallClassName} text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]`}>수업 일지와 코칭 메모 보기</button>

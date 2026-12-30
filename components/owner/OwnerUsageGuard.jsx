@@ -49,8 +49,18 @@ export default function OwnerUsageGuard({children}) {
 
     // 가릴 때와 보일 때 같은 main 이라서 센터 정보를 받아 보이게 할 때 본문을 다시 그리지 않는다
     return (
-        <main className={isCenterUsable === null ? 'pointer-events-none min-w-0 flex-1 opacity-0' : 'min-w-0 flex-1'}>
-            {redirectPath === null ? children : null}
-        </main>
+        <>
+            {/* Figma 16 '불러오는 중' */}
+            {isCenterUsable === null && (
+                <div role="status" className="fixed top-1/2 left-1/2 z-10 w-[360px] max-w-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 rounded-[20px] bg-[var(--prot-color-surface-default)] px-[24px] py-[32px] text-center shadow-[0px_8px_24px_rgba(15,23,42,0.08)] dark:bg-[var(--prot-dark-surface-default)]">
+                    <span aria-hidden className="mx-auto mb-[16px] block h-[3px] w-[32px] animate-pulse rounded-full bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]"/>
+                    <p className="font-bold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">센터 정보를 불러오고 있습니다</p>
+                    <p className="mt-[6px] text-[length:var(--prot-bodysmall-fontsize)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">잠시만 기다려 주세요.</p>
+                </div>
+            )}
+            <main className={isCenterUsable === null ? 'pointer-events-none min-w-0 flex-1 opacity-0' : 'min-w-0 flex-1'}>
+                {redirectPath === null ? children : null}
+            </main>
+        </>
     );
 }

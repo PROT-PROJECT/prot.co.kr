@@ -196,7 +196,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
 
             <div className="flex flex-col gap-[var(--prot-shared-itemspacing-8,8px)] px-[var(--prot-shared-paddingleft-22,22px)]">
                 <div className="flex flex-col gap-[var(--prot-shared-itemspacing-4,4px)] pb-[var(--prot-shared-paddingbottom-20,20px)]">
-                    <h2 id={titleId} className={`font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>{!isEdit ? '가능시간 등록' : isScoped ? `${formatMonthDay(availability.date)} 예약 가능 시간` : '예약 가능 시간 수정'}</h2>
+                    <h2 id={titleId} className={`font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>{isEdit ? `${formatMonthDay(availability.date)} 예약 가능 시간` : '가능시간 등록'}</h2>
                     <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{isEdit ? keptNotice : '회원이 이 시간에 예약할 수 있어요'}</p>
                 </div>
 

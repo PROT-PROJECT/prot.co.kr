@@ -1,5 +1,6 @@
 'use client';
 
+import {useRouter} from "next/navigation";
 import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
@@ -24,6 +25,7 @@ const dashboardCardClassName = `flex min-w-0 flex-col px-[19.67px] pt-[16.67px] 
 const journalRowCount = 4;
 
 export default function DashboardJournalCard() {
+    const router = useRouter();
     // 수업 일지 전체 패널, 수업일지 패널. 고른 수업은 닫히는 동안에도 내용이 남게 닫을 때 비우지 않는다
     const [isListOpen, setIsListOpen] = useState(false);
     const [selectedLessonId, setSelectedLessonId] = useState(null);
@@ -59,14 +61,16 @@ export default function DashboardJournalCard() {
             </section>
 
             {/* 패널은 카드 밖에 둔다. 카드의 drop-shadow(filter)가 fixed 패널의 기준 상자가 되어 화면 전체를 덮지 못한다 */}
-            <LessonJournalListPanel isOpen={isListOpen} onClose={() => setIsListOpen(false)} onSelectJournal={openJournal}/>
+            <LessonJournalListPanel isOpen={isListOpen} onClose={() => {
+                setIsListOpen(false);
+                setIsJournalOpen(false);
+            }} onSelectJournal={openJournal}/>
             {/* 전체 패널 위에 띄우면 전체 패널이 딤을 깔아서 투명으로 둔다 */}
             <LessonJournalPanel
                 isOpen={isJournalOpen}
                 onClose={() => setIsJournalOpen(false)}
                 lessonId={selectedLessonId}
-                closeOnDimClick
-                dimClassName={isListOpen ? 'bg-transparent' : 'bg-[rgba(0,0,0,0.45)]'}
+                onMember={lesson => router.push(`/owner/users?word=${encodeURIComponent(lesson.center_user.name)}`)}
             />
         </>
     );

@@ -15,7 +15,7 @@ import useAuth from "@/hooks/useAuth";
 import {showConfirm} from "@/lib/util/dialog";
 
 // 상담신청_회원(1:6850) 의 방문 목적, 날짜 선택, 시간 선택, 요청 사항과 아래 고정 띠(선택 요약, 문의하기)
-// 날짜 칸과 시간 버튼은 GET /api/consultations/available-times (오늘부터 7일, 날짜마다 신청할 수 있는 'HH:MM') 로 그린다. 시가 없는 날은 마감이다
+// 날짜 칸과 시간 버튼은 GET /api/consultations/available-times (오늘부터 14일, 날짜마다 신청할 수 있는 'HH:MM') 로 그린다. 시가 없는 날은 마감이다
 // 신청 가능 여부는 다른 회원의 신청, 대표의 반려와 상담 시간 변경으로 바로 바뀌어 오래된 값을 쓰지 않게 staleTime 0 으로 둔다 (05 화면별 API)
 // 방문 목적, 날짜, 시간, 요청 사항은 Figma 에 그려진 값(14일, 19:00, 동네 할인되나여)이 입력 예시라 고르지 않은 빈 상태로 시작한다
 // 방문 목적은 상담 신청 API 의 필수 값(purpose)이라 고를 수 있게 했다. Figma 에 고른 모습이 없어 시간 버튼과 같은 세트(PROT / Controls)의 Selected 모습으로 그린다 (05 프론트 연동 때 바꿀 것, 디자인 확인 필요)
