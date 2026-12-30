@@ -66,7 +66,7 @@ export default function CenterExportCard({subscription, className = ''}) {
                 <p className={`mt-[8px] break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>
                     {isExpired
                         ? '자료 열람 및 다운로드 기간이 끝났어요.'
-                        : isEnded ? `마지막 이용일은 ${lastUsed}이에요. 이용 종료 후 30일 동안 조회와 내려받기만 할 수 있어요.` : `이용 종료일은 ${lastUsed}이에요. 종료한 뒤에도 30일 동안 받을 수 있어요.`}
+                        : isEnded ? `마지막 이용일은 ${lastUsed}이에요. 이용 종료 후 30일 동안 자료를 내려받을 수 있어요.` : `이용 종료일은 ${lastUsed}이에요. 종료한 뒤에도 30일 동안 받을 수 있어요.`}
                 </p>
                 {isExpired && (
                     <>
@@ -80,12 +80,6 @@ export default function CenterExportCard({subscription, className = ''}) {
                         </dl>
                         <a href={`mailto:${PROT_EMAIL}`} className={`mt-[14px] inline-flex ${billingDialogPrimaryClassName} !flex-none`}>고객센터 문의</a>
                     </>
-                )}
-                {isEnded && !isExpired && (
-                    <p className={`mt-[16px] flex items-center gap-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>
-                        <span className={`flex h-[26px] flex-none items-center rounded-[8px] bg-[var(--prot-color-brand-primary-alpha-8)] px-[10px] font-semibold ${brandTextClassName}`}>조회 전용</span>
-                        이 지점의 대표 권한으로 접속 중
-                    </p>
                 )}
             </section>
 

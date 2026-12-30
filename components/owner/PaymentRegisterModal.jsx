@@ -147,7 +147,10 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
 
                 {sold === null && !isSaleStep && (
                     <div>
-                        <label htmlFor={`${fieldId}-member`} className={modalFieldLabelClassName}>회원 검색</label>
+                        {/* 고른 뒤에는 label 로 잇지 않는다 (글자를 눌러 선택이 풀리지 않게) */}
+                        {member === null
+                            ? <label htmlFor={`${fieldId}-member`} className={modalFieldLabelClassName}>회원 검색</label>
+                            : <span className={modalFieldLabelClassName}>회원 검색</span>}
                         {member === null ? (
                             <input
                                 id={`${fieldId}-member`}
@@ -164,7 +167,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                                 <span className={`flex-none ${secondaryTextClassName}`}>다시 검색</span>
                             </button>
                         )}
-                        {member === null && searchParams.word !== '' && membersQuery.data !== undefined && (
+                        {member === null && searchParams.word !== '' && membersQuery.data !== undefined && !membersQuery.isPlaceholderData && (
                             <ul className="mt-[4px] max-h-[150px] overflow-y-auto">
                                 {membersQuery.data.length === 0 && <li className={`px-[14px] py-[6px] ${bodySmallClassName} ${secondaryTextClassName}`}>검색 결과가 없어요</li>}
                                 {membersQuery.data.map(centerUser => (
