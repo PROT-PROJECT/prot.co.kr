@@ -31,6 +31,7 @@ import {getNextPageParam, getTotal} from "@/lib/util/utils";
 export default function TrainerUserRoutinePanel({isOpen, onClose, centerTrainer, trainerUser}) {
     const titleId = useId();
     const [selectedRoutine, setSelectedRoutine] = useState(null);
+    const [isRoutineOpen, setIsRoutineOpen] = useState(false);
     const isSelected = centerTrainer !== null && trainerUser !== null;
     const centerTrainerId = isSelected ? centerTrainer.id : null;
     const centerUserId = isSelected ? trainerUser.center_user_id : null;
@@ -71,7 +72,10 @@ export default function TrainerUserRoutinePanel({isOpen, onClose, centerTrainer,
                         {routines !== null && getTotal(routines) === 0 && <EmptyNotice className="pl-[11.374px]">작성된 루틴이 없어요</EmptyNotice>}
                         {routines !== null && getTotal(routines) > 0 && (
                             <>
-                                <RoutineCardList data={routines} onSelect={setSelectedRoutine}/>
+                                <RoutineCardList data={routines} onSelect={routine => {
+                                    setSelectedRoutine(routine);
+                                    setIsRoutineOpen(true);
+                                }}/>
                                 {/* 목록 아래 끝까지 내리면 다음 페이지를 받는다 */}
                                 <InfinitePagination hasNextPage={routinesQuery.hasNextPage} isFetchingNextPage={routinesQuery.isFetchingNextPage} fetchNextPage={routinesQuery.fetchNextPage}/>
                             </>
@@ -80,8 +84,8 @@ export default function TrainerUserRoutinePanel({isOpen, onClose, centerTrainer,
                 </div>
             </SidePanel>
             {/* Figma 14 수업일지 / 루틴 */}
-            <ConfirmModal isOpen={isOpen && selectedRoutine !== null} onClose={() => setSelectedRoutine(null)} title={selectedRoutine?.title ?? ''} description={isSelected ? `${trainerUser.center_user.name} 회원에게 전달한 운동 순서입니다.` : null} cancelLabel={null} confirmLabel="회원 상세로" onConfirm={() => {
-                setSelectedRoutine(null);
+            <ConfirmModal isOpen={isOpen && isRoutineOpen} onClose={() => setIsRoutineOpen(false)} title={selectedRoutine?.title ?? ''} description={isSelected ? `${trainerUser.center_user.name} 회원에게 전달한 운동 순서입니다.` : null} cancelLabel={null} confirmLabel="회원 상세로" onConfirm={() => {
+                setIsRoutineOpen(false);
                 onClose();
             }}>
                 {detailBox(selectedRoutine?.routine_exercises.map(routineExercise => {

@@ -433,7 +433,10 @@ export default function TrainerBoard({className = ''}) {
             <TrainerSatisfactionModal isOpen={isSatisfactionOpen} inboxTrainer={inboxTrainer} onClose={() => setIsSatisfactionOpen(false)}/>
             <TrainerInviteDialog isOpen={isInviteModalOpen} onClose={() => setIsInviteModalOpen(false)}/>
             <TrainerUserListPanel isOpen={isUserListOpen} onClose={() => setIsUserListOpen(false)} centerTrainer={journalTrainer} onSelectUser={openUserDetail}/>
-            <TrainerUserDetailPanel isOpen={isUserDetailOpen} onClose={() => setIsUserDetailOpen(false)} centerTrainer={journalTrainer} trainerUser={selectedTrainerUser} onOpenMessage={openUserMessage} onOpenJournal={openJournal} onOpenRoutines={openRoutines}/>
+            <TrainerUserDetailPanel isOpen={isUserDetailOpen} onClose={() => {
+                setIsUserDetailOpen(false);
+                setIsJournalOpen(false);
+            }} centerTrainer={journalTrainer} trainerUser={selectedTrainerUser} onOpenMessage={openUserMessage} onOpenJournal={openJournal} onOpenRoutines={openRoutines}/>
             {/* 회원별 정보 패널 위에 띄운다. 딤은 아래 패널이 깔아서 투명으로 둔다 (회원별 정보 패널과 같다) */}
             <LessonJournalPanel isOpen={isJournalOpen} onClose={() => setIsJournalOpen(false)} lessonId={journalLessonId}/>
             {/* 작성된 루틴 확인으로 회원별 정보 패널 위에 띄운다 (수업일지 패널과 같다) */}

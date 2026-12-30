@@ -262,8 +262,8 @@ export default function SettlementBoard() {
                                         <div key={trainer.trainer_id} role="row" className={`${sheetColumnsClassName} h-[68px] border-b ${bodySmallClassName} ${primaryTextClassName} ${borderColorClassName}`}>
                                             <span role="cell" className="flex min-w-0 flex-col items-center">
                                                 <span className="max-w-full truncate font-bold">{trainer.name}</span>
-                                                <span className={`max-w-full truncate ${captionClassName} ${secondaryTextClassName}`}>{employmentTypeLabels[trainer.employment_type] ?? '고용 형태 미설정'}{trainer.pay_rate !== null && ` · 지급률 ${trainer.pay_rate}%`}</span>
-                                                {trainer.pay_rate === null && <Link href="/owner/settings/settlement" className={`${captionClassName} ${brandTextClassName}`}>지급률 미설정 (100%)</Link>}
+                                                <span className={`max-w-full break-keep ${captionClassName} ${secondaryTextClassName}`}>{isClosed && '현재 설정: '}{employmentTypeLabels[trainer.employment_type] ?? '고용 형태 미설정'}{trainer.pay_rate !== null && ` · 지급률 ${trainer.pay_rate}%`}</span>
+                                                {!isClosed && trainer.pay_rate === null && <Link href="/owner/settings/settlement" className={`${captionClassName} ${brandTextClassName}`}>지급률 미설정 (100%)</Link>}
                                             </span>
                                             <span role="cell">{trainer.ready_count + trainer.confirmed_count + trainer.held_count}회</span>
                                             <span role="cell">{disputedCount > 0 ? `이의 ${disputedCount}건` : holdCount > 0 ? `보류 ${holdCount}건` : pendingCount > 0 ? `확인 대기 ${pendingCount}건` : '확인'}</span>

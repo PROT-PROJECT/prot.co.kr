@@ -50,10 +50,10 @@ export const routineStartButtonClassName = 'flex h-[40px] w-full items-center ju
 
 // routine: 루틴 API 응답 한 건, isSelected: 선택된 카드인지, action: 선택된 카드 아래에 보일 시작 버튼
 // onSelect: 카드를 눌렀을 때. 없으면 고르지 않는 카드라 버튼이 아닌 상자로 그린다 (RoutineCardList)
-function RoutineCard({routine, isSelected = false, onSelect = null, action = null}) {
+function RoutineCard({routine, isSelected = null, onSelect = null, action = null}) {
     const isSelectable = onSelect !== null;
     const ContentTag = isSelectable ? 'button' : 'div';
-    const contentProps = isSelectable ? {type: 'button', onClick: onSelect, 'aria-pressed': isSelected, className: `cursor-pointer text-left ${cardContentClassName}`} : {className: cardContentClassName};
+    const contentProps = isSelectable ? {type: 'button', onClick: onSelect, ...(isSelected === null ? {'aria-haspopup': 'dialog'} : {'aria-pressed': isSelected}), className: `cursor-pointer text-left ${cardContentClassName}`} : {className: cardContentClassName};
 
     return (
         <li className={`${cardClassName} ${isSelected ? selectedBorderClassName : defaultBorderClassName}`}>

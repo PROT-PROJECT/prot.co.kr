@@ -33,10 +33,10 @@ const maskContact = contact => {
 
 const rowsClassName = 'mt-[14px] flex flex-col gap-[9px]';
 
-const Row = ({label, value}) => (
+const Row = ({label, value, isWrapped = false}) => (
     <div className="flex justify-between gap-[12px]">
         <dt className={`min-w-0 font-normal wrap-anywhere ${bodySmallClassName} ${secondaryTextClassName}`}>{label}</dt>
-        <dd className={`flex-none text-right font-semibold ${bodySmallClassName} ${primaryTextClassName}`}>{value}</dd>
+        <dd className={`${isWrapped ? 'min-w-0 wrap-anywhere' : 'flex-none'} text-right font-semibold ${bodySmallClassName} ${primaryTextClassName}`}>{value}</dd>
     </div>
 );
 
@@ -120,8 +120,8 @@ export default function UserDetailPanel({isOpen, onClose, centerUser, onOpenMess
                         <section className={cardClassName}>
                             <h3 className={cardTitleClassName}>추가 정보</h3>
                             <dl className={rowsClassName}>
-                                <Row label="이메일" value={centerUser.email ?? EMPTY_CELL_LABEL}/>
-                                <Row label="앱 연동" value={centerUser.user_id === null ? '연동필요' : '연동됨'}/>
+                                <Row label="이메일" value={centerUser.email ?? EMPTY_CELL_LABEL} isWrapped/>
+                                <Row label="앱 연동" value={centerUser.user?.deleted_at ? '앱 탈퇴' : centerUser.user_id === null ? '연동필요' : '연동됨'}/>
                                 <Row label="방문 수" value={`${centerUser.check_in_count}회`}/>
                                 {membership !== null && <Row label="회원권 시작일" value={toDate(membership.started_on)}/>}
                                 {ptTicket !== null && <Row label="PT 진행" value={`${ptTicket.used_count}/${ptTicket.lesson_count}회`}/>}

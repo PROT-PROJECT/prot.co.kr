@@ -11,7 +11,11 @@ export default function TrainerInviteDialog({isOpen, onClose}) {
     const {data: center} = useOwnerCenterQuery();
 
     const copy = async () => {
-        if (await copyToClipboard(`PROT 트레이너 앱의 마이 > 헬스장 관리 > 헬스장 추가하기에서 코드 ${center.code} 를 입력해 주세요.`)) showToast('초대 코드를 복사했습니다.');
+        if (!await copyToClipboard(`PROT 트레이너 앱의 마이 > 헬스장 관리 > 헬스장 추가하기에서 코드 ${center.code} 를 입력해 주세요.`)) {
+            showToast('복사하지 못했어요. 코드를 직접 복사해 주세요.');
+            return;
+        }
+        showToast('초대 코드를 복사했습니다.');
         onClose();
     };
 

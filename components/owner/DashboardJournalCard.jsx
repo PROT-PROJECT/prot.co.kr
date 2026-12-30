@@ -61,7 +61,10 @@ export default function DashboardJournalCard() {
             </section>
 
             {/* 패널은 카드 밖에 둔다. 카드의 drop-shadow(filter)가 fixed 패널의 기준 상자가 되어 화면 전체를 덮지 못한다 */}
-            <LessonJournalListPanel isOpen={isListOpen} onClose={() => setIsListOpen(false)} onSelectJournal={openJournal}/>
+            <LessonJournalListPanel isOpen={isListOpen} onClose={() => {
+                setIsListOpen(false);
+                setIsJournalOpen(false);
+            }} onSelectJournal={openJournal}/>
             {/* 전체 패널 위에 띄우면 전체 패널이 딤을 깔아서 투명으로 둔다 */}
             <LessonJournalPanel
                 isOpen={isJournalOpen}
