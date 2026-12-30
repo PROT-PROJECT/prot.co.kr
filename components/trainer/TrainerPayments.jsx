@@ -1,6 +1,7 @@
 'use client';
 
 import {useId, useState} from "react";
+import {useRouter} from "next/navigation";
 import {useQuery} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
 import BottomSheet from "@/components/app/BottomSheet";
@@ -82,6 +83,7 @@ export default function TrainerPayments() {
 }
 
 function PaymentDetailSheet({isOpen, onClose, payment}) {
+    const router = useRouter();
     const titleId = useId();
     const rows = payment === null ? [] : [
         ['상품명', payment.product_name],
@@ -89,8 +91,8 @@ function PaymentDetailSheet({isOpen, onClose, payment}) {
         ['결제 수단', FormatPaymentMethod[payment.method]],
         // 서버가 아직 예전이면 수업 시간이 없다
         payment.lesson_minutes && ['수업 시간', `${payment.lesson_minutes}분`],
+        ['취소·환불', payment.status === PaymentStatus.REFUNDED ? `${formatNumber(payment.refund_amount)}원 환불` : '해당 없음'],
         ['결제 금액', `${formatNumber(payment.amount)}원`],
-        payment.status === PaymentStatus.REFUNDED && ['환불 금액', `${formatNumber(payment.refund_amount)}원`],
     ].filter(Boolean);
 
     return (
@@ -113,12 +115,12 @@ function PaymentDetailSheet({isOpen, onClose, payment}) {
                         {rows.map(([label, value]) => (
                             <div key={label} className="flex justify-between gap-[16px]">
                                 <dt className={`flex-none ${secondaryTextClassName}`}>{label}</dt>
-                                <dd className={`min-w-0 text-right font-bold wrap-anywhere ${label === '결제 금액' ? brandTextClassName : primaryTextClassName}`}>{value}</dd>
+                                <dd className={`min-w-0 text-right font-bold wrap-anywhere ${label === '결제 금액' ? `text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${brandTextClassName}` : primaryTextClassName}`}>{value}</dd>
                             </div>
                         ))}
                     </dl>
-                    <p className={`mt-[14px] ${secondaryTextClassName}`}>정산 금액은 마이의 ‘이번달 PT 현황’에서 확인해 주세요.</p>
-                    <button type="button" onClick={onClose} className={`mt-[14px] h-[50px] w-full ${primaryButtonClassName} ${labelClassName}`}>확인</button>
+                    <p className={`mt-[14px] ${secondaryTextClassName}`}>결제 금액과 트레이너 정산액은 달라요.</p>
+                    <button type="button" onClick={() => router.push('/trainer/mypage/settlement')} className={`mt-[14px] h-[50px] w-full ${primaryButtonClassName} ${labelClassName}`}>내 PT 정산 보기</button>
                 </div>
             )}
         </BottomSheet>

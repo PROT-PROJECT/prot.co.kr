@@ -59,12 +59,15 @@ const appConfigs = {
         ...notificationTargets.user,
         emptyState: <UserEmptyState className="mt-[150px]" title="아직 받은 알림이 없어요" description={'수업 일정과 센터의 새 소식을\n알림으로 받아보세요.'} actionLabel="알림 설정" href="/mypage/notification-settings"/>,
         getUpcomingName: (lesson) => `${lesson.trainer.name} 트레이너`,
+        upcomingSeparator: ', ',
         UpcomingSection: UserUpcomingScheduleSection,
         NotificationCard,
     },
     trainer: {
         ...notificationTargets.trainer,
         getUpcomingName: (lesson) => lesson.center_user.name,
+        // Figma 알림_트레이너: 오늘 19:00 · 스트롱핏 강남점
+        upcomingSeparator: ' · ',
         UpcomingSection: TrainerUpcomingScheduleSection,
         NotificationCard: TrainerNotificationCard,
     },
@@ -84,7 +87,7 @@ const toUpcomingSchedule = (lesson, appConfig) => {
         month: `${month}월`,
         day,
         name: appConfig.getUpcomingName(lesson),
-        detail: `${formatRelativeDayTime(lesson.scheduled_started_at)}, ${lesson.center.name}`,
+        detail: `${formatRelativeDayTime(lesson.scheduled_started_at)}${appConfig.upcomingSeparator}${lesson.center.name}`,
     };
 };
 
