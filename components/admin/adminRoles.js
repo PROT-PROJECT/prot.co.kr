@@ -8,7 +8,10 @@ const menuItems = [
     ...ADMIN_MENU_GROUPS.flatMap(group => group.items.map(item => ({...item, roles: item.roles ?? group.roles}))),
 ];
 
-export const findAdminMenuItem = pathname => menuItems.find(item => isPathUnder(pathname, item.href));
+// also: 메뉴에 따로 없고 이 메뉴에 속하는 화면 (열람 요청 내역 → 문의 관리)
+export const isAdminMenuItemOf = (item, pathname) => [item.href, ...item.also ?? []].some(path => isPathUnder(pathname, path));
+
+export const findAdminMenuItem = pathname => menuItems.find(item => isAdminMenuItemOf(item, pathname));
 
 export const getAdminMainMenu = role => ADMIN_MAIN_MENU.filter(item => item.roles.includes(role));
 
