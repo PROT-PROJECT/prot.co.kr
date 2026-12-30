@@ -15,7 +15,7 @@ import trainerUsersApi from "@/lib/api/trainer/trainerUsersApi";
 import {bodySmallClassName, cardClassName, primaryTextClassName, secondaryTextClassName} from "@/components/trainer/trainerClassNames";
 import {FormatUserStatus, TrainerUserStatusValues, UserStatus} from "@/enums/statuses";
 import {NAME_SEARCH_WORD_MAX_LENGTH} from "@/lib/util/constants";
-import {formatRelativeDayTime, getNextPageParam, getTotal} from "@/lib/util/utils";
+import {formatElapsedTime, formatRelativeDayTime, getNextPageParam, getTotal} from "@/lib/util/utils";
 import useDragScroll from "@/hooks/useDragScroll";
 
 // 트레이너 회원 목록의 이름 검색, 상태 칩, 총 인원과 정렬, 회원 행. Figma 회원_트레이너(1:11689), 다크(31:27363)
@@ -24,8 +24,9 @@ import useDragScroll from "@/hooks/useDragScroll";
 //   칩 인원은 응답의 status_counts, 전체 칩은 total_count 다. 총 N명은 고른 칩과 검색어로 걸러진 목록 수(meta.total)다 (정해야할것 트레이너연동-13)
 //   칩과 뱃지의 상태 이름은 FormatUserStatus 다 (Figma '만료임박' 은 '만료 임박')
 //   검색은 Figma 에 검색 화면이 없어서 입력칸으로 두고 입력을 마치면(검색 키) 주소에 남긴다
-// 행: 이름, 상태 뱃지(status), 아래 줄은 다음 수업(next_lesson_at, '오늘 19:00', '내일 08:00'). 없으면 '예정된 수업 없음', 만료 회원은 '만료 / 재등록 권유' 다
-// 정렬: Figma '정렬 / 일정순 / 이름순' 두 글자를 나란히 두고 고른 쪽을 진하게 한다. 일정순이 기본이다
+// 행: 이름, 상태 뱃지(status), 아래 줄은 다가오는 수업순이면 다음 수업(next_lesson_at, '오늘 19:00'), 없으면 '예정된 수업 없음', 만료 회원은 '만료 / 재등록 권유' 다
+//   최근 활동순, 이름순이면 최근 활동(last_activity_at, '최근 활동 5분 전')이다 (Figma 2021:9092, 2021:9449)
+// 정렬: Figma '다가오는 수업순 / 최근 활동순 / 이름순'. 다가오는 수업순이 기본이다. 서버는 sort 가 schedule, name 이 아니면 최근 활동순이다
 // 회원 행은 Figma 연결이 없지만, 같은 행 모양과 회원 상세 제목을 가진 회원정보_트레이너(1:11899, /trainer/users/{CenterUser id})로 간다
 // 지금 센터가 없으면 서버가 거절해서 부르지 않는다 (useTrainerCenterStatus)
 
@@ -60,7 +61,18 @@ const getScheduleDetail = ({status, next_lesson_at: nextLessonAt}) => {
     return nextLessonAt === null ? '예정된 수업 없음' : '';
 };
 
-const sortOptions = [{value: '', sort: 'schedule', label: '일정순'}, {value: 'name', sort: 'name', label: '이름순'}];
+const sortOptions = [{value: '', sort: 'schedule', label: '다가오는 수업순'}, {value: 'recent', sort: 'recent', label: '최근 활동순'}, {value: 'name', sort: 'name', label: '이름순'}];
+
+// 서버의 최근 활동은 오늘 밤까지의 수업 시각이라 아직 안 온 시각일 수 있다
+const getActivityDetail = ({last_activity_at: lastActivityAt}) => {
+    if (lastActivityAt === null) return '최근 활동 없음';
+    if (!lastActivityAt) return '';
+
+    const elapsed = Date.parse(`${lastActivityAt.replace(' ', 'T')}+09:00`) > Date.now() ? '오늘' : formatElapsedTime(lastActivityAt).replace('방금 전', '방금');
+    const hours = /^(\d+)시간 전$/.exec(elapsed)?.[1] ?? 0;
+
+    return `최근 활동\u00a0 ${hours >= 24 ? `${Math.floor(hours / 24)}일 전` : elapsed}`;
+};
 
 // PROT / Badge (Size=Small). 칩 글자는 인원수가 API 값이라 폭을 고정하지 않는다
 // Figma 수정본 칩은 높이 33px, 글자가 Label small SemiBold(12px)이고 바깥 테두리에서 8px 안쪽에 있다 (테두리 1px + 7px)
@@ -99,8 +111,8 @@ export default function UserBoard() {
     const {form, setForm, searchTerm, onWordChange, search} = useQueryForm({status: '', word: '', sort: ''}, {closeKeyboardOnSearch: true});
     // 주소에 없는 상태 값이 들어오면 전체로 보고 빈 값으로 보낸다 (그대로 보내면 서버가 422 로 거절한다)
     const selectedStatus = statusKeys.includes(form.status) ? form.status : '';
-    const isNameSort = form.sort === 'name';
-    const params = {...form, status: selectedStatus, sort: isNameSort ? 'name' : 'schedule'};
+    const selectedSort = sortOptions.find(option => option.value === form.sort) ?? sortOptions[0];
+    const params = {...form, status: selectedStatus, sort: selectedSort.sort};
     const {isChecked, hasCenter, canLoadCenterData} = useTrainerCenterStatus();
     const {data, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
         queryKey: ['trainer', 'users', params],
@@ -115,6 +127,10 @@ export default function UserBoard() {
     const isListLoading = isFirstLoading || (hasCenter && isPlaceholderData);
     // 센터가 없으면 캐시에 남은 그 전 센터의 인원을 그리지 않는다
     const countPage = hasCenter && data !== undefined ? data.pages[0] : null;
+    const clearSearch = () => {
+        onWordChange({target: {value: ''}});
+        setForm({word: ''});
+    };
 
     return (
         <>
@@ -133,7 +149,7 @@ export default function UserBoard() {
                         className={`min-w-0 flex-1 bg-transparent font-medium text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] outline-none placeholder:text-[color:var(--prot-light-text-tertiary)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)] ${primaryTextClassName}`}
                     />
                     {searchTerm !== '' && (
-                        <button type="button" aria-label="검색어 지우기" onClick={() => { onWordChange({target: {value: ''}}); setForm({word: ''}); }} className={`-mr-[8px] flex size-[32px] flex-none cursor-pointer items-center justify-center ${secondaryTextClassName}`}>
+                        <button type="button" aria-label="검색어 지우기" onClick={clearSearch} className={`-mr-[8px] flex size-[32px] flex-none cursor-pointer items-center justify-center ${secondaryTextClassName}`}>
                             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                                 <path d="M2 2l10 10M12 2 2 12"/>
                             </svg>
@@ -160,9 +176,9 @@ export default function UserBoard() {
                 {isListLoading ? <Skeleton className="my-[3px] h-[14px] w-[40px] rounded-[4px]"/> : <span className="whitespace-nowrap">{countPage === null ? '' : `총 ${getTotal(data)}명`}</span>}
                 <span className="flex gap-[14px] whitespace-nowrap">
                     {sortOptions.map(option => {
-                        const isSelected = (option.value === 'name') === isNameSort;
+                        const isSelected = option === selectedSort;
                         return (
-                            <button key={option.sort} type="button" aria-pressed={isSelected} onClick={() => setForm({sort: option.value})} className={`relative cursor-pointer touch-target ${isSelected ? `font-bold ${primaryTextClassName}` : ''}`}>
+                            <button key={option.sort} type="button" aria-pressed={isSelected} onClick={() => setForm({sort: option.value})} className={`relative cursor-pointer touch-target ${isSelected ? 'font-bold text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]' : ''}`}>
                                 {option.label}
                             </button>
                         );
@@ -179,7 +195,12 @@ export default function UserBoard() {
             {isChecked && !hasCenter && <NoCenterNotice className="mt-[8px] px-[24px]"/>}
 
             {/* 불러오기 실패 문구는 axiosInstance 가 알림이나 오류 화면으로 띄운다 */}
-            {!isListLoading && hasCenter && data !== undefined && getTotal(data) === 0 && <EmptyNotice className="mt-[8px] px-[24px]">회원이 없어요</EmptyNotice>}
+            {!isListLoading && hasCenter && data !== undefined && getTotal(data) === 0 && (form.word === '' ? <EmptyNotice className="mt-[8px] px-[24px]">회원이 없어요</EmptyNotice> : (
+                <div className="flex flex-col items-center gap-[12px] px-[24px] pt-[100px]">
+                    <EmptyNotice className="text-center">검색 결과가 없어요<br/>다른 이름으로 검색해 주세요.</EmptyNotice>
+                    <button type="button" onClick={clearSearch} className={`relative cursor-pointer font-bold touch-target text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)] ${bodySmallClassName}`}>검색어 지우기 ›</button>
+                </div>
+            ))}
 
             {!isListLoading && hasCenter && data !== undefined && getTotal(data) > 0 && (
             <>
@@ -196,7 +217,7 @@ export default function UserBoard() {
                                         <UserStatusBadge status={trainerUser.status}/>
                                     </span>
                                     {/* 아래 줄이 비어도 행 높이가 같게 빈 칸 글자를 둔다 */}
-                                    <span className={`truncate font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{getScheduleDetail(trainerUser) || '\u00a0'}</span>
+                                    <span className={`truncate font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{(selectedSort.sort === 'schedule' ? getScheduleDetail(trainerUser) : getActivityDetail(trainerUser)) || '\u00a0'}</span>
                                 </span>
                                 <ThemeImg className="flex-none" src="/images/app-common/icon_chevron_right.svg" darkSrc="/images/app-common/icon_chevron_right_dark.svg" width={18} height={18} alt=""/>
                             </Link>
