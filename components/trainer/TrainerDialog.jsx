@@ -1,6 +1,6 @@
 'use client';
 
-import {useId} from "react";
+import {useId, useState} from "react";
 import CenterModal from "@/components/app/CenterModal";
 import {primaryButtonClassName} from "@/components/app/commonClassNames";
 
@@ -8,7 +8,21 @@ import {primaryButtonClassName} from "@/components/app/commonClassNames";
 // 공용 확인 창(ConfirmModal)은 아이콘과 좌우 버튼이라 모양이 달라 따로 둔다
 const buttonClassName = 'h-[48px] w-full flex-none text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)]';
 
-// dialog: {title, description, confirmLabel, cancelLabel?, onConfirm?, onCancel?} (닫는 전환 동안 남게 닫아도 지우지 않는다)
+// openDialog(dialog) 로 열고 dialogProps 를 TrainerDialog 에 넘긴다. 닫는 전환 동안 내용이 남게 닫아도 지우지 않는다
+export function useTrainerDialog() {
+    const [dialog, setDialog] = useState(null);
+    const [isOpen, setIsOpen] = useState(false);
+
+    return {
+        openDialog: (nextDialog) => {
+            setDialog(nextDialog);
+            setIsOpen(true);
+        },
+        dialogProps: {isOpen, onClose: () => setIsOpen(false), dialog},
+    };
+}
+
+// dialog: {title, description, confirmLabel, cancelLabel?, onConfirm?, onCancel?}
 export default function TrainerDialog({isOpen, onClose, dialog}) {
     const titleId = useId();
 

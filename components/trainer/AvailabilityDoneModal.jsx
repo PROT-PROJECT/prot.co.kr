@@ -5,7 +5,16 @@ import Link from "next/link";
 import CenterModal from "@/components/app/CenterModal";
 import {secondaryButtonClassName} from "@/components/app/commonClassNames";
 import {DoneCheckBadge, InitialInfoCard, modalButtonClassName, modalPrimaryButtonClassName, StateModalHeading, stateModalButtonRowClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
-import {formatMonthDayWeekday, getNameInitial} from "@/lib/util/utils";
+import {AvailabilityRepeat, FormatAvailabilityRepeat, FormatWeekday} from "@/enums/types";
+import {formatMonthDay, formatMonthDayWeekday, getNameInitial} from "@/lib/util/utils";
+
+// '매주 월요일 06:00–23:00 · 6월 30일까지'. 이번 주만은 그 하루라 날짜를 쓴다
+const describeAvailability = (availability) => {
+    const time = `${availability.start_time}–${availability.end_time}`;
+    if (availability.repeat_type === AvailabilityRepeat.THIS_WEEK) return `${formatMonthDayWeekday(availability.started_on)} ${time}`;
+
+    return `${FormatAvailabilityRepeat[availability.repeat_type]} ${FormatWeekday[availability.day]} ${time} · ${formatMonthDay(availability.ended_on)}까지`;
+};
 
 // 트레이너 가능시간 등록 완료 모달. Figma 수정본 등록 완료(12:20559, 98 · 공통 연결 화면), 다크(31:31931) 342x337 기준 (수정본 모달 틀, DoneModalParts)
 // 회원앱 예약완료 모달(1:8054)과 같은 부품(완료 표시, PROT / Card Kind=Gym details 60, 버튼 줄)이라 DoneModalParts 를 같이 쓴다
@@ -28,8 +37,8 @@ export default function AvailabilityDoneModal({isOpen, onConfirm, availability})
             panelClassName={stateModalPanelClassName}
         >
             <DoneCheckBadge/>
-            <StateModalHeading titleId={titleId} title="등록 완료!">
-                {availability !== null && `${formatMonthDayWeekday(availability.started_on)} ${availability.start_time}-${availability.end_time} 으로 등록했어요`}
+            <StateModalHeading titleId={titleId} title="예약 가능 시간을 등록했어요">
+                {availability !== null && describeAvailability(availability)}
             </StateModalHeading>
 
             {availability !== null && <InitialInfoCard initial={getNameInitial(availability.center.name)} title={availability.center.name} description={availability.center.address}/>}

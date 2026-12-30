@@ -2,12 +2,12 @@ import Img from "@/components/Img";
 import ThemeImg from "@/components/ThemeImg";
 import Skeleton from "@/components/app/Skeleton";
 import {LessonStatus} from "@/enums/statuses";
-import {formatTime, getLessonBodyPartLabel} from "@/lib/util/utils";
+import {formatTime, getLessonBodyPartLabel, getNameInitial} from "@/lib/util/utils";
 
 // 트레이너 일정 행. Figma PROT / Card / Patterns 의 Content 74, 75, 76, 77 인스턴스
 // 홈 오늘의 일정(1:10657)과 전체일정(1:9603, 1:11007)이 같은 컴포넌트를 같은 문구로 쓴다
 //   Content 75: 시간, 회원명, 내용 / Content 76: 회원명 옆 NEW 뱃지 / Content 77: 회원명 앞 첫 글자 원 / Content 74: 첫 글자 원과 회원명 옆 체크 표시
-//   수정본 홈의 '지난 14시 예약 · 정태호 · 일지 작성' 행(31:57215, 다크 31:55319)은 Content 76 의 NEW 자리에 빨간 글자 '일지 작성' 을 단다 (홈만 쓴다, TrainerTodaySchedule)
+//   시작하지 않고 지난 수업은 Content 76 의 NEW 자리에 빨간 글자를 단다. 홈은 '일지 작성'(31:57215), 전체일정은 '확인 필요'(1:9603)
 // Figma 프로토타입에 행 연결이 없지만 오른쪽 화살표가 있는 행이라, 누르면 수업 상세 시트(LessonDetailSheet)를 여는 버튼으로 둔다 (사용자 지시 12-11. 여는 것은 쓰는 쪽이 onClick 으로 한다)
 // Figma 오토레이아웃은 테두리(1px)를 높이에 넣고 여백을 그 안쪽에서 잰다. 출력의 여백(12.667px, 14.667px)은 테두리가 더해진 값이라 1px 를 뺀 값을 쓴다
 // 회원명과 내용은 API 값이라 한 줄로 두고 길면 말줄임한다 (행 높이를 시안대로 유지)
@@ -38,7 +38,7 @@ const stateClassNames = {
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 
-// 회원명 옆 글자 뱃지 (NEW, 일지 작성). 글자색과 좌우 여백은 뱃지마다 다르다
+// 회원명 옆 글자 뱃지 (NEW, 일지 작성, 확인 필요). 글자색과 좌우 여백은 뱃지마다 다르다
 const badgeClassName = 'flex h-[24px] flex-none items-center rounded-[6px] bg-[var(--prot-color-supporting-feedeb)] py-[3px] font-bold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:bg-[var(--prot-dark-surface-elevated)]';
 
 // 수업 상태별 행 모습. 끝난 수업은 흐리게(Disabled), 진행 중인 수업은 강조(Selected), 시작 전 수업은 기본이다 (설계 08 시더의 오늘 일정 예시)
@@ -50,9 +50,9 @@ const lessonRowStates = {
 
 /*
  * 트레이너 수업 목록(GET /api/trainer/lessons)의 수업 한 건을 일정 행 값으로 바꾼다. 홈 오늘의 일정과 전체일정이 같이 쓴다 (설계 08 화면별 API 71)
- * 내용은 일지의 부위와 회차다. 시작 전 수업은 일지가 없어 회차만 쓰고, 첫 회차는 '신규' 와 NEW 뱃지다. Figma 의 가운뎃점은 쉼표로 쓴다 (정해야할것 연동-6)
+ * 내용은 일지의 부위와 회차다. 시작 전 수업은 일지가 없어 회차만 쓰고, 첫 회차는 '신규' 와 NEW 뱃지다
  * 체크 표시는 일지를 저장했을 때(journal.saved_at)다. 지난 수업 기록에서 저장만 하고 회원에게 보내지 않은 일지도 트레이너에게는 작성한 일지다
- * 첫 글자 원은 Figma 행 8개 가운데 2개에만 있어(Content 74, 77) 많은 쪽대로 그리지 않는다 (정해야할것 트레이너연동-5)
+ * 첫 글자 원은 Figma 에서 체크 표시가 있는 행에만 있다
  */
 export const toScheduleRow = (lesson) => ({
     id: lesson.id,
@@ -61,15 +61,16 @@ export const toScheduleRow = (lesson) => ({
     detail: [
         getLessonBodyPartLabel(lesson),
         lesson.round === 1 ? '신규' : `${lesson.round}회차`,
-    ].filter(Boolean).join(', '),
+    ].filter(Boolean).join(' · '),
     isNew: lesson.round === 1,
     hasCheckBadge: lesson.journal !== null && lesson.journal.saved_at !== null,
+    initial: lesson.journal !== null && lesson.journal.saved_at !== null ? getNameInitial(lesson.center_user.name) : null,
     state: lessonRowStates[lesson.status],
 });
 
-// schedule: {time, name, detail, initial, isNew, hasRecordBadge, hasCheckBadge, state}, onClick: 행을 눌렀을 때 (수업 상세 시트 열기)
+// schedule: {time, name, detail, initial, isNew, alertBadge, hasCheckBadge, state}, onClick: 행을 눌렀을 때 (수업 상세 시트 열기)
 //   initial: 첫 글자 원에 쓰는 글자 (없으면 원을 그리지 않는다)
-//   isNew: 회원명 옆 NEW 뱃지, hasRecordBadge: 회원명 옆 '일지 작성' 뱃지, hasCheckBadge: 회원명 옆 체크 표시
+//   isNew: 회원명 옆 NEW 뱃지, alertBadge: 회원명 옆 빨간 글자 뱃지 ('일지 작성', '확인 필요'), hasCheckBadge: 회원명 옆 체크 표시
 //   state: Figma State 속성 (default, selected, disabled)
 export default function ScheduleRow({schedule, onClick}) {
     const classNames = stateClassNames[schedule.state];
@@ -91,8 +92,8 @@ export default function ScheduleRow({schedule, onClick}) {
                         <span className={`px-[4.5px] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)] ${badgeClassName}`}>NEW</span>
                     )}
                     {/* 다크 시안의 뱃지 바탕은 카드와 같은 색이라 빨간 글자만 보인다 */}
-                    {schedule.hasRecordBadge && (
-                        <span className={`px-[8px] text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)] ${badgeClassName}`}>일지 작성</span>
+                    {schedule.alertBadge && (
+                        <span className={`px-[8px] text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)] ${badgeClassName}`}>{schedule.alertBadge}</span>
                     )}
                     {schedule.hasCheckBadge && (
                         <span className="flex flex-none items-center rounded-[6px] bg-[var(--prot-color-status-success-alpha-10)] px-[8px] py-[3px] dark:bg-[var(--prot-dark-feedback-successSurface)]">

@@ -87,7 +87,7 @@ const formatWeekRange = (startedOn, endedOn) => {
     const start = getMonthDayWeekday(startedOn);
     const end = getMonthDayWeekday(endedOn);
 
-    return start.month === end.month ? `${formatMonthDay(startedOn)} ~ ${end.day}일` : `${formatMonthDay(startedOn)} ~ ${formatMonthDay(endedOn)}`;
+    return start.month === end.month ? `${formatMonthDay(startedOn)} – ${end.day}일` : `${formatMonthDay(startedOn)} – ${formatMonthDay(endedOn)}`;
 };
 
 export default function TrainerWeekSchedule() {
@@ -252,7 +252,7 @@ export default function TrainerWeekSchedule() {
             </main>
 
             <LessonDetailSheet {...lessonSheet.sheetProps}/>
-            <AvailabilitySheet isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} availability={editing}/>
+            <AvailabilitySheet isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} availability={editing} lessons={week?.lessons}/>
         </>
     );
 }

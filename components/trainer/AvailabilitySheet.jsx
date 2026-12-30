@@ -11,10 +11,11 @@ import {nativePickerClassName} from "@/components/app/inputClassNames";
 // 예약 단위, 종료일 카드는 PROT / Card (Kind=Schedule 92, Content 93) 로 회원 화면 카드와 같은 클래스다
 import {cardClassName} from "@/components/trainer/trainerClassNames";
 import SwitchTrack from "@/components/app/SwitchTrack";
-import {showConfirm} from "@/lib/util/dialog";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
+import {formatTrainerHour} from "@/components/trainer/trainerBookingFormat";
 import trainerAvailabilitiesApi from "@/lib/api/trainer/trainerAvailabilitiesApi";
 import {AvailabilityRepeat, FormatAvailabilityRepeat, FormatWeekday, WeekdayDays} from "@/enums/types";
-import {formatDate, formatMinutesOfDay, formatMonthDay, toSelectOptions} from "@/lib/util/utils";
+import {formatDate, formatMinutesOfDay, formatMonthDay, formatTime, toSelectOptions} from "@/lib/util/utils";
 
 // 트레이너 가능시간 등록 바텀시트. Figma +버튼 후 바텀시트(1:9813), 다크(31:29847) 390x513.86 기준
 // 일정 위에 시트가 뜬 모습(1:10215, 다크 31:30283)은 이 시트를 참고용으로 겹쳐 놓은 프레임이라 만들지 않는다
@@ -83,8 +84,9 @@ function SettingRowContent({label, value}) {
 
 // availability 가 있으면 수정 시트다 (Figma '예약 가능 시간 / 수정'). 삭제와 수정 완료는 onClose 로 닫는다. 이미 잡힌 수업은 그대로 남는다
 // isOpen: 열림 여부, onClose: 닫기 (손잡이, 취소, 딤, 끌어내리기), onSubmit: 등록이 끝났을 때 등록한 가능시간(응답)으로 부른다 (등록 완료 모달을 띄운다)
+// lessons: 시간표의 그 주 수업 (수정할 때 이 칸에 잡힌 수업 시각을 안내한다)
 // viewedDate: 등록할 때 시간표에서 보고 있는 날짜. 저장 요청의 date 로 보낸다 (수정은 누른 칸의 날짜). 서버가 date 를 받아야 뒤의 주에 등록한 시간이 그 주에 생긴다
-export default function AvailabilitySheet({isOpen, onClose, onSubmit, availability = null, viewedDate}) {
+export default function AvailabilitySheet({isOpen, onClose, onSubmit, availability = null, viewedDate, lessons = []}) {
     const isEdit = availability !== null;
     const queryClient = useQueryClient();
     const [day, setDay] = useState(null);
@@ -129,15 +131,23 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
         },
     });
 
-    const confirmDelete = async () => {
-        const isConfirmed = await showConfirm({
-            title: '이 시간을 삭제할까요?',
-            description: `${!isScoped ? `${FormatAvailabilityRepeat[availability.repeat_type]} ${FormatWeekday[availability.day]} ${availability.start_time}~${availability.end_time}` : scope === 'ONCE' ? `${formatMonthDay(availability.date)} 하루` : `${formatMonthDay(availability.date)}부터 ${FormatWeekday[availability.day]}`} 예약을 닫아요. 확정된 수업은 유지돼요.`,
-            confirmLabel: '삭제하기',
-            cancelLabel: '취소',
-        });
-        if (isConfirmed) deleteMutation.mutate();
-    };
+    // 이 칸에 잡힌 수업 시각 ('10시·14시'). 가능시간을 바꾸거나 지워도 그대로 남는다
+    const keptHours = !isEdit ? [] : lessons
+        .filter(lesson => formatDate(lesson.scheduled_started_at) === availability.date)
+        .map(lesson => formatTime(lesson.scheduled_started_at))
+        .filter(time => time >= availability.start_time && time < availability.end_time)
+        .sort()
+        .map(formatTrainerHour);
+    const keptNotice = keptHours.length === 0 ? '확정된 수업은 유지돼요.' : `확정된 ${keptHours.join('·')} 수업은 유지돼요.`;
+
+    const {openDialog, dialogProps} = useTrainerDialog();
+    const confirmDelete = () => openDialog({
+        title: '이 시간을 삭제할까요?',
+        description: `${!isScoped ? `${FormatAvailabilityRepeat[availability.repeat_type]} ${FormatWeekday[availability.day]} ${availability.start_time}–${availability.end_time}` : scope === 'ONCE' ? `${formatMonthDay(availability.date)} 하루` : `${formatMonthDay(availability.date)}부터 ${FormatAvailabilityRepeat[availability.repeat_type]} ${FormatWeekday[availability.day]}`} 예약을 닫아요.\n${keptNotice}`,
+        confirmLabel: '삭제하기',
+        cancelLabel: '취소',
+        onConfirm: () => deleteMutation.mutate(),
+    });
 
     // 닫혔다가 열리는 렌더에서 바로 처음 값으로 되돌린다 (이전 값이 한 번도 그려지지 않게 effect 가 아니라 렌더 중에 바꾼다)
     if (isOpen !== wasOpen) {
@@ -171,7 +181,8 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
     const endDateLabel = isThisWeek ? FormatAvailabilityRepeat[AvailabilityRepeat.THIS_WEEK] : endedOn === null ? '선택' : formatMonthDay(endedOn);
 
     return (
-        // 화면이 시트보다 낮으면 시트 안에서 스크롤한다
+        <>
+        {/* 화면이 시트보다 낮으면 시트 안에서 스크롤한다 */}
         <BottomSheet
             isOpen={isOpen}
             onClose={onClose}
@@ -185,7 +196,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
             <div className="flex flex-col gap-[var(--prot-shared-itemspacing-8,8px)] px-[var(--prot-shared-paddingleft-22,22px)]">
                 <div className="flex flex-col gap-[var(--prot-shared-itemspacing-4,4px)] pb-[var(--prot-shared-paddingbottom-20,20px)]">
                     <h2 id={titleId} className={`font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>{!isEdit ? '가능시간 등록' : isScoped ? `${formatMonthDay(availability.date)} 예약 가능 시간` : '예약 가능 시간 수정'}</h2>
-                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{isEdit ? '확정된 수업은 유지돼요.' : '회원이 이 시간에 예약할 수 있어요'}</p>
+                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{isEdit ? keptNotice : '회원이 이 시간에 예약할 수 있어요'}</p>
                 </div>
 
                 <div className="flex flex-col gap-[var(--prot-shared-itemspacing-12,12px)]">
@@ -259,5 +270,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
                 </div>
             </div>
         </BottomSheet>
+        <TrainerDialog {...dialogProps}/>
+        </>
     );
 }

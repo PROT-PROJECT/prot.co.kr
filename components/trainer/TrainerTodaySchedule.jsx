@@ -43,7 +43,7 @@ const listClassName = 'mt-[11.23px] flex flex-col gap-[8px] px-[20px]';
 /*
  * 홈 오늘의 일정 행. 전체일정과 같은 행 값(toScheduleRow)에 수정본 홈(1:10657, 1:11230)에만 있는 표시를 더한다 (전체일정 1:11007 은 수정본에서도 그대로다)
  *   강조(Selected)는 다음 수업 카드의 수업(next_lesson)이다. 진행 중인 수업이 있으면 그 수업, 없으면 다음 예정 수업이다
- *   진행 중인 수업은 내용 앞에 '수업 중' 을 쉼표 없이 붙인다 ('수업 중 하체, 11회차'. 상태가 부위, 회차 목록처럼 읽히지 않게, 사용자 지시 12-07)
+ *   진행 중인 수업은 내용 앞에 '수업 중' 을 붙인다 ('수업 중 · 하체 · 11회차')
  *   예약 시간이 끝나도록 시작하지 않은 수업(is_start_missed)은 NEW 대신 '일지 작성' 뱃지를 단다
  * nextLessonId: 다음 수업 카드의 수업 id (없으면 null)
  */
@@ -53,9 +53,9 @@ const toTodayScheduleRow = (lesson, nextLessonId) => {
 
     return {
         ...scheduleRow,
-        detail: lesson.status === LessonStatus.IN_PROGRESS ? `수업 중 ${scheduleRow.detail}` : scheduleRow.detail,
+        detail: lesson.status === LessonStatus.IN_PROGRESS ? `수업 중 · ${scheduleRow.detail}` : scheduleRow.detail,
         isNew: scheduleRow.isNew && !isStartMissed,
-        hasRecordBadge: isStartMissed,
+        alertBadge: isStartMissed ? '일지 작성' : null,
         state: lesson.id === nextLessonId ? 'selected' : scheduleRow.state,
     };
 };
