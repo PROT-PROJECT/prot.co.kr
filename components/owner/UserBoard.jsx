@@ -195,8 +195,8 @@ export default function UserBoard({className = ''}) {
     // 지우기 전에 공용 확인 모달로 한 번 묻는다. 확인 화면은 Figma 에 없다 (사용자 지시 12-01)
     const confirmDelete = async (centerUser) => {
         const isConfirmed = await showConfirm({
-            title: '회원을 삭제할까요?',
-            description: `${centerUser.name} 회원이 회원 목록에서 빠져요. 예정된 수업이 있으면 삭제할 수 없어요.`,
+            title: `${centerUser.name} 회원을 삭제할까요?`,
+            description: '회원 목록에서 빠져요. 예정된 수업이 있으면 삭제할 수 없어요.',
             confirmLabel: '삭제하기',
             isDestructive: true,
         });

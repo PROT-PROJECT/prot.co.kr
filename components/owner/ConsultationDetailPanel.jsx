@@ -15,6 +15,7 @@ import {FormatConsultationPurpose} from "@/enums/types";
 import {CONSULTATION_ALREADY_ANSWERED_MESSAGE} from "@/lib/util/constants";
 import {formatMinutesOfDay, formatMonthDayWeekday, formatReceivedTime, formatTime, getMinutesOfDay, isRejectedWith} from "@/lib/util/utils";
 import {showToast} from "@/lib/util/toast";
+import {showConfirm} from "@/lib/util/dialog";
 
 // 상담 신청 확인 패널. Figma 회원 상담 신청 내역04_확인버튼 혹은 해당 상담 신청 클릭시(1:1443) 의 오른쪽 패널(1:1865), 다크(31:34245) 317x960
 // 목록의 확인 버튼과 신청 행, 캘린더의 상담 칸으로 연다. Figma 에 여는 연결은 없고 프레임 이름을 따랐다. 전환은 대표 웹의 다른 오른쪽 패널과 같다 (SidePanel)
@@ -100,6 +101,17 @@ export default function ConsultationDetailPanel({consultation, isOpen, onClose})
     const isPending = isAccepting || isRejecting;
     const isAnswerable = consultation !== null && consultation.status === ConsultationStatus.PENDING;
 
+    // Figma 14 상담 / 수락
+    const confirmAccept = async () => {
+        const isConfirmed = await showConfirm({
+            title: '상담 일정을 확정할까요?',
+            description: `${consultation.center_user.name} 회원에게 확정 일정을 안내합니다.`,
+            confirmLabel: '수락하기',
+            cancelLabel: '취소',
+        });
+        if (isConfirmed) acceptMutation.mutate(consultation.id);
+    };
+
     return (
         <>
             <SidePanel
@@ -142,7 +154,7 @@ export default function ConsultationDetailPanel({consultation, isOpen, onClose})
                             반려하기
                         </button>
                         {/* PROT / Button (Kind=Primary). 다크 시안은 그림자가 없다 */}
-                        <button type="button" onClick={() => acceptMutation.mutate(consultation.id)} disabled={!isAnswerable || isPending} className={`${footerButtonClassName} disabled:cursor-default disabled:opacity-40 ${labelClassName} font-semibold border border-transparent bg-[var(--prot-color-brand-primary)] px-[8px] text-[color:var(--prot-color-text-inverse)] drop-shadow-[0px_6px_8px_rgba(245,67,54,0.2)] outline-none focus-visible:border-[rgba(245,67,54,0.4)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none`}>
+                        <button type="button" onClick={confirmAccept} disabled={!isAnswerable || isPending} className={`${footerButtonClassName} disabled:cursor-default disabled:opacity-40 ${labelClassName} font-semibold border border-transparent bg-[var(--prot-color-brand-primary)] px-[8px] text-[color:var(--prot-color-text-inverse)] drop-shadow-[0px_6px_8px_rgba(245,67,54,0.2)] outline-none focus-visible:border-[rgba(245,67,54,0.4)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none`}>
                             수락하기
                         </button>
                     </div>
