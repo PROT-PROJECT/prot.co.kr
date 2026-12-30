@@ -40,7 +40,7 @@ const columns = [
     },
 ];
 
-// 유입 경로. 서버는 클릭과 첫 실행에 경로를 남기지 않아 전체 수가 모두 '미확인'이다
+// 유입 경로. 서버는 유입 경로를 남기지 않아 전체 수가 모두 '미확인'이다
 const channelNames = ['헬스장 QR 코드', '문자', '트레이너 초대', 'SNS', '홈페이지', '미확인'];
 
 const channelColumns = [
@@ -68,13 +68,17 @@ function AppStatOverview() {
     const clicks = centerId === '' ? summary?.install_click.total_count ?? null : center?.install_click_count ?? null;
     // 앱 첫 실행은 어느 센터에서 왔는지 알 수 없어 지점을 고르면 비운다
     const installs = centerId === '' ? summary?.app_install.total_count ?? null : null;
+    // 회원가입은 센터를 알 수 없고, 연동은 센터별로도 센다. 이 값을 주지 않는 서버에서는 비운다
+    const signUps = centerId === '' ? summary?.sign_up?.total_count ?? null : null;
+    const linkSummary = summary?.center_link;
+    const links = !linkSummary ? null : centerId === '' ? linkSummary.total_count : linkSummary.by_center.find(item => String(item.center_id) === centerId)?.count ?? 0;
     const metrics = [
         {title: '링크 클릭', value: clicks, description: centerId === '' ? '설치 링크를 누른 횟수' : '센터 링크를 누른 횟수'},
         {title: '앱 첫 실행', value: installs, description: '설치 후 앱을 처음 연 수'},
-        {title: '회원가입', value: null, description: '가입을 마친 계정 수'},
-        {title: '헬스장 연동', value: null, description: '센터 연결을 마친 계정 수', isAccent: true},
+        {title: '회원가입', value: signUps, description: '가입을 마친 계정 수'},
+        {title: '헬스장 연동', value: links, description: '센터 연결을 마친 계정 수', isAccent: true},
     ];
-    const rows = channelNames.map(name => ({id: name, name, clicks: name === '미확인' ? clicks : null, installs: name === '미확인' ? installs : null, signUps: null, links: null}));
+    const rows = channelNames.map(name => ({id: name, name, clicks: name === '미확인' ? clicks : null, installs: name === '미확인' ? installs : null, signUps: name === '미확인' ? signUps : null, links: name === '미확인' ? links : null}));
 
     // 세로 flex 안에서는 여백이 겹치지 않아 한 덩어리로 감싼다
     return (

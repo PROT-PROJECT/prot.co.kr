@@ -16,7 +16,7 @@ import useAdminMe from "@/hooks/useAdminMe";
 import axiosInstance from "@/lib/util/axiosInstance";
 import {formatKoreanDate, formatNumber} from "@/lib/util/utils";
 
-// 관리자 대시보드 (Figma 본사 대시보드 2186:52372). 서버에 없는 값(첫 실행, 가입, 대표자 변경, 위탁계약)은 '-' 로 둔다
+// 관리자 대시보드 (Figma 본사 대시보드 2186:52372). 서버에 없는 값(지점별 첫 실행과 가입, 대표자 변경, 위탁계약)은 '-' 로 둔다
 const PAGE_SIZE = 5;
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
@@ -126,6 +126,11 @@ function OperationDashboard() {
     const centersQuery = useAdminList('/api/admin/centers');
     const metrics = useAdminList('/api/admin/center-metrics').data;
     const stats = useAdminList('/api/admin/center-app-stats', {period: 30}).data;
+    // 첫 실행은 어느 센터에서 왔는지 알 수 없어 전체 지점에서만 센다
+    const installSummary = useQuery({
+        queryKey: ['admin', 'dashboard', 'install-summary'],
+        queryFn: async () => (await axiosInstance.get('/api/admin/center-app-stats/summary', {params: {period: 7}, ...silentConfig})).data.data.app_install,
+    }).data;
 
     const centers = centersQuery.data ?? [];
     const metricById = new Map(metrics?.map(metric => [metric.center_id, metric]));
@@ -176,7 +181,7 @@ function OperationDashboard() {
 
             <div className="grid grid-cols-4 gap-[19px]">
                 <SummaryCard label="운영 지점" value={formatCount(centerCount)} unit="곳" href="/admin/centers"/>
-                <SummaryCard label="오늘 첫 실행" value="-" unit="건"/>
+                <SummaryCard label="오늘 첫 실행" value={formatCount(isAll ? installSummary?.today_count : undefined)} unit="건" href="/admin/center-app-stats"/>
                 <SummaryCard label="미배정 문의" value={formatCount(unassignedCount)} unit="건" href={inquiriesHref}/>
                 <SummaryCard label="긴급 신고" value={formatCount(urgentCount)} unit="건" href={reportsHref} isAccent/>
             </div>
