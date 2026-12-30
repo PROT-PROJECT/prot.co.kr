@@ -176,7 +176,11 @@ function CenterSelectFormContent({variant}) {
                         <EmptyNotice className="mt-[12px]">센터 이름을 확인하거나 주변 센터를 찾아보세요.</EmptyNotice>
                     </div>
                 ) : (
-                    <EmptyNotice className="mt-[10px] py-[20px] text-center">검색된 헬스장이 없어요</EmptyNotice>
+                    // Figma '센터 찾기 / 검색 결과 없음' (1836:27420)
+                    <div className="mt-[90px] text-center">
+                        <p className={`font-bold ${labelLargeClassName} ${primaryTextClassName}`}>일치하는 헬스장이 없어요</p>
+                        <EmptyNotice className="mt-[12px] whitespace-pre-line">{'이름이나 지점명을 다시 확인해 주세요.\n내 주변의 센터를 찾아볼 수도 있어요.'}</EmptyNotice>
+                    </div>
                 )
             ) : (
                 <>
@@ -201,6 +205,8 @@ function CenterSelectFormContent({variant}) {
                             {variantOption.getSubmitLabel(currentCenter)}
                         </span>
                     </Link>
+                ) : variant !== 'trainer' ? (
+                    <button type="button" onClick={() => document.querySelector('form[role="search"] input').select()} className={`h-[52px] w-full ${variantOption.buttonClassName} ${variantOption.textSizeClassName}`}>다시 검색하기</button>
                 ) : (
                     // 고를 센터가 없으면 누를 수 없다. 회원앱은 고르지 않은 상태의 문구가 Figma 에 없어 계속으로 둔다
                     <button type="button" disabled className={`h-[52px] w-full ${disabledPrimaryButtonClassName} ${variantOption.textSizeClassName}`}>{variantOption.emptyLabel}</button>

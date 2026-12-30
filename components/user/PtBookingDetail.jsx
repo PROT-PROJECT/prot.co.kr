@@ -46,7 +46,7 @@ const getCancelValue = (ptBooking) => {
     if (ptBooking.cancel_deadline_at === null) return '수업 시작 24시간 이내 취소 시\n불이익이 발생할 수 있어요.';
 
     if (ptBooking.is_cancel_deadline_passed === 1) {
-        return <>취소 마감이 지났어요{'\n'}<LineChunks chunks={getDeadlineChunksWithTail(ptBooking, '가능했어요')}/></>;
+        return <><LineChunks chunks={getDeadlineChunksWithTail(ptBooking, '마감')}/>{'\n'}마감 이후에는 센터에 문의해 주세요.</>;
     }
 
     return <><LineChunks chunks={getCancelDeadlineChunks(ptBooking.cancel_deadline_at, ptBooking.cancel_policy)}/>{'\n'}차감 없이 취소할 수 있어요.</>;
@@ -184,6 +184,16 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
             <>
                 {viewKind === 'pending' && <button type="button" onClick={cancelPending} disabled={isCanceling} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>신청 철회</button>}
                 {requestsLink}
+            </>
+        );
+    }
+
+    // 마감이 지나 앱에서 할 수 있는 것이 없으면 센터에 문의하게 한다 (Figma 1876:52408)
+    if (viewKind === 'confirmed' && ptBooking.is_cancel_deadline_passed === 1 && ptBooking.is_cancelable !== 1 && ptBooking.is_reschedulable !== 1) {
+        return (
+            <>
+                <Link href="/pt/requests" className={bookingSecondaryButtonClassName}>신청 내역</Link>
+                <Link href="/mypage/inquiry" className={bookingPrimaryButtonClassName}>센터에 문의하기</Link>
             </>
         );
     }
