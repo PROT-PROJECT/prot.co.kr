@@ -132,6 +132,7 @@ export default function TrainerBoard({className = ''}) {
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
     const [isSatisfactionOpen, setIsSatisfactionOpen] = useState(false);
+    const [inboxTrainerId, setInboxTrainerId] = useState(null);
     const [journalTrainer, setJournalTrainer] = useState(null);
     const [isUserListOpen, setIsUserListOpen] = useState(false);
     const [selectedTrainerUser, setSelectedTrainerUser] = useState(null);
@@ -286,7 +287,10 @@ export default function TrainerBoard({className = ''}) {
 
                     {/* Figma 수정본은 검색칸 오른쪽 8px 에 트레이너 초대 버튼이 생겼다. Figma 연결은 없지만 이름이 같은 트레이너 초대 모달(997:19862)을 띄운다 */}
                     <div className="flex min-w-0 items-start gap-[8px]">
-                        <button type="button" aria-haspopup="dialog" aria-expanded={isSatisfactionOpen} onClick={() => setIsSatisfactionOpen(true)} className={inviteButtonClassName}>수업 만족도</button>
+                        <button type="button" aria-haspopup="dialog" aria-expanded={isSatisfactionOpen} onClick={() => {
+                            setInboxTrainerId(null);
+                            setIsSatisfactionOpen(true);
+                        }} className={inviteButtonClassName}>수업 만족도</button>
                         <OwnerSearchForm label="트레이너 이름 검색" searchTerm={searchTerm} onWordChange={onWordChange} onSubmit={search} maxLength={NAME_SEARCH_WORD_MAX_LENGTH} className="mt-[16.66px]"/>
                         <button type="button" data-owner-guide="trainer-invite" aria-haspopup="dialog" aria-expanded={isInviteModalOpen} onClick={() => setIsInviteModalOpen(true)} className={inviteButtonClassName}>트레이너 초대</button>
                     </div>
@@ -409,13 +413,16 @@ export default function TrainerBoard({className = ''}) {
                 onClose={() => setIsDetailOpen(false)}
                 centerTrainer={centerTrainers?.find(row => row.id === detailTrainer?.id) ?? detailTrainer}
                 onOpenUsers={openUserList}
-                onOpenOpinions={() => setIsSatisfactionOpen(true)}
+                onOpenOpinions={() => {
+                    setInboxTrainerId(detailTrainer.id);
+                    setIsSatisfactionOpen(true);
+                }}
                 onEdit={openEditModal}
             />
             <TrainerFormModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} centerTrainer={editingTrainer}
                 // 저장 뒤 고른 상태 탭에서 빠진 행은 상세 패널이 여기 값을 쓴다
                 onSaved={saved => setDetailTrainer(current => current?.id === saved.id ? saved : current)}/>
-            <TrainerSatisfactionModal isOpen={isSatisfactionOpen} onClose={() => setIsSatisfactionOpen(false)}/>
+            <TrainerSatisfactionModal isOpen={isSatisfactionOpen} inboxTrainerId={inboxTrainerId} onClose={() => setIsSatisfactionOpen(false)}/>
             <TrainerInviteModal isOpen={isInviteModalOpen} onClose={() => setIsInviteModalOpen(false)}/>
             <TrainerUserListPanel isOpen={isUserListOpen} onClose={() => setIsUserListOpen(false)} centerTrainer={journalTrainer} onSelectUser={openUserDetail}/>
             <TrainerUserDetailPanel isOpen={isUserDetailOpen} onClose={() => setIsUserDetailOpen(false)} centerTrainer={journalTrainer} trainerUser={selectedTrainerUser} onOpenMessage={openUserMessage} onOpenJournal={openJournal} onOpenRoutines={openRoutines}/>

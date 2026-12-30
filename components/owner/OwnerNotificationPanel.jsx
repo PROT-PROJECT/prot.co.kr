@@ -10,7 +10,7 @@ import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import {detailPanelBodyClassName, detailPanelClassName} from "@/components/owner/TrainerUserDetailPanel";
 import {panelCardClassName} from "@/components/owner/TrainerUserListPanel";
-import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
+import {bodySmallClassName, borderColorClassName, brandTextClassName, captionClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
 import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 import useAuth from "@/hooks/useAuth";
 import ownerNotificationsApi from "@/lib/api/owner/ownerNotificationsApi";
@@ -29,7 +29,7 @@ const typeLabels = {
     OWNER_HQ_NOTICE: '본사 공지',
     OWNER_PAUSE_REQUESTED: '휴회',
 };
-const chipClassName = 'flex h-[36px] cursor-pointer items-center rounded-full border px-[18px] font-bold';
+const chipClassName = 'flex h-[36px] cursor-pointer items-center rounded-full border px-[14px] font-bold whitespace-nowrap';
 const selectedChipClassName = 'border-transparent bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]';
 
 // summary: {total_count, unread_count} (받기 전이면 undefined)
@@ -76,7 +76,7 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
 
     const tabs = [
         {key: false, label: '전체', count: summary?.total_count},
-        {key: true, label: '미확인', count: summary?.unread_count},
+        {key: true, label: '읽지 않음', count: summary?.unread_count},
     ];
 
     return (
@@ -86,19 +86,16 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
                 <OwnerPanelTitleRow titleId={titleId} title="알림" onBack={onClose}/>
 
                 <div className="mt-[24px] flex items-center justify-between gap-[12px]">
-                    <div className="flex gap-[8px]">
+                    <div className="flex gap-[6px]">
                         {tabs.map(tab => (
                             <button key={tab.label} type="button" aria-pressed={isUnreadOnly === tab.key} onClick={() => setIsUnreadOnly(tab.key)} className={`${chipClassName} ${captionClassName} ${isUnreadOnly === tab.key ? selectedChipClassName : `${borderColorClassName} ${primaryTextClassName}`}`}>
                                 {tab.count === undefined ? tab.label : `${tab.label} ${tab.count}`}
                             </button>
                         ))}
+                        <button type="button" aria-haspopup="dialog" onClick={() => setIsHistoryOpen(true)} className={`${chipClassName} ${captionClassName} ${borderColorClassName} ${primaryTextClassName}`}>전체 내역</button>
                     </div>
                     <button type="button" onClick={() => readAllMutation.mutate()} disabled={readAllMutation.isPending || !summary?.unread_count} className={`cursor-pointer font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-40 ${captionClassName} ${secondaryTextClassName}`}>모두 읽음 처리</button>
                 </div>
-
-                <button type="button" onClick={() => setIsHistoryOpen(true)} className={`mt-[12px] flex h-[40px] w-full cursor-pointer items-center justify-center rounded-[12px] border font-bold ${borderColorClassName} ${captionClassName} ${primaryTextClassName}`}>
-                    {summary?.unhandled_count ? `알림 내역 전체 보기 · 미처리 ${summary.unhandled_count}` : '알림 내역 전체 보기'}
-                </button>
 
                 <ul className="mt-[16px] flex flex-col gap-[10px]">
                     {listQuery.isLoading && Array.from({length: 3}, (_, index) => <li key={index}><Skeleton className="h-[96px] rounded-[20px]"/></li>)}
@@ -111,7 +108,10 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
                                     <span className="ml-auto whitespace-nowrap">{formatReceivedTime(notification.created_at)}</span>
                                 </span>
                                 <span className={`mt-[10px] block font-bold wrap-anywhere ${bodySmallClassName} ${primaryTextClassName}`}>{notification.title}</span>
-                                <span className={`mt-[4px] block font-normal wrap-anywhere ${captionClassName} ${secondaryTextClassName}`}>{notification.message}</span>
+                                <span className="mt-[4px] flex items-start justify-between gap-[10px]">
+                                    <span className={`min-w-0 font-normal wrap-anywhere ${captionClassName} ${secondaryTextClassName}`}>{notification.message}</span>
+                                    {notification.handle_status === 'TODO' && <span className={`flex-none font-bold ${captionClassName} ${brandTextClassName}`}>{notification.type === 'OWNER_CONSULTATION_REQUESTED' ? '상담 확인' : '미처리'}</span>}
+                                </span>
                             </button>
                         </li>
                     ))}

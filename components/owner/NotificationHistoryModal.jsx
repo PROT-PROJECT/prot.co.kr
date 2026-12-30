@@ -7,8 +7,9 @@ import Skeleton from "@/components/app/Skeleton";
 import {OwnerFormModalHeader} from "@/components/owner/OwnerFormModalParts";
 import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
 import ownerNotificationsApi from "@/lib/api/owner/ownerNotificationsApi";
+import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 import {showAlert} from "@/lib/util/dialog";
-import {formatReceivedTime, getNextPageParam} from "@/lib/util/utils";
+import {formatKoreanDate, formatReceivedTime, getNextPageParam} from "@/lib/util/utils";
 
 // 대표 알림 내역 표 (Figma '통합 알림 / 전체 내역' 2186:64057)
 const rowClassName = `grid min-w-[760px] grid-cols-[0.8fr_0.8fr_3fr_0.8fr_0.7fr_0.9fr] items-center gap-[8px] px-[12px] text-center ${borderColorClassName}`;
@@ -24,6 +25,7 @@ function getStatusLabel(notification) {
 
 export default function NotificationHistoryModal({onClose, onOpen, onReadAll, summary, typeLabels, isBusy}) {
     const titleId = useId();
+    const {data: center} = useOwnerCenterQuery();
     const [filter, setFilter] = useState('all');
     const listQuery = useInfiniteQuery({
         queryKey: ['owner', 'notifications', 'history', filter],
@@ -35,7 +37,7 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
     const notifications = listQuery.data?.pages.flatMap(page => page.data);
     // 삭제된 내역은 이동하지 않고 안내한 뒤 목록에 남는다
     const open = (notification) => notification.handle_status === 'DELETED'
-        ? showAlert({title: '이미 삭제된 내역입니다'})
+        ? showAlert({title: '이미 삭제된 내역입니다', description: '이 알림에 연결된 내용을 더 이상 볼 수 없습니다.'})
         : onOpen(notification);
     const tabs = [
         ['all', '전체', summary?.total_count],
@@ -48,6 +50,7 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
             <OwnerFormModalHeader titleId={titleId} title="알림 내역" onClose={onClose}/>
 
             <div className={`min-h-0 overflow-y-auto px-[24px] pt-[12px] pb-[24px] ${bodySmallClassName} ${primaryTextClassName}`}>
+                {center?.name && <p className={`mb-[12px] ${secondaryTextClassName}`}>{`${center.name} · ${formatKoreanDate(new Date())}`}</p>}
                 <div className="flex flex-wrap items-center gap-[8px]">
                     {tabs.map(([key, label, count]) => (
                         <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`h-[36px] px-[16px] ${buttonClassName} ${filter === key ? 'border-transparent bg-[var(--prot-color-brand-primary)] text-white' : ''}`}>{count === undefined ? label : `${label} ${count}`}</button>
@@ -77,6 +80,9 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
                 {notifications?.length === 0 && <p className={`mt-[16px] text-center ${secondaryTextClassName}`}>알림이 없어요</p>}
                 {listQuery.hasNextPage && <button type="button" onClick={() => listQuery.fetchNextPage()} disabled={listQuery.isFetchingNextPage} className={`mt-[12px] h-[40px] w-full ${buttonClassName}`}>더 보기</button>}
                 <p className={`mt-[14px] ${captionClassName} ${secondaryTextClassName}`}>모두 읽음으로 바꿔도 답변이 필요한 문의와 상담은 미처리로 남습니다.</p>
+                <div className="mt-[14px] flex justify-end">
+                    <button type="button" onClick={onClose} className={`h-[40px] px-[24px] ${buttonClassName}`}>닫기</button>
+                </div>
             </div>
         </CenterModal>
     );

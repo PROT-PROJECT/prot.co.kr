@@ -95,10 +95,10 @@ export default function TrainerDetailPanel({isOpen, onClose, centerTrainer, onOp
                         </div>
                         <dl className="mt-[14px]">
                             {satisfactionQuery.isLoading ? <Skeleton className="h-[20px] rounded-[8px]"/> : satisfactionQuery.data !== undefined && (
-                                <Row label="누적 응답">{`만족 ${satisfaction?.satisfied_count ?? 0}명 / 불만족 ${satisfaction?.dissatisfied_count ?? 0}명`}</Row>
+                                <Row label={`${center?.name ?? '센터'} 응답 ${(satisfaction?.satisfied_count ?? 0) + (satisfaction?.dissatisfied_count ?? 0)}명`}>{`만족 ${satisfaction?.satisfied_count ?? 0}명 / 불만족 ${satisfaction?.dissatisfied_count ?? 0}명`}</Row>
                             )}
                         </dl>
-                        <button type="button" aria-haspopup="dialog" onClick={onOpenOpinions} className={secondaryButtonClassName}>비공개 의견 보기</button>
+                        <button type="button" aria-haspopup="dialog" onClick={onOpenOpinions} className={secondaryButtonClassName}>대표 전용 의견함</button>
                     </section>
 
                     <button type="button" aria-haspopup="dialog" onClick={() => onEdit(centerTrainer)} className={`mt-[16px] flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-[var(--prot-color-brand-primary)] font-bold ${bodySmallClassName} text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]`}>트레이너 정보 수정</button>

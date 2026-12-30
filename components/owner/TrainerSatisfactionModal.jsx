@@ -13,7 +13,8 @@ import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
 const brandTextClassName = 'text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]';
 const rowClassName = `grid grid-cols-[1.2fr_1fr_1fr_1.6fr] items-center gap-[8px] px-[12px] text-center ${borderColorClassName}`;
 
-export default function TrainerSatisfactionModal({isOpen, onClose}) {
+// inboxTrainerId: 트레이너 상세의 '대표 전용 의견함'으로 열면 요약 없이 그 트레이너의 의견함을 바로 연다
+export default function TrainerSatisfactionModal({isOpen, onClose, inboxTrainerId = null}) {
     const titleId = useId();
     const [isInboxOpen, setIsInboxOpen] = useState(false);
     const {data, isLoading} = useQuery({
@@ -22,6 +23,8 @@ export default function TrainerSatisfactionModal({isOpen, onClose}) {
         enabled: isOpen,
         staleTime: 0,
     });
+
+    if (isOpen && inboxTrainerId !== null) return <SatisfactionInboxModal isOpen onClose={onClose} trainers={data?.trainers ?? []} initialTrainerId={inboxTrainerId}/>;
 
     return (
         <CenterModal
