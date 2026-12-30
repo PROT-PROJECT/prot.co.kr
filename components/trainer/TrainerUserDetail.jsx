@@ -181,7 +181,7 @@ export default function TrainerUserDetail({centerUserId}) {
                         {[1, 2, 3].map(key => <LessonCardSkeleton key={key}/>)}
                     </ul>
                 )}
-                {lessons !== undefined && getTotal(lessons) === 0 && <EmptyNotice className="mt-[7px] pl-[10px]">끝낸 수업이 없어요</EmptyNotice>}
+                {lessons !== undefined && getTotal(lessons) === 0 && <EmptyNotice className="mt-[47px] text-center">아직 수업 일지가 없어요.<br/>첫 수업을 마치고 일지를 작성해 보세요.</EmptyNotice>}
                 {lessons !== undefined && getTotal(lessons) > 0 && (
                     <>
                         <ul className="mt-[7px] flex flex-col gap-[8px]">
