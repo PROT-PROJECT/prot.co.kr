@@ -110,7 +110,10 @@ export default function TrainerUserListPanel({isOpen, onClose, centerTrainer, on
             panelClassName="w-[443.59px] bg-[var(--prot-color-supporting-fcfcfc)] dark:bg-[var(--prot-dark-background-main)]"
         >
             <div className="flex h-full min-h-0 flex-col px-[22.748px] pt-[18.875px] pb-[146.337px]">
-                <h2 id={titleId} className="font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">회원</h2>
+                <div className="flex items-center justify-between gap-[12px]">
+                    <h2 id={titleId} className="font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">회원</h2>
+                    <button type="button" aria-label="닫기" onClick={onClose} className="flex size-[32px] flex-none cursor-pointer items-center justify-center rounded-[10px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] text-[color:var(--prot-color-text-primary)] dark:border-[var(--prot-dark-border-control)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]">✕</button>
+                </div>
 
                 {/* 이름 검색 (PROT / Search Kind=Search 6). 아이콘은 테두리 안쪽 20.094px 에 있다 */}
                 <form role="search" onSubmit={search} className="mt-[34.584px] flex h-[54.596px] items-center gap-[11.374px] rounded-[113.742px] border-[1.137px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] px-[20.094px] drop-shadow-[0px_1.137px_1.137px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-control)] dark:bg-[var(--prot-dark-surface-elevated)] dark:drop-shadow-none">

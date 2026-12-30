@@ -1,5 +1,6 @@
 'use client';
 
+import {showToast} from "@/lib/util/toast";
 import {useId, useState} from "react";
 import CenterModal from "@/components/app/CenterModal";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
@@ -118,6 +119,7 @@ function CancelRuleForm({center, className}) {
             ...(asksExisting && {asks_existing: true, change_reason: changeReason.trim()}),
         }),
         onSuccess: () => {
+            showToast('변경 사항을 저장했습니다.');
             setIsComparing(false);
             setAsksExisting(false);
             setChangeReason('');

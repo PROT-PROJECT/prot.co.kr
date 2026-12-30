@@ -18,14 +18,17 @@ const pausesQueryKey = ['owner', 'membership-pauses'];
 
 const cancelClassName = `${modalCancelButtonClassName} !w-auto px-[16px]`;
 
-function Modal({title, description, footer, onClose, children}) {
+function Modal({title, badge = null, description, footer, onClose, children}) {
     const titleId = useId();
 
     return (
         <CenterModal isOpen onClose={onClose} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={modalPanelClassName}>
             <div className="flex flex-col gap-[14px] p-[24px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">
                 <div>
-                    <h2 id={titleId} className="font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)]">{title}</h2>
+                    <h2 id={titleId} className="font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)]">
+                        {title}
+                        {badge && <span className="ml-[8px] inline-flex h-[24px] items-center rounded-[8px] bg-[var(--prot-color-brand-primary)] px-[10px] align-middle font-semibold text-[length:var(--prot-caption-fontsize)] text-[#FFFFFF]">{badge}</span>}
+                    </h2>
                     <p className="text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{description}</p>
                 </div>
                 {children}
@@ -99,7 +102,7 @@ export function ReviewModal({pause, onClose, onDone}) {
 
     return (
         <Modal
-            title={`${pause.member_name} 회원의 휴회 신청`} description={period} onClose={onClose}
+            title={`${pause.member_name} 회원의 휴회 신청`} badge="승인 대기" description={period} onClose={onClose}
             footer={<>
                 <button type="button" onClick={() => setReason('')} disabled={isBusy} className={cancelClassName}>거절</button>
                 <button type="button" onClick={() => approveMutation.mutate()} disabled={isBusy || !preview || preview.rejected_message !== null} className={modalSaveButtonClassName}>예약 확인 후 휴회 승인</button>

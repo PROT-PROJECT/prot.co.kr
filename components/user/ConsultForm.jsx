@@ -63,9 +63,12 @@ export default function ConsultForm() {
     const consultMutation = useMutation({
         mutationFn: (params) => consultationsApi.store(params),
         onSuccess: async (response) => {
+            const formPath = window.location.pathname;
             queryClient.invalidateQueries({queryKey: availableTimesQueryKey});
             queryClient.invalidateQueries({queryKey: ['consultations']});
             const showsHistory = await showConfirm({title: '상담 신청을 보냈어요', description: '센터에서 신청을 확인하고 있어요.\n처리 결과는 신청 내역에서 확인해 주세요.', confirmLabel: '신청 내역 보기'});
+            // 창이 떠 있는 동안 푸시를 눌러 다른 화면으로 갔으면 그 화면을 덮지 않는다
+            if (window.location.pathname !== formPath) return;
             exitFlow(showsHistory ? `/pt/consult/${response.data.data.id}` : '/pt');
         },
         // 그 사이 다른 회원이 같은 시를 신청했으면 서버 문구(axios 알림) 뒤 시간을 다시 받는다

@@ -1,6 +1,7 @@
 'use client';
 
 import {useMutation} from "@tanstack/react-query";
+import {useRouter} from "next/navigation";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
@@ -30,16 +31,28 @@ const skeletonRowCount = 2;
 
 export default function TrainerGymList() {
     const reloadTrainerCenterData = useReloadTrainerCenterData();
+    const router = useRouter();
+    const {openDialog, dialogProps} = useTrainerDialog();
     const {data: centerTrainers, isLoading, isError} = useTrainerCenterTrainersQuery();
 
     // 다시 받을 때까지 끝나지 않아 모든 삭제하기가 잠긴 채로 있다
     const deleteMutation = useMutation({
         mutationFn: (centerTrainerId) => trainerCentersApi.destroyCenterTrainer(centerTrainerId),
-        onSuccess: reloadTrainerCenterData,
+        onSuccess: async () => {
+            await reloadTrainerCenterData();
+            // 해제 완료 창 (Figma 18 '근무 센터 / 연결 해제 완료')
+            openDialog({
+                title: '센터 연결을 해제했어요',
+                description: '다른 센터를 선택해 계속 이용할 수 있어요.',
+                confirmLabel: '센터 선택하기',
+                onConfirm: () => router.push('/trainer/home'),
+                cancelLabel: '센터 찾기',
+                onCancel: () => router.push('/trainer/mypage/gyms/add'),
+            });
+        },
     });
 
     // 확인 창은 Figma 09 근무 센터 · 연결 해제
-    const {openDialog, dialogProps} = useTrainerDialog();
     const confirmDelete = (centerTrainer) => openDialog({
         title: '센터 연결을 해제할까요?',
         description: `${centerTrainer.center.name}의 회원과 수업 일정을\n이 계정에서 더 이상 볼 수 없어요.`,
@@ -64,7 +77,12 @@ export default function TrainerGymList() {
     // 불러오기 실패 문구는 axiosInstance 가 알림으로 띄운다
     if (isError) return null;
 
-    if (centerTrainers.length === 0) return <EmptyNotice className="mt-[10px] ml-[8px]">근무 중인 헬스장이 없어요</EmptyNotice>;
+    if (centerTrainers.length === 0) return (
+        <>
+        <EmptyNotice className="mt-[10px] ml-[8px]">근무 중인 헬스장이 없어요</EmptyNotice>
+        <TrainerDialog {...dialogProps}/>
+        </>
+    );
 
     return (
         <>

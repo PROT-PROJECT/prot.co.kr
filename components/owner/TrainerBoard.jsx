@@ -179,7 +179,7 @@ export default function TrainerBoard({className = ''}) {
     // 지우기 전에 공용 확인 모달로 한 번 묻는다. 확인 화면은 Figma 에 없다 (사용자 지시 12-01)
     const confirmDelete = async (centerTrainer) => {
         const isConfirmed = await showConfirm({
-            title: '트레이너를 삭제할까요?',
+            title: '소속 트레이너에서 삭제할까요?',
             description: `${centerTrainer.trainer.name} 트레이너가 이 센터에서 빠져요. 담당 회원의 PT 나 대기 중인 예약 신청이 남아 있으면 삭제할 수 없어요.`,
             confirmLabel: '삭제하기',
             isDestructive: true,
