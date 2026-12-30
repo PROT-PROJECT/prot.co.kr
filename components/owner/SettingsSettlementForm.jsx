@@ -105,7 +105,12 @@ export default function SettingsSettlementForm({className = ''}) {
                     <p className={`mt-[16px] border-t pt-[14px] break-keep ${borderColorClassName} ${captionClassName} ${secondaryTextClassName}`}>현재 적용 중인 기본 비율이에요. 수업료는 실제 수업한 트레이너를 기준으로 계산해요.</p>
                 </section>
 
-                {selected && <TrainerPanel key={selected.trainer_id} trainer={selected}/>}
+                {/* 고른 트레이너만 보인다. 저장하지 않은 입력이 다른 트레이너를 보고 와도 남게 모두 그려 둔다 */}
+                {data.trainers.map(trainer => (
+                    <div key={trainer.trainer_id} hidden={trainer.trainer_id !== selected?.trainer_id}>
+                        <TrainerPanel trainer={trainer}/>
+                    </div>
+                ))}
             </div>
 
             <RuleCard setting={data} className="mt-[16px] max-w-[640px]"/>
