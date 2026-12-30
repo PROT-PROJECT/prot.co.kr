@@ -106,7 +106,15 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
     const {user} = useAuth();
     const exitFlow = useExitFlow(flowPath);
     const router = useRouter();
-    const selectMutation = useSelectCenterMutation(() => exitFlow(selectHref), {skipAlertMessages: [unusableCenterMessage]});
+    // 가입 흐름(홈으로 가는 선택)은 Figma '등록 완료'(1:5752) 창을 띄운 뒤 넘어간다
+    const finishSelect = async () => {
+        if (selectHref !== '/home') return exitFlow(selectHref);
+        setIsAgreementOpen(false);
+        const {name, address} = centerQuery.data;
+        const isHome = await showConfirm({title: '센터 등록을 마쳤어요', description: ['이제 홈에서 운동을 시작할 수 있어요.', '', name, address].filter(line => line != null).join('\n'), cancelLabel: '센터 정보', confirmLabel: '홈으로'});
+        exitFlow(isHome === false ? `/mypage/center/map?center_id=${centerId}` : selectHref);
+    };
+    const selectMutation = useSelectCenterMutation(finishSelect, {skipAlertMessages: [unusableCenterMessage]});
 
     if (!centerId) redirect(fallbackHref);
     // 불러오지 못하면(없는 센터 404, 서버 오류, 응답 없음) axios 가 회원앱 오류 화면으로 보내고 여기서는 그리지 않는다
