@@ -13,7 +13,7 @@ export default function Page() {
             {/* 뒤로가기는 Figma 24px 아이콘 자리(x 18, y 14.01) 가운데에 22px 공용 버튼 가운데를 맞춘다. 제목은 화면 가운데보다 0.63px 왼쪽에 있다 */}
             <header className="relative pt-[15.01px] pl-[19px]">
                 <BackButton fallbackHref="/trainer/mypage"/>
-                <h1 className="pointer-events-none absolute top-[12.14px] right-[1.26px] left-0 text-center font-bold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">PT 상품 관리</h1>
+                <h1 className="pointer-events-none absolute top-[12.14px] right-[1.26px] left-0 text-center font-bold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">개별 PT 관리</h1>
             </header>
 
             <main className="mr-[19.997px] ml-[20px]">
