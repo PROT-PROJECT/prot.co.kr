@@ -44,7 +44,7 @@ const columns = [
     {key: 'admin', label: '신청자', width: '110fr', render: request => <span className={`block truncate ${tableMainTextClassName}`}>{formatAdminName(request.admin)}</span>},
     {key: 'target', label: '대상', width: '100fr', render: request => <span className={`block ${tableMainTextClassName}`}>{FormatAdminAccessTarget[request.target_type]} {request.target_id}번</span>},
     {key: 'reason', label: '사유, 범위, 종료', width: '280fr', render: request => <span className={`block whitespace-pre-line ${tableMainTextClassName}`}>{`${request.reason}\n${request.scope}\n~ ${formatDateTime(request.requested_until, '.')}`}</span>},
-    {key: 'status', label: '처리', width: '220px', render: request => <Decision request={request}/>},
+    {key: 'status', label: '처리', width: '320px', render: request => <Decision request={request}/>},
 ];
 
 export default function Page() {

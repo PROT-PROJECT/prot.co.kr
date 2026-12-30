@@ -83,11 +83,19 @@ const keepInGuideView = (rect) => {
     if (rect.height > viewHeight) offset = rect.top - viewTop;
     else if (!isInView) offset = rect.top + rect.height / 2 - (viewTop + viewHeight / 2);
 
+    // 창이 대표 웹 최소 폭보다 좁으면 짚는 자리가 옆으로 벗어날 수 있어 가로도 맞춘다
+    let offsetX = 0;
+    const viewRight = window.innerWidth - viewportMargin;
+    if (rect.left < viewportMargin) offsetX = rect.left - viewportMargin;
+    else if (rect.left + rect.width > viewRight) offsetX = Math.min(rect.left + rect.width - viewRight, rect.left - viewportMargin);
+
     const maxScrollY = document.documentElement.scrollHeight - window.innerHeight;
     const nextScrollY = clamp(window.scrollY + offset, 0, maxScrollY);
-    if (Math.abs(nextScrollY - window.scrollY) < 1) return;
+    const maxScrollX = document.documentElement.scrollWidth - window.innerWidth;
+    const nextScrollX = clamp(window.scrollX + offsetX, 0, maxScrollX);
+    if (Math.abs(nextScrollY - window.scrollY) < 1 && Math.abs(nextScrollX - window.scrollX) < 1) return;
 
-    window.scrollTo({top: nextScrollY, behavior: 'instant'});
+    window.scrollTo({top: nextScrollY, left: nextScrollX, behavior: 'instant'});
 };
 
 // 말풍선 자리와 화살표 자리. rect: 짚는 자리, panel: 말풍선 크기, viewport: 창 크기, preferredPlacement: 단계에 정한 쪽

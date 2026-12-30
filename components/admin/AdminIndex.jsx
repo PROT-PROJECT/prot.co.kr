@@ -150,6 +150,9 @@ export default function AdminIndex({
     const rowStyle = {gridTemplateColumns};
     const getColumnPaddingClassName = index => (index === 0 && !isBulkDestroyShown ? 'pr-[12px] pl-[19.48px]' : 'pr-[12px]');
 
+    // 탭, 필터, 버튼이 하나도 없는 목록(원문 승인 요청)은 빈 도구줄을 두지 않는다
+    const isToolbarShown = tabs !== null || filters.length > 0 || searchLabel !== null || sortOptions.length > 0 || isBulkDestroyShown || createLabel !== null;
+
     const invalidateQueries = (excludedQueryHashes = []) => Promise.all([
         queryClient.invalidateQueries({queryKey: [url], predicate: query => !excludedQueryHashes.includes(query.queryHash)}),
         queryClient.invalidateQueries({queryKey: [adminMenuCountQueryKey]}),
@@ -191,46 +194,48 @@ export default function AdminIndex({
     return (
         <>
             <section className={cardClassName}>
-                <div className={`flex min-h-[68px] flex-wrap items-center justify-between gap-[12px] border-b-[0.667px] py-[12px] pr-[12px] pl-[19.48px] ${borderColorClassName}`}>
-                    {tabs ? (
-                        <OwnerStatusTabs
-                            label={tabs.label}
-                            tabs={tabs.items.map(tab => ({
-                                key: tab.value,
-                                label: <span className="flex items-center gap-[4px]">{tab.label}<AdminTabCount url={url} tabKey={tabs.key} value={tab.value} filters={getTabCountFilters(form, tabs.key)}/></span>,
-                            }))}
-                            selectedKey={form[tabs.key]}
-                            onSelect={selectTab}
-                            className="items-center gap-[7.97px] p-[4px]"
-                            tabClassName="px-[8px]"
-                        />
-                    ) : <span/>}
-                    <div className="flex min-w-0 flex-wrap items-center justify-end gap-[6px]">
-                        {filters.map(filter => (
-                            <AdminFilterSelect key={filter.key} filter={filter} value={form[filter.key]} onChange={value => setForm({[filter.key]: value, page: 1})}/>
-                        ))}
-                        {searchLabel && <OwnerSearchForm label={searchLabel} searchTerm={searchTerm} onWordChange={onWordChange} onSubmit={search} maxLength={searchMaxLength}/>}
-                        {sortOptions.length > 0 && (
-                            <AdminToolSelect
-                                label="정렬"
-                                value={form.order_by ? `${form.order_by}:${form.order_direction}` : ''}
-                                onChange={changeSort}
-                                options={sortOptions}
+                {isToolbarShown && (
+                    <div className={`flex min-h-[68px] flex-wrap items-center justify-between gap-[12px] border-b-[0.667px] py-[12px] pr-[12px] pl-[19.48px] ${borderColorClassName}`}>
+                        {tabs ? (
+                            <OwnerStatusTabs
+                                label={tabs.label}
+                                tabs={tabs.items.map(tab => ({
+                                    key: tab.value,
+                                    label: <span className="flex items-center gap-[4px]">{tab.label}<AdminTabCount url={url} tabKey={tabs.key} value={tab.value} filters={getTabCountFilters(form, tabs.key)}/></span>,
+                                }))}
+                                selectedKey={form[tabs.key]}
+                                onSelect={selectTab}
+                                className="items-center gap-[7.97px] p-[4px]"
+                                tabClassName="px-[8px]"
                             />
-                        )}
-                        {isBulkDestroyShown && (
-                            <button type="button" onClick={destroySelected} disabled={selectedIds.length === 0 || destroyMutation.isPending} className={adminLineButtonClassName}>
-                                {bulkDestroy.label}{selectedIds.length > 0 && ` ${selectedIds.length}`}
-                            </button>
-                        )}
-                        {createLabel && (
-                            <button type="button" aria-haspopup="dialog" onClick={() => openPanel({id: null})} className={adminPrimaryButtonClassName}>
-                                {createLabel}
-                                <Img className="size-[16px] flex-none" src="/images/owner-users/icon_add.svg" width={16} height={16} alt=""/>
-                            </button>
-                        )}
+                        ) : <span/>}
+                        <div className="flex min-w-0 flex-wrap items-center justify-end gap-[6px]">
+                            {filters.map(filter => (
+                                <AdminFilterSelect key={filter.key} filter={filter} value={form[filter.key]} onChange={value => setForm({[filter.key]: value, page: 1})}/>
+                            ))}
+                            {searchLabel && <OwnerSearchForm label={searchLabel} searchTerm={searchTerm} onWordChange={onWordChange} onSubmit={search} maxLength={searchMaxLength}/>}
+                            {sortOptions.length > 0 && (
+                                <AdminToolSelect
+                                    label="정렬"
+                                    value={form.order_by ? `${form.order_by}:${form.order_direction}` : ''}
+                                    onChange={changeSort}
+                                    options={sortOptions}
+                                />
+                            )}
+                            {isBulkDestroyShown && (
+                                <button type="button" onClick={destroySelected} disabled={selectedIds.length === 0 || destroyMutation.isPending} className={adminLineButtonClassName}>
+                                    {bulkDestroy.label}{selectedIds.length > 0 && ` ${selectedIds.length}`}
+                                </button>
+                            )}
+                            {createLabel && (
+                                <button type="button" aria-haspopup="dialog" onClick={() => openPanel({id: null})} className={adminPrimaryButtonClassName}>
+                                    {createLabel}
+                                    <Img className="size-[16px] flex-none" src="/images/owner-users/icon_add.svg" width={16} height={16} alt=""/>
+                                </button>
+                            )}
+                        </div>
                     </div>
-                </div>
+                )}
 
                 <div role="table" aria-label={`${name} 목록`} aria-busy={isListLoading}>
                     <div role="row" style={rowStyle} className={`grid h-[48px] items-center border-b-[0.667px] ${borderColorClassName}`}>

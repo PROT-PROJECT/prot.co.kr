@@ -21,6 +21,9 @@ import {adminCenterFilter} from "@/components/admin/adminFilters";
 // 결제는 PAID 그대로 대표 매출에 남는다. 환불은 대표가 결제 내역에서 따로 한다
 const destroyDescription = '삭제해도 결제 기록은 남고, 결제는 환불되지 않아요.';
 
+// 통합 회원권은 서버가 같은 묶음의 회원권도 같이 지운다 (PHP 응답에는 bundle_id 가 없다)
+const bundleDestroyNotice = '통합 회원권은 다른 지점의 회원권도 함께 삭제돼요.';
+
 const membershipStatuses = {
     refunded: {label: '환불', tone: badgeTones.inactive},
     active: {label: '이용 중', tone: badgeTones.success},
@@ -77,7 +80,7 @@ const panel = {
     ],
     destroy: {
         label: '삭제',
-        getConfirm: membership => ({title: `${membership.center_user.name} 회원의 ${membership.name} 회원권을 삭제할까요?`, description: destroyDescription}),
+        getConfirm: membership => ({title: `${membership.center_user.name} 회원의 ${membership.name} 회원권을 삭제할까요?`, description: membership.bundle_id == null ? destroyDescription : `${bundleDestroyNotice} ${destroyDescription}`}),
     },
 };
 
@@ -100,7 +103,7 @@ function MembershipIndex() {
             ]}
             bulkDestroy={{
                 label: '삭제',
-                getConfirm: count => ({title: `회원권 ${count}건을 삭제할까요?`, description: destroyDescription}),
+                getConfirm: count => ({title: `회원권 ${count}건을 삭제할까요?`, description: `${bundleDestroyNotice} ${destroyDescription}`}),
             }}
             panel={panel}
             emptyText="해당하는 회원권이 없어요."
