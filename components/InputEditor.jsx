@@ -167,7 +167,7 @@ const darkThemeClassName = [
 ].join(' ');
 
 // labelledBy: 칸 이름 글자의 id. 글 칸(contenteditable)은 label 로 잇지 못해 이 id 로 잇는다 (없으면 잇지 않는다)
-export default function InputEditor({form, setForm, name = "description", height = 600, labelledBy = null}) {
+export default function InputEditor({form, setForm, name = "description", height = 600, labelledBy = null, placeholder}) {
 
     const [editor, setEditor] = useState(null);
     const [imageBox, setImageBox] = useState(null);
@@ -403,6 +403,7 @@ export default function InputEditor({form, setForm, name = "description", height
                 useSemanticHTML={false}
                 modules={modules}
                 theme="snow"
+                placeholder={placeholder}
                 style={{height}}
                 className={`input-editor${htmlSource !== null ? ' is-html-mode' : ''} flex flex-col [&_.ql-container]:min-h-0 [&_.ql-container]:flex-1 [&_.ql-container]:overflow-y-auto ${darkThemeClassName}`}
             />

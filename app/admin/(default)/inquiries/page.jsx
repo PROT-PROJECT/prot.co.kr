@@ -13,12 +13,13 @@ import {
     AdminCaseTable,
     AdminInfoRow,
     AdminNote,
+    MetaSlash,
     accentTextClassName,
     bodySmallClassName,
     caseCancelButtonClassName,
-    caseInputClassName,
     caseLabelClassName,
     casePrimaryButtonClassName,
+    caseSelectClassName,
     caseNumber,
     formatShortDate,
     useAdminAssignees,
@@ -86,18 +87,18 @@ function InquirySummary({inquiry, centerName}) {
     else if (inquiry.assigned_admin !== null) note = '배정된 담당자만 사유를 남긴 뒤 본문을 확인할 수 있어요.';
 
     return (
-        <AdminCard title={caseNumber('INQUIRY', inquiry.id)} description={<>{centerName}<span className="px-[10px]">/</span>{FormatInquiryType[inquiry.type]}</>} className="flex flex-col">
-            <span className={`mt-[32px] w-fit rounded-[8px] px-[9px] py-[5px] font-bold text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${status.isAccent
+        <AdminCard title={caseNumber('INQUIRY', inquiry.id)} description={<>{centerName}<MetaSlash/>{FormatInquiryType[inquiry.type]}</>} className="flex flex-col">
+            <span className={`mt-[39px] w-fit rounded-[8px] px-[9px] py-[5px] font-bold text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${status.isAccent
                 ? `bg-[var(--prot-color-surface-brand-subtle)] dark:bg-[var(--prot-dark-brand-tint)] ${accentTextClassName}`
-                : `bg-[var(--prot-color-supporting-f7f7f7)] dark:bg-[var(--prot-dark-background-secondary)] ${secondaryTextClassName}`}`}>{status.label}</span>
-            <div className={`mt-[18px] border-b pb-[24px] ${borderColorClassName}`}>
+                : `bg-[var(--prot-color-supporting-f7f7f7)] dark:bg-[var(--prot-dark-admin-fill)] ${secondaryTextClassName}`}`}>{status.label}</span>
+            <div className={`mt-[28px] border-b pb-[26px] [&>div]:min-h-[48px] ${borderColorClassName}`}>
                 <AdminInfoRow label="작성자">{isAnonymous ? '익명' : inquiry.center_user.name}</AdminInfoRow>
                 <AdminInfoRow label="연락처">{isAnonymous ? '비공개' : formatNullableContact((inquiry.center_user.user ?? inquiry.center_user).contact)}</AdminInfoRow>
             </div>
-            <AdminNote className="mt-[24px] min-h-[85px]">{note}</AdminNote>
+            <AdminNote className="mt-[35px] min-h-[85px]">{note}</AdminNote>
 
-            <label htmlFor="inquiry-assignee" className={`mt-[46px] ${caseLabelClassName}`}>담당자</label>
-            <select id="inquiry-assignee" value={assigneeId} disabled={!canAssign} onChange={event => setAssigneeId(event.target.value)} className={`mt-[8px] ${caseInputClassName}`}>
+            <label htmlFor="inquiry-assignee" className={`mt-[63px] ${caseLabelClassName}`}>담당자</label>
+            <select id="inquiry-assignee" value={assigneeId} disabled={!canAssign} onChange={event => setAssigneeId(event.target.value)} className={`mt-[8px] ${caseSelectClassName}`}>
                 <option value="">{canAssign ? '담당자 선택' : '배정 전'}</option>
                 {inquiry.assigned_admin !== null && !assignees.some(option => option.value === String(inquiry.assigned_admin.id)) && (
                     <option value={String(inquiry.assigned_admin.id)}>{formatAdminName(inquiry.assigned_admin)}</option>
@@ -160,11 +161,11 @@ function InquiryIndex() {
                 ? <span className="flex items-center justify-center gap-[6px]"><AdminCheckbox label={`${caseNumber('INQUIRY', inquiry.id)} 고르기`} checked={selectedIds.includes(inquiry.id)} onChange={() => toggle(inquiry.id)}/>{caseNumber('INQUIRY', inquiry.id)}</span>
                 : caseNumber('INQUIRY', inquiry.id)),
         },
-        {key: 'center', label: '지점', render: inquiry => centerNames.get(inquiry.center_id) ?? '-'},
-        {key: 'type', label: '유형', render: inquiry => FormatInquiryType[inquiry.type]},
-        {key: 'created_at', label: '접수일', render: inquiry => formatShortDate(inquiry.created_at)},
-        {key: 'assigned_admin', label: '담당자', render: inquiry => (inquiry.assigned_admin === null ? '미배정' : formatAdminName(inquiry.assigned_admin))},
-        {key: 'status', label: '상태', render: inquiry => <InquiryStatusText inquiry={inquiry}/>},
+        {key: 'center', label: '지점', width: '16%', render: inquiry => centerNames.get(inquiry.center_id) ?? '-'},
+        {key: 'type', label: '유형', width: '20%', render: inquiry => FormatInquiryType[inquiry.type]},
+        {key: 'created_at', label: '접수일', width: '14%', render: inquiry => formatShortDate(inquiry.created_at)},
+        {key: 'assigned_admin', label: '담당자', width: '16%', render: inquiry => (inquiry.assigned_admin === null ? '미배정' : formatAdminName(inquiry.assigned_admin))},
+        {key: 'status', label: '상태', width: '18%', render: inquiry => <InquiryStatusText inquiry={inquiry}/>},
     ];
 
     return (
@@ -173,13 +174,13 @@ function InquiryIndex() {
                 <Link href="/admin/access-requests" className={caseCancelButtonClassName}>열람 요청 내역</Link>
             </AdminPageHeader>
 
-            <div className="mt-[45px] grid min-h-[689px] gap-[20px] min-[1200px]:grid-cols-[minmax(0,748fr)_minmax(0,374fr)]">
+            <div className="mt-[41px] grid min-h-[689px] gap-[20px] min-[1200px]:grid-cols-[minmax(0,748fr)_minmax(0,374fr)]">
                 <AdminCard title="문의 내역" description="접수 순서">
-                    <div role="tablist" aria-label="담당" className="mt-[14px] flex gap-[12px]">
+                    <div role="tablist" aria-label="담당" className="mt-[19px] flex gap-[12px]">
                         {tabs.map(tab => {
                             const isSelected = form.assignee === tab.assignee;
                             return (
-                                <button key={tab.assignee} type="button" role="tab" aria-selected={isSelected} onClick={() => setForm({assignee: tab.assignee, status: tab.status, page: 1})} className={`min-w-[84px] ${isSelected ? casePrimaryButtonClassName : caseCancelButtonClassName} h-[40px]!`}>
+                                <button key={tab.assignee} type="button" role="tab" aria-selected={isSelected} onClick={() => setForm({assignee: tab.assignee, status: tab.status, page: 1})} className={`${tab.assignee === '' ? 'min-w-[84px]' : 'min-w-[106px]'} ${isSelected ? casePrimaryButtonClassName : caseCancelButtonClassName} h-[40px]!`}>
                                     <span className="whitespace-pre">{tab.label}</span>
                                 </button>
                             );
@@ -205,7 +206,7 @@ function InquiryIndex() {
                         {isSelecting && <button type="button" disabled={selectedIds.length === 0 || destroyMutation.isPending} onClick={destroySelected} className={`${casePrimaryButtonClassName} h-[36px]!`}>삭제 {selectedIds.length}</button>}
                     </div>
 
-                    <div className="mt-[14px]">
+                    <div className="-mx-[4px] mt-[14px]">
                         <AdminCaseTable label="문의 목록" columns={columns} rows={rows} isLoading={isLoading} emptyText={listQuery.isError ? '목록을 불러오지 못했어요.' : '해당하는 문의가 없어요.'} selectedId={selected?.id} onSelect={setPickedId}/>
                     </div>
 

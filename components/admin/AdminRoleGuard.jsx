@@ -17,15 +17,15 @@ function AdminForbidden({role}) {
     return (
         <>
             <AdminPageHeader title="계정 권한" description="소속이나 담당 업무가 바뀌면 기존에 보던 정보는 닫힙니다."/>
-            <section className={`flex min-h-[664px] flex-col items-center justify-center p-[24px] text-center ${cardClassName}`}>
+            <section className={`flex min-h-[664px] flex-col items-center justify-center p-[24px] pb-[84px] text-center ${cardClassName}`}>
                 <span className="flex size-[64px] items-center justify-center rounded-[16px] bg-[var(--prot-color-surface-brand-subtle)] text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)]">
-                    <AdminNavIcon name="lock" className="size-[28px]"/>
+                    <AdminNavIcon name="lock" className="size-[36px]"/>
                 </span>
-                <h2 className={`mt-[32px] text-[22px] leading-[30px] font-bold ${primaryTextClassName}`}>담당 업무가 변경됐어요</h2>
-                <p className={`mt-[28px] text-[length:var(--prot-bodysmall-fontsize)] leading-[24px] ${secondaryTextClassName}`}>이전에 열어 둔 회원 정보를 닫았어요.<br/>지금 담당 업무로는 이 화면을 볼 수 없어요.</p>
+                <h2 className={`mt-[39px] text-[24px] leading-[32px] font-bold ${primaryTextClassName}`}>담당 업무가 변경됐어요</h2>
+                <p className={`mt-[33px] text-[length:var(--prot-body-fontsize)] leading-[24px] ${secondaryTextClassName}`}>이전에 열어 둔 회원 정보를 닫았어요.<br/>지금 담당 업무로는 이 화면을 볼 수 없어요.</p>
                 <Link
                     href={canSeeInquiries ? '/admin/inquiries' : '/admin/dashboard'}
-                    className="mt-[38px] flex h-[46px] w-[228px] items-center justify-center rounded-[12px] bg-[var(--prot-color-brand-primary)] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-bold text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]"
+                    className="mt-[52px] flex h-[46px] w-[228px] items-center justify-center rounded-[12px] bg-[var(--prot-color-brand-primary)] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-bold text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]"
                 >
                     {canSeeInquiries ? '배정된 문의 보기' : '대시보드 보기'}
                 </Link>

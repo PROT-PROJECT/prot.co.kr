@@ -9,6 +9,7 @@ import Skeleton from "@/components/app/Skeleton";
 import BeaconCheckInHelp from "@/components/user/BeaconCheckInHelp";
 import GrowthShortcutCard from "@/components/user/GrowthShortcutCard";
 import QrCheckIn from "@/components/user/QrCheckIn";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import {rewardCardClassName, rewardPrimaryTextClassName, rewardSecondaryTextClassName} from "@/components/user/RewardScreenParts";
 import useAppPlatform from "@/hooks/useAppPlatform";
 import useAuth from "@/hooks/useAuth";
@@ -252,7 +253,12 @@ function RecentCheckIns() {
 
     if (isError) return null;
 
-    return <CheckInList title="최근 출석" checkIns={data?.data} isLoading={isLoading} emptyText="아직 출석 기록이 없어요" skeletonCount={recentParams.per_page}/>;
+    // 첫 출석 전 (1837:41933)
+    if (!isLoading && data.data.length === 0) {
+        return <UserEmptyState className="mt-[24px]" title="아직 출석 기록이 없어요" description={'센터에 도착하면 운동을 시작해 보세요.\n출석일과 운동 시간이 여기에 쌓여요.'} actionLabel="운동 시작" href="/home"/>;
+    }
+
+    return <CheckInList title="최근 출석" checkIns={data?.data} isLoading={isLoading} skeletonCount={recentParams.per_page}/>;
 }
 
 // 달력에서 누른 날의 출석. 그 달 출석(하루 한 건이라 한 쪽에 다 온다)에서 고른다

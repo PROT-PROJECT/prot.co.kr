@@ -252,7 +252,7 @@ export default function UserBoard({className = ''}) {
                     {/* 창이 좁아 검색칸이 눌리면 아래 줄로 내린다 */}
                     <div className="mt-[16.66px] mb-[12px] flex min-w-0 grow basis-[500px] items-center justify-end gap-[var(--prot-shared-itemspacing-6,6px)]">
                         <OwnerSearchForm label="회원 이름 검색" searchTerm={searchTerm} onWordChange={onWordChange} onSubmit={search} maxLength={NAME_SEARCH_WORD_MAX_LENGTH}/>
-                        <OwnerSortLabel>가입일 ↓</OwnerSortLabel>
+                        <OwnerSortLabel options={['가입일 최신순', '가입일 오래된순', '이름순', '만료 임박순']}>가입일 ↓</OwnerSortLabel>
                         {/* 회원 엑셀 일괄 등록. 테두리와 글자는 정렬 표시와 같은 색이다 */}
                         <button
                             type="button"

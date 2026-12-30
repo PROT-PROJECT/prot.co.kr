@@ -142,7 +142,7 @@ export default function ConsultationBoard() {
                         {/* 회원 이름으로 찾는다. 검색하면 첫 페이지로 간다 */}
                         <OwnerSearchForm label="회원 이름 검색" searchTerm={searchTerm} onWordChange={onWordChange} onSubmit={search}/>
                         {/* 정렬. 캘린더 보기에는 없다 */}
-                        {!isCalendar && <OwnerSortLabel>최신순 ↓</OwnerSortLabel>}
+                        {!isCalendar && <OwnerSortLabel options={['신청 최신순', '오래된순', '방문 희망일순']}>최신순 ↓</OwnerSortLabel>}
                         {/* 상담 시간 설정. PROT / Badge (Kind=Primary, Size=Small). Figma 수정본은 글자가 Label small SemiBold(12px)이고 폭이 글자를 따른다 (89px, 테두리 포함 양옆 8px) */}
                         <button
                             type="button"

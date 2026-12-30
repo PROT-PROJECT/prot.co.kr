@@ -3,7 +3,7 @@
 import {useId, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import ConfirmModal from "@/components/app/ConfirmModal";
-import {AdminCard, AdminInfoRow, AdminNote, bodySmallClassName, caseCancelButtonClassName, caseInputClassName, caseLabelClassName, casePrimaryButtonClassName} from "@/components/admin/AdminCaseParts";
+import {AdminCard, AdminInfoRow, AdminNote, MetaSlash, bodySmallClassName, caseCancelButtonClassName, caseInputClassName, caseLabelClassName, casePrimaryButtonClassName, caseSelectClassName} from "@/components/admin/AdminCaseParts";
 import {fetchAllAdminPages} from "@/components/admin/AdminIndex";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import {getSaveConfirm} from "@/components/admin/adminSubscription";
@@ -123,24 +123,24 @@ export default function Page() {
     return (
         <>
             <AdminPageHeader title="센터 계약" description="사업자와 지점을 확인한 뒤 계약 조건을 설정하세요."/>
-            <div inert={saveMutation.isPending || isChecking} className="mt-[45px] grid grid-cols-2 gap-[20px]">
-                <AdminCard title="계약 조건" description={`월 정가는 지점당 ${won(LIST_PRICE)}이며 부가세는 별도예요.`} className="flex min-h-[697px] flex-col p-[28px]! pt-[22px]!">
+            <div inert={saveMutation.isPending || isChecking} className="mt-[41px] grid grid-cols-2 gap-[20px]">
+                <AdminCard title="계약 조건" description={`월 정가는 지점당 ${won(LIST_PRICE)}이며 부가세는 별도예요.`} className="flex min-h-[700px] flex-col p-[24px]! pt-[22px]!">
                     {isError && <p role="alert" className={`mt-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>지점 목록을 불러오지 못했어요.</p>}
                     <div className="mt-[32px] grid grid-cols-2 gap-[16px]">
                         <label className={`min-w-0 ${caseLabelClassName}`}>헬스장
-                            <select value={gym?.value ?? ''} onChange={event => { setGymValue(event.target.value); setCenterId(null); setDraft(null); }} className={`mt-[8px] font-normal ${caseInputClassName}`}>
+                            <select value={gym?.value ?? ''} onChange={event => { setGymValue(event.target.value); setCenterId(null); setDraft(null); }} className={`mt-[8px] font-normal ${caseSelectClassName}`}>
                                 {gyms.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
                             </select>
                         </label>
                         <label className={`min-w-0 ${caseLabelClassName}`}>계약 지점
-                            <select value={center ? String(center.id) : ''} onChange={event => { setCenterId(event.target.value); setDraft(null); }} className={`mt-[8px] font-normal ${caseInputClassName}`}>
+                            <select value={center ? String(center.id) : ''} onChange={event => { setCenterId(event.target.value); setDraft(null); }} className={`mt-[8px] font-normal ${caseSelectClassName}`}>
                                 {(gym?.centers ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                             </select>
                         </label>
                     </div>
                     <label htmlFor={`${fieldId}-list`} className={`mt-[17px] ${caseLabelClassName}`}>월 정가</label>
                     <input id={`${fieldId}-list`} readOnly value={won(LIST_PRICE)} className={`mt-[8px] ${caseInputClassName}`}/>
-                    <label htmlFor={`${fieldId}-price`} className={`mt-[17px] ${caseLabelClassName}`}>계약 공급가액<span className="sr-only"> (원)</span></label>
+                    <label htmlFor={`${fieldId}-price`} className={`mt-[20px] ${caseLabelClassName}`}>계약 공급가액<span className="sr-only"> (원)</span></label>
                     <div className="relative mt-[8px]">
                         <input
                             id={`${fieldId}-price`}
@@ -173,31 +173,31 @@ export default function Page() {
                             </label>
                         ))}
                     </div>
-                    <div className="mt-auto mb-[5px] grid grid-cols-[170fr_323fr] gap-[16px] pt-[24px]">
+                    <div className="mt-auto mb-[11px] grid grid-cols-[170fr_323fr] gap-[16px] pt-[24px]">
                         <button type="button" disabled={draft === null} onClick={() => setDraft(null)} className={caseCancelButtonClassName}>취소</button>
                         <button type="button" disabled={!isSavable || saveMutation.isPending || isChecking} onClick={openConfirm} className={casePrimaryButtonClassName}>변경 내역 확인</button>
                     </div>
                 </AdminCard>
 
-                <AdminCard title="다음 청구 내역" description={`${center?.name ?? '-'} / 결제일 ${next.date ? formatDate(next.date, '.') : '-'}`} className="flex min-h-[697px] flex-col p-[28px]! pt-[22px]!">
-                    <div className="mt-[30px] [&>div]:min-h-[50px]">
+                <AdminCard title="다음 청구 내역" description={<>{center?.name ?? '-'}<MetaSlash/>결제일 {next.date ? formatDate(next.date, '.') : '-'}</>} className="flex min-h-[700px] flex-col p-[24px]! pt-[22px]!">
+                    <div className="mt-[27px] [&>div]:min-h-[50px]">
                         <AdminInfoRow label="월 정가">{won(LIST_PRICE)}</AdminInfoRow>
                         <AdminInfoRow label="계약 공급가액">{won(next.supply)}</AdminInfoRow>
                         <AdminInfoRow label="부가세">{won(next.tax)}</AdminInfoRow>
                     </div>
-                    <div className={`mt-[11px] flex items-center justify-between gap-[16px] border-t pt-[24px] ${borderColorClassName}`}>
+                    <div className={`mt-[19px] flex items-center justify-between gap-[16px] border-t pt-[24px] ${borderColorClassName}`}>
                         <span className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>이번 달 실결제액</span>
                         <span className="text-[28px] leading-[36px] font-bold text-[#c52f25] dark:text-[#ff8075]">{subscription?.is_exempt === 1 || next.date ? won(next.total) : '-'}</span>
                     </div>
-                    <AdminNote className="mt-[44px] min-h-[83px]">
+                    <AdminNote className="mt-[46px] min-h-[83px]">
                         {isCancelReserved ? '해지 예정이라 해지를 취소하지 않는 한 청구되지 않아요. ' : subscription?.scheduled_price_on ? `${formatDate(subscription.scheduled_price_on, '.')} 결제부터 월 ${won(subscription.scheduled_charge_amount)}이 청구돼요. ` : ''}
                         금액을 바꾸면 지점 대표에게 문자로 안내돼요.
                     </AdminNote>
-                    <h3 className={`mt-[56px] font-bold ${bodySmallClassName} ${primaryTextClassName}`}>개인정보 처리위탁 부속합의서</h3>
-                    <p className={`mt-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>- / - 체결</p>
-                    <div className="mt-[53px] grid grid-cols-2 gap-[13px]">
-                        <button type="button" disabled className={caseCancelButtonClassName}>서명본 보기</button>
-                        <button type="button" disabled className={caseCancelButtonClassName}>다운로드</button>
+                    <h3 className={`mt-[49px] text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] font-bold ${primaryTextClassName}`}>개인정보 처리위탁 부속합의서</h3>
+                    <p className={`mt-[15px] ${bodySmallClassName} ${secondaryTextClassName}`}>-<MetaSlash/>- 체결</p>
+                    <div className="mt-[49px] grid grid-cols-2 gap-[13px]">
+                        <button type="button" disabled className={`${caseCancelButtonClassName} h-[40px]!`}>서명본 보기</button>
+                        <button type="button" disabled className={`${caseCancelButtonClassName} h-[40px]!`}>다운로드</button>
                     </div>
                 </AdminCard>
             </div>
