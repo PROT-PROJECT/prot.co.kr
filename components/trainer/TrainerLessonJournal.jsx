@@ -180,7 +180,7 @@ function JournalSendBar({lesson, lessonId, trainerName, openDialog, onSent}) {
         },
         onSuccess: async (sentLesson) => {
             // 아직 안 보낸 다른 일지가 있으면 이어서 보내게 한다 (Figma 16 지난 일지 / 전송 완료). 목록을 못 받으면 없는 것으로 본다
-            const next = sentLesson.member_confirm_status !== 'PENDING' ? undefined : await trainerLessonConfirmationsApi.index({skipAlert: true, skipErrorPage: true})
+            const next = sentLesson.member_confirm_status !== 'PENDING' ? undefined : await trainerLessonConfirmationsApi.index({skipAlert: true, skipErrorPage: true, timeout: 3000})
                 .then(({data}) => data.data.find(item => item.id !== sentLesson.id && item.restored_at === null && item.is_late_canceled !== 1 && item.member_confirm_status === 'PENDING' && !item.member_confirm_due_at))
                 .catch(() => undefined);
             // 일지를 쓰는 동안 회원이 이미 확인했거나 이의를 냈을 수 있어 응답의 상태를 본다
@@ -197,6 +197,7 @@ function JournalSendBar({lesson, lessonId, trainerName, openDialog, onSent}) {
                 onSent();
             }
             queryClient.setQueryData(trainerLessonQueryKey(lessonId), sentLesson);
+            queryClient.invalidateQueries({queryKey: ['trainer', 'lesson-confirmations']});
             return queryClient.invalidateQueries({queryKey: ['trainer', 'lessons']});
         },
     });

@@ -12,7 +12,7 @@ import useLogoutMutation from "@/hooks/useLogoutMutation";
 
 // guard: 로그아웃할 로그인 ('api' 회원 | 'trainer' 트레이너)
 export default function LogoutMenuButton({guard = 'api'}) {
-    const logoutMutation = useLogoutMutation(guard, guard === 'trainer' ? {nextPath: '/trainer/sign-in?loggedOut=1'} : undefined);
+    const logoutMutation = useLogoutMutation(guard, guard === 'trainer' ? {nextPath: '/trainer/login?loggedOut=1'} : undefined);
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
     // 성공한 뒤에도(isSuccess) 로그인 화면으로 넘어갈 때까지 막는다

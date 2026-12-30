@@ -35,8 +35,8 @@ export default function useDeviceLocationRequest({onDenied, failedConfirm = null
             return await getDeviceLocation();
         } catch (error) {
             console.error(error);
-            // 브라우저는 code 1, Capacitor 는 문구로 거절을 알린다
-            if (onDenied && (error?.code === 1 || /denied/i.test(error?.message ?? ''))) onDenied();
+            // 권한 거절: 브라우저는 code 1, Capacitor 는 OS-PLUG-GLOC-0003. 위치 서비스 켜기 거절은 여기 들지 않는다
+            if (onDenied && (error?.code === 1 || error?.code === 'OS-PLUG-GLOC-0003')) onDenied();
             else if (failedConfirm === null) showAlert(DEVICE_LOCATION_FAILED_ALERT);
             else if (await showConfirm(failedConfirm)) return await requestLocation();
             return null;

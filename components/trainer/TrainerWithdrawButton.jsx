@@ -22,6 +22,8 @@ export default function TrainerWithdrawButton() {
     const {logout} = useAuth('trainer');
 
     const withdrawMutation = useMutation({
+        // 오프라인에서 보류했다가 나중에 탈퇴가 전송되지 않게 바로 실패시킨다
+        networkMode: 'always',
         mutationFn: () => trainerAuthApi.withdraw({withdraw_reason: reason}),
         onSuccess: () => logout({replace: true}),
     });
@@ -34,7 +36,7 @@ export default function TrainerWithdrawButton() {
 
     return (
         <>
-            <button type="button" aria-haspopup="dialog" aria-expanded={step !== null} onClick={open} className={menuRowClassName}>
+            <button type="button" aria-haspopup="dialog" aria-expanded={step !== null} onClick={open} disabled={withdrawMutation.isPending || withdrawMutation.isSuccess} className={`${menuRowClassName} disabled:cursor-default`}>
                 <MenuRowContent label="회원 탈퇴"/>
             </button>
 

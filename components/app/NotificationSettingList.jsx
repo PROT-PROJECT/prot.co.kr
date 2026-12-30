@@ -98,6 +98,8 @@ export default function NotificationSettingList({variant}) {
     });
 
     const {mutate: changeSetting, isPending, variables} = useMutation({
+        // 오프라인에서도 바로 실패시켜 저장 실패 창을 띄운다
+        networkMode: 'always',
         mutationFn: async (params) => {
             const isPushTurningOn = params.type === NotificationSettingType.PUSH && params.is_enabled === 1;
             const isPushGranted = isPushTurningOn ? await registerPush() : null;
@@ -124,6 +126,11 @@ export default function NotificationSettingList({variant}) {
             if (params.type === NotificationSettingType.PUSH) queryClient.invalidateQueries({queryKey: pushPermissionQueryKey});
 
             if (error.isAxiosError) {
+                // 저장됐는데 응답만 잃었을 수 있어 스위치를 서버 값으로 맞춘다. 못 받으면 그대로 둔다
+                source.api.index({}, {skipErrorPage: true, skipAlert: true})
+                    .then(response => queryClient.setQueryData(source.queryKey, response.data.data))
+                    .catch(() => {});
+
                 // Figma 22 알림 설정 / 저장 실패
                 if (variant === 'trainer' && isNetworkOrServerError(error)) {
                     openDialog({

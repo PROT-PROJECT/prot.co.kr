@@ -130,7 +130,7 @@ export default function GymCodeForm({centerId}) {
             {/* Figma 에서 화면 아래 90px 띠(위 14px, 버튼 52px, 아래 24px). 두 버튼은 Figma 폭(143.28px, 198.72px) 비율로 줄을 나눈다 */}
             <div className={`grid grid-cols-[143.28fr_198.72fr] gap-[8px] px-[20px] pt-[14px] pb-[calc(24px+env(safe-area-inset-bottom))] ${fixedBottomClassName} ${bottomFadeClassName}`}>
                 {/* PROT / Button (Kind=Secondary, Size=Large) */}
-                <button type="button" onClick={goBackToSearch} className={`h-[52px] min-w-0 ${secondaryButtonClassName} ${labelLargeClassName}`}>센터 찾기</button>
+                <button type="button" onClick={goBackToSearch} disabled={isAdding} className={`h-[52px] min-w-0 ${secondaryButtonClassName} ${labelLargeClassName}`}>센터 찾기</button>
                 <button type="button" onClick={() => addCenter(codes.join(''))} disabled={isAddDisabled} className={`h-[52px] min-w-0 ${isAddDisabled ? disabledPrimaryButtonClassName : continueButtonClassName} ${labelLargeClassName}`}>
                     {addMutation.isPending ? '확인 중...' : '코드 확인'}
                 </button>
