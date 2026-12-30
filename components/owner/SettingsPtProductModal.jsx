@@ -6,6 +6,8 @@ import {useForm, useWatch} from "react-hook-form";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
 import CenterModal from "@/components/app/CenterModal";
+import PtPeriodChoice from "@/components/app/PtPeriodChoice";
+import {isMonthlyProduct, PT_VALID_DAYS_MAX} from "@/lib/util/ptPeriod";
 import OwnerPriceInput from "@/components/owner/OwnerPriceInput";
 import OwnerSelect, {selectChevronClassName, selectGroupClassName} from "@/components/owner/OwnerSelect";
 import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
@@ -40,18 +42,18 @@ const texts = {
     [ptProductModalModes.edit]: {title: 'PT 상품 수정', submitLabel: '상품 수정'},
 };
 
-const emptyValues = {name: '', lessonCount: '', price: '', validMonths: '', trainerId: ''};
+const emptyValues = {name: '', lessonCount: '', price: '', validMonths: '', hasPeriod: true, validDays: '', trainerId: ''};
 
 const getFormValues = product => {
     if (!product) return emptyValues;
-    return {name: product.name, lessonCount: String(product.lesson_count), price: String(product.price), validMonths: String(product.valid_months), trainerId: String(product.trainer_id)};
+    return {name: product.name, lessonCount: String(product.lesson_count), price: String(product.price), validMonths: String(product.valid_months), hasPeriod: product.valid_days !== 0, validDays: product.valid_days ? String(product.valid_days) : '', trainerId: String(product.trainer_id)};
 };
 
-const toProductParams = values => ({
+const toProductParams = (values, isMonthly) => ({
     name: values.name.trim(),
     lesson_count: Number(values.lessonCount),
     price: Number(values.price),
-    valid_months: Number(values.validMonths),
+    ...(isMonthly ? {valid_months: Number(values.validMonths)} : {valid_days: values.hasPeriod ? Number(values.validDays) : 0}),
     trainer_id: Number(values.trainerId),
 });
 
@@ -71,7 +73,7 @@ const getTrainerOptions = (centerTrainers, product) => {
     return [{value: String(product.trainer_id), label: product.trainer.name}, ...options];
 };
 
-export default function SettingsPtProductModal({mode, isOpen, onClose, product, onPauseRule}) {
+export default function SettingsPtProductModal({mode, isOpen, onClose, product}) {
     const fieldId = useId();
     const queryClient = useQueryClient();
     const {control, register, reset, setValue, handleSubmit} = useForm({defaultValues: emptyValues});
@@ -79,6 +81,8 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product, 
     const {title, submitLabel} = texts[mode];
     const titleId = `${fieldId}-title`;
     const isEdit = mode === ptProductModalModes.edit;
+    // 일수 상품이 생기기 전에 만든 개월 상품은 개월 그대로 고친다. 새 상품은 일수 또는 기간 없음이다
+    const isMonthly = isEdit && product !== null && isMonthlyProduct(product);
 
     const trainersQuery = useQuery({
         queryKey: ['owner', 'center-trainers', 'list', {statuses: trainerStatuses, per_page: trainerListPerPage}],
@@ -89,7 +93,7 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product, 
     const selectedTrainerLabel = trainerOptions.find(option => option.value === values.trainerId)?.label;
 
     const saveMutation = useMutation({
-        mutationFn: formValues => (isEdit ? ownerPtProductsApi.update(product.id, toProductParams(formValues), {skipAlert: true}) : ownerPtProductsApi.store(toProductParams(formValues), {skipAlert: true})),
+        mutationFn: formValues => (isEdit ? ownerPtProductsApi.update(product.id, toProductParams(formValues, isMonthly), {skipAlert: true}) : ownerPtProductsApi.store(toProductParams(formValues, isMonthly), {skipAlert: true})),
         onError: (error, formValues) => {
             if (!isEdit) queryClient.invalidateQueries({queryKey: ownerPtProductsQueryKey});
             confirmRetrySave(error, isEdit ? () => saveMutation.mutate(formValues) : null);
@@ -99,7 +103,7 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product, 
             onClose();
         },
     });
-    const canSubmit = values.name.trim() !== '' && Number(values.lessonCount) >= 1 && values.price !== '' && Number(values.validMonths) >= 1 && values.trainerId !== '' && !saveMutation.isPending;
+    const canSubmit = values.name.trim() !== '' && Number(values.lessonCount) >= 1 && values.price !== '' && (isMonthly ? Number(values.validMonths) >= 1 : !values.hasPeriod || (Number(values.validDays) >= 1 && Number(values.validDays) <= PT_VALID_DAYS_MAX)) && values.trainerId !== '' && !saveMutation.isPending;
 
     const closeModal = () => {
         if (!saveMutation.isPending) onClose();
@@ -109,7 +113,7 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product, 
         if (isOpen) reset(getFormValues(product));
     }, [isOpen, product, reset]);
 
-    const keepCount = fieldName => event => setValue(fieldName, limitString(extractNumber(event.target.value), PT_PRODUCT_COUNT_MAX_LENGTH));
+    const keepCount = fieldName => event => setValue(fieldName, limitString(extractNumber(event.target.value), fieldName === 'validDays' ? String(PT_VALID_DAYS_MAX).length : PT_PRODUCT_COUNT_MAX_LENGTH));
 
     return (
         <CenterModal
@@ -149,19 +153,28 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product, 
                     </div>
                 </div>
 
+                {!isMonthly && (
+                    <div className="mt-[13.022px]">
+                        <PtPeriodChoice hasPeriod={values.hasPeriod} onChange={hasPeriod => setValue('hasPeriod', hasPeriod)}/>
+                    </div>
+                )}
+
                 <div className="mt-[13.022px] grid grid-cols-2 gap-[16px]">
                     <div className="min-w-0">
-                        <label htmlFor={`${fieldId}-valid-months`} className={modalFieldLabelClassName}>유효 기간 (개월)</label>
+                        <label htmlFor={`${fieldId}-period`} className={modalFieldLabelClassName}>{isMonthly ? '유효 기간 (개월)' : '유효 기간 (일)'}</label>
                         <div className="relative">
                             <input
-                                id={`${fieldId}-valid-months`}
+                                key={isMonthly ? 'validMonths' : 'validDays'}
+                                id={`${fieldId}-period`}
                                 type="text"
                                 inputMode="numeric"
                                 autoComplete="off"
-                                {...register('validMonths', {onChange: keepCount('validMonths')})}
-                                className={`pr-[39.487px] pl-[11.863px] ${modalInputClassName}`}
+                                disabled={!isMonthly && !values.hasPeriod}
+                                placeholder={!isMonthly && !values.hasPeriod ? '기간 없음' : ''}
+                                {...register(isMonthly ? 'validMonths' : 'validDays', {onChange: keepCount(isMonthly ? 'validMonths' : 'validDays')})}
+                                className={`pr-[39.487px] pl-[11.863px] disabled:opacity-60 ${modalInputClassName}`}
                             />
-                            <span className={`right-[10.487px] ${modalUnitClassName}`}>개월</span>
+                            <span className={`right-[10.487px] ${modalUnitClassName}`}>{isMonthly ? '개월' : '일'}</span>
                         </div>
                     </div>
                     <div className="min-w-0">
@@ -182,10 +195,6 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product, 
                     </div>
                 </div>
             </div>
-
-            {isEdit && product && (
-                <button type="button" onClick={() => onPauseRule(product)} disabled={saveMutation.isPending} className={`mx-[24px] mt-[14px] cursor-pointer self-start underline ${modalDescriptionClassName}`}>휴회 조건 설정</button>
-            )}
 
             <div className={modalFooterClassName}>
                 <button type="button" onClick={closeModal} disabled={saveMutation.isPending} className={`${modalCancelButtonClassName} disabled:cursor-default`}>

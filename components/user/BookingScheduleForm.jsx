@@ -25,6 +25,7 @@ import userCouponsApi from "@/lib/api/userCouponsApi";
 import {FormatPtPurpose, PtPurpose} from "@/enums/types";
 import {PT_BOOKING_NOT_FREE_TIME_MESSAGE, TOSS_CARD_REJECTED_CODE, TOSS_PAYMENT_CANCELED_CODES} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
+import {formatPtPeriodNotice} from "@/lib/util/ptPeriod";
 import {findCurrentCenterTrainer, formatCancelDeadline, formatCancelPolicy, formatCareerYears, formatMinutesOfDay, formatMonthDayWeekday, formatPtProductPrice, getGivenNameInitial, getMinutesOfDay, getScheduleSelection, isRejectedWith, toggleEnumValue, isNetworkOrServerError} from "@/lib/util/utils";
 
 const purposes = Object.values(PtPurpose);
@@ -54,6 +55,7 @@ const findBookingChoice = (bookingOptions, choiceParams) => {
         name: product.name,
         lessonMinutes: product.lesson_minutes,
         priceLabel: formatPtProductPrice(product.price),
+        periodNotice: formatPtPeriodNotice(product),
         requiresPayment: product.requires_payment === 1,
         isTrial: bookingOptions.trial_products.includes(product),
     };
@@ -339,6 +341,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
                     dateLabel={dateLabel}
                     timeLabel={timeLabel}
                     productName={choice.name}
+                    periodNotice={choice.periodNotice}
                     allowsReschedule={trainerValues.allowsReschedule}
                     cancelPolicyLabel={hasSchedule ? formatCancelPolicy(selectedDay.cancel_policy, selectedDay.cancel_hours) : ''}
                     cancelDeadlineLabel={hasSchedule ? formatCancelDeadline(slotCancelDeadline.cancel_deadline_at, selectedDay.cancel_policy) : ''}
@@ -354,6 +357,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
                     onClose={() => setIsPaymentOpen(false)}
                     order={payment.order}
                     productPriceLabel={payment.productPriceLabel}
+                    periodNotice={choice?.periodNotice}
                     isOrderPending={orderMutation.isPending}
                     successUrl={getPaymentReturnUrl('success')}
                     failUrl={getPaymentReturnUrl('fail')}

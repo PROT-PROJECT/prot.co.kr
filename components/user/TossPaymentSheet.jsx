@@ -10,6 +10,7 @@ import {disabledPrimaryButtonClassName, labelClassName, primaryButtonClassName} 
 import {TOSS_CARD_REJECTED_CODE, TOSS_USER_CANCEL_CODE} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {formatPtProductPrice} from "@/lib/util/utils";
+import {PT_ENTRY_NOTICE} from "@/lib/util/ptPeriod";
 
 const paymentMethodSelector = 'toss-payment-method';
 const agreementSelector = 'toss-payment-agreement';
@@ -26,7 +27,7 @@ const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:t
 
 const secondaryTextClassName = 'text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
-export default function TossPaymentSheet({isOpen, onClose, order, productPriceLabel, isOrderPending, successUrl, failUrl, children}) {
+export default function TossPaymentSheet({isOpen, onClose, order, productPriceLabel, periodNotice, isOrderPending, successUrl, failUrl, children}) {
     const titleId = useId();
     const widgetsRef = useRef(null);
     const [widgetAmount, setWidgetAmount] = useState(null);
@@ -143,6 +144,8 @@ export default function TossPaymentSheet({isOpen, onClose, order, productPriceLa
             </div>
 
             {children}
+
+            <p className={`mt-[12px] font-bold break-keep text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${primaryTextClassName}`}>{periodNotice && <>{periodNotice}<br/></>}{PT_ENTRY_NOTICE}</p>
 
             <p className={`mt-[12px] font-normal break-keep text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>카드, 계좌이체, 간편결제로 결제할 수 있어요</p>
 
