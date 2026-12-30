@@ -53,7 +53,7 @@ export function RewardTabButton({label, isSelected, onSelect, className = ''}) {
 
 export function PointWalletCard({balance, className, amountClassName, coinClassName}) {
     return (
-        <section className={`relative isolate flex flex-col justify-center overflow-hidden rounded-[24px] bg-[#fff0dc] pl-[26px] dark:bg-[var(--prot-dark-brand-tint)] ${className}`}>
+        <section className={`relative isolate flex flex-col justify-center overflow-hidden rounded-[24px] bg-[#fff0dc] pl-[26px] dark:bg-[#382b1e] ${className}`}>
             <h2 className={`font-normal whitespace-nowrap text-[15px] leading-[18px] ${rewardSecondaryTextClassName}`}>사용 가능한 포인트</h2>
             <p className={`font-bold whitespace-nowrap text-[35px] leading-[42px] ${rewardPrimaryTextClassName} ${amountClassName}`}>{formatPoint(balance)}</p>
             <Img src={POINT_COIN_IMAGE_SRC} width={139} height={104} className={`absolute top-1/2 -z-10 max-w-none -translate-y-1/2 object-contain ${coinClassName}`} alt=""/>
