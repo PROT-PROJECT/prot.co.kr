@@ -2,7 +2,7 @@ import SettingsHeader, {settingsTabs} from "@/components/owner/SettingsHeader";
 import SettingsCancelRuleForm from "@/components/owner/SettingsCancelRuleForm";
 
 export const metadata = {
-    title: 'PT 취소 규정',
+    title: '센터 관리',
 };
 
 export default function Page() {

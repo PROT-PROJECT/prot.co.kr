@@ -22,7 +22,7 @@ import {BUSINESS_NUMBER_LENGTH, CENTER_ADDRESS_MAX_LENGTH, CENTER_NAME_MAX_LENGT
 // 입력칸 초기값: Figma 의 스트롱핏 강남점, 220-88-12345, 010-2345-6789, 주소는 입력 예시라 비워 두고, 인증번호의 회색 • • • • • • 는 안내 문구로 둔다
 //   입력칸은 가입 중인 입력값(SignUpDraftProvider)으로 시작한다. 처음 들어오면 빈 값이고, 계정 만들기에서 뒤로가기로 돌아오면 다음으로를 누를 때 저장한 값이다
 // 다음으로는 다섯 칸을 다 채우고 인증번호를 받기 전에 누를 수 없다 (퍼블리싱 결정 공통 제출 버튼). Figma 에 필수 표시는 없지만 가입 정보라 모두 채워야 하는 칸으로 봤다
-// 인증번호를 보내는 버튼이 Figma 에 없어 대표자 휴대폰 칸 안 오른쪽에 [인증번호 받기] 를 넣었다 (주소 칸의 검색과 같은 자리, AuthSendCodeButton). 인증번호 칸은 숫자 6자리 입력칸이다
+// [인증번호 받기](AuthSendCodeButton)는 대표자 휴대폰 칸 옆에 둔다. 인증번호 칸은 숫자 6자리 입력칸이고 보낸 뒤(확인을 마치고 돌아온 때 포함)에 보인다
 //   인증번호 받기: POST /api/owner/contact-verifications (01). 보낸 뒤 3분 동안 남은 시간을 보이고 지나면 재발송이다
 // 인증번호를 보내는 조작(버튼 자리, 남은 시간, 재발송)은 Figma 에 없다. 이대로 정했다 (사용자 지시 12-01, 확정된 것 대표연동-1 일부)
 // 주소 칸의 검색은 다음 우편번호 팝업에서 고른 주소를 주소 칸에 넣는다 (useAddress, 설정 헬스장 정보와 같다)
@@ -86,30 +86,33 @@ export default function SignUpGymForm() {
             <BusinessNumberInput control={control} name="businessNumber" id={`${fieldId}-business`} labelClassName="mt-[4.33px] block" className={authInputClassName}/>
             <p className={`mt-[2px] ${authHintClassName}`}>사업자 진위 확인 후 가입이 완료됩니다.</p>
 
-            <div className="mt-[8.34px] flex gap-[10px]">
-                <div className="min-w-0 flex-1">
-                    <label htmlFor={`${fieldId}-contact`} className={authLabelClassName}>대표자 휴대폰</label>
+            {/* Figma 01: 휴대폰 칸 옆에 따로 선 [인증번호 받기]. 인증번호 칸은 시안에 없어 보낸 뒤 아래 줄에 둔다 */}
+            <div className="mt-[8.34px] flex flex-wrap items-end gap-[10px]">
+                <div className="min-w-0 flex-[1_1_180px]">
+                    <label htmlFor={`${fieldId}-contact`} className={authLabelClassName}>대표자 휴대폰 번호</label>
                     <div className={`mt-[4.33px] flex items-center ${authInputBoxClassName}`}>
                         {/* 연락처는 숫자만 값으로 두고 하이픈을 붙여 보여 준다 */}
-                        <ContactInput isMobile control={control} name="contact" id={`${fieldId}-contact`} labelClassName="block h-full min-w-0 flex-1" className={`h-full w-full bg-transparent pr-[2px] pl-[15.67px] ${authInputTextClassName}`}/>
-                        <AuthSendCodeButton verification={verification} contact={values.contact} disabledClassName="disabled:opacity-40" className={`h-full flex-none cursor-pointer pr-[9.42px] pl-[7.99px] font-semibold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}/>
+                        <ContactInput isMobile control={control} name="contact" id={`${fieldId}-contact`} labelClassName="block h-full min-w-0 flex-1" className={`h-full w-full bg-transparent px-[15.67px] ${authInputTextClassName}`}/>
                     </div>
                 </div>
-                {/* PROT / Controls (Kind=Secondary, Size=Medium) 모양의 칸. 숫자만 6자리까지 남긴다 (붙여넣은 '123 456' 도 숫자 6자리가 된다. PC 에서는 inputMode 가 숫자 자판을 띄우지 않는다) */}
-                <div className="w-[160px] flex-none">
-                    <label htmlFor={`${fieldId}-code`} className={authLabelClassName}>인증번호</label>
+                <AuthSendCodeButton verification={verification} contact={values.contact} disabledClassName="disabled:opacity-40" className={`!w-[160px] max-w-full flex-none cursor-pointer font-bold whitespace-nowrap ${authInputBoxClassName} ${bodySmallClassName} text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}/>
+            </div>
+
+            {/* 숫자만 6자리까지 남긴다 (붙여넣은 '123 456' 도 숫자 6자리가 된다. PC 에서는 inputMode 가 숫자 자판을 띄우지 않는다) */}
+            {verification.isCodeStep && (
+                <>
+                    <label htmlFor={`${fieldId}-code`} className={`mt-[11px] ${authLabelClassName}`}>인증번호</label>
                     <input
                         id={`${fieldId}-code`}
                         type="text"
                         inputMode="numeric"
                         autoComplete="one-time-code"
-                        placeholder="• • • • • •"
                         {...register('verifyCode', {onChange: event => setValue('verifyCode', limitString(extractNumber(event.target.value), verificationCodeLength))})}
                         readOnly={verification.isVerified}
-                        className={`mt-[4.33px] px-[8px] text-center ${authInputBoxClassName} ${authInputTextClassName} placeholder:font-normal placeholder:text-[color:var(--prot-light-text-tertiary)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)]`}
+                        className={`mt-[4.33px] w-full px-[15.67px] ${authInputBoxClassName} ${authInputTextClassName}`}
                     />
-                </div>
-            </div>
+                </>
+            )}
 
             <label htmlFor={`${fieldId}-address`} className={`mt-[11px] ${authLabelClassName}`}>주소</label>
             {/* PROT / Search (Kind=Search 8). 검색 글자는 테두리 안쪽 오른쪽에서 9.42px 떨어져 있다 */}

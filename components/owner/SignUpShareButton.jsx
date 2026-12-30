@@ -26,8 +26,8 @@ export default function SignUpShareButton() {
 
     return (
         <button type="button" disabled={!isSuccess} onClick={copyShareText} className={`flex h-[48px] min-w-0 cursor-pointer items-center justify-center gap-[12px] rounded-[10px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] px-[16px] font-semibold ${authButtonLabelClassName} text-[color:var(--prot-color-text-primary)] dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)] disabled:cursor-default disabled:opacity-40`}>
-            <ThemeImg className="size-[18px] flex-none" src="/images/owner-auth/icon_mail.svg" darkSrc="/images/owner-auth/icon_mail_dark.svg" width={18} height={18} alt=""/>
             트레이너에게 공유하기
+            <ThemeImg className="size-[18px] flex-none" src="/images/owner-auth/icon_mail.svg" darkSrc="/images/owner-auth/icon_mail_dark.svg" width={18} height={18} alt=""/>
         </button>
     );
 }

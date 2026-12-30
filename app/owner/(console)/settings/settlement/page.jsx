@@ -2,7 +2,7 @@ import SettingsHeader, {settingsTabs} from "@/components/owner/SettingsHeader";
 import SettingsSettlementForm from "@/components/owner/SettingsSettlementForm";
 
 export const metadata = {
-    title: '정산 설정',
+    title: '트레이너 정산',
 };
 
 export default function Page() {
