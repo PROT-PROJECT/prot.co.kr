@@ -1,5 +1,6 @@
 import {useState} from "react";
 import ThemeImg from "@/components/ThemeImg";
+import {bottomFadeClassName, fixedBottomClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import PolicyOverlay from "@/components/app/PolicyOverlay";
 
 // 가입 화면의 약관 동의 카드. Figma 회원가입 이름, 휴대폰, 약관 프레임(1:3717)의 PROT / Card / Patterns (Kind=Content 39). 회원가입과 트레이너 가입이 같이 쓴다
@@ -60,7 +61,17 @@ export default function SignUpAgreements({agreements, register, setValue, agrees
                     </li>
                 ))}
             </ul>
-            {openedAgreement !== null && <PolicyOverlay Policy={openedAgreement.Policy} label={openedAgreement.label} onClose={() => setOpenedAgreement(null)}/>}
+            {openedAgreement !== null && (
+                // Figma '가입 정보 / 서비스 이용약관' (1836:40084) 의 아래 [확인했어요]
+                <PolicyOverlay label={openedAgreement.label} onClose={() => setOpenedAgreement(null)}>
+                    <div className="pb-[90px]">
+                        <openedAgreement.Policy onClose={() => setOpenedAgreement(null)}/>
+                    </div>
+                    <div className={`px-[20px] pt-[14px] pb-[calc(24px+env(safe-area-inset-bottom))] ${fixedBottomClassName} ${bottomFadeClassName}`}>
+                        <button type="button" onClick={() => setOpenedAgreement(null)} className={`h-[52px] w-full ${primaryButtonClassName}`}>확인했어요</button>
+                    </div>
+                </PolicyOverlay>
+            )}
         </div>
     );
 }
