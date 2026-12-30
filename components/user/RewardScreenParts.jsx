@@ -92,6 +92,8 @@ export function IssuedCouponCard({userCoupon, as: Tag = 'div', className = '', .
             <p className={`mt-[28px] w-full truncate text-center font-bold text-[15px] leading-[18px] ${isAvailable ? rewardAccentTextClassName : rewardSecondaryTextClassName}`}>
                 {getCouponStatusLine(userCoupon)}
             </p>
+            {/* 직원이 쿠폰을 확인할 때 보는 번호 */}
+            {userCoupon.code && <p className={`mt-[6px] font-medium text-[13px] leading-[16px] ${rewardSecondaryTextClassName}`}>{`쿠폰 번호 ${userCoupon.code}`}</p>}
         </Tag>
     );
 }

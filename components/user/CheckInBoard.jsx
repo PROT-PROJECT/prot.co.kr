@@ -7,12 +7,15 @@ import ThemeImg from "@/components/ThemeImg";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import BeaconCheckInHelp from "@/components/user/BeaconCheckInHelp";
+import CheckInDetailModal from "@/components/user/CheckInDetailModal";
+import CheckInRewardTab from "@/components/user/CheckInRewardTab";
 import GrowthShortcutCard from "@/components/user/GrowthShortcutCard";
 import QrCheckIn from "@/components/user/QrCheckIn";
 import UserEmptyState from "@/components/user/UserEmptyState";
-import {rewardCardClassName, rewardPrimaryTextClassName, rewardSecondaryTextClassName} from "@/components/user/RewardScreenParts";
+import {RewardTabButton, rewardAccentTextClassName, rewardCardClassName, rewardPrimaryTextClassName, rewardSecondaryTextClassName} from "@/components/user/RewardScreenParts";
 import useAppPlatform from "@/hooks/useAppPlatform";
 import useAuth from "@/hooks/useAuth";
+import useCheckInRewardQuery from "@/hooks/useCheckInRewardQuery";
 import useQueryForm from "@/hooks/useQueryForm";
 import useSwipe from "@/hooks/useSwipe";
 import checkInsApi from "@/lib/api/checkInsApi";
@@ -25,6 +28,7 @@ import {
     formatMonthDayOrFullDate,
     formatMonthDayWeekday,
     formatHourMinutes,
+    formatRewardAmounts,
     formatTime,
     formatYearMonth,
     getCalendarDays,
@@ -76,7 +80,8 @@ const weekdayLabels = [
 
 const recentCardClassName = `mx-[20px] mt-[12px] overflow-hidden rounded-[20px] ${rewardCardClassName}`;
 
-const recentRowClassName = 'flex min-h-[64px] items-center gap-[8px] border-t border-[#ebe5e0] px-[16px] py-[12px] first:border-t-0 dark:border-[var(--prot-dark-border-default)]';
+const recentRowClassName = 'border-t border-[#ebe5e0] first:border-t-0 dark:border-[var(--prot-dark-border-default)]';
+const recentRowBodyClassName = 'flex w-full min-h-[64px] flex-col justify-center gap-[6px] px-[16px] py-[12px] text-left';
 
 const workoutTypeChipClassName = 'flex-none rounded-[5px] bg-[#f5f5f5] px-[6px] py-[2px] font-bold whitespace-nowrap text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:bg-[var(--prot-color-supporting-333333)] dark:text-[color:var(--prot-dark-text-primary)]';
 
@@ -122,9 +127,36 @@ export default function CheckInBoard({month, checkInCode}) {
                 <CheckInCalendar selectedDate={selectedDate} onSelect={toggleDate}/>
             </Suspense>
             <GrowthShortcutCard variant="checkIn" className="mx-[20px] mt-[12px]"/>
-            {selectedDate === null ? <RecentCheckIns/> : <DateCheckIns date={selectedDate}/>}
+            <CheckInRecords selectedDate={selectedDate} onClearDate={() => setSelectedDate(null)}/>
             <CheckInActions checkInCode={checkInCode}/>
         </main>
+    );
+}
+
+// 리워드와 출석 기록 탭 (Figma 471:1902). 첫 출석 전이거나 리워드를 받지 못하면 탭 없이 출석 기록만 둔다. 달력에서 날짜를 누르면 출석 기록이다
+function CheckInRecords({selectedDate, onClearDate}) {
+    const [tab, setTab] = useState('reward');
+    const recent = useRecentCheckInsQuery();
+    const reward = useCheckInRewardQuery({skipErrorPage: true, skipAlert: true});
+    const hasTabs = !reward.isError && recent.data?.data.length !== 0;
+    const selectedTab = !hasTabs || selectedDate !== null ? 'records' : tab;
+    const records = selectedDate === null ? <RecentCheckIns/> : <DateCheckIns date={selectedDate}/>;
+
+    if (!hasTabs) return records;
+
+    const selectTab = (next) => {
+        setTab(next);
+        onClearDate();
+    };
+
+    return (
+        <>
+            <div role="tablist" aria-label="체크인 정보" className="mt-[20px] flex items-start gap-[20px] px-[22px]">
+                <RewardTabButton label="리워드" isSelected={selectedTab === 'reward'} onSelect={() => selectTab('reward')}/>
+                <RewardTabButton label="출석 기록" isSelected={selectedTab === 'records'} onSelect={() => selectTab('records')}/>
+            </div>
+            {selectedTab === 'reward' ? <CheckInRewardTab reward={reward.data}/> : records}
+        </>
     );
 }
 
@@ -292,20 +324,36 @@ function CheckInList({title, checkIns, isLoading, emptyText, skeletonCount}) {
 }
 
 function CheckInRow({checkIn}) {
+    const [isOpen, setIsOpen] = useState(false);
     const {weekday} = getMonthDayWeekday(checkIn.checked_in_on);
     const isCheckedInToday = isToday(checkIn.checked_in_on);
     const durationLabel = getDurationLabel(checkIn);
+    // 운동 목록을 주지 않는 서버에서는 누를 수 없는 줄이다
+    const hasWorkouts = checkIn.workouts?.length > 0;
+    const amounts = formatRewardAmounts(checkIn.reward_point, checkIn.reward_xp, ' · ');
+    const Body = hasWorkouts ? 'button' : 'div';
 
     return (
         <li className={recentRowClassName}>
-            <div className={`flex flex-none flex-col gap-[var(--prot-shared-itemspacing-2,2px)] whitespace-nowrap ${bodySmallClassName}`}>
-                <span className={`font-semibold ${isCheckedInToday ? 'text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]' : rewardPrimaryTextClassName}`}>{`${formatMonthDayOrFullDate(checkIn.checked_in_on)} ${weekday}${isCheckedInToday ? ' · 오늘' : ''}`}</span>
-                <span className={`font-normal ${rewardSecondaryTextClassName}`}>{getCheckInTimeLabel(checkIn)}</span>
-            </div>
-            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-[4px]">
-                {checkIn.workout_types.map(type => <span key={type} className={workoutTypeChipClassName}>{FormatWorkoutType[type]}</span>)}
-                {durationLabel !== null && <span className={durationChipClassName}>{durationLabel}</span>}
-            </div>
+            <Body {...(hasWorkouts ? {type: 'button', onClick: () => setIsOpen(true), 'aria-haspopup': 'dialog'} : {})} className={`${recentRowBodyClassName} ${hasWorkouts ? 'cursor-pointer' : ''}`}>
+                <span className="flex w-full items-center gap-[8px]">
+                    <span className={`flex flex-none flex-col gap-[var(--prot-shared-itemspacing-2,2px)] whitespace-nowrap ${bodySmallClassName}`}>
+                        <span className={`font-semibold ${isCheckedInToday ? 'text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]' : rewardPrimaryTextClassName}`}>{`${formatMonthDayOrFullDate(checkIn.checked_in_on)} ${weekday}${isCheckedInToday ? ' · 오늘' : ''}`}</span>
+                        <span className={`font-normal ${rewardSecondaryTextClassName}`}>{getCheckInTimeLabel(checkIn)}</span>
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-[4px]">
+                        {checkIn.workout_types.map(type => <span key={type} className={workoutTypeChipClassName}>{FormatWorkoutType[type]}</span>)}
+                        {durationLabel !== null && <span className={durationChipClassName}>{durationLabel}</span>}
+                    </span>
+                </span>
+                {amounts !== null && (
+                    <span className="flex w-full items-center justify-between gap-[8px] text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)]">
+                        <span className={rewardSecondaryTextClassName}>{`✓ 출석 인증${checkIn.bonus_weeks ? ` · ${checkIn.bonus_weeks}주 보너스` : ''}`}</span>
+                        <span className={`flex-none font-bold ${rewardAccentTextClassName}`}>{amounts}</span>
+                    </span>
+                )}
+            </Body>
+            {isOpen && <CheckInDetailModal checkIn={checkIn} timeLabel={getCheckInTimeLabel(checkIn)} durationLabel={durationLabel} onClose={() => setIsOpen(false)}/>}
         </li>
     );
 }
