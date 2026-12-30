@@ -33,7 +33,8 @@ export default function InquirySummary() {
     if (isLoading) return <InquirySummarySkeleton/>;
 
     // 실패 문구는 axiosInstance 가 알림이나 오류 화면으로 띄운다
-    if (isError) return null;
+    // 접수한 문의가 없으면 시안 빈 화면(1837:43620)에 숫자 칸이 없다
+    if (isError || summary.total_count === 0) return null;
 
     const summaries = [
         {key: 'total', count: summary.total_count, label: summaryLabels.total},

@@ -169,6 +169,7 @@ export default function HealthConsentScreen() {
                 isConfirmDisabled={isSaving}
                 cancelLabel="닫기"
                 onCancel={() => setAsking(null)}
+                isPlain
             />
 
             <StateModal isOpen={isWithdrawn} onClose={() => setIsWithdrawn(false)} title="선택 동의를 철회했어요" confirmLabel="확인" onConfirm={() => setIsWithdrawn(false)}>

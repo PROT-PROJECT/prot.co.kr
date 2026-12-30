@@ -35,7 +35,7 @@ const AUTOPLAY_DELAY = 4000;
 // 배너 카드 하나. banner: {href, label, title, period, imgUrl}. title 의 줄바꿈(\n)은 Figma 문구 그대로 줄을 바꾼다. period 가 null 이면 기간 줄을 그리지 않는다
 // imgUrl: 배경으로 깔 첨부 이미지 첫 장 주소 (없으면 null). API 의 외부 주소(S3)라 Img 에 크기를 주지 않아 일반 img 로 그린다 (next.config 에 외부 이미지 설정이 없다)
 // indicators: 넘김 막대마다 지금 카드인지 [false, true, ...]. 없으면 막대를 그리지 않는다
-function NewsBannerCard({banner, indicators}) {
+export function NewsBannerCard({banner, indicators = null}) {
     const hasImg = banner.imgUrl !== null;
 
     return (

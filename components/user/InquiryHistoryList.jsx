@@ -5,7 +5,7 @@ import Img from "@/components/Img";
 import ThemeImg from "@/components/ThemeImg";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
-import {EmptyNoticeWithLink} from "@/components/app/EmptyNoticeLink";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import Skeleton from "@/components/app/Skeleton";
 import {InquiryStatus} from "@/enums/statuses";
 import {FormatInquiryType} from "@/enums/types";
@@ -79,7 +79,7 @@ export default function InquiryHistoryList() {
     if (isError) return null;
 
     if (getTotal(data) === 0) {
-        return <EmptyNoticeWithLink className="mt-[16.15px]" notice="아직 문의 내역이 없어요" href="/mypage/inquiry" linkLabel="문의하기" isCentered/>;
+        return <UserEmptyState className="mt-[150px]" title="접수한 문의가 없어요" description={'센터에 궁금한 점이나 건의할 내용을 보내면\n이곳에서 답변을 확인할 수 있어요.'} actionLabel="문의하기" href="/mypage/inquiry"/>;
     }
 
     return (

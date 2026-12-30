@@ -6,6 +6,7 @@ import ThemeImg from "@/components/ThemeImg";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import EmptyNotice from "@/components/app/EmptyNotice";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import Skeleton from "@/components/app/Skeleton";
 import PtSessionInfo from "@/components/app/PtSessionInfo";
 import lessonsApi from "@/lib/api/lessonsApi";
@@ -119,12 +120,16 @@ export default function MyPtLessons() {
     );
 }
 
-// 다가오는 일정 (Exercise 12, Selected)
-function UpcomingLesson() {
-    const {data, isLoading, isError} = useQuery({
+function useUpcomingLessonQuery() {
+    return useQuery({
         queryKey: ['lessons', upcomingParams],
         queryFn: () => lessonsApi.index(upcomingParams).then(res => res.data),
     });
+}
+
+// 다가오는 일정 (Exercise 12, Selected)
+function UpcomingLesson() {
+    const {data, isLoading, isError} = useUpcomingLessonQuery();
 
     if (isLoading) return <UpcomingLessonSkeleton/>;
 
@@ -162,12 +167,17 @@ function PastLessons() {
         initialPageParam: 1,
         getNextPageParam,
     });
+    const upcoming = useUpcomingLessonQuery();
 
-    if (isLoading) return <PastLessonsSkeleton/>;
+    if (isLoading || upcoming.isLoading) return <PastLessonsSkeleton/>;
 
     if (isError) return null;
 
     if (getTotal(data) === 0) {
+        // 다가오는 수업도 없으면 수업일지가 하나도 없는 첫 화면이다 (1837:41978)
+        if (upcoming.data?.data.length === 0) {
+            return <UserEmptyState className="mt-[150px]" title="아직 수업일지가 없어요" description={'트레이너가 보낸 수업일지와\n다가오는 PT 일정을 확인할 수 있어요.'} actionLabel="PT 신청" href="/trainers"/>;
+        }
         return <EmptyNotice className="text-center">아직 지난 수업이 없어요</EmptyNotice>;
     }
 

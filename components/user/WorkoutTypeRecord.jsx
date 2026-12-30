@@ -1,7 +1,9 @@
 'use client';
 
 import {useEffect, useRef, useState} from "react";
+import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
+import Img from "@/components/Img";
 import Skeleton from "@/components/app/Skeleton";
 import useExitFlow from "@/hooks/useExitFlow";
 import TodayWorkoutTabs from "@/components/user/TodayWorkoutTabs";
@@ -21,7 +23,8 @@ import {todayWorkoutQueryKey} from "@/hooks/useTodayWorkoutQuery";
 import useWorkoutQuery, {workoutQueryKey} from "@/hooks/useWorkoutQuery";
 import workoutsApi from "@/lib/api/workoutsApi";
 import {CHECK_IN_PATH} from "@/lib/util/constants";
-import {formatWorkoutDuration} from "@/lib/util/utils";
+import {showConfirm} from "@/lib/util/dialog";
+import {formatWorkoutDuration, getObjectParticle, isNetworkOrServerError} from "@/lib/util/utils";
 import {FormatWorkoutType, FormatWorkoutTypeRange, WorkoutType} from "@/enums/types";
 
 /*
@@ -30,12 +33,14 @@ import {FormatWorkoutType, FormatWorkoutTypeRange, WorkoutType} from "@/enums/ty
  * 값은 운동 진행 상황(GET /api/workouts/{id})의 운동 시간(elapsed_seconds, 멈춘 시간을 뺐다)과 저장한 부위, 유형(types)이다
  *   진행 중이면 이번 운동 시간이 1초씩 늘고, 저장한 적이 있으면 그 부위, 유형을 고른 채로 연다
  * 부위, 유형 행을 누르면 고르거나 풀고, [운동 기록 저장] 은 하나 이상 골랐을 때 POST /api/workouts/{id}/record 로 저장한다 (진행 중이면 서버가 운동을 끝낸다)
- *   하나도 고르지 않고 누르면 Figma 대로 목록 아래에 '운동 부위나 유형을 한 가지 이상 선택해 주세요.' 를 띄우고, 행을 다시 누르면 숨긴다 (860:17068)
- *   저장하면 Figma 대로 체크인(1:5858)으로 간다. 이 화면에 돌아오지 않게 기록을 바꿔(replace) 이동한다
+ *   하나도 고르지 않고 누르면 선택하라는 창을 띄운다 (1836:24534)
+ *   저장하면 저장 완료 창(1836:24556)을 띄우고 고른 곳(홈, 체크인)으로 간다. 이 화면에 돌아오지 않게 기록을 바꿔(replace) 이동한다
  * 행이 고른 모습은 Figma 가 숨겨 둔 선택 표시(860:17041, 붉은 원에 ✓)만 바뀐다. 행 범위 안내의 가운뎃점은 쉼표로 쓴다 (연동-6)
  */
 
 const workoutTypes = Object.values(WorkoutType);
+
+const formatWorkoutMinutes = (totalSeconds) => `${Math.floor(totalSeconds / 60)}분 ${totalSeconds % 60}초`;
 
 const headingClassName = 'text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)]';
 
@@ -58,7 +63,7 @@ function WorkoutTypeForm({workout, measuredAt}) {
     const exitFlow = useExitFlow(['/routine/workout', '/workout/record']);
     const queryClient = useQueryClient();
     const [selectedTypes, setSelectedTypes] = useState(workout.types ?? []);
-    const [isEmptyNoticeVisible, setIsEmptyNoticeVisible] = useState(false);
+    const router = useRouter();
 
     // 이미 끝나고 기록까지 남긴 운동은 보기만 한다. 저장 직후 화면이 바뀌지 않게 처음 값을 잡아 둔다
     const [isReadOnly] = useState(() => workout.ended_at !== null && (workout.types?.length ?? 0) > 0);
@@ -85,13 +90,34 @@ function WorkoutTypeForm({workout, measuredAt}) {
     // 저장하면 끝난 운동을 진행 상황 캐시에 넣고, 홈 운동 카드(운동 완료)와 체크인 최근 출석(운동 부위, 운동 시간, 운동을 끝낸 시각으로 서버가 남긴 퇴장)을 다시 받게 한다
     // 오늘 운동은 비워서(resetQueries) 홈에 돌아갔을 때 이전 '운동 중' 카드가 잠깐 보이지 않게 한다 (useTodayWorkoutQuery)
     const recordMutation = useMutation({
-        mutationFn: () => workoutsApi.record(workout.id, {types: selectedTypes}),
-        onSuccess: (res) => {
+        // 연결 실패와 서버 오류는 오류 화면 대신 아래 창으로 알린다. 고른 값은 화면에 남는다
+        mutationFn: () => workoutsApi.record(workout.id, {types: selectedTypes}, {skipErrorPage: true}),
+        onSuccess: async (res) => {
             isSavedRef.current = true;
             queryClient.setQueryData(workoutQueryKey(workout.id), res.data.data);
             queryClient.resetQueries({queryKey: todayWorkoutQueryKey});
             queryClient.invalidateQueries({queryKey: ['check-ins']});
-            exitFlow(CHECK_IN_PATH);
+
+            const typeNames = selectedTypes.map(type => FormatWorkoutType[type]).join(' · ');
+            const isGoingHome = await showConfirm({
+                title: '오늘 운동을 기록했어요',
+                description: `${typeNames}${getObjectParticle(typeNames)} ${formatWorkoutMinutes(elapsedSeconds)} 동안 운동했어요.\n체크인에서 지난 기록도 볼 수 있어요.`,
+                cancelLabel: '홈으로', confirmLabel: '기록 보기',
+            });
+            // showConfirm 은 왼쪽 버튼이 false, 바깥을 눌러 닫으면 null
+            exitFlow(isGoingHome === false ? '/home' : CHECK_IN_PATH);
+        },
+        onError: async (error) => {
+            // 거절(403, 422)은 axiosInstance 가 알림으로 띄운다
+            if (!isNetworkOrServerError(error)) return;
+
+            const isRetrying = await showConfirm({
+                title: '기록을 저장하지 못했어요',
+                description: '입력한 내용은 이 화면에 남아 있어요.\n연결 상태를 확인하고 다시 시도해 주세요.',
+                cancelLabel: '기록 확인', confirmLabel: '다시 저장',
+            });
+            if (isRetrying) recordMutation.mutate();
+            else if (isRetrying === false) router.push(CHECK_IN_PATH);
         },
     });
 
@@ -100,12 +126,11 @@ function WorkoutTypeForm({workout, measuredAt}) {
 
     const toggleType = (type) => {
         setSelectedTypes(types => (types.includes(type) ? types.filter(selectedType => selectedType !== type) : [...types, type]));
-        setIsEmptyNoticeVisible(false);
     };
 
     const save = () => {
         if (selectedTypes.length === 0) {
-            setIsEmptyNoticeVisible(true);
+            showConfirm({title: '운동 부위를 선택해 주세요', description: '오늘 운동한 부위나 운동 유형을\n한 가지 이상 선택해야 저장할 수 있어요.', cancelLabel: null, confirmLabel: '선택하러 가기'});
             return;
         }
 
@@ -119,13 +144,14 @@ function WorkoutTypeForm({workout, measuredAt}) {
                 <h2 className={`mt-[32px] font-bold ${headingClassName} ${primaryTextClassName}`}>{isReadOnly ? '운동 기록' : '오늘 어떤 운동 하셨나요?'}</h2>
                 <p className={`mt-[7px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>{isReadOnly ? '저장한 운동 부위와 유형이에요.' : '오늘 운동한 부위나 운동 유형을 모두 선택해 주세요.'}</p>
 
-                {/* 측정 시간. 테두리가 있어서 Figma 좌표(왼쪽 15px, 위 24px, 시간 위 19px)에서 테두리 1px 을 뺀다. 시간은 길어질 수 있어 오른쪽에 붙인다 */}
-                <div className={`mt-[25px] flex h-[72px] items-start justify-between gap-[12px] rounded-[16px] px-[14px] ${outlinedCardClassName}`}>
-                    <span className={`mt-[23px] font-medium whitespace-nowrap ${labelClassName} ${secondaryTextClassName}`}>이번 운동 시간</span>
-                    <span role="timer" className={`mt-[18px] font-bold tabular-nums whitespace-nowrap text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>{formatWorkoutDuration(elapsedSeconds)}</span>
+                {/* 측정 시간. 홈 운동 카드와 같은 그라데이션 카드 (Figma 회원 · 운동 진행·휴식·기록, 운동 기록) */}
+                <div className="relative mt-[25px] flex flex-col items-center overflow-hidden rounded-[16px] bg-[var(--prot-color-brand-primary)] bg-[url('/images/user-home/bg_workout_card.png')] bg-[length:100%_100%] py-[14px] text-[color:var(--prot-color-text-inverse)] dark:bg-[var(--prot-dark-background-secondary)] dark:bg-[url('/images/user-home/bg_workout_card_dark.png')] dark:text-[color:var(--prot-dark-text-primary)]">
+                    <Img className="pointer-events-none absolute right-[16px] bottom-[8px] opacity-60" src="/images/user-workout/symbol_card.svg" width={40} height={36} alt=""/>
+                    <span className={`font-semibold whitespace-nowrap ${labelClassName}`}>오늘 운동한 시간</span>
+                    <span role="timer" className={`mt-[4px] font-bold tabular-nums whitespace-nowrap text-[28px] leading-[34px]`}>{formatWorkoutDuration(elapsedSeconds)}</span>
                 </div>
 
-                <h3 className={`mt-[30px] font-bold whitespace-nowrap ${titleSmallClassName} ${primaryTextClassName}`}>운동 부위, 유형</h3>
+                <h3 className={`mt-[30px] font-bold whitespace-nowrap ${titleSmallClassName} ${primaryTextClassName}`}>운동 부위·유형</h3>
                 <ul className="mt-[17px] flex flex-col gap-[7px]">
                     {(isReadOnly ? selectedTypes : workoutTypes).map(type => (
                         <li key={type}>
@@ -133,10 +159,6 @@ function WorkoutTypeForm({workout, measuredAt}) {
                         </li>
                     ))}
                 </ul>
-
-                {isEmptyNoticeVisible && (
-                    <p role="alert" className={`mt-[25px] pl-[2px] font-bold text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)] ${secondaryTextClassName}`}>운동 부위나 유형을 한 가지 이상 선택해 주세요.</p>
-                )}
             </main>
 
             {!isReadOnly && (
