@@ -17,11 +17,9 @@ const statusBadgeTones = {
     [ConsultationStatus.PENDING]: badgeTones.warning,
     [ConsultationStatus.ACCEPTED]: badgeTones.success,
     [ConsultationStatus.REJECTED]: badgeTones.inactive,
-    [ConsultationStatus.CANCELED]: badgeTones.inactive,
 };
 
-// 관리자 서버는 아직 CANCELED 로 거르거나 저장하지 않아 탭과 수정 선택지에서는 뺀다. 목록의 뱃지만 보여 준다
-const statusOptions = toSelectOptions(Object.values(ConsultationStatus).filter(status => status !== ConsultationStatus.CANCELED), FormatConsultationStatus);
+const statusOptions = toSelectOptions(Object.values(ConsultationStatus), FormatConsultationStatus);
 
 const purposeOptions = toSelectOptions(Object.values(ConsultationPurpose), FormatConsultationPurpose);
 
