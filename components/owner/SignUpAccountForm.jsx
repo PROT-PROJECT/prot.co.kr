@@ -9,7 +9,7 @@ import AuthCheckBox from "@/components/owner/AuthCheckBox";
 import AuthPasswordFields from "@/components/owner/AuthPasswordFields";
 import {useSignUpDraft} from "@/components/owner/SignUpDraftProvider";
 import {OWNER_PRIVACY_PATH, OWNER_TERMS_PATH} from "@/lib/util/constants";
-import {authInputClassName, authLabelClassName, authSubmitClassName} from "@/components/owner/authClassNames";
+import {authInputBoxClassName, authInputClassName, authLabelClassName, authSubmitClassName} from "@/components/owner/authClassNames";
 import {bodySmallClassName, captionClassName, primaryTextClassName, secondaryTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
 import useAuth from "@/hooks/useAuth";
 import ownerAuthApi from "@/lib/api/owner/ownerAuthApi";
@@ -17,7 +17,7 @@ import {CENTER_LOCATION_MISSING_ALERT, CONTACT_VERIFICATION_REQUIRED_MESSAGE} fr
 import {showAlert} from "@/lib/util/dialog";
 import {findCenterLocation} from "@/lib/util/kakaoMap";
 import Regex from "@/lib/util/regex";
-import {isRejectedWith} from "@/lib/util/utils";
+import {addHyphen, isRejectedWith} from "@/lib/util/utils";
 
 // 대표 웹 센터 가입 2단계 계정 만들기 입력. 대표자 이름, 이메일, 비밀번호, 비밀번호 확인, 약관 동의
 // 입력칸, 칸 이름, 제출 버튼은 센터 가입 헬스장 정보(SignUpGymForm)와 같은 모양이고, 칸은 비워 두고 시작한다
@@ -45,7 +45,7 @@ const emptyValues = {
 // 회원앱 회원가입 약관 보기와 같은 글자
 const viewLinkClassName = `flex-none font-normal whitespace-nowrap ${captionClassName} ${tertiaryTextClassName}`;
 
-// Figma 에 시안이 없어 기존 대표 웹 부품으로 새로 만든 화면이다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면")
+// Figma 01 · 로그인·센터 등록의 센터 가입 / 계정 만들기. 시안에 없는 이메일 칸과 약관 동의는 가입 요청(서버)이 요구해서 둔다
 export default function SignUpAccountForm() {
     const fieldId = useId();
     const router = useRouter();
@@ -121,6 +121,12 @@ export default function SignUpAccountForm() {
 
             <AuthPasswordFields register={register} control={control} label="비밀번호"/>
 
+            {/* 1단계에서 인증한 헬스장 */}
+            <p className={`mt-[11px] flex items-center gap-[10px] px-[15.67px] ${authInputBoxClassName}`}>
+                <span className={`min-w-0 truncate font-bold ${bodySmallClassName} ${primaryTextClassName}`}>{gymInfo.gymName}</span>
+                <span className={`flex-none font-medium ${captionClassName} ${tertiaryTextClassName}`}>{addHyphen(gymInfo.contact)} · 인증 완료</span>
+            </p>
+
             {/* 약관 동의. 전체 동의는 두 항목을 한 번에 켜고 끈다 */}
             <div className="mt-[8.34px] rounded-[12px] bg-[var(--prot-color-surface-canvas)] px-[14px] py-[12px] dark:bg-[var(--prot-dark-background-secondary)]">
                 <label className="flex cursor-pointer items-start gap-[6px]">
@@ -149,6 +155,8 @@ export default function SignUpAccountForm() {
 
             {/* 성공한 뒤에도(isSuccess) 코드 발급 완료로 넘어갈 때까지 막는다 */}
             <button type="submit" disabled={!isFilled || isDraftEmpty || signUpMutation.isPending || signUpMutation.isSuccess} className={`mt-[24px] ${authSubmitClassName}`}>가입 완료</button>
+            {/* 1단계는 늘 이 화면 바로 앞 기록이다 (위에서 1단계 값이 없으면 1단계로 보낸다) */}
+            <button type="button" onClick={() => router.back()} className={`mt-[14px] block w-full cursor-pointer text-center font-bold ${captionClassName} ${tertiaryTextClassName}`}>헬스장 정보 수정</button>
         </form>
     );
 }

@@ -60,7 +60,7 @@ export default function AuthLoginForm() {
                         <AuthCheckBox checked={keepLogin}/>
                         <span className={`font-semibold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>로그인 상태 유지</span>
                     </label>
-                    {/* 비밀번호 찾기(/owner/password-reset). Figma 에 화면이 없어 기존 대표 웹 부품으로 새로 만든 화면으로 간다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면") */}
+                    {/* 비밀번호 찾기(/owner/password-reset). 로그인 화면 위에 Figma 17 의 창을 띄운다 */}
                     <Link href="/owner/password-reset" className={`ml-auto flex-none cursor-pointer font-bold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]`}>
                         비밀번호 찾기
                     </Link>

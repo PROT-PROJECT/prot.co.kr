@@ -1,6 +1,6 @@
 import {bodySmallClassName, errorBorderClassName, errorTextClassName, primaryTextClassName, secondaryTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
 
-// 대표 웹 로그인(1:14414), 센터 가입(1:14450) 입력칸, 칸 이름, 제출 버튼, 제목과 설명 글자의 같은 모양 (Figma 없이 만든 계정 만들기, 비밀번호 찾기도 쓴다)
+// 대표 웹 로그인(1:14414), 센터 가입(1:14450) 입력칸, 칸 이름, 제출 버튼, 제목과 설명 글자의 같은 모양 (계정 만들기, 비밀번호 찾기 창도 쓴다)
 // 입력칸: PROT / Controls (Kind=Input credential), PROT / Input (Kind=Input 10), PROT / Search (Kind=Search 8). 세 세트 모두 상태 변형이 Default 하나라 초점 모양을 넣지 않는다
 //   글자는 테두리 안쪽 13.67px + 2px (오른쪽 13.66px + 2px) 에서 시작한다
 //   다크 테두리는 Figma 가 로그인 두 칸, 대표자 휴대폰, 주소를 border/control(#858585), 헬스장 이름, 사업자 등록번호, 인증번호를 surface/selected(#3d3d3d)로 그렸다
