@@ -169,7 +169,15 @@ function CenterSelectFormContent({variant}) {
             <LocationAgreementModal {...agreementModalProps}/>
 
             {isEmpty ? (
-                <EmptyNotice className="mt-[10px] py-[20px] text-center">검색된 헬스장이 없어요</EmptyNotice>
+                variant === 'trainer' ? (
+                    // Figma 09a 센터 검색 · 결과 없음
+                    <div className="mt-[70px] text-center">
+                        <p className={`font-bold ${labelLargeClassName} ${primaryTextClassName}`}>검색 결과가 없어요</p>
+                        <EmptyNotice className="mt-[12px]">센터 이름을 확인하거나 주변 센터를 찾아보세요.</EmptyNotice>
+                    </div>
+                ) : (
+                    <EmptyNotice className="mt-[10px] py-[20px] text-center">검색된 헬스장이 없어요</EmptyNotice>
+                )
             ) : (
                 <>
                     <ul className={listClassName}>
