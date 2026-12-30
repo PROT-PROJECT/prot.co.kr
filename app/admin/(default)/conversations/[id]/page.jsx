@@ -22,7 +22,7 @@ import {
     formatShortDateTime,
     useAdminAssignees,
 } from "@/components/admin/AdminCaseParts";
-import {getFirstCheckDue, getReportStatus, shortReportReasons} from "@/components/admin/adminReports";
+import {getFirstCheckDue, getReportStatus, shortReportReasons, useConversationAccessRequests} from "@/components/admin/adminReports";
 import {formatAdminName} from "@/components/admin/adminRoles";
 import {borderColorClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
 import {AdminAccessTarget, AdminRole, FormatConversationReportReason, FormatConversationType, MessageType} from "@/enums/types";
@@ -38,7 +38,7 @@ const senderTitles = {user: '회원', trainer: '트레이너', owner: '대표'};
 const stateLabels = {PENDING: '승인 대기', APPROVED: '승인', REJECTED: '거절', EXPIRED: '만료', REASSIGNED: '담당 변경'};
 
 const hintClassName = `mt-[10px] ${bodySmallClassName} ${secondaryTextClassName}`;
-const toServerDateTime = value => `${value.replace('T', ' ')}:00`;
+const toServerDateTime = (value, seconds = '00') => `${value.replace('T', ' ')}:${seconds}`;
 const toInputDateTime = date => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 const getDefaultUntil = () => toInputDateTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
@@ -98,7 +98,8 @@ function RequestCard({conversation, approved, onOpen}) {
             target_type: AdminAccessTarget.CONVERSATION,
             target_id: conversation.id,
             message_from: toServerDateTime(from),
-            message_until: toServerDateTime(to),
+            // 끝나는 분에 온 메시지도 들어가게 59초까지
+            message_until: toServerDateTime(to, '59'),
             reason: reason.trim(),
             requested_until: toServerDateTime(until),
         }),
@@ -233,8 +234,9 @@ function MessagesCard({opened, approved, onClose}) {
 }
 
 // 서버에는 결과 안내 발송이 없어 안내 내용과 이의제기 경로는 자리만 둔다
-function ResultCard({conversation, onClose}) {
-    const {handle, isPending} = useHandleReports(conversation, onClose);
+// 처리 대상은 열람한 시점의 신고까지다. 그 뒤에 들어온 신고는 보지 않았으니 처리 전으로 남는다
+function ResultCard({opened, onClose}) {
+    const {handle, isPending} = useHandleReports(opened, onClose);
 
     return (
         <AdminCard title="조치 결과 안내" description="신고자에게 전달할 내용만 작성하세요.">
@@ -260,10 +262,7 @@ export default function Page() {
         queryKey: [url, 'detail', id],
         queryFn: async () => (await axiosInstance.get(`${url}/${id}`)).data.data,
     });
-    const requestsQuery = useQuery({
-        queryKey: [requestsUrl, 'conversations'],
-        queryFn: async () => (await axiosInstance.get(requestsUrl, {params: {target_type: AdminAccessTarget.CONVERSATION, per_page: 100}})).data.data,
-    });
+    const requestsQuery = useConversationAccessRequests();
 
     const conversation = itemQuery.data;
     // 최신 신청이 앞이다
@@ -284,7 +283,7 @@ export default function Page() {
                     {isOpened ? (
                         <>
                             <MessagesCard opened={opened} approved={approved} onClose={() => setOpened(null)}/>
-                            <ResultCard conversation={conversation} onClose={() => setOpened(null)}/>
+                            <ResultCard opened={opened} onClose={() => setOpened(null)}/>
                         </>
                     ) : (
                         <>

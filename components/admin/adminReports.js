@@ -1,5 +1,16 @@
+import {useQuery} from "@tanstack/react-query";
 import {caseNumber, formatShortDateTime} from "@/components/admin/AdminCaseParts";
-import {ConversationReportReason} from "@/enums/types";
+import {fetchAllAdminPages} from "@/components/admin/AdminIndex";
+import {AdminAccessTarget, ConversationReportReason} from "@/enums/types";
+
+// 곁들이는 값을 못 받아도 알림창이나 오류 화면으로 넘기지 않는다
+export const silentRequestConfig = {skipAlert: true, skipErrorPage: true};
+
+// 대화 원문 열람 신청 목록 (최신 신청이 앞)
+export const useConversationAccessRequests = () => useQuery({
+    queryKey: ['/api/admin/access-requests', 'conversations'],
+    queryFn: () => fetchAllAdminPages('/api/admin/access-requests', {params: {target_type: AdminAccessTarget.CONVERSATION}, ...silentRequestConfig}),
+});
 
 // 표에 쓰는 짧은 신고 사유 (긴 문구는 FormatConversationReportReason)
 export const shortReportReasons = {
@@ -19,11 +30,11 @@ export const getReportStatus = conversation => {
     return conversation.assigned_admin === null ? '확인 대기' : '조사 중';
 };
 
-// 가장 빠른 처리 전 신고의 최초 확인 기한
+// 가장 빠른 처리 전 신고의 최초 확인 기한. 모두 처리했으면 마지막 신고의 것 (신고는 최신이 앞)
 export const getFirstCheckDue = reports => reports
     ?.filter(report => report.handled_at === null)
     .map(report => report.first_check_due_at)
-    .sort()[0] ?? null;
+    .sort()[0] ?? reports?.[0]?.first_check_due_at ?? null;
 
 // 서버 시각(KST 'Y-m-d H:i:s')까지 남은 시간
 const getRemaining = due => {
