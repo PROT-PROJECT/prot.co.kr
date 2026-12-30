@@ -4,7 +4,6 @@ import {useEffect, useState} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import DateInput from "@/components/app/DateInput";
 import FlowScreen, {FlowRow, FlowSection, StateModal, flowPrimaryClassName, flowSecondaryClassName, flowSubClassName} from "@/components/app/FlowScreen";
 import {PauseRow} from "@/components/app/PauseParts";
 import useCurrentMembershipQuery from "@/hooks/useCurrentMembershipQuery";
@@ -18,7 +17,6 @@ import {addDays, countDays, daysLabel, countLabel, getMaxDays, isBlocked, kindLa
  */
 const pausesQueryKey = ['membership-pauses'];
 
-const inputClassName = 'h-[40px] rounded-[10px] bg-transparent text-right font-bold text-[#E25241]';
 const subClassName = `mt-[4px] ${flowSubClassName}`;
 
 // 통합 회원권의 이용 지점 행(bundle_id 가 자기 id 와 다름)을 지금 쓰는 중이면 PT 이용권만 멈춰도 센터 출입은 된다. 서버 체크인 규칙과 같다
@@ -28,6 +26,29 @@ const canEnter = (membership, tickets) => Boolean(membership?.is_active) && memb
 
 function Screen(props) {
     return <FlowScreen fallbackHref="/mypage/membership" {...props}/>;
+}
+
+const openPicker = (event) => {
+    try {
+        event.currentTarget.showPicker?.();
+    } catch {
+        // 못 여는 브라우저는 칸을 누른 기본 동작에 맡긴다
+    }
+};
+
+// 시안은 날짜를 '오늘 · 2026.05.14' 글자로 보여 준다. 글자 위에 투명한 날짜 칸을 겹쳐 눌러서 고른다 (PC 는 showPicker 로 연다)
+function DateRow({label, value, today, min, onChange}) {
+    return (
+        <label className="flex h-[32px] items-center justify-between gap-[12px]">
+            <span className={flowSubClassName}>{label}</span>
+            <span className="relative flex h-full min-w-[140px] items-center justify-end">
+                <input type="date" value={value} min={min} onChange={event => onChange(event.target.value)} onClick={openPicker} className="peer absolute inset-x-0 -inset-y-[4px] w-full cursor-pointer text-[16px] opacity-0"/>
+                <span aria-hidden="true" className="pointer-events-none rounded-[4px] font-bold text-[#E25241] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+                    {value === '' ? '날짜 선택' : `${value === today ? '오늘 · ' : ''}${value.replaceAll('-', '.')}`}
+                </span>
+            </span>
+        </label>
+    );
 }
 
 // isPreview: 신청 전 확인 화면은 트레이너가 왼쪽, 수업 일시가 오른쪽이다
@@ -282,8 +303,8 @@ export default function MembershipPauseForm() {
                 </div>
             </FlowSection>
             <FlowSection title="휴회 기간 선택">
-                <label className="flex items-center justify-between">시작일<DateInput type="date" min={today} value={startedOn} onChange={event => setStartedOn(event.target.value)} hint="날짜 선택" hintClassName="right-0" className={inputClassName}/></label>
-                <label className="flex items-center justify-between">종료일<DateInput type="date" min={startedOn} value={endedOn} onChange={event => setEndedOn(event.target.value)} hint="날짜 선택" hintClassName="right-0" className={inputClassName}/></label>
+                <DateRow label="시작일" value={startedOn} today={today} min={today} onChange={setStartedOn}/>
+                <DateRow label="종료일" value={endedOn} today={today} min={startedOn} onChange={setEndedOn}/>
                 <PauseRow label="신청 기간" value={hasPeriod ? `${countDays(startedOn, endedOn)}일` : '-'}/>
                 <p className={subClassName}>오늘부터 신청할 수 있어요. 이용권 가운데 더 짧은 한도를 적용해요.</p>
             </FlowSection>
