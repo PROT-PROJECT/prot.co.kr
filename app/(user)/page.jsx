@@ -1,5 +1,6 @@
 import {cookies} from "next/headers";
 import LoginLanding from "@/components/app/LoginLanding";
+import PendingLinkNotice from "@/components/user/PendingLinkNotice";
 import SocialLoginButtons from "@/components/user/SocialLoginButtons";
 import Splash from "@/components/user/Splash";
 import {AUTH_GUARDS} from "@/lib/util/constants";
@@ -14,6 +15,7 @@ export default async function Page({searchParams}) {
     return (
         <>
             <LoginLanding signUpPath="/sign-up" signInPath="/sign-in" redirect={redirect}>
+                <PendingLinkNotice/>
                 <SocialLoginButtons/>
             </LoginLanding>
 

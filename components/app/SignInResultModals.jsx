@@ -7,6 +7,7 @@ import CenterModal from "@/components/app/CenterModal";
 import {disabledPrimaryButtonClassName, secondaryButtonClassName} from "@/components/app/commonClassNames";
 import {StateModalHeading, modalButtonClassName, modalPrimaryButtonClassName, stateModalButtonRowClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
 import {handOverVerifiedContact} from "@/hooks/useContactVerification";
+import {SOCIAL_PROVIDERS, startSocialLogin} from "@/lib/util/socialLogin";
 import {formatKoreanDate} from "@/lib/util/utils";
 
 // 로그인 결과 모달. 가입 정보 없음(not_registered, Figma 수정본 가입정보없음_모달 1:15535, 다크 31:21958)과 탈퇴한 계정(withdrawn, Figma 수정본 계정복구_모달 1:15517, 다크 31:21942) 342px 기준
@@ -35,13 +36,21 @@ function ResultBadge({src, darkSrc, iconSize}) {
 // 서버가 로그인에서 인증을 소비하지 않아 회원가입에서 인증번호를 다시 받지 않는다
 // 트레이너앱 로그인도 같은 모달을 띄우고 트레이너 가입으로 보낸다 (signUpPath)
 // isOpen: 열림 여부, onClose: 닫기, contact: 인증을 마친 휴대폰 번호 (숫자만), signUpPath: [회원가입] 이 갈 가입 화면 (기본은 회원가입)
-export function NotRegisteredModal({isOpen, onClose, contact, signUpPath = '/sign-up'}) {
+// socialProvider: 이 기기에서 로그인한 적 있는 간편 로그인 (회원앱만). 그 방법으로 로그인하면 인증한 번호를 그 계정에 저장한다. 시안이 없는 예비 화면이다
+export function NotRegisteredModal({isOpen, onClose, contact, signUpPath = '/sign-up', socialProvider = null}) {
     const titleId = useId();
 
     return (
         <CenterModal isOpen={isOpen} onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.65)]" labelledBy={titleId} panelClassName={stateModalPanelClassName}>
             <ResultBadge src="/images/app-sign-in/icon_question.svg" darkSrc="/images/app-sign-in/icon_question_dark.svg" iconSize={68}/>
             <StateModalHeading titleId={titleId} title="가입된 정보가 없어요" gapClassName="gap-[8px]">휴대번호로 가입하여 프로티를 시작해주세요!</StateModalHeading>
+
+            {socialProvider && (
+                <div className="flex w-full flex-col items-center gap-[8px]">
+                    <p className={`${bodySmallClassName} ${secondaryTextClassName}`}>{SOCIAL_PROVIDERS[socialProvider].name}로 로그인한 적이 있어요</p>
+                    <button type="button" onClick={() => startSocialLogin(socialProvider, {contact})} className={`w-full ${backButtonClassName}`}>{SOCIAL_PROVIDERS[socialProvider].name}로 로그인</button>
+                </div>
+            )}
 
             <div className={stateModalButtonRowClassName}>
                 <button type="button" onClick={onClose} className={backButtonClassName}>뒤로가기</button>

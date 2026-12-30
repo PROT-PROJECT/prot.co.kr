@@ -9,7 +9,7 @@ import {labelClassName, primaryButtonClassName} from "@/components/app/commonCla
 // 로고와 문구는 위에서 정한 자리에, 시작하기 버튼과 로그인 안내는 화면 아래 36px 에 붙인다
 // 로그인 글자는 Figma 에 연결이 없지만, 로그인(1:4790)으로 들어오는 연결이 어디에도 없어 이 글자로 로그인 화면에 간다 (퍼블리싱 결정.md)
 // signUpPath: [휴대폰 번호로 시작하기], signInPath: [로그인]. redirect: 로그인 뒤 돌아갈 주소로 로그인 화면에만 넘긴다 (가입은 끝나면 정해진 다음 단계로 간다)
-// children: 휴대폰 버튼 위의 간편 로그인 버튼. 회원앱만 준다 (트레이너 카카오, Apple 로그인은 서버에 없다)
+// children: 휴대폰 버튼 위의 간편 로그인 버튼과 안내
 export default function LoginLanding({signUpPath, signInPath, redirect, children}) {
     const signInHref = typeof redirect === 'string' ? `${signInPath}?redirect=${encodeURIComponent(redirect)}` : signInPath;
 

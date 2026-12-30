@@ -6,6 +6,7 @@ import adminAuthApi from "@/lib/api/admin/adminAuthApi";
 import trainerAuthApi from "@/lib/api/trainer/trainerAuthApi";
 import ownerAuthApi from "@/lib/api/owner/ownerAuthApi";
 import {AUTH_GUARDS} from "@/lib/util/constants";
+import {clearPendingLink, linkPendingSocial} from "@/lib/util/socialLink";
 import {getSafeRedirectPath, sleep} from "@/lib/util/utils";
 
 // 가드별 사용자 정보 조회 API (refreshUser 가 쓴다). 트레이너, 대표, 관리자는 회원과 다른 계정이라 조회 API 도 따로 있다
@@ -37,6 +38,7 @@ export default function useAuth(guard = 'api') {
     // replace: 기록을 바꿔(replace) 간다. 탈퇴처럼 뒤로가기로 끝난 흐름에 돌아오면 안 될 때 준다 (퍼블리싱 결정 흐름을 끝내는 이동)
     // 페이지를 새로 열어서 받아 둔 쿼리도 같이 사라진다
     const logout = async ({nextPath = loginPath, replace = false} = {}) => {
+        clearPendingLink(guard);
         dispatch(actions.clearAuth(guard));
         // redux-persist 는 localStorage 에 조금 늦게 쓴다. 쓰기 전에 페이지를 떠나면 지운 사용자 정보가 남으니, 다 쓴 뒤 이동한다
         await persistor.flush();
@@ -78,7 +80,9 @@ export default function useAuth(guard = 'api') {
     // nextPath: 로그인 뒤 꼭 가야 하는 화면 (센터가 없는 회원의 센터 선택처럼). 주면 redirect 보다 먼저다
     // replace: 기록을 바꿔(replace) 간다. 뒤로가기로 로그인, 가입 화면에 돌아오면 안 될 때 준다 (회원앱, 트레이너앱, 대표 웹의 로그인과 가입. 퍼블리싱 결정 흐름을 끝내는 이동)
     // isPersistent: false 면 토큰을 브라우저를 닫으면 사라지는 쿠키에 둔다 (대표 웹 로그인 상태 유지를 끈 로그인)
-    const login = async (loginUser, loginToken, nextPath = null, {replace = false, isPersistent = true} = {}) => {
+    const login = async (loginUser, loginToken, nextPath = null, {replace = false, isPersistent = true, provider = null} = {}) => {
+        // 로그인하는 모든 길이 여기를 지난다. 간편 로그인 티켓은 로그인 정보를 저장하기 전에 정리한다 (lib/util/socialLink)
+        await linkPendingSocial(guard, loginToken, provider);
         dispatch(actions.setAuth({guard, user: loginUser, token: loginToken, isPersistent}));
         await sleep(200);
 
