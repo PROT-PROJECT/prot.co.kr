@@ -66,16 +66,21 @@ export default function useSendConversationMessage({api, conversationId, convers
     const discard = (message) => removeSendRecord(queryClient, message.mutationId);
 
     // onSendFailed 로 받은 값을 다시 보낸다. 그사이 지웠거나 다시 보냈으면 아무것도 하지 않는다
-    const retryFailed = (variables) => {
+    // 보내기 값으로 그 기록을 지운다. 지웠으면 true
+    const discardFailed = (variables) => {
         const mutationCache = queryClient.getMutationCache();
         const failed = mutationCache.find({predicate: mutation => mutation.state.variables === variables});
-        if (failed === undefined) return;
+        if (failed === undefined) return false;
 
         mutationCache.remove(failed);
-        send(variables.params);
+        return true;
     };
 
-    return {send, retry, discard, retryFailed};
+    const retryFailed = (variables) => {
+        if (discardFailed(variables)) send(variables.params);
+    };
+
+    return {send, retry, discard, discardFailed, retryFailed};
 }
 
 /*

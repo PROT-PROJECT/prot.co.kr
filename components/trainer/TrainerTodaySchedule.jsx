@@ -66,7 +66,7 @@ function TodayScheduleHeader({hasPastLessonAction}) {
     const {canLoadCenterData} = useTrainerCenterStatus();
     const {data: recordCount} = useQuery({
         queryKey: [...lessonRecordsQueryKey, 'count'],
-        queryFn: () => trainerLessonsApi.records({per_page: 1}).then(response => response.data.meta.total),
+        queryFn: () => trainerLessonsApi.records({per_page: 1}, {skipAlert: true, skipErrorPage: true}).then(response => response.data.meta.total),
         enabled: canLoadCenterData && hasPastLessonAction,
         staleTime: 0,
     });
