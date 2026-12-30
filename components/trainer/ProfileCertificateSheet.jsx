@@ -7,6 +7,7 @@ import BottomSheet from "@/components/app/BottomSheet";
 import {labelLargeClassName} from "@/components/app/commonClassNames";
 import AppSelect from "@/components/app/AppSelect";
 import ProfileSheetHeader from "@/components/trainer/ProfileSheetHeader";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
 import {bodySmallClassName, primaryTextClassName, secondaryTextClassName} from "@/components/trainer/trainerClassNames";
 import {bodyClassName, saveButtonClassName, sheetDimClassName, sheetPanelClassName, tertiaryTextClassName} from "@/components/trainer/profileClassNames";
 import {CERTIFICATE_ISSUER_MAX_LENGTH, CERTIFICATE_NAME_MAX_LENGTH} from "@/lib/util/constants";
@@ -56,6 +57,12 @@ const INCOMPLETE_INPUT_ALERT = {title: '자격증, 발행처, 취득연도를 �
 export const toKeptCertificate = (certificate) => ({...certificate, key: `kept-${certificate.id}`, savedCertificate: certificate});
 
 // 서버가 돌려주는 순서(취득연도 최신순, 같은 해는 id 순)로 맞춘다. 새 자격증은 저장하면 받은 자격증보다 큰 id 를 받아 같은 해의 뒤로 간다
+// 받침이 있으면 '을', 없으면 '를'
+const withObjectParticle = (word) => {
+    const code = word.charCodeAt(word.length - 1) - 0xAC00;
+    return `${word}${code >= 0 && code <= 11171 && code % 28 !== 0 ? '을' : '를'}`;
+};
+
 const sortCertificates = (certificates) => [...certificates].sort((first, second) => {
     const yearDifference = second.acquired_year - first.acquired_year;
     if (yearDifference !== 0) return yearDifference;
@@ -65,6 +72,7 @@ const sortCertificates = (certificates) => [...certificates].sort((first, second
 
 // certificates: 지금 자격증 행에 반영된 자격증 (toKeptCertificate 모양), isOpen: 열림 여부, onClose: 닫기, onSave: 저장하기 (반영할 자격증 목록을 넘긴다)
 export default function ProfileCertificateSheet({certificates, isOpen, onClose, onSave}) {
+    const {openDialog, dialogProps} = useTrainerDialog();
     const [draftCertificates, setDraftCertificates] = useState(certificates);
     const [certificateName, setCertificateName] = useState('');
     const [issuer, setIssuer] = useState('');
@@ -157,10 +165,17 @@ export default function ProfileCertificateSheet({certificates, isOpen, onClose, 
         inputGroupRef.current.scrollIntoView({block: 'nearest', behavior: 'smooth'});
     };
 
-    const removeCertificate = (certificateKey) => {
-        setDraftCertificates(draftCertificates.filter(certificate => certificate.key !== certificateKey));
-        if (certificateKey === editingKey) clearInputs();
-    };
+    // 지우기 전에 묻는다 (Figma 1836:37494)
+    const removeCertificate = ({key, name}) => openDialog({
+        title: '자격증을 삭제할까요?',
+        description: `프로필에서 ${withObjectParticle(name)}\n삭제합니다.`,
+        confirmLabel: '자격증 삭제',
+        cancelLabel: '취소',
+        onConfirm: () => {
+            setDraftCertificates(current => current.filter(certificate => certificate.key !== key));
+            if (key === editingKey) clearInputs();
+        },
+    });
 
     const saveCertificates = () => {
         const nextCertificates = commitInput();
@@ -168,6 +183,7 @@ export default function ProfileCertificateSheet({certificates, isOpen, onClose, 
     };
 
     return (
+        <>
         <BottomSheet isOpen={isOpen} onClose={onClose} dimClassName={sheetDimClassName} labelledBy={titleId} panelClassName={sheetPanelClassName}>
             <ProfileSheetHeader title="자격증" titleId={titleId} description="보유한 자격증을 등록하세요. 인증 시 프로필에 배지가 표시돼요." onClose={onClose}/>
 
@@ -184,7 +200,7 @@ export default function ProfileCertificateSheet({certificates, isOpen, onClose, 
                             <button type="button" onClick={() => startEditing(certificate.key)} aria-label="자격증 수정" className="absolute top-[21.5px] right-[41.5px] size-[18.998px] cursor-pointer before:absolute before:-inset-y-[12px] before:-left-[12px] before:-right-[8px]">
                                 <ThemeImg className="absolute top-[3.165px] left-[2.377px] size-[13.457px] max-w-none" src="/images/trainer-profile/icon_pencil.svg" darkSrc="/images/trainer-profile/icon_pencil_dark.svg" width={13} height={13} alt=""/>
                             </button>
-                            <button type="button" onClick={() => removeCertificate(certificate.key)} aria-label="자격증 삭제" className="absolute top-[21px] right-[5.004px] flex size-[20.006px] cursor-pointer items-center justify-center before:absolute before:-inset-y-[12px] before:-left-[8px] before:-right-[5px]">
+                            <button type="button" onClick={() => removeCertificate(certificate)} aria-label="자격증 삭제" className="absolute top-[21px] right-[5.004px] flex size-[20.006px] cursor-pointer items-center justify-center before:absolute before:-inset-y-[12px] before:-left-[8px] before:-right-[5px]">
                                 <ThemeImg className="size-[11.837px] max-w-none flex-none" src="/images/trainer-profile/icon_delete.svg" darkSrc="/images/trainer-profile/icon_delete_dark.svg" width={12} height={12} alt=""/>
                             </button>
                         </li>
@@ -228,5 +244,7 @@ export default function ProfileCertificateSheet({certificates, isOpen, onClose, 
                 <button type="button" onClick={saveCertificates} className={`w-full ${saveButtonClassName}`}>저장하기</button>
             </div>
         </BottomSheet>
+        <TrainerDialog {...dialogProps}/>
+        </>
     );
 }
