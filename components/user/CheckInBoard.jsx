@@ -1,6 +1,6 @@
 'use client';
 
-import {Suspense} from "react";
+import {Suspense, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import Img from "@/components/Img";
 import ThemeImg from "@/components/ThemeImg";
@@ -13,6 +13,7 @@ import {rewardCardClassName, rewardPrimaryTextClassName, rewardSecondaryTextClas
 import useAppPlatform from "@/hooks/useAppPlatform";
 import useAuth from "@/hooks/useAuth";
 import useQueryForm from "@/hooks/useQueryForm";
+import useSwipe from "@/hooks/useSwipe";
 import checkInsApi from "@/lib/api/checkInsApi";
 import {getCenterBeacon} from "@/lib/util/beacon";
 import Regex from "@/lib/util/regex";
@@ -21,6 +22,7 @@ import {
     formatCheckInTimeRange,
     formatDate,
     formatMonthDayOrFullDate,
+    formatMonthDayWeekday,
     formatHourMinutes,
     formatTime,
     formatYearMonth,
@@ -49,6 +51,7 @@ const monthMoveClassName = 'relative mt-[3px] block size-[22px] flex-none touch-
 const weekdayRowClassName = 'mt-[17px] grid grid-cols-7 px-[16.5px]';
 const dayGridClassName = 'mt-[1.5px] grid grid-cols-7 px-[16.5px]';
 const dayCellClassName = 'flex h-[39px] items-center justify-center';
+const selectedDayClassName = 'ring-2 ring-[var(--prot-color-text-primary)] dark:ring-[var(--prot-dark-text-primary)]';
 
 const sundayClassName = 'text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]';
 const saturdayClassName = 'text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
@@ -108,14 +111,17 @@ function WeekdayRow() {
 
 export default function CheckInBoard({month, checkInCode}) {
     const initialMonth = getValidMonth(month);
+    // 달력에서 누른 날. 같은 날을 다시 누르거나 달을 넘기면 null (최근 출석으로 돌아간다)
+    const [selectedDate, setSelectedDate] = useState(null);
+    const toggleDate = (date) => setSelectedDate(current => (current === date ? null : date));
 
     return (
         <main className="pb-[calc(80px+env(safe-area-inset-bottom))]">
             <Suspense fallback={<CalendarCard month={initialMonth} attendedDates={[]} isBusy/>}>
-                <CheckInCalendar/>
+                <CheckInCalendar selectedDate={selectedDate} onSelect={toggleDate}/>
             </Suspense>
             <GrowthShortcutCard variant="checkIn" className="mx-[20px] mt-[12px]"/>
-            <RecentCheckIns/>
+            {selectedDate === null ? <RecentCheckIns/> : <DateCheckIns date={selectedDate}/>}
             <CheckInActions checkInCode={checkInCode}/>
         </main>
     );
@@ -145,7 +151,7 @@ function CheckInActions({checkInCode}) {
 
 const getValidMonth = (month) => (typeof month === 'string' && Regex.YEAR_MONTH.test(month) ? month : getYearMonth(new Date()));
 
-function CheckInCalendar() {
+function CheckInCalendar({selectedDate, onSelect}) {
     const {form, setForm} = useQueryForm({month: getYearMonth(new Date()), per_page: CALENDAR_PER_PAGE});
     const month = getValidMonth(form.month);
     const params = {...form, month};
@@ -157,12 +163,15 @@ function CheckInCalendar() {
 
     if (isError) return null;
 
-    const moveMonth = (offset) => setForm(prev => ({...prev, month: addMonths(getValidMonth(prev.month), offset)}));
+    const moveMonth = (offset) => {
+        onSelect(null);
+        setForm(prev => ({...prev, month: addMonths(getValidMonth(prev.month), offset)}));
+    };
 
     const isAttendanceLoading = isLoading || isPlaceholderData;
     const attendedDates = isAttendanceLoading ? [] : data.data.map(checkIn => checkIn.checked_in_on);
 
-    return <CalendarCard month={month} attendedDates={attendedDates} isBusy={isAttendanceLoading} onMove={moveMonth}/>;
+    return <CalendarCard month={month} attendedDates={attendedDates} isBusy={isAttendanceLoading} onMove={moveMonth} selectedDate={selectedDate} onSelect={onSelect}/>;
 }
 
 function MonthMoveButton({label, offset, onMove, iconClassName}) {
@@ -181,11 +190,13 @@ function MonthMoveButton({label, offset, onMove, iconClassName}) {
     );
 }
 
-function CalendarCard({month, attendedDates, isBusy, onMove}) {
+function CalendarCard({month, attendedDates, isBusy, onMove, selectedDate, onSelect}) {
     const today = formatDate(new Date());
+    // 좌우로 밀어도 달을 넘긴다
+    const swipeHandlers = useSwipe(() => onMove?.(-1), () => onMove?.(1));
 
     return (
-        <section aria-busy={isBusy} className={calendarSectionClassName}>
+        <section aria-busy={isBusy} className={calendarSectionClassName} {...swipeHandlers}>
             <div className={monthRowClassName}>
                 <MonthMoveButton label="이전 달" offset={-1} onMove={onMove}/>
                 <h2 className={`relative left-[2px] ${titleClassName}`}>{formatYearMonth(month)}</h2>
@@ -198,25 +209,21 @@ function CalendarCard({month, attendedDates, isBusy, onMove}) {
                 {getCalendarDays(month).map((calendarDay, index) => {
                     if (calendarDay === null) return <span key={`empty-${index}`} className="h-[39px]"/>;
 
-                    const colorClassName = getDayColorClassName(index % 7);
+                    const isAttended = attendedDates.includes(calendarDay.date);
+                    const isSelected = calendarDay.date === selectedDate;
+                    let mark = <span className={`font-medium ${bodySmallClassName} ${getDayColorClassName(index % 7)}`}>{calendarDay.day}</span>;
 
-                    if (attendedDates.includes(calendarDay.date)) {
-                        return (
-                            <span key={calendarDay.date} className={dayCellClassName}>
-                                <AttendanceStamp day={calendarDay.day}/>
-                            </span>
-                        );
+                    if (isAttended) {
+                        mark = <AttendanceStamp day={calendarDay.day}/>;
+                    } else if (calendarDay.date === today) {
+                        mark = <span className={`flex size-[36px] items-center justify-center rounded-[var(--prot-shared-cornerradius-999,999px)] bg-[var(--prot-color-brand-primary)] text-center font-medium text-[color:var(--prot-color-text-inverse)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-background-main)] ${bodySmallClassName}`}>{calendarDay.day}</span>;
                     }
 
-                    if (calendarDay.date === today) {
-                        return (
-                            <span key={calendarDay.date} className={dayCellClassName}>
-                                <span className={`flex size-[36px] items-center justify-center rounded-[var(--prot-shared-cornerradius-999,999px)] bg-[var(--prot-color-brand-primary)] text-center font-medium text-[color:var(--prot-color-text-inverse)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-background-main)] ${bodySmallClassName}`}>{calendarDay.day}</span>
-                            </span>
-                        );
-                    }
-
-                    return <span key={calendarDay.date} className={`${dayCellClassName} text-center font-medium ${bodySmallClassName} ${colorClassName}`}>{calendarDay.day}</span>;
+                    return (
+                        <button key={calendarDay.date} type="button" aria-label={`${formatMonthDayWeekday(calendarDay.date)}${isAttended ? ' 출석' : ''}`} aria-pressed={isSelected} disabled={!onSelect || calendarDay.date > today} onClick={() => onSelect(calendarDay.date)} className={`${dayCellClassName} cursor-pointer disabled:cursor-default`}>
+                            <span className={`flex size-[36px] items-center justify-center rounded-full ${isSelected ? selectedDayClassName : ''}`}>{mark}</span>
+                        </button>
+                    );
                 })}
             </div>
         </section>
@@ -245,27 +252,36 @@ function RecentCheckIns() {
 
     if (isError) return null;
 
-    return (
-        <section aria-busy={isLoading} className="mt-[24px]">
-            <h2 className={`px-[20px] font-bold text-[18px] leading-[21px] ${rewardPrimaryTextClassName}`}>최근 출석</h2>
-            <div className={recentCardClassName}>
-                <RecentCheckInList data={data} isLoading={isLoading}/>
-            </div>
-        </section>
-    );
+    return <CheckInList title="최근 출석" checkIns={data?.data} isLoading={isLoading} emptyText="아직 출석 기록이 없어요" skeletonCount={recentParams.per_page}/>;
 }
 
-function RecentCheckInList({data, isLoading}) {
-    if (isLoading) return <RecentCheckInListSkeleton/>;
+// 달력에서 누른 날의 출석. 그 달 출석(하루 한 건이라 한 쪽에 다 온다)에서 고른다
+function DateCheckIns({date}) {
+    const params = {month: date.slice(0, 7), per_page: CALENDAR_PER_PAGE};
+    const {data, isLoading, isError} = useQuery({
+        queryKey: ['check-ins', params],
+        queryFn: () => checkInsApi.index(params, {skipAlert: true}).then(res => res.data),
+    });
 
-    if (data.data.length === 0) {
-        return <EmptyNotice className="p-[16px]">아직 출석 기록이 없어요</EmptyNotice>;
+    if (isError) return null;
+
+    return <CheckInList title={`${formatMonthDayOrFullDate(date)} 출석`} checkIns={data?.data.filter(checkIn => checkIn.checked_in_on === date)} isLoading={isLoading} emptyText="이 날은 출석 기록이 없어요" skeletonCount={1}/>;
+}
+
+function CheckInList({title, checkIns, isLoading, emptyText, skeletonCount}) {
+    let content = <RecentCheckInListSkeleton count={skeletonCount}/>;
+
+    if (!isLoading) {
+        content = checkIns.length === 0
+            ? <EmptyNotice className="p-[16px]">{emptyText}</EmptyNotice>
+            : <ul>{checkIns.map(checkIn => <CheckInRow key={checkIn.id} checkIn={checkIn}/>)}</ul>;
     }
 
     return (
-        <ul>
-            {data.data.map(checkIn => <CheckInRow key={checkIn.id} checkIn={checkIn}/>)}
-        </ul>
+        <section aria-busy={isLoading} className="mt-[24px]">
+            <h2 className={`px-[20px] font-bold text-[18px] leading-[21px] ${rewardPrimaryTextClassName}`}>{title}</h2>
+            <div className={recentCardClassName}>{content}</div>
+        </section>
     );
 }
 
@@ -288,10 +304,10 @@ function CheckInRow({checkIn}) {
     );
 }
 
-function RecentCheckInListSkeleton() {
+function RecentCheckInListSkeleton({count}) {
     return (
         <ul>
-            {Array.from({length: recentParams.per_page}, (_, index) => (
+            {Array.from({length: count}, (_, index) => (
                 <li key={index} className={recentRowClassName}>
                     <span className="flex flex-1 flex-col gap-[6px]">
                         <Skeleton as="span" className="h-[14px] w-[84px] rounded-[4px]"/>
