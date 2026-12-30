@@ -1,5 +1,6 @@
 'use client';
 
+import InfoTip from "@/components/app/InfoTip";
 import {useEffect, useId, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
@@ -343,7 +344,12 @@ export default function BillingPanel({cardReturn, className = ''}) {
                 <section aria-labelledby={titleId} aria-busy={isChargeRequesting || isConfirming} className={`flex min-w-0 flex-col p-[24px] ${settingsCardClassName}`}>
                     <div className="flex items-start justify-between gap-[12px]">
                         <div className="min-w-0">
-                            <h2 id={titleId} className={settingsCardTitleClassName}>센터 이용 요금</h2>
+                            <div className="flex items-center gap-[6px]">
+                                <h2 id={titleId} className={settingsCardTitleClassName}>센터 이용 요금</h2>
+                                <InfoTip label="이용요금 안내" maxWidthClassName="max-w-[360px]">
+                                    PROT를 이용하는 대가로 헬스장이 프로티에 내는 월 이용료예요. 회원이 헬스장에 결제하는 PT와 회원권 금액은 결제 내역 메뉴에서 조회하실 수 있어요.
+                                </InfoTip>
+                            </div>
                             {center !== undefined && <p className={`mt-[4px] truncate ${bodySmallClassName} ${secondaryTextClassName}`}>{center.name}의 구독 정보입니다.</p>}
                         </div>
                         {status === SubscriptionStatus.ACTIVE && subscription.is_exempt === 0

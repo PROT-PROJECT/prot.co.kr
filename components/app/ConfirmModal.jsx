@@ -17,7 +17,7 @@ export default function ConfirmModal({isOpen, onClose, title, description = null
     const confirmButton = <button type="button" onClick={onConfirm} disabled={isConfirmDisabled} className={isDestructive ? secondaryButtonClassName : primaryButtonClassName}>{confirmLabel}</button>;
     const cancelButton = cancelLabel === null ? null : <button type="button" onClick={onCancel} className={isDestructive ? primaryButtonClassName : secondaryButtonClassName}>{cancelLabel}</button>;
 
-    return (
+    const modal = (
         <CenterModal
             isOpen={isOpen}
             onClose={onClose}
@@ -41,4 +41,7 @@ export default function ConfirmModal({isOpen, onClose, title, description = null
             </div>
         </CenterModal>
     );
+
+    // 대표 웹 시안의 창 폭은 460px 이다 (바깥 여백 24px 씩)
+    return isOwner ? <div className="[--app-max-width:508px]">{modal}</div> : modal;
 }

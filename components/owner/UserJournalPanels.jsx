@@ -48,7 +48,7 @@ export default function UserJournalPanels({isOpen, onClose, centerUser, onOpenMe
                 }}
                 onOpenRoutines={() => setOpenedPanel('routines')}
             />
-            <LessonJournalPanel isOpen={isOpen && openedPanel === 'journal'} onClose={() => setOpenedPanel(null)} lessonId={lessonId} dimClassName="bg-transparent"/>
+            <LessonJournalPanel isOpen={isOpen && openedPanel === 'journal'} onClose={() => setOpenedPanel(null)} lessonId={lessonId}/>
             <TrainerUserRoutinePanel isOpen={isOpen && openedPanel === 'routines'} onClose={() => setOpenedPanel(null)} centerTrainer={centerTrainer} trainerUser={trainerUser}/>
         </>
     );
