@@ -41,6 +41,8 @@ const usageSteps = [
 export default function CouponExchangeConfirm({couponId}) {
     const {data, isLoading, isError} = useExchangeCouponsQuery();
     const [exchangeResult, setExchangeResult] = useState(null);
+    // 응답을 잃은 뒤 다시 그려져도 같은 키를 보내 두 번 교환되지 않게 내려가지 않는 여기에 둔다
+    const [exchangeKey] = useState(createRequestKey);
 
     if (exchangeResult !== null) return <ExchangeComplete exchangeResult={exchangeResult}/>;
 
@@ -49,15 +51,14 @@ export default function CouponExchangeConfirm({couponId}) {
             <RewardScreenHeader title="교환 확인" fallbackHref={POINT_EXCHANGE_PATH}/>
 
             {isError ? null : isLoading ? <CouponExchangeSkeleton/> : (
-                <ExchangeConfirmContent coupons={data.coupons} balance={data.balance} couponId={couponId} onExchanged={setExchangeResult}/>
+                <ExchangeConfirmContent exchangeKey={exchangeKey} coupons={data.coupons} balance={data.balance} couponId={couponId} onExchanged={setExchangeResult}/>
             )}
         </div>
     );
 }
 
-function ExchangeConfirmContent({coupons, balance, couponId, onExchanged}) {
+function ExchangeConfirmContent({exchangeKey, coupons, balance, couponId, onExchanged}) {
     const queryClient = useQueryClient();
-    const [exchangeKey] = useState(createRequestKey);
     const coupon = coupons.find(item => String(item.id) === couponId);
 
     const exchangeMutation = useMutation({

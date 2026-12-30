@@ -25,7 +25,7 @@ import {formatBookingTimeRange, formatCancelPolicy, formatMonthDay, formatMonthD
 // 마감 뒤 취소, 노쇼로 차감한 수업은 사유를 남기고 회차를 복구한다. ?lesson_id= 로 들어오면 그 수업의 차감 내역을 연다
 const confirmStatusLabels = {PENDING: '확인 대기', CONFIRMED: '회원 확인', DISPUTED: '정산 보류', AUTO_CONFIRMED: '자동 완료'};
 
-// 회원이 받지 않았다고 답한 수업을 센터가 미진행으로 처리하면 수업만 취소되고 확인 상태는 DISPUTED 로 남는다
+// 센터가 미진행으로 처리한 수업 모양. 지금 서버는 그때 확인 상태를 지워 목록에 오지 않는다 (서버가 판정 결과를 남기면 보인다)
 const isRejectedByCenter = lesson => lesson.member_confirm_status === 'DISPUTED' && lesson.status === LessonStatus.CANCELED;
 
 const getStatusLabel = lesson => {
@@ -75,6 +75,11 @@ export default function LessonConfirmationBoard() {
     const [reason, setReason] = useState('');
     const reasonRef = useRef(null);
     const isLinkOpenedRef = useRef(false);
+    // 늦게 온 응답이 그사이 연 창을 덮거나 화면을 떠난 뒤 뜨지 않게, 창을 열 때마다와 떠날 때 번호를 올린다
+    const turnRef = useRef(0);
+    useEffect(() => () => {
+        turnRef.current += 1;
+    }, []);
 
     const {data: lessons, isFetching} = useQuery({
         queryKey: ['trainer', 'lesson-confirmations'],
@@ -82,6 +87,7 @@ export default function LessonConfirmationBoard() {
     });
 
     const openSheet = (name, nextLesson) => {
+        turnRef.current += 1;
         setLesson(nextLesson);
         setReason('');
         setSheet(name);
@@ -91,19 +97,30 @@ export default function LessonConfirmationBoard() {
         // 다시 받기 전의 목록에는 방금 처리한 수업이 차감 전 값이라 받은 뒤에 연다
         if (isLinkOpenedRef.current || lessons === undefined || isFetching) return;
         isLinkOpenedRef.current = true;
-        const linked = lessons.find(item => item.id === linkedLessonId && item.is_late_canceled === 1);
-        if (linked) openSheet('detail', linked);
+        const linked = lessons.find(item => item.id === linkedLessonId);
+        if (linked) {
+            if (linked.is_late_canceled === 1) openSheet('detail', linked);
+            return;
+        }
+        if (!linkedLessonId) return;
+        // 현황 목록(최근 것부터 일부)에 없는 지난 수업은 따로 받아 연다
+        const turn = turnRef.current;
+        trainerLessonsApi.show(linkedLessonId, {skipAlert: true, skipErrorPage: true}).then(({data}) => {
+            if (turn === turnRef.current && data.data.is_late_canceled === 1) openSheet('detail', data.data);
+        }, () => {});
     }, [lessons, isFetching, linkedLessonId]);
 
     const restoreMutation = useMutation({
-        mutationFn: () => trainerLessonConfirmationsApi.restore(lesson.id, {reason: reason.trim()}).then(response => response.data.data),
-        onSuccess: (restoredLesson) => {
+        // 붙잡아 둔 요청이 나중에 그때 열린 다른 수업을 복구하지 않게, 바로 보내고 누른 순간의 값만 쓴다
+        networkMode: 'always',
+        mutationFn: ({target, reason}) => trainerLessonConfirmationsApi.restore(target.id, {reason}).then(response => response.data.data),
+        onSuccess: (restoredLesson, {target}) => {
             queryClient.invalidateQueries({queryKey: ['trainer']});
-            setSheet(null);
+            if (lesson?.id === target.id) setSheet(null);
             openDialog({
                 title: '1회를 복구했어요',
-                // 앱에 연결하지 않은 회원(user_id null)은 알림을 받지 않는다. Spring 응답에는 user_id 가 없다
-                description: `남은 PT ${restoredLesson.pt_ticket?.remaining_count ?? '-'}회 · 정산 기록 취소${lesson.center_user.user_id === null ? '' : '\n회원에게 복구 알림을 보냈어요.'}`,
+                // 트레이너 응답으로는 앱 연결 여부를 알 수 없어 알림을 보냈다고 단정하지 않는다
+                description: `${target.center_user.name} 회원 · 남은 PT ${restoredLesson.pt_ticket?.remaining_count ?? '-'}회\n마감 전이면 정산에서도 빠져요.\n앱을 쓰는 회원에게는 복구 알림이 가요.`,
                 confirmLabel: '수업 확인 현황',
                 cancelLabel: '정산 내역 보기',
                 onCancel: () => router.push('/trainer/mypage/settlement'),
@@ -112,7 +129,7 @@ export default function LessonConfirmationBoard() {
     });
 
     const submitRestore = () => {
-        if (reason.trim() !== '') return restoreMutation.mutate();
+        if (reason.trim() !== '') return restoreMutation.mutate({target: lesson, reason: reason.trim()});
         openDialog({
             title: '복구 사유를 입력해 주세요',
             description: '회원과 센터에서 기록을 확인할 수 있도록\n복구하는 이유를 남겨 주세요.',
@@ -133,6 +150,7 @@ export default function LessonConfirmationBoard() {
     });
 
     const openLesson = async item => {
+        const turn = ++turnRef.current;
         if (item.is_late_canceled === 1) return openSheet('detail', item);
         if (isRejectedByCenter(item)) return openSheet('result', item);
         if (item.member_confirm_status === 'DISPUTED') {
@@ -141,14 +159,17 @@ export default function LessonConfirmationBoard() {
         // 일지를 보낸 시각은 목록에 없어 수업 상세에서 읽는다. 받지 못하면 '-' 다
         const detail = await queryClient.fetchQuery({
             queryKey: trainerLessonQueryKey(item.id),
-            queryFn: () => trainerLessonsApi.show(item.id).then(response => response.data.data),
+            // 못 받아도 창은 '-' 로 열리니 오류 화면, 알림을 띄우지 않는다
+            queryFn: () => trainerLessonsApi.show(item.id, {skipAlert: true, skipErrorPage: true}).then(response => response.data.data),
         }).catch(() => null);
+        if (turn !== turnRef.current) return;
         openConfirmState(`${item.center_user.name} 회원 · ${formatDateAndTime(detail?.journal?.written_at)} 일지 전달\n${formatDateAndTime(item.member_confirm_due_at)}까지 응답이 없으면\n수업이 자동 완료되고 1회가 차감돼요.`, '회원 확인을 기다리고 있어요');
     };
 
     const remaining = lesson?.pt_ticket?.remaining_count;
     const isNoShow = lesson?.is_no_show === 1;
-    const deductedCountLabel = `남은 PT ${remaining === undefined ? '-' : remaining + 1}회 → ${remaining ?? '-'}회`;
+    // 차감 당시 남은 횟수는 서버에 없다 (remaining 은 지금 값)
+    const currentCountLabel = `지금 남은 PT ${remaining ?? '-'}회`;
     const restoredCountLabel = `남은 PT ${remaining ?? '-'}회 → ${remaining === undefined ? '-' : remaining + 1}회`;
 
     return (
@@ -176,14 +197,15 @@ export default function LessonConfirmationBoard() {
                 <div className="flex flex-col gap-[10px] px-[22px] pt-[19px]">
                     {isNoShow ? (
                         <>
-                            <InfoCard label={deductedCountLabel} value="1회 차감" description={`사전 연락 없음 · ${getCancelRuleLabel(lesson?.center)} 취소 가능`}/>
+                            <InfoCard label={currentCountLabel} value="1회 차감" description={`사전 연락 없음 · ${getCancelRuleLabel(lesson?.center)} 취소 가능`}/>
                             {/* 수업 한 번의 정산 금액은 서버가 알려 주지 않는다 */}
                             <p className={`font-normal whitespace-pre-line ${bodySmallClassName} ${secondaryTextClassName}`}>{'1회 차감으로 정상 수업료 100%인 -원을 받아요.\n마감 전에 복구하면 수업료는 0원이에요.'}</p>
                         </>
                     ) : (
                         <>
-                            <InfoCard label="사전 연락 있음" value="취소 기한 경과" description={`${getCancelRuleLabel(lesson?.center)} 취소 가능 · - 연락`}/>
-                            <InfoCard label={deductedCountLabel} value="1회 차감" valueClassName={brandTextClassName} description="정상 수업료 100% · -원 반영"/>
+                            {/* 이 예약에 적용된 규정은 서버가 알려 주지 않아 지금 센터 규정을 쓰지 않는다 */}
+                            <InfoCard label="사전 연락 있음" value="취소 기한 경과" description="- 취소 가능 · - 연락"/>
+                            <InfoCard label={currentCountLabel} value="1회 차감" valueClassName={brandTextClassName} description="정상 수업료 100% · -원 반영"/>
                         </>
                     )}
                 </div>
@@ -198,7 +220,7 @@ export default function LessonConfirmationBoard() {
                         <label htmlFor="restore-reason" className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>복구 사유 (필수)</label>
                         <textarea ref={reasonRef} id="restore-reason" value={reason} maxLength={200} rows={2} placeholder="복구 사유를 입력해 주세요." onChange={event => setReason(event.target.value)} className={`w-full resize-none bg-transparent outline-none select-text ${bodySmallClassName} ${primaryTextClassName} placeholder:text-[color:var(--prot-color-text-secondary)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)]`}/>
                     </div>
-                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{`센터에 복구 사유를 기록하고 회원에게 알려드려요. ${isNoShow ? '노쇼 ' : ''}정산 기록도 함께 취소돼요.`}</p>
+                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{`센터에 복구 사유를 기록하고 앱을 쓰는 회원에게는 알려드려요. 마감 전이면 ${isNoShow ? '노쇼 ' : ''}정산 기록도 함께 취소돼요.`}</p>
                 </div>
                 <div className={sheetButtonRowClassName}>
                     <button type="button" onClick={submitRestore} disabled={restoreMutation.isPending} className={recordPrimaryButtonClassName}>1회 복구하기</button>

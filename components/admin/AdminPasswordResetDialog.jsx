@@ -167,7 +167,7 @@ export default function AdminPasswordResetDialog() {
                         <label htmlFor={`${fieldId}-code`} className={`mt-[32px] ${adminAuthLabelClassName}`}>인증번호</label>
                         <input id={`${fieldId}-code`} inputMode="numeric" autoComplete="one-time-code" autoFocus aria-invalid={isWrongCode} value={code} onChange={event => setCode(limitString(extractNumber(event.target.value), 6))} className={`mt-[8px] ${adminAuthInputClassName}`}/>
                         <p aria-live="polite" className={`mt-[16px] min-h-[40px] ${isWrongCode ? errorClassName : `${smallTextClassName} ${secondaryTextClassName}`}`}>
-                            {isWrongCode ? '인증번호가 일치하지 않아요. 다시 입력해 주세요.' : `등록된 관리자 이메일이면 인증번호를 ${isResent ? '다시 ' : ''}보냈어요. 10분 안에 입력해 주세요.`}
+                            {isWrongCode ? '인증번호가 일치하지 않거나 만료됐어요. 재발송해 주세요.' : `등록된 관리자 이메일이면 인증번호를 ${isResent ? '다시 ' : ''}보냈어요. 10분 안에 입력해 주세요.`}
                         </p>
                     </>
                 )}

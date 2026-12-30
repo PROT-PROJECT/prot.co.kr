@@ -148,7 +148,12 @@ function OperationDashboard() {
     const sumMetric = key => metrics?.filter(metric => isAll || String(metric.center_id) === centerId).reduce((sum, metric) => sum + metric[key], 0);
     const urgentCount = sumMetric('urgent_report_count');
     const unhandledCount = sumMetric('unhandled_report_count');
-    const unassignedCount = sumMetric('unassigned_inquiry_count');
+    // 삭제한 지점에 남은 문의도 눌러서 가는 목록과 같게 세도록 목록의 전체 건수를 쓴다
+    const unassignedCount = useQuery({
+        queryKey: ['admin', 'dashboard', 'unassigned-inquiries', centerId],
+        queryFn: async () => (await axiosInstance.get('/api/admin/inquiries', {params: {status: 'PENDING', assignee: 'unassigned', per_page: 1, ...(isAll ? {} : {center_id: centerId})}, ...silentConfig})).data.meta.total,
+        placeholderData: undefined,
+    }).data;
     // 이용이 끝났거나 도입 대기인 지점은 운영 지점으로 세지 않는다
     const centerCount = centersQuery.data && shownCenters.filter(center => center.is_usable === 1).length;
 

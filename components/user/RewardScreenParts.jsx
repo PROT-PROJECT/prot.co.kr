@@ -70,6 +70,11 @@ const getCouponStatusLine = (userCoupon) => {
     return `${statusLabel} · ${formatMonthDayOrFullDate(userCoupon.valid_until)}까지`;
 };
 
+// 최소 결제 금액이 할인 금액 이하면 '가격이 할인 금액보다 커야 함'이 실제 조건이다 (서버 UserCoupon 의 거절 조건)
+const formatPaymentThreshold = (coupon) => (coupon.min_payment_amount > coupon.discount_amount
+    ? formatMinPaymentCondition(coupon.min_payment_amount)
+    : `${formatNumber(coupon.discount_amount)}원 초과 결제 시`);
+
 export function IssuedCouponCard({userCoupon, as: Tag = 'div', className = '', ...elementProps}) {
     const isAvailable = userCoupon.status === UserCouponStatus.AVAILABLE;
 
@@ -80,7 +85,7 @@ export function IssuedCouponCard({userCoupon, as: Tag = 'div', className = '', .
             <p className={`mt-[8px] whitespace-nowrap font-bold text-[43px] leading-[51px] ${rewardPrimaryTextClassName}`}>{`${formatNumber(userCoupon.discount_amount)}원`}</p>
             {userCoupon.min_payment_amount > 0 && (
                 <p className={`mt-[4px] w-full truncate text-center font-medium text-[13px] leading-[16px] ${rewardSecondaryTextClassName}`}>
-                    {`${formatMinPaymentCondition(userCoupon.min_payment_amount)} 적용`}
+                    {`${formatPaymentThreshold(userCoupon)} 적용`}
                 </p>
             )}
             <span aria-hidden="true" className="mt-[20px] h-px w-[calc(100%+5px)] flex-none self-start bg-[repeating-linear-gradient(90deg,#cc9b88_0_7px,transparent_7px_14px)]"/>
@@ -93,7 +98,10 @@ export function IssuedCouponCard({userCoupon, as: Tag = 'div', className = '', .
 
 export const rewardListItemClassName = 'flex font-normal text-[15px] leading-[18px]';
 
-const formatUsageCondition = (coupon) => (coupon.min_payment_amount > 0 ? `${formatCouponCondition(coupon)} 적용` : `${coupon.target_label} 결제 시 적용`);
+const formatUsageCondition = (coupon) => {
+    if (coupon.min_payment_amount > coupon.discount_amount) return `${formatCouponCondition(coupon)} 적용`;
+    return `${coupon.target_label} ${formatPaymentThreshold(coupon)} 적용`;
+};
 
 // coupon: target_label, min_payment_amount, valid_days, monthly_limit(교환 전 할인권만, 없으면 null)
 export function CouponConditionCard({coupon}) {

@@ -77,7 +77,8 @@ export default function UserConversation({conversationId}) {
     const {data: conversation, isLoading} = conversationQuery;
     const [isReportOpen, setIsReportOpen] = useState(false);
     const [failedSend, setFailedSend] = useState(null);
-    const restoreBodyRef = useRef(null);
+    // 입력 줄의 글을 다루는 함수 {restore(text), clearIfSame(text)}
+    const bodyHandleRef = useRef(null);
     // 입력 줄이 보내고, 메시지 목록이 보내지 못한 메시지를 다시 보내거나 지운다
     const messageSender = useSendConversationMessage({
         api: conversationsApi,
@@ -86,6 +87,24 @@ export default function UserConversation({conversationId}) {
         conversationListQueryKey: userConversationsQueryKey,
         onSendFailed: setFailedSend,
     });
+    // [대화로 이동] 으로 입력칸에 되돌린 글의 실패 기록. 다음 글을 보낼 때 그 말풍선을 지운다
+    const restoredSendRef = useRef(null);
+    const send = (params) => {
+        if (params.type === MessageType.TEXT && restoredSendRef.current !== null) {
+            messageSender.discardFailed(restoredSendRef.current);
+            restoredSendRef.current = null;
+        }
+        messageSender.send(params);
+    };
+    // 입력칸에 되돌린 글의 말풍선을 다시 보내면 입력칸을 비워 같은 글이 두 번 가지 않게 한다
+    const retry = (message) => {
+        const restored = restoredSendRef.current;
+        if (restored !== null && message.created_at === restored.sentAt && message.params.body === restored.params.body) {
+            bodyHandleRef.current.clearIfSame(restored.params.body);
+            restoredSendRef.current = null;
+        }
+        messageSender.retry(message);
+    };
 
     return (
         // Figma 대화 영역 아래 끝에서 화면 아래까지 108.65px (입력 줄 78.57px 포함) 을 비운다
@@ -126,21 +145,21 @@ export default function UserConversation({conversationId}) {
                         isFetchingNextPage={messagesQuery.isFetchingNextPage}
                         fetchNextPage={messagesQuery.fetchNextPage}
                         refetchPages={messagesQuery.refetch}
-                        onRetry={messageSender.retry}
+                        onRetry={retry}
                         onDiscard={messageSender.discard}
                     />
                 )}
             </main>
 
             {/* 처음 불러오기에 실패해 대화가 없으면(참여하지 않은 대화) 보낼 곳이 없어 입력 줄을 그리지 않는다. 받는 동안은 고정 요소라 그대로 그린다 */}
-            {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={messageSender.send} restoreRef={restoreBodyRef}/>}
+            {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={send} onBodyErased={() => { restoredSendRef.current = null; }} handleRef={bodyHandleRef}/>}
 
             <ConversationReportSheet isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} api={conversationsApi} conversationId={conversationId}/>
 
             {/* 시안의 전송 실패 창. 닫아도 말풍선 아래의 다시 보내기와 삭제는 남는다 */}
             <StateModal isOpen={failedSend !== null} onClose={() => setFailedSend(null)} title="메시지를 보내지 못했어요" cancelLabel="대화로 이동" onCancel={() => {
-                // 쓴 글을 빈 입력칸에 되돌려 고칠 수 있게 하고, 두 번 보내지 않게 보내지 못한 말풍선은 지운다
-                if (failedSend.params.type === MessageType.TEXT && restoreBodyRef.current?.(failedSend.params.body)) messageSender.discardFailed(failedSend);
+                // 쓴 글을 빈 입력칸에 되돌려 고칠 수 있게 한다. 보내지 못한 말풍선은 그 글을 다시 보낼 때 지운다 (안 보내고 나가도 글이 남게)
+                if (failedSend.params.type === MessageType.TEXT && bodyHandleRef.current?.restore(failedSend.params.body)) restoredSendRef.current = failedSend;
                 setFailedSend(null);
             }} confirmLabel="다시 보내기" onConfirm={() => {
                 setFailedSend(null);
@@ -311,16 +330,19 @@ function LessonNoticeCard({message, trainerName, spacingClassName}) {
 //   사진, 카메라 버튼은 숨겨서 입력칸을 넓힌다. 두 버튼을 두면 입력칸이 좁아 안내 문구(14px 207.7px)가 360px 폭에서 잘린다 (12-11)
 // 사진은 기기의 사진 고르기(갤러리), 카메라는 찍어서 바로 보낸다. Figma 입력 줄에는 사진 버튼만 있어 트레이너앱 대화의 카메라 버튼을 사진 버튼 오른쪽에 더했다 (사용자 지시 12-11, 정해야할것 확정된 것 회원-29)
 // isBlocked: 상대 트레이너를 차단한 대화인지 (대화를 받기 전에는 false), onSend(params): 보내기
-function MessageInputBar({isBlocked, onSend, restoreRef}) {
+function MessageInputBar({isBlocked, onSend, onBodyErased, handleRef}) {
     const [body, setBody] = useState('');
     useEffect(() => {
-        // 입력칸이 비어 있을 때만 되돌린다. 새로 쓰던 글은 덮지 않는다
-        restoreRef.current = (text) => {
-            if (body !== '') return false;
-            setBody(text);
-            return true;
+        handleRef.current = {
+            // 입력칸이 비어 있을 때만 되돌린다. 새로 쓰던 글은 덮지 않는다
+            restore: (text) => {
+                if (body !== '') return false;
+                setBody(text);
+                return true;
+            },
+            clearIfSame: (text) => setBody(currentBody => (currentBody === text ? '' : currentBody)),
         };
-    }, [body, restoreRef]);
+    }, [body, handleRef]);
     const inputRef = useRef(null);
     const photoInputRef = useRef(null);
     const sendPhoto = (photo) => onSend({type: MessageType.PHOTO, photo_img: photo});
@@ -369,7 +391,11 @@ function MessageInputBar({isBlocked, onSend, restoreRef}) {
                 placeholder={isBlocked ? '차단한 트레이너에게는 보낼 수 없어요' : '메시지 입력'}
                 disabled={isBlocked}
                 value={isBlocked ? '' : body}
-                onChange={event => setBody(event.target.value)}
+                onChange={event => {
+                    setBody(event.target.value);
+                    // 지워서 비우면 되돌려 둔 글의 실패 기록을 잊는다
+                    if (event.target.value === '') onBodyErased();
+                }}
                 maxLength={MESSAGE_MAX_LENGTH}
                 className={`h-[44px] min-w-0 flex-1 rounded-[138.068px] border-[1.381px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-canvas)] px-[8px] font-normal outline-none placeholder-shown:text-center placeholder:text-[color:var(--prot-light-text-tertiary)] dark:border-[var(--prot-dark-border-control)] dark:bg-[var(--prot-dark-surface-elevated)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)] ${bodySmallClassName} ${primaryTextClassName}`}
             />

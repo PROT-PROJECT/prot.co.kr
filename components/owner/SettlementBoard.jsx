@@ -162,7 +162,7 @@ export default function SettlementBoard() {
     const cards = summary === null ? [] : [
         ['세전 정산액', summary.totalAmount, `${center?.name ? `${center.name} / ` : ''}트레이너 ${summary.trainerCount}명`],
         ['공제액', 0, '고정 공제 0건'],
-        ['보류액', summary.heldAmount, `미해결 이의 ${countState(lessons, 'DISPUTED')}건 / 확인 대기 ${countState(lessons, 'PENDING')}건${summary.heldCount > 0 ? ` / 보류 ${summary.heldCount}건` : ''}`],
+        ['보류액', summary.heldAmount, `회원 이의로 보류 ${countState(lessons, 'DISPUTED')}건 / 확인 대기 ${countState(lessons, 'PENDING')}건${summary.heldCount > 0 ? ` / 보류 ${summary.heldCount}건` : ''}`],
         isClosed ? ['확정 지급액', summary.confirmedAmount, '지급 완료 -명 / 미지급 -명'] : ['예상 지급액', summary.readyAmount + summary.confirmedAmount, '보류액과 공제액 제외'],
     ];
 
@@ -320,7 +320,7 @@ export default function SettlementBoard() {
 
                     {tab === 'held' && heldLessons.map(lesson => (
                         <article key={lesson.id} className={`mt-[22px] p-[24px] ${cardClassName}`}>
-                            <span className={`${badgeClassName} bg-[var(--prot-color-brand-primary-alpha-4)] ${brandTextClassName}`}>정산 보류</span>
+                            <span className={`${badgeClassName} bg-[var(--prot-color-brand-primary-alpha-4)] ${brandTextClassName}`}>{typeLabels[lesson.type] ? `${typeLabels[lesson.type]} · 정산 보류` : '정산 보류'}</span>
                             <h2 className={`mt-[14px] font-bold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>
                                 {lesson.state === 'DISPUTED' ? '수업을 받지 않았다고 접수한 회원이 있어요.' : lesson.state === 'PENDING' ? '회원 확인을 기다리는 수업이 있어요.' : '보류한 수업이 있어요.'}
                             </h2>

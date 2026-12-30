@@ -60,7 +60,8 @@ function NoConsentSheet({isOpen, onClose, memberName}) {
         <BottomSheet isOpen={isOpen} onClose={onClose} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={inputSheetPanelClassName}>
             <SheetHandle onClose={onClose} className="top-[2px]"/>
             <SheetHeader titleId={titleId} subtitle={`${memberName} 회원`} onClose={onClose}/>
-            <ConsentCard label="미동의" description="동의를 받아야 주의사항을 남길 수 있어요."/>
+            {/* 서버는 미동의, 철회, 끝난 계약을 가르지 않아 셋 모두에 맞는 문구를 쓴다 */}
+            <ConsentCard label="동의 기록 없음" description="이용 중인 PT 계약에서 회원이 동의해야 주의사항을 남길 수 있어요."/>
             <label className={`block w-full font-medium ${captionClassName} ${secondaryTextClassName}`}>
                 운동 시 주의사항
                 <textarea disabled value="" readOnly placeholder="입력할 수 없어요." className={`mt-[4px] ${textareaFieldClassName} ${textareaBorderClassName}`}/>

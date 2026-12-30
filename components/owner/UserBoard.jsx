@@ -26,7 +26,7 @@ import useTableRowSelection from "@/hooks/useTableRowSelection";
 import ownerCenterUsersApi from "@/lib/api/owner/ownerCenterUsersApi";
 import {FormatUserStatus, UserStatus} from "@/enums/statuses";
 import {EMPTY_CELL_LABEL, NAME_SEARCH_WORD_MAX_LENGTH} from "@/lib/util/constants";
-import {addHyphen, formatDate, formatLastVisit, formatListCountLabel} from "@/lib/util/utils";
+import {formatDate, formatLastVisit, formatListCountLabel} from "@/lib/util/utils";
 import TrainerInitialCircle from "@/components/owner/TrainerInitialCircle";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {
@@ -345,7 +345,7 @@ export default function UserBoard({className = ''}) {
                                 </button>
                             </span>
                             <span role="cell" className="flex min-w-0 pt-[22.335px] pr-[12px]">
-                                <span className={tableSubTextClassName}>{centerUser.email ?? addHyphen(centerUser.contact)?.replace(/-\d+-/, '-****-')}</span>
+                                <span className={tableSubTextClassName}>{centerUser.email ?? centerUser.contact?.replace(/\D/g, '').replace(/^(02|\d{3})\d+(\d{4})$/, '$1-****-$2')}</span>
                             </span>
                             <span role="cell" className="flex min-w-0 flex-col gap-[3px] pt-[13.085px] pr-[12px]">
                                 <span className={`font-semibold ${tableMainTextClassName}`}>{getMembershipLabel(centerUser)}</span>
