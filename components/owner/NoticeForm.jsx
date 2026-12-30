@@ -227,6 +227,20 @@ function NoticeFields({notice}) {
         if (isConfirmed) deleteMutation.mutate();
     };
 
+    // 예약 발행은 한 번 묻는다 (Figma 15 공지 / 예약 확인)
+    const confirmPublish = async () => {
+        if (values.status === NoticeStatus.SCHEDULED) {
+            const isConfirmed = await showConfirm({
+                title: '공지 발행을 예약할까요?',
+                description: `${values.publishDate} ${values.publishTime}에 게시됩니다. ${values.title.trim()}`,
+                confirmLabel: '예약하기',
+                cancelLabel: '취소',
+            });
+            if (!isConfirmed) return;
+        }
+        saveMutation.mutate(values.status);
+    };
+
     const isSaving = saveMutation.isPending || deleteMutation.isPending;
     const isTitleEmpty = values.title.trim() === '';
     // 기간 종료일이 시작일보다 앞이면 저장 버튼을 막고 칸 아래에 안내한다 (날짜 입력칸 값은 'YYYY-MM-DD' 라 글자 순서가 날짜 순서다)
@@ -292,7 +306,7 @@ function NoticeFields({notice}) {
                     {/* 게시하기(작성), 저장하기(수정) (PROT / Controls Kind=Confirm). 다크 시안은 그림자가 없고 체크 아이콘이 회색이다 */}
                     <button
                         type="button"
-                        onClick={() => saveMutation.mutate(values.status)}
+                        onClick={confirmPublish}
                         disabled={!canPublish || isSaving}
                         className={`flex h-[37.988px] w-[99.922px] flex-none cursor-pointer items-center justify-center gap-[10.992px] rounded-[14.33px] bg-[var(--prot-color-brand-primary)] font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-40 ${labelSmallClassName} text-[color:var(--prot-color-surface-default)] drop-shadow-[0px_5.732px_8.598px_rgba(245,67,54,0.2)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none`}
                     >
