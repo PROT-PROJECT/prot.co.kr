@@ -150,7 +150,6 @@ function CancelRuleForm({center, className}) {
             <div className="grid items-start gap-[20px] lg:grid-cols-2">
                 <section aria-labelledby={`${fieldId}-title`} className={`p-[24px] ${settingsCardClassName}`}>
                     <h2 id={`${fieldId}-title`} className={settingsCardTitleClassName}>예약 취소와 노쇼</h2>
-                    <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>상품별 규정이 있으면 해당 이용권의 조건을 우선합니다.</p>
 
                     <span className={`mt-[20px] ${labelClassName}`}>취소 마감</span>
                     <div className={`relative mt-[8px] ${selectGroupClassName}`}>
@@ -200,7 +199,7 @@ function CancelRuleForm({center, className}) {
                         <p className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>PT 예약 취소 규정이 변경됩니다</p>
                         <p className={`mt-[4px] ${settingsCardDescriptionClassName}`}>{startsLater ? `${formatMonthDayOrFullDate(effectiveOn)} 이후` : '지금부터'} 구매하거나 변경에 동의한 회원에게 적용됩니다.</p>
                         <p className={`mt-[12px] ${bodySmallClassName} ${primaryTextClassName}`}>{deadlineSentences[selectedOption.cancelPolicy](selectedOption.cancelHours)} 마감되며, 마감 시각 전까지 취소할 수 있어요.<br/>마감 후에는 센터에 직접 문의해 주세요.</p>
-                        <p className={`mt-[12px] ${bodySmallClassName} ${primaryTextClassName}`}>기한 후 취소와 노쇼는 각각 1회가 차감됩니다.</p>
+                        <p className={`mt-[12px] ${bodySmallClassName} ${primaryTextClassName}`}>마감 뒤에는 앱에서 취소할 수 없고, 노쇼는 1회가 차감됩니다.</p>
                     </div>
                     <h3 className={`mt-[20px] ${labelClassName}`}>안내 방식</h3>
                     <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>규정을 게시하면 PT 이용권을 보유한 회원에게 알림이 발송됩니다.</p>
