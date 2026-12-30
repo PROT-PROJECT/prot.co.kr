@@ -63,10 +63,10 @@ export const getPtBookingView = (ptBooking) => {
         return {kind: 'expired', pageTitle: '예약 상세', chip: {label: '신청 종료', tone: 'neutral'}, title: '신청이 종료됐어요', description: '시작 30분 전까지 승인되지 않아 신청이 종료됐어요.', sectionTitle: '신청한 수업'};
     }
     if (ptBooking.status === PtBookingStatus.REJECTED) {
-        return {kind: 'rejected', pageTitle: '예약 상세', chip: {label: '반려', tone: 'neutral'}, title: '예약이 반려됐어요', description: `${trainerName}에게 메시지로 다른 일정을 문의해보세요.`, sectionTitle: '신청한 수업'};
+        return {kind: 'rejected', pageTitle: '예약 상세', chip: {label: '예약 반려', tone: 'neutral'}, title: '다른 시간으로 신청해 주세요', description: '트레이너가 이 시간에 수업을 진행하기 어려워요.', sectionTitle: '신청한 수업'};
     }
     if (ptBooking.status === PtBookingStatus.CANCELED) {
-        return {kind: 'canceled', pageTitle: '예약 상세', chip: {label: '취소', tone: 'neutral'}, title: '예약을 취소했어요', description: null, sectionTitle: '신청한 수업'};
+        return {kind: 'canceled', pageTitle: '예약 상세', chip: {label: '취소 완료', tone: 'neutral'}, title: '예약이 취소됐어요', description: '취소한 수업과 처리 상태를 확인해 주세요.', sectionTitle: '취소한 수업'};
     }
     if (ptBooking.lesson_status === LessonStatus.CANCELED) {
         return {kind: 'lesson_canceled', pageTitle: '예약 상세', chip: {label: '취소', tone: 'neutral'}, title: '수업이 취소됐어요', description: null, sectionTitle: '예약한 수업'};

@@ -84,7 +84,7 @@ const getPendingCancelRows = (ptBooking) => [
     },
 ];
 
-const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', expired: '신청 종료', rejected: '반려'};
+const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', expired: '신청 종료'};
 const getProgressRows = (view) => [
     {key: 'request', label: '예약 신청', value: '접수 완료'},
     {key: 'approval', label: '트레이너 승인', value: progressApprovalValues[view.kind], isHighlighted: view.kind !== 'start_passed' && view.kind !== 'expired'},
@@ -136,6 +136,16 @@ export default function PtBookingDetail({ptBookingId}) {
                 {progressViewKinds.includes(view.kind) && (
                     <BookingSection title="예약 진행 상황">
                         <BookingInfoRows rows={getProgressRows(view)}/>
+                    </BookingSection>
+                )}
+                {view.kind === 'rejected' && (
+                    <BookingSection title="신청 결과">
+                        <BookingInfoRows rows={[{key: 'status', label: '예약 상태', value: '미확정', isHighlighted: true}]}/>
+                    </BookingSection>
+                )}
+                {view.kind === 'canceled' && (
+                    <BookingSection title="처리 내역">
+                        <BookingInfoRows rows={[{key: 'status', label: '예약 상태', value: '취소 완료'}]}/>
                     </BookingSection>
                 )}
                 {view.kind === 'pending' && ptBooking.approval_deadline_at && (
@@ -192,7 +202,16 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
         return (
             <>
                 <button type="button" onClick={() => openConversation.mutate(ptBooking.trainer_id)} disabled={openConversation.isPending || openConversation.isSuccess} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>문의하기</button>
-                {requestsLink}
+                <Link href={`/trainers/${ptBooking.trainer_id}/booking`} className={bookingPrimaryButtonClassName}>다시 신청</Link>
+            </>
+        );
+    }
+
+    if (viewKind === 'canceled') {
+        return (
+            <>
+                <Link href="/pt/requests" className={bookingSecondaryButtonClassName}>신청 내역</Link>
+                <Link href={`/trainers/${ptBooking.trainer_id}/booking`} className={bookingPrimaryButtonClassName}>다시 신청</Link>
             </>
         );
     }
