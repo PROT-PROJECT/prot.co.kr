@@ -52,7 +52,7 @@ const takeHandedOverContact = () => {
  * @param {function} [options.getSubmitVariables] autoAdvance 로 submitMutation 을 부를 때 넘길 값을 돌려주는 함수 (가입은 폼 값). 없으면 값 없이 부른다 (로그인)
  * @param {function} [options.onHandedOverContact] 가입 화면만 준다. 로그인의 가입 정보 없음에서 넘겨받은 번호가 있으면 화면을 그린 뒤 이 함수로 휴대폰 칸을 채우고(번호, 숫자만), 그 번호를 확인한 번호로 둔다
  */
-export default function useContactVerification({contact, code, onResetCode, submitMutation, verificationApi = contactVerificationsApi, initialVerifiedContact = null, autoAdvance = false, getSubmitVariables, onHandedOverContact}) {
+export default function useContactVerification({contact, code, onResetCode, submitMutation, verificationApi = contactVerificationsApi, initialVerifiedContact = null, autoAdvance = false, getSubmitVariables, onHandedOverContact, onSendError, onVerifyError, onExpire}) {
     const [sentContact, setSentContact] = useState(null);
     const [verifiedContact, setVerifiedContact] = useState(initialVerifiedContact);
     // 로그인에서 넘겨받은 인증을 마친 번호 (onHandedOverContact)
@@ -69,7 +69,8 @@ export default function useContactVerification({contact, code, onResetCode, subm
 
     // 같은 번호로 다시 보내면 서버가 앞서 보낸 인증번호와 확인한 인증을 새 인증번호로 바꾼다
     const sendMutation = useMutation({
-        mutationFn: (sendingContact) => verificationApi.store({contact: sendingContact}),
+        mutationFn: (sendingContact) => verificationApi.store({contact: sendingContact}, onSendError && {skipAlert: true}),
+        onError: (error, sendingContact) => onSendError?.(error, () => sendMutation.mutate(sendingContact)),
         onSuccess: (response, sendingContact) => {
             setSentContact(sendingContact);
             setVerifiedContact(null);
@@ -79,7 +80,8 @@ export default function useContactVerification({contact, code, onResetCode, subm
 
     // 틀린 번호, 만료, 입력 횟수 초과는 서버 문구가 알림으로 뜨고 인증번호 칸에 머문다
     const verifyMutation = useMutation({
-        mutationFn: ({contact: verifyingContact, code: verifyingCode}) => verificationApi.verify({contact: verifyingContact, code: verifyingCode}),
+        mutationFn: ({contact: verifyingContact, code: verifyingCode}) => verificationApi.verify({contact: verifyingContact, code: verifyingCode}, onVerifyError && {skipAlert: true}),
+        onError: (error, variables) => onVerifyError?.(error, {resend: () => sendCode(), retry: () => verifyMutation.mutate(variables)}),
         onSuccess: (response, {contact: verifyingContact}) => setVerifiedContact(verifyingContact),
     });
 
@@ -153,6 +155,13 @@ export default function useContactVerification({contact, code, onResetCode, subm
     // 화면을 열 때 한 번만 읽는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // 인증 시간이 끝나면 다시 받을지 묻는다 (onExpire 를 준 화면만)
+    const isExpired = hasSentCode && !isVerified && remainingSeconds === 0;
+    useEffect(() => {
+        if (isExpired) onExpire?.(sendCode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isExpired]);
 
     return {
         hasSentCode,

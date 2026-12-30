@@ -1,5 +1,7 @@
 'use client';
 
+import {getVerificationDialogs} from "@/components/owner/ownerAuthDialogs";
+import {showAlert} from "@/lib/util/dialog";
 import {useId} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
@@ -56,8 +58,12 @@ export default function SignUpGymForm() {
     // 가입 중간 단계라 기록을 쌓아 계정 만들기에서 기기 뒤로가기로 이 화면에 돌아오게 한다. 가입을 마치는 replace 는 계정 만들기의 가입 완료가 한다
     // 입력값과 확인한 번호는 가입 중인 입력값(SignUpDraftProvider)에 저장해 돌아왔을 때 그 값으로 시작하고, 계정 만들기가 읽어 가입 API 에 같이 보낸다
     const nextMutation = useMutation({
-        mutationFn: (gymValues) => ownerAuthApi.verifyBusinessNumber({business_number: gymValues.businessNumber}),
-        onSuccess: (response, gymValues) => {
+        mutationFn: (gymValues) => ownerAuthApi.verifyBusinessNumber({business_number: gymValues.businessNumber}, {skipAlert: true}),
+        onError: (error) => showAlert(error.response?.status < 500
+            ? {title: '사업자 정보를 확인해 주세요', description: error.response.data.message, buttonLabel: '정보 수정'}
+            : {title: '연결이 끊겼습니다', description: '네트워크 연결을 확인해 주세요. 입력한 정보는 유지됩니다.'}),
+        onSuccess: async (response, gymValues) => {
+            await showAlert({title: '휴대폰 인증이 완료됐습니다', description: '인증한 번호로 대표 계정을 만들 수 있습니다.', buttonLabel: '가입 계속하기'});
             setGymInfo(gymValues);
             setVerifiedContact(gymValues.contact);
             router.push('/owner/sign-up/account');
@@ -71,6 +77,7 @@ export default function SignUpGymForm() {
         submitMutation: nextMutation,
         verificationApi: ownerContactVerificationsApi,
         initialVerifiedContact: verifiedContact,
+        ...getVerificationDialogs(() => setValue('contact', '')),
     });
     // 성공한 뒤에도(isSuccess) 계정 만들기로 넘어갈 때까지 막는다
     const isNextDisabled = !isFilled || !verification.isCodeStep || !verification.canSubmit || verification.isPending || nextMutation.isSuccess;
@@ -123,7 +130,12 @@ export default function SignUpGymForm() {
                 </button>
             </div>
 
-            <button type="submit" disabled={isNextDisabled} className={`mt-[24px] ${authSubmitClassName}`}>다음으로</button>
+            <div onClick={() => {
+                if (isFilled && verification.isCodeStep) return;
+                showAlert({title: '입력하지 않은 정보가 있습니다', description: '센터명과 주소를 입력하고 대표자 휴대폰 인증을 완료해 주세요.', buttonLabel: '정보 입력하기'});
+            }} className="mt-[24px]">
+                <button type="submit" disabled={isNextDisabled} className={`disabled:pointer-events-none ${authSubmitClassName}`}>다음으로</button>
+            </div>
 
             {/* 로그인으로 가는 Figma 연결이 없지만 로그인 화면으로 들어오는 다른 연결이 없어 문구대로 로그인 화면에 링크한다 */}
             <p className={`mt-[16px] text-center font-normal ${bodySmallClassName} text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>
