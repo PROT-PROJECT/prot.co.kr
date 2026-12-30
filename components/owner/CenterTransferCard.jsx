@@ -127,7 +127,7 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
             {!receivedOnly && (
                 <form onSubmit={request} className="mt-[16px] flex flex-wrap items-center gap-[8px]">
                     <label htmlFor={emailId} className="sr-only">새 대표 이메일</label>
-                    <input id={emailId} type="email" required maxLength={255} value={email} onChange={event => setEmail(event.target.value)} placeholder="새 대표의 로그인 이메일" className={`${modalInputClassName} max-w-[320px]`}/>
+                    <input id={emailId} type="email" required maxLength={255} value={email} onChange={event => setEmail(event.target.value)} placeholder="새 대표의 로그인 이메일" className={`px-[11.863px] ${modalInputClassName} max-w-[320px]`}/>
                     <button type="submit" disabled={isBusy || center === undefined} className={settingsCardButtonClassName}>이관 요청</button>
                 </form>
             )}
