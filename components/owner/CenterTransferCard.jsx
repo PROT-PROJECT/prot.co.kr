@@ -40,18 +40,18 @@ const fieldBoxClassName = 'mt-[8px] flex min-h-[44px] items-center rounded-[12px
 
 export default function CenterTransferCard({receivedOnly = false, className = ''}) {
     const titleId = useId();
-    const emailId = useId();
+    const contactId = useId();
     const queryClient = useQueryClient();
     const {user, updateUser, refreshUser} = useAuth('owner');
     const {data: center} = useOwnerCenterQuery();
-    const [email, setEmail] = useState('');
+    const [contact, setContact] = useState('');
     const {data: transfers = []} = useQuery({queryKey, queryFn: () => ownerCenterTransfersApi.index({}, {skipAlert: true}).then(response => response.data.data)});
 
     const refresh = () => queryClient.invalidateQueries({queryKey});
 
     const requestMutation = useMutation({
         mutationFn: (values) => ownerCenterTransfersApi.store(values),
-        onSuccess: () => setEmail(''),
+        onSuccess: () => setContact(''),
         onSettled: refresh,
         // 다른 탭에서 지점을 바꿔 거절된 경우 화면의 지점도 다시 받는다
         onError: () => queryClient.invalidateQueries({queryKey: ['owner']}),
@@ -86,11 +86,11 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
 
     const request = async (event) => {
         event.preventDefault();
-        // 확인창에 보인 지점과 이메일을 그대로 보낸다 (서버가 지금 지점과 다르면 거절한다)
-        const values = {center_id: center.id, email: email.trim()};
+        // 확인창에 보인 지점과 휴대폰 번호를 그대로 보낸다 (서버가 지금 지점과 다르면 거절한다)
+        const values = {center_id: center.id, contact};
         const isConfirmed = await showConfirm({
             title: `${center.name}의 대표를 바꿀까요?`,
-            description: `${values.email} 대표가 확인하면 지금 계정은 이 지점의 회원, 결제, 수업 자료를 볼 수 없어요. 이 지점의 헬스장 코드로는 새 대표만 로그인하고, 다른 지점이 없으면 지금 계정은 로그인할 수 없게 돼요. ${cardNotice}`,
+            description: `${addHyphen(values.contact)} 대표가 확인하면 지금 계정은 이 지점의 회원, 결제, 수업 자료를 볼 수 없어요. 이 지점의 헬스장 코드로는 새 대표만 로그인하고, 다른 지점이 없으면 지금 계정은 로그인할 수 없게 돼요. ${cardNotice}`,
             confirmLabel: '이관 신청',
             isDestructive: true,
         });
@@ -126,8 +126,8 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
                             <p className={`${fieldBoxClassName} ${bodySmallClassName} ${borderColorClassName} ${primaryTextClassName}`}>{center && `${addHyphen(center.business_number, true)} / ${user?.name ?? ''}`}</p>
                         </div>
                         <div>
-                            <label htmlFor={emailId} className={modalFieldLabelClassName}>새 대표자</label>
-                            <input id={emailId} type="email" required maxLength={255} value={email} onChange={event => setEmail(event.target.value)} placeholder="새 대표의 로그인 이메일" className={`mt-[8px] px-[14px] ${modalInputClassName}`}/>
+                            <label htmlFor={contactId} className={modalFieldLabelClassName}>새 대표자</label>
+                            <input id={contactId} type="tel" inputMode="numeric" required pattern="01[0-9]{8,9}" value={contact} onChange={event => setContact(event.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="새 대표의 휴대폰 번호" className={`mt-[8px] px-[14px] ${modalInputClassName}`}/>
                         </div>
                         <p className={`rounded-[14px] bg-[rgba(15,23,42,0.03)] px-[18px] py-[14px] break-keep dark:bg-[rgba(255,255,255,0.04)] ${bodySmallClassName} ${secondaryTextClassName}`}>
                             새 대표가 확인하면 권한이 넘어가요.<br/>사업자가 바뀌는 경우는 프로티에 문의해주세요.
@@ -152,7 +152,7 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
                                     <div key={transfer.id} role="row" className={`${columnsClassName} min-h-[56px] border-b py-[8px] last:border-b-0 ${borderColorClassName} ${bodySmallClassName} ${primaryTextClassName}`}>
                                         <span role="cell" className="truncate font-bold">{transfer.center_name}</span>
                                         <span role="cell" className="truncate">{transfer.from_name}</span>
-                                        <span role="cell" className="min-w-0 break-all">{transfer.to_name}<span className={`block ${secondaryTextClassName}`}>{transfer.to_email}</span></span>
+                                        <span role="cell" className="min-w-0 break-all">{transfer.to_name}<span className={`block ${secondaryTextClassName}`}>{transfer.to_contact}</span></span>
                                         <span role="cell" className={secondaryTextClassName}>{isPending ? transfer.requested_at : transfer.responded_at}</span>
                                         <span role="cell" className="flex flex-wrap items-center gap-[8px]">
                                             {isPending && transfer.is_received === 1 ? (
