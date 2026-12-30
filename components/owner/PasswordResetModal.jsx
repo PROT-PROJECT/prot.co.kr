@@ -126,7 +126,7 @@ function PasswordResetSteps({titleId, onClose}) {
             <form onSubmit={handleSubmit(resetValues => resetMutation.mutate(resetValues))}>
                 <StepHeading titleId={titleId} title="새 비밀번호를 설정해 주세요" description="인증이 완료됐습니다. 변경한 비밀번호로 다시 로그인해 주세요."/>
                 <div className="mt-[9px]">
-                    <AuthPasswordFields register={register} control={control} label="새 비밀번호"/>
+                    <AuthPasswordFields register={register} control={control} label="새 비밀번호" confirmLabel="비밀번호 확인"/>
                 </div>
                 <div className={buttonRowClassName}>
                     <button type="button" onClick={onClose} className={secondaryButtonClassName}>취소</button>
@@ -145,7 +145,7 @@ function PasswordResetSteps({titleId, onClose}) {
                 verification.submit();
             }}>
                 <StepHeading titleId={titleId} title="인증번호를 입력해 주세요" description={`${addHyphen(values.contact)}로 보낸 문자에서 번호를 확인해 주세요.`}/>
-                <label htmlFor={`${fieldId}-verify`} className={`mt-[20px] tabular-nums ${authLabelClassName}`}>인증번호 · 남은 시간 {formatRemainingTime(verification.remainingSeconds)}</label>
+                <label htmlFor={`${fieldId}-verify`} className={`mt-[20px] tabular-nums ${authLabelClassName}`}>인증번호 · 남은 시간 {formatRemainingTime(verification.remainingSeconds).padStart(5, '0')}</label>
                 {/* 센터 가입 인증번호 칸과 같이 숫자만 6자리까지 남긴다 (붙여넣은 '123 456', '123-456' 도 숫자 6자리가 된다) */}
                 <input
                     id={`${fieldId}-verify`}
