@@ -13,7 +13,8 @@ import {formatNumber} from "@/lib/util/utils";
 /*
  * 트레이너앱 내 PT 정산 이번 달 (Figma 1:8810, 수업료 계산 기준 시트 1876:29465)
  * 서버(GET /api/trainer/settlement)는 이번달 PT 수(lesson_count), 결제 건수(payment_count), 수업료 합계(settlement_amount: 차감한 수업의 회당 단가 x 지급률)만 준다.
- * 수업 매출, 기본급, 판매수당, 예상 지급액, 수업별 내역, 이의제기, 지난달 마감 내역은 서버에 없어 '-' 로 두거나 버튼을 막는다
+ * 수업 매출, 기본급, 판매수당, 예상 지급액, 수업별 내역, 지난달 마감 내역은 서버에 없어 '-' 로 두거나 버튼을 막는다
+ * 정산 확인 및 이의제기는 지난달 정산표(/trainer/mypage/settlement/sheet)로 간다
  */
 
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
@@ -74,7 +75,7 @@ export default function TrainerSettlement() {
             </dl>
 
             <div className="mt-[20px] flex items-center justify-between gap-[12px] px-[7px]">
-                <button type="button" disabled className={`font-bold disabled:opacity-40 ${bodySmallClassName} ${brandTextClassName}`}>정산 확인 및 이의제기 ›</button>
+                <Link href="/trainer/mypage/settlement/sheet" className={`relative font-bold touch-target ${bodySmallClassName} ${brandTextClassName}`}>정산 확인 및 이의제기 ›</Link>
                 <button type="button" disabled className={`disabled:opacity-40 ${bodySmallClassName} ${secondaryTextClassName}`}>{`${lastMonth}월 마감 내역 보기`}</button>
             </div>
 
