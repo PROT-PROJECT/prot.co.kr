@@ -206,7 +206,11 @@ function CenterSelectFormContent({variant}) {
                         </span>
                     </Link>
                 ) : variant !== 'trainer' ? (
-                    <button type="button" onClick={() => document.querySelector('form[role="search"] input').select()} className={`h-[52px] w-full ${variantOption.buttonClassName} ${variantOption.textSizeClassName}`}>다시 검색하기</button>
+                    <button type="button" onClick={() => {
+                        const input = document.querySelector('form[role="search"] input');
+                        input.focus();
+                        input.select();
+                    }} className={`h-[52px] w-full ${variantOption.buttonClassName} ${variantOption.textSizeClassName}`}>다시 검색하기</button>
                 ) : (
                     // 고를 센터가 없으면 누를 수 없다. 회원앱은 고르지 않은 상태의 문구가 Figma 에 없어 계속으로 둔다
                     <button type="button" disabled className={`h-[52px] w-full ${disabledPrimaryButtonClassName} ${variantOption.textSizeClassName}`}>{variantOption.emptyLabel}</button>

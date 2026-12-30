@@ -62,7 +62,9 @@ export default function PtBookingCancel({ptBookingId}) {
                 confirmLabel: '예약 확인',
                 cancelLabel: '닫기',
             });
-            if (isConfirmed) goBack();
+            if (!isConfirmed) return;
+            invalidatePtBookingSchedules(queryClient);
+            goBack();
         },
     });
 

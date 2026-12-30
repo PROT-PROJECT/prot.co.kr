@@ -36,17 +36,18 @@ function LineChunks({chunks}) {
     ));
 }
 
-const getDeadlineChunksWithTail = (ptBooking, tail) => {
+// '오후 11시 59분까지 마감' 이 되지 않게 끝의 '까지' 를 뗀다
+const getClosedDeadlineChunks = (ptBooking) => {
     const chunks = getCancelDeadlineChunks(ptBooking.cancel_deadline_at, ptBooking.cancel_policy);
 
-    return [...chunks.slice(0, -1), `${chunks.at(-1)} ${tail}`];
+    return [...chunks.slice(0, -1), `${chunks.at(-1).replace(/까지$/, '')} 마감`];
 };
 
 const getCancelValue = (ptBooking) => {
     if (ptBooking.cancel_deadline_at === null) return '수업 시작 24시간 이내 취소 시\n불이익이 발생할 수 있어요.';
 
     if (ptBooking.is_cancel_deadline_passed === 1) {
-        return <><LineChunks chunks={getDeadlineChunksWithTail(ptBooking, '마감')}/>{'\n'}마감 이후에는 센터에 문의해 주세요.</>;
+        return <><LineChunks chunks={getClosedDeadlineChunks(ptBooking)}/>{'\n'}마감 이후에는 센터에 문의해 주세요.</>;
     }
 
     return <><LineChunks chunks={getCancelDeadlineChunks(ptBooking.cancel_deadline_at, ptBooking.cancel_policy)}/>{'\n'}차감 없이 취소할 수 있어요.</>;
