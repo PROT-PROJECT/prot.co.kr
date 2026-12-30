@@ -16,8 +16,6 @@ export const getAdminMenuGroups = role => ADMIN_MENU_GROUPS
     .map(group => ({...group, items: group.items.filter(item => (item.roles ?? group.roles).includes(role))}))
     .filter(group => group.items.length > 0);
 
-export const getAdminHomePath = role => getAdminMainMenu(role)[0].href;
-
 export const canOpenAdminPath = (role, pathname) => findAdminMenuItem(pathname)?.roles.includes(role) ?? true;
 
 export const canTakeCase = role => [AdminRole.SUPER, AdminRole.GENERAL].includes(role);
