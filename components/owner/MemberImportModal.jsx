@@ -218,7 +218,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
             {isSaved && (
                 <div className="flex flex-col gap-[16px] px-[24px] py-[20px]">
                     <span aria-hidden="true" className={`mx-auto flex size-[40px] items-center justify-center rounded-full bg-[rgba(245,67,54,0.08)] text-[20px] ${brandTextClassName}`}>✓</span>
-                    <p className={`text-center font-extrabold ${labelClassName} ${primaryTextClassName}`}>{counts.new}건 등록을 마쳤어요</p>
+                    <p className={`text-center font-extrabold ${labelClassName} ${primaryTextClassName}`}>회원 {memberCount}명의 이용권 {counts.new}건을 옮겼습니다</p>
                     <p className={`text-center break-keep ${captionClassName} ${secondaryTextClassName}`}>결제 정보와 잔여 횟수를 유지하고 이번 달 매출에서 제외했습니다.</p>
                     {scopeLabel && <ScopeLabel label={scopeLabel}/>}
                     <CountCards counts={counts} total={shown.data.rows.length} savedLabels/>
