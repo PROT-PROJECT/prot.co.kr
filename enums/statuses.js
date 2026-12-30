@@ -31,12 +31,14 @@ export const ConsultationStatus = {
     PENDING: 'PENDING',
     ACCEPTED: 'ACCEPTED',
     REJECTED: 'REJECTED',
+    CANCELED: 'CANCELED',
 };
 
 export const FormatConsultationStatus = {
     [ConsultationStatus.PENDING]: '미응답',
     [ConsultationStatus.ACCEPTED]: '수락',
     [ConsultationStatus.REJECTED]: '반려',
+    [ConsultationStatus.CANCELED]: '취소',
 };
 
 // 대화 신고의 처리 상태. 처리하기 전의 신고가 하나라도 있는 대화는 처리 전이다

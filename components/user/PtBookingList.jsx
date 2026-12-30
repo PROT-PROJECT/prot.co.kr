@@ -152,8 +152,8 @@ const mergeRequests = (ptBookings, consultations, hasNextPage) => {
     ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 };
 
-const consultationStatusLabels = {PENDING: '대기', ACCEPTED: '승인', REJECTED: '반려'};
-const consultationActionClassNames = {PENDING: pendingActionClassName, ACCEPTED: acceptedActionClassName, REJECTED: rejectedActionClassName};
+const consultationStatusLabels = {PENDING: '대기', ACCEPTED: '승인', REJECTED: '반려', CANCELED: '취소'};
+const consultationActionClassNames = {PENDING: pendingActionClassName, ACCEPTED: acceptedActionClassName, REJECTED: rejectedActionClassName, CANCELED: pendingActionClassName};
 
 function ConsultationCard({consultation}) {
     const isPending = consultation.status === PtBookingStatus.PENDING;
