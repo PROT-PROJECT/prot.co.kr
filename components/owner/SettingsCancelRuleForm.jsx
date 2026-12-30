@@ -161,7 +161,7 @@ function CancelRuleForm({center, className}) {
                     <p className={`mt-[8px] ${settingsCardDescriptionClassName}`}>마감 전에는 회차를 차감하지 않고 취소할 수 있습니다.</p>
 
                     <div className={`mt-[20px] flex items-center justify-between gap-[8px] border-t pt-[16px] ${borderColorClassName}`}>
-                        <h3 className={labelClassName}>기한 후 취소 / 노쇼</h3>
+                        <h3 className={labelClassName}>노쇼</h3>
                         <span className={accentBadgeClassName}>1회 차감</span>
                     </div>
                     <div role="group" aria-labelledby={`${fieldId}-restore`} className="mt-[14px] flex flex-wrap items-center justify-between gap-[8px]">
@@ -193,7 +193,7 @@ function CancelRuleForm({center, className}) {
                 <section aria-labelledby={`${fieldId}-preview`} className={`p-[24px] ${settingsCardClassName}`}>
                     <div className="flex items-center justify-between gap-[8px]">
                         <h2 id={`${fieldId}-preview`} className={settingsCardTitleClassName}>회원 앱 공지 미리보기</h2>
-                        <span className={accentBadgeClassName}>자동 생성</span>
+                        <span className={accentBadgeClassName}>예시</span>
                     </div>
                     <div className={`mt-[16px] ${noticeBoxClassName}`}>
                         <p className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>PT 예약 취소 규정이 변경됩니다</p>
@@ -202,7 +202,7 @@ function CancelRuleForm({center, className}) {
                         <p className={`mt-[12px] ${bodySmallClassName} ${primaryTextClassName}`}>마감 뒤에는 앱에서 취소할 수 없고, 노쇼는 1회가 차감됩니다.</p>
                     </div>
                     <h3 className={`mt-[20px] ${labelClassName}`}>안내 방식</h3>
-                    <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>규정을 게시하면 PT 이용권을 보유한 회원에게 알림이 발송됩니다.</p>
+                    <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>취소 규정이나 시행일을 바꿔 게시하면 PT 이용권을 보유한 회원에게 알림이 발송됩니다.</p>
                 </section>
             </div>
 
@@ -210,7 +210,7 @@ function CancelRuleForm({center, className}) {
                 {/* 차감 여부와 복구 권한은 서버에 설정이 없다 */}
                 <button type="button" disabled className={settingsCardButtonClassName}>차감과 복구 권한</button>
                 <div className="flex gap-[8px]">
-                    <button type="button" onClick={reset} disabled={!isChanged || saveMutation.isPending} className={settingsCardButtonClassName}>취소</button>
+                    <button type="button" onClick={reset} disabled={!(isChanged || asksExisting) || saveMutation.isPending} className={settingsCardButtonClassName}>취소</button>
                     {/* 규정이 그대로여도 기존 회원 동의는 요청할 수 있어 비교 창은 연다 */}
                     <button type="button" aria-haspopup="dialog" onClick={() => setIsComparing(true)} disabled={!isValid} className={`${modalSaveButtonClassName} min-w-[136px] !rounded-[10px]`}>규정 비교 및 게시</button>
                 </div>
@@ -244,8 +244,8 @@ function CancelRuleForm({center, className}) {
                                 <dd className="text-right font-semibold text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-brand-primary)]">{getRuleLabel(selectedOption.cancelPolicy, selectedOption.cancelHours)}</dd>
                             </div>
                             <div className={modalInfoRowClassName}>
-                                <dt className={secondaryTextClassName}>기한 후 취소 / 노쇼</dt>
-                                <dd className={`text-right font-semibold ${primaryTextClassName}`}>각 1회 차감</dd>
+                                <dt className={secondaryTextClassName}>노쇼</dt>
+                                <dd className={`text-right font-semibold ${primaryTextClassName}`}>1회 차감</dd>
                             </div>
                         </dl>
                     </div>

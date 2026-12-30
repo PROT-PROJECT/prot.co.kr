@@ -100,6 +100,8 @@ export default function AllScheduleBoard() {
         // 하루 수업은 30분 단위라 100건을 넘지 않는다
         queryFn: () => trainerLessonsApi.index({date: selectedDate, status: LessonStatus.SCHEDULED, per_page: 100}).then(response => ({...response.data.counts, missed: response.data.data.filter(lesson => lesson.is_start_missed === 1).length})),
         enabled: canLoadCenterData,
+        // 날짜를 바꾸면 이전 날짜의 건수를 그리지 않는다
+        placeholderData: undefined,
     });
     // 센터가 없으면 캐시에 남은 그 전 건수를 그리지 않는다
     const counts = hasCenter ? summary : undefined;

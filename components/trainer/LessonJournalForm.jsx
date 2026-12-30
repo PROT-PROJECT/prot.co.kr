@@ -85,11 +85,16 @@ const getStartRecord = (exercise, routine) => {
 
 // lessonId: 수업 번호, mode: new(작성), edit(수정)
 export default function LessonJournalForm({lessonId, mode}) {
-    const {data: lesson, isError, isFetchedAfterMount} = useTrainerLessonQuery(lessonId);
+    const queryClient = useQueryClient();
+    // 받아 둔 수업이 있으면 다시 받기에 실패해도 오류 화면으로 옮기지 않는다 (쓰던 일지가 사라진다)
+    const {data: lesson, isError, isFetchedAfterMount} = useTrainerLessonQuery(lessonId, {
+        queryFn: () => trainerLessonsApi.show(lessonId, {skipErrorPage: queryClient.getQueryData(trainerLessonQueryKey(lessonId)) !== undefined}).then(response => response.data.data),
+    });
     const journalHref = `/trainer/lessons/${lessonId}/journal`;
 
     // 남의 수업처럼 서버가 거절하면 그 문구가 알림으로 뜨고, 닫기로 나갈 수 있게 머리줄만 둔다
-    if (isError) return <JournalHeader title={modes[mode].title} journalHref={journalHref}/>;
+    // 받아 둔 수업이 있으면 다시 받기에 실패해도 쓰던 일지를 내리지 않는다
+    if (isError && lesson === undefined) return <JournalHeader title={modes[mode].title} journalHref={journalHref}/>;
     if (lesson === undefined || (mode === 'edit' && !isFetchedAfterMount)) return <LessonJournalFormSkeleton mode={mode} journalHref={journalHref}/>;
 
     return <LessonJournalFields lesson={lesson} lessonId={lessonId} mode={mode} journalHref={journalHref}/>;
@@ -151,10 +156,10 @@ function LessonJournalFields({lesson, lessonId, mode, journalHref}) {
     };
 
     // 작성 칸 값을 저장 요청 값으로 바꾼다. 빈 코멘트는 null 로 보내고, 무게와 횟수는 고친 행만 보낸다. 링크가 없으면 null 로 보내 저장한 링크를 지운다
-    const toJournalParams = () => ({
-        review: review.trim(),
-        exercises: exercises.map(exercise => ({id: exercise.id, comment: (comments[exercise.id] ?? '').trim() || null, ...records[exercise.id]})),
-        link_url: linkUrl,
+    const toJournalParams = (values = {review, comments, records, linkUrl}) => ({
+        review: values.review.trim(),
+        exercises: exercises.map(exercise => ({id: exercise.id, comment: (values.comments[exercise.id] ?? '').trim() || null, ...values.records[exercise.id]})),
+        link_url: values.linkUrl,
     });
 
     const goToJournal = () => {
@@ -182,7 +187,7 @@ function LessonJournalFields({lesson, lessonId, mode, journalHref}) {
         onError: (error) => openSaveFailedDialog(error, () => submitMutation.mutate()),
         onSuccess: (response) => {
             queryClient.setQueryData(trainerLessonQueryKey(lessonId), response.data.data);
-            if (isConfirmRequested) {
+            if (isConfirmRequested && response.data.data.member_confirm_status === 'PENDING') {
                 // Figma 11 일지 / 전송 완료(1836:36895)
                 openDialog({
                     title: '수업 확인을 요청했어요',
@@ -227,10 +232,18 @@ function LessonJournalFields({lesson, lessonId, mode, journalHref}) {
     //   링크를 보내지 않은 임시저장(content.link_url 이 없음: 지난 수업 기록의 임시저장, 링크 연동 전 임시저장)은 지금 붙인 링크를 그대로 둔다
     const loadDraft = (draft) => {
         const draftComments = toCommentMap(draft.content.exercises);
-        setComments(Object.fromEntries(exercises.map(exercise => [exercise.id, draftComments[exercise.id] ?? ''])));
-        setRecords(toDraftRecordMap(draft.content.exercises, exercises));
-        setReview(draft.content.review ?? '');
-        if ('link_url' in draft.content) setLinkUrl(draft.content.link_url);
+        const values = {
+            comments: Object.fromEntries(exercises.map(exercise => [exercise.id, draftComments[exercise.id] ?? ''])),
+            records: toDraftRecordMap(draft.content.exercises, exercises),
+            review: draft.content.review ?? '',
+            linkUrl: 'link_url' in draft.content ? draft.content.link_url : linkUrl,
+        };
+        setComments(values.comments);
+        setRecords(values.records);
+        setReview(values.review);
+        setLinkUrl(values.linkUrl);
+        // 불러온 내용은 이미 저장돼 있어 고치지 않고 나가면 묻지 않는다
+        setSavedSnapshot(JSON.stringify(toJournalParams(values)));
         setIsDraftSheetOpen(false);
     };
 

@@ -58,17 +58,18 @@ function AppStatOverview() {
         queryKey: ['/api/admin/center-app-stats', 'summary', form.period],
         queryFn: () => adminCenterAppStatsApi.summary({period: form.period}).then(response => response.data.data),
     });
-    const {data: centers = []} = useQuery({
+    const {data: centers = [], isPlaceholderData: isCentersPending} = useQuery({
         queryKey: ['/api/admin/center-app-stats', 'options', form.period],
         queryFn: () => fetchAllAdminPages('/api/admin/center-app-stats', {params: {period: form.period}}),
     });
     const summary = summaryQuery.isPlaceholderData ? undefined : summaryQuery.data;
-    const center = centers.find(item => String(item.id) === centerId);
+    // 기간을 바꾸고 받는 동안에는 이전 기간의 수를 보이지 않는다
+    const center = isCentersPending ? undefined : centers.find(item => String(item.id) === centerId);
     const clicks = centerId === '' ? summary?.install_click.total_count ?? null : center?.install_click_count ?? null;
     // 앱 첫 실행은 어느 센터에서 왔는지 알 수 없어 지점을 고르면 비운다
     const installs = centerId === '' ? summary?.app_install.total_count ?? null : null;
     const metrics = [
-        {title: '링크 클릭', value: clicks, description: '센터 링크를 누른 횟수'},
+        {title: '링크 클릭', value: clicks, description: centerId === '' ? '설치 링크를 누른 횟수' : '센터 링크를 누른 횟수'},
         {title: '앱 첫 실행', value: installs, description: '설치 후 앱을 처음 연 수'},
         {title: '회원가입', value: null, description: '가입을 마친 계정 수'},
         {title: '헬스장 연동', value: null, description: '센터 연결을 마친 계정 수', isAccent: true},
