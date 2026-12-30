@@ -123,7 +123,7 @@ function PasswordResetSteps({titleId, onClose}) {
     if (!isAccountStep && verification.isVerified) {
         const canReset = Regex.PASSWORD.test(values.password) && values.passwordConfirm === values.password;
         return (
-            <form onSubmit={handleSubmit(resetValues => resetMutation.mutate(resetValues))}>
+            <form key="password" onSubmit={handleSubmit(resetValues => resetMutation.mutate(resetValues))}>
                 <StepHeading titleId={titleId} title="새 비밀번호를 설정해 주세요" description="인증이 완료됐습니다. 변경한 비밀번호로 다시 로그인해 주세요."/>
                 <div className="mt-[9px]">
                     <AuthPasswordFields register={register} control={control} label="새 비밀번호" confirmLabel="비밀번호 확인"/>
@@ -138,7 +138,7 @@ function PasswordResetSteps({titleId, onClose}) {
 
     if (!isAccountStep) {
         return (
-            <form onSubmit={event => {
+            <form key="verify" onSubmit={event => {
                 event.preventDefault();
                 if (!verification.canSubmit || verification.isPending) return;
                 setEditing(null);
@@ -168,7 +168,7 @@ function PasswordResetSteps({titleId, onClose}) {
     // 코드만 고치는 경우처럼 같은 번호의 인증이 남아 있으면 문자를 다시 보내지 않고 새 비밀번호 창으로 간다
     const keepsVerification = editing === 'account' && verification.isVerified;
     return (
-        <form onSubmit={event => {
+        <form key="account" onSubmit={event => {
             event.preventDefault();
             if (!canSend) return;
             if (keepsVerification) {

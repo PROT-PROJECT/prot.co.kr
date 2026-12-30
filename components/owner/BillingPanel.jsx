@@ -91,7 +91,8 @@ const getNotice = (subscription) => {
 
     if (subscription.status === SubscriptionStatus.PAST_DUE) {
         const payGuide = subscription.card_number === null ? '등록된 결제 카드가 없어요. 카드를 등록하시면' : '지금 결제하시거나 카드를 변경하시면';
-        return {isFailed: true, lines: [`이용요금이 결제되지 않았어요. ${getRetryGuide(subscription)}`, `${payGuide} 바로 결제되고 계속 이용하실 수 있어요.`]};
+        const amount = subscription.period_ended_on === null ? subscription.charge_amount : getChargeAmountOn(subscription, getNextBillingOn(subscription));
+        return {isFailed: true, lines: [`이용요금이 결제되지 않았어요. ${getRetryGuide(subscription)}`, `${payGuide} ${amount === null ? '' : `${formatNumber(amount)}원이 `}바로 결제되고 계속 이용하실 수 있어요.`]};
     }
 
     if (subscription.status === SubscriptionStatus.CANCEL_RESERVED) {
@@ -414,7 +415,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
                     isSubmitting={cardWindowMutation.isPending}
                 />
             )}
-            <BillingCancelModal step={cancelStep} onChangeStep={setCancelStep} subscription={subscription} centerName={center?.name} onUndo={() => undoCancelMutation.mutate()} isUndoing={undoCancelMutation.isPending}/>
+            <BillingCancelModal undoneSubscription={undoCancelMutation.data} step={cancelStep} onChangeStep={setCancelStep} subscription={subscription} centerName={center?.name} onUndo={() => undoCancelMutation.mutate()} isUndoing={undoCancelMutation.isPending}/>
             {/* 청구서. 월 정가, 할인 종료일, 정가 적용일은 서버에 없어 - 다 */}
             <BillingDialog
                 isOpen={isBillOpen}
