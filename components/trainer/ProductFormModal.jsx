@@ -7,20 +7,19 @@ import ThemeImg from "@/components/ThemeImg";
 import CenterModal from "@/components/app/CenterModal";
 import trainerPtProductsApi from "@/lib/api/trainer/trainerPtProductsApi";
 import {extractNumber, formatNumber, limitString} from "@/lib/util/utils";
-import {showConfirm} from "@/lib/util/dialog";
 import {PT_PRODUCT_COUNT_MAX_LENGTH, PT_PRODUCT_TEXT_MAX_LENGTH} from "@/lib/util/constants";
 import {labelClassName} from "@/components/app/commonClassNames";
 
-// PT 상품 등록, 수정 가운데 모달. Figma 상품등록(1:15072, 다크 31:31464), 상품수정(1:15020, 다크 31:31510) 350x512.055 기준
+// 개별 PT 등록, 수정 가운데 모달. Figma 상품등록(1:15072, 다크 31:31464), 상품수정(1:15020, 다크 31:31510) 350x512.055 기준
 // 두 모달은 제목과 아래 버튼(상품 등록 / 삭제, 변경사항 저장)만 다르다
 // Figma 프로토타입: 상품 등록하기, 수정하기가 가운데에 띄운다(CENTER, DISSOLVE 0.3초 EASE_OUT). 딤은 검정 65% 이고 눌러도 닫히지 않는다(배경 클릭 NONE)
 // X, 상품 등록, 변경사항 저장, 삭제가 Figma 연결대로 모달을 닫는다(CLOSE). 상품 등록, 변경사항 저장, 삭제는 API 가 성공한 뒤에 닫는다
 //   상품 등록 POST /api/trainer/pt-products, 변경사항 저장 PATCH /api/trainer/pt-products/{id}, 삭제 DELETE /api/trainer/pt-products/{id} (10 화면별 API 85)
-//   삭제는 되돌릴 수 없어 공용 확인 모달로 한 번 묻고 [삭제하기] 를 누를 때만 지운다. 확인 창은 Figma 에 없다 (사용자 지시 12-01)
-//   성공하면 상품 목록(['trainer', 'pt-products'])을 다시 받은 뒤 닫고 그동안 버튼을 누를 수 없게 둔다. 실패하면 서버 문구를 axiosInstance 가 알림으로 띄우고 모달을 그대로 둔다
+//   삭제는 되돌릴 수 없어 확인 창(Figma 1876:52941)에서 [상품 삭제] 를 누를 때만 지운다
+//   성공하면 상품 목록(['trainer', 'pt-products'])을 다시 받은 뒤 닫고, 저장은 완료 창을 띄우고 그동안 버튼을 누를 수 없게 둔다. 실패하면 서버 문구를 axiosInstance 가 알림으로 띄우고 모달을 그대로 둔다
 // Figma 모달은 390 화면에서 350px (양옆 20px) 이다. 가운데 모달 틀은 양옆 24px 이라 모달을 양옆 4px 씩 넓힌다
 // 등록은 비워서 시작하고(Figma 값은 입력 예시), 수정은 고른 상품의 값을 채워서 시작한다. 모달은 닫혀도 그려져 있어서 열 때마다 처음 값으로 되돌린다
-// Figma 에 필수 표시가 없다. 문의/건의처럼 Figma 가 값을 그려 둔 입력칸은 채워야 상품 등록, 변경사항 저장을 누를 수 있다. 보조문구는 이름대로 상품명을 돕는 문구라 비워도 된다
+// Figma 에 필수 표시가 없다. 문의/건의처럼 Figma 가 값을 그려 둔 입력칸은 채워야 상품 등록, 변경사항 저장을 누를 수 있다. 소개(subtitle)는 비워도 된다
 // 레슨 횟수, 1회당 시간, 판매 가격, 유효 기간은 숫자만 받는다. 판매 가격은 보이는 값에 천 단위 쉼표를 넣고 값은 숫자만 둔다
 
 const emptyValues = {
@@ -32,7 +31,8 @@ const emptyValues = {
     validMonths: '',
 };
 
-const requiredFieldNames = ['name', 'lessonCount', 'minutes', 'price', 'validMonths'];
+// 판매 가격은 비워도 누를 수 있고, 누르면 입력해 달라는 창을 띄운다 (Figma 1838:16935)
+const requiredFieldNames = ['name', 'lessonCount', 'minutes', 'validMonths'];
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 
@@ -43,7 +43,7 @@ const inputBoxClassName = 'flex w-full items-center rounded-[var(--prot-shared-c
 
 const inputClassName = `h-[20px] w-full min-w-0 bg-transparent font-semibold outline-none ${bodySmallClassName}`;
 
-// Kind=Input 5 (상품명, 보조문구, 유효 기간). Figma 는 테두리를 포함해 안쪽 12px 이라 테두리 안쪽 여백이 12px 이다. 밝은 시안 글자는 muted-contrast(#666) 다
+// Kind=Input 5 (수업명, 소개, 유효 기간). Figma 는 테두리를 포함해 안쪽 12px 이라 테두리 안쪽 여백이 12px 이다. 밝은 시안 글자는 muted-contrast(#666) 다
 const textInputBoxClassName = `h-[44.018px] px-[12px] ${inputBoxClassName}`;
 const textInputClassName = `${inputClassName} text-[color:var(--prot-color-text-muted-contrast)] dark:text-[color:var(--prot-dark-text-primary)]`;
 
@@ -85,7 +85,8 @@ function NumberInput({control, name, id, className, maxLength = PT_PRODUCT_COUNT
 
 // isOpen: 열림 여부, onClose: 닫기
 // product: 수정할 상품 (GET /api/trainer/pt-products 의 한 행). 없으면 상품 등록 모달
-export default function ProductFormModal({isOpen, onClose, product}) {
+// openDialog: 확인 창, onSaved(isEdit, 보낸 값): 저장한 뒤 창
+export default function ProductFormModal({isOpen, onClose, product, openDialog, onSaved}) {
     const isEdit = product !== null;
     const queryClient = useQueryClient();
     const {register, control, reset, watch, handleSubmit} = useForm({defaultValues: emptyValues});
@@ -118,7 +119,7 @@ export default function ProductFormModal({isOpen, onClose, product}) {
 
     const saveMutation = useMutation({
         mutationFn: (params) => (isEdit ? trainerPtProductsApi.update(product.id, params) : trainerPtProductsApi.store(params)),
-        onSuccess: closeAfterReload,
+        onSuccess: (response, params) => closeAfterReload().then(() => onSaved(isEdit, params)),
     });
 
     const deleteMutation = useMutation({
@@ -126,16 +127,13 @@ export default function ProductFormModal({isOpen, onClose, product}) {
         onSuccess: closeAfterReload,
     });
 
-    const confirmDelete = async () => {
-        const isConfirmed = await showConfirm({
-            title: '상품을 삭제할까요?',
-            description: '삭제한 상품은 되돌릴 수 없어요.',
-            confirmLabel: '삭제하기',
-            isDestructive: true,
-        });
-
-        if (isConfirmed) deleteMutation.mutate();
-    };
+    const confirmDelete = () => openDialog({
+        title: '상품을 삭제할까요?',
+        description: `${product.name} 상품을 목록에서 삭제해요.\n기존 구매 내역은 그대로 남아요.`,
+        confirmLabel: '상품 삭제',
+        cancelLabel: '취소',
+        onConfirm: () => deleteMutation.mutate(),
+    });
 
     // 저장, 삭제가 끝나 목록을 다시 받을 때까지 모달의 버튼과 닫기를 잠근다 (끝난 뒤 모달을 닫으므로 그 사이 닫고 다른 상품을 열면 그 모달이 닫힌다)
     const isPending = saveMutation.isPending || deleteMutation.isPending;
@@ -146,13 +144,19 @@ export default function ProductFormModal({isOpen, onClose, product}) {
     };
 
     // 보조문구를 비우면 빈 글자로 보내고 서버가 null 로 저장한다
-    const submitProduct = (formValues) => saveMutation.mutate({
+    const submitProduct = (formValues) => Number(formValues.price) > 0 ? saveMutation.mutate({
         name: formValues.name,
         subtitle: formValues.subtitle,
         lesson_count: formValues.lessonCount,
         lesson_minutes: formValues.minutes,
         price: formValues.price,
         valid_months: formValues.validMonths,
+    }) : openDialog({
+        title: '판매 가격을 입력해 주세요',
+        description: '상품을 등록하려면 판매 가격을\n0원보다 큰 금액으로 입력해 주세요.',
+        confirmLabel: '가격 입력하기',
+        onConfirm: () => setTimeout(() => document.getElementById(getFieldId('price'))?.focus(), 300),
+        cancelLabel: '취소',
     });
 
     return (
@@ -165,8 +169,8 @@ export default function ProductFormModal({isOpen, onClose, product}) {
         >
             <form onSubmit={handleSubmit(submitProduct)}>
                 <div className="relative h-[68px] border-b-[0.981px] border-[var(--prot-color-supporting-0f172a-alpha-7)] pt-[17.018px] pl-[20px] dark:border-[var(--prot-dark-border-default)]">
-                    <h2 id={titleId} className="font-extrabold whitespace-nowrap text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] text-[color:var(--prot-color-supporting-000000)] dark:text-[color:var(--prot-dark-text-primary)]">{isEdit ? '상품 수정' : '상품 등록'}</h2>
-                    <p className={`-mt-[1.562px] font-normal whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>횟수제 개인레슨 상품</p>
+                    <h2 id={titleId} className="font-extrabold whitespace-nowrap text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] text-[color:var(--prot-color-supporting-000000)] dark:text-[color:var(--prot-dark-text-primary)]">{isEdit ? '개별 PT 수정' : '개별 PT 등록'}</h2>
+                    <p className={`-mt-[1.562px] font-normal whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>회원에게 판매할 나의 수업이에요.</p>
                     <button type="button" onClick={onClose} disabled={isPending} aria-label="닫기" className="absolute top-[20px] right-[20.006px] block size-[21.994px] cursor-pointer touch-target disabled:cursor-default">
                         <ThemeImg className="size-[21.994px] max-w-none" src="/images/trainer-common/icon_close.svg" darkSrc="/images/trainer-common/icon_close_dark.svg" width={22} height={22} alt=""/>
                     </button>
@@ -174,14 +178,14 @@ export default function ProductFormModal({isOpen, onClose, product}) {
 
                 <div className="mt-[20px] flex flex-col gap-[var(--prot-shared-itemspacing-16,16px)] px-[20px]">
                     <div>
-                        <label htmlFor={getFieldId('name')} className={fieldLabelClassName}>상품명</label>
+                        <label htmlFor={getFieldId('name')} className={fieldLabelClassName}>수업명</label>
                         <div className={`mt-[7px] ${textInputBoxClassName}`}>
                             <input id={getFieldId('name')} type="text" maxLength={PT_PRODUCT_TEXT_MAX_LENGTH} {...register('name')} className={textInputClassName}/>
                         </div>
                     </div>
 
                     <div>
-                        <label htmlFor={getFieldId('subtitle')} className={fieldLabelClassName}>보조문구</label>
+                        <label htmlFor={getFieldId('subtitle')} className={fieldLabelClassName}>소개</label>
                         <div className={`mt-[7px] ${textInputBoxClassName}`}>
                             <input id={getFieldId('subtitle')} type="text" maxLength={PT_PRODUCT_TEXT_MAX_LENGTH} {...register('subtitle')} className={textInputClassName}/>
                         </div>
@@ -190,8 +194,8 @@ export default function ProductFormModal({isOpen, onClose, product}) {
                     {/* 레슨 횟수, 1회당 시간은 68px 고정 폭이고 판매 가격이 남은 폭을 채운다. 단위는 Figma 처럼 칸 오른쪽 끝에 둔다 */}
                     <div className="flex items-start gap-[var(--prot-shared-itemspacing-16,16px)]">
                         {[
-                            {fieldName: 'lessonCount', label: '레슨 횟수', unit: '회', fieldClassName: 'w-[68px] flex-none'},
-                            {fieldName: 'minutes', label: '1회당 시간', unit: '분', fieldClassName: 'w-[68px] flex-none'},
+                            {fieldName: 'lessonCount', label: '수업 횟수', unit: '회', fieldClassName: 'w-[68px] flex-none'},
+                            {fieldName: 'minutes', label: '수업 시간', unit: '분', fieldClassName: 'w-[68px] flex-none'},
                         ].map(field => (
                             <div key={field.fieldName} className={field.fieldClassName}>
                                 <label htmlFor={getFieldId(field.fieldName)} className={`whitespace-nowrap ${fieldLabelClassName}`}>{field.label}</label>
@@ -208,6 +212,11 @@ export default function ProductFormModal({isOpen, onClose, product}) {
                                 <span className={`flex-none font-semibold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>원</span>
                             </div>
                         </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-[12px]">
+                        <span className={fieldLabelClassName}>회당 단가</span>
+                        <span className={`font-extrabold ${bodySmallClassName} text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>{Number(values.price) > 0 && Number(values.lessonCount) > 0 ? `${formatNumber(Math.round(values.price / values.lessonCount))}원` : '-'}</span>
                     </div>
 
                     <div>

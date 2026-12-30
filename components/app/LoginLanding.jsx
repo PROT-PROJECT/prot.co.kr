@@ -10,7 +10,7 @@ import {labelClassName, primaryButtonClassName} from "@/components/app/commonCla
 // 로그인 글자는 Figma 에 연결이 없지만, 로그인(1:4790)으로 들어오는 연결이 어디에도 없어 이 글자로 로그인 화면에 간다 (퍼블리싱 결정.md)
 // signUpPath: [휴대폰 번호로 시작하기], signInPath: [로그인]. redirect: 로그인 뒤 돌아갈 주소로 로그인 화면에만 넘긴다 (가입은 끝나면 정해진 다음 단계로 간다)
 // children: 휴대폰 버튼 위의 간편 로그인 버튼과 안내
-export default function LoginLanding({signUpPath, signInPath, redirect, children}) {
+export default function LoginLanding({signUpPath, signInPath, redirect, phoneBadge = null, children}) {
     const signInHref = typeof redirect === 'string' ? `${signInPath}?redirect=${encodeURIComponent(redirect)}` : signInPath;
 
     return (
@@ -30,8 +30,9 @@ export default function LoginLanding({signUpPath, signInPath, redirect, children
             <div className="mt-auto flex flex-col gap-[10px]">
                 {children}
                 {/* 누르면 회원가입(1:3717)으로 간다 */}
-                <Link href={signUpPath} className={`h-[52px] w-full ${primaryButtonClassName} ${labelClassName}`}>
+                <Link href={signUpPath} className={`relative h-[52px] w-full ${primaryButtonClassName} ${labelClassName}`}>
                     휴대폰 번호로 시작하기
+                    {phoneBadge}
                 </Link>
                 <p className="pt-[4px] text-center text-[14px] leading-[20px]">
                     <span className="font-normal text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">기존에 가입하셨나요? </span>

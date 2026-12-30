@@ -86,18 +86,22 @@ const getStartRecord = (exercise, routine) => {
 // lessonId: 수업 번호, mode: new(작성), edit(수정)
 export default function LessonJournalForm({lessonId, mode}) {
     const queryClient = useQueryClient();
-    // 받아 둔 수업이 있으면 다시 받기에 실패해도 오류 화면으로 옮기지 않는다 (쓰던 일지가 사라진다)
-    const {data: lesson, isError, isFetchedAfterMount} = useTrainerLessonQuery(lessonId, {
-        queryFn: () => trainerLessonsApi.show(lessonId, {skipErrorPage: queryClient.getQueryData(trainerLessonQueryKey(lessonId)) !== undefined}).then(response => response.data.data),
+    const getUpdatedAt = () => queryClient.getQueryState(trainerLessonQueryKey(lessonId))?.dataUpdatedAt ?? 0;
+    // 이 시각 뒤에 받은 값으로만 폼을 연다. 작성은 받아 둔 값이 있으면 바로 열고,
+    // 수정은 저장한 값으로 칸을 채우므로 이 화면에서 새로 받은 뒤에 연다 (예전 값을 저장하면 최신 일지를 덮는다)
+    const [staleUpdatedAt] = useState(() => (mode === 'edit' ? getUpdatedAt() : 0));
+    const {data: lesson, isError, dataUpdatedAt} = useTrainerLessonQuery(lessonId, {
+        // 폼을 연 뒤에는 다시 받기에 실패해도 오류 화면으로 옮기지 않는다 (쓰던 일지가 사라진다)
+        queryFn: () => trainerLessonsApi.show(lessonId, {skipErrorPage: getUpdatedAt() !== staleUpdatedAt}).then(response => response.data.data),
     });
     const journalHref = `/trainer/lessons/${lessonId}/journal`;
 
-    // 남의 수업처럼 서버가 거절하면 그 문구가 알림으로 뜨고, 닫기로 나갈 수 있게 머리줄만 둔다
-    // 받아 둔 수업이 있으면 다시 받기에 실패해도 쓰던 일지를 내리지 않는다
-    if (isError && lesson === undefined) return <JournalHeader title={modes[mode].title} journalHref={journalHref}/>;
-    if (lesson === undefined || (mode === 'edit' && !isFetchedAfterMount)) return <LessonJournalFormSkeleton mode={mode} journalHref={journalHref}/>;
+    if (lesson !== undefined && dataUpdatedAt !== staleUpdatedAt) return <LessonJournalFields lesson={lesson} lessonId={lessonId} mode={mode} journalHref={journalHref}/>;
 
-    return <LessonJournalFields lesson={lesson} lessonId={lessonId} mode={mode} journalHref={journalHref}/>;
+    // 남의 수업처럼 서버가 거절하면 그 문구가 알림으로 뜨고, 닫기로 나갈 수 있게 머리줄만 둔다
+    if (isError) return <JournalHeader title={modes[mode].title} journalHref={journalHref}/>;
+
+    return <LessonJournalFormSkeleton mode={mode} journalHref={journalHref}/>;
 }
 
 // 제목 줄. 시계 아이콘은 children 으로 받는다
@@ -243,7 +247,8 @@ function LessonJournalFields({lesson, lessonId, mode, journalHref}) {
         setReview(values.review);
         setLinkUrl(values.linkUrl);
         // 불러온 내용은 이미 저장돼 있어 고치지 않고 나가면 묻지 않는다
-        setSavedSnapshot(JSON.stringify(toJournalParams(values)));
+        // 링크가 없는 임시저장이면 지금 붙인 링크는 저장 전일 수 있어 저장 기록의 링크는 직전 값을 둔다
+        setSavedSnapshot(snapshot => JSON.stringify({...toJournalParams(values), link_url: 'link_url' in draft.content ? draft.content.link_url : JSON.parse(snapshot).link_url}));
         setIsDraftSheetOpen(false);
     };
 

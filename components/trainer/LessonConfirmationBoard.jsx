@@ -15,29 +15,48 @@ import {
     secondaryTextClassName,
 } from "@/components/trainer/LessonRecordParts";
 import {LessonStatus} from "@/enums/statuses";
-import {PtCancelPolicy} from "@/enums/types";
+import {LessonRecordStatus, PtCancelPolicy} from "@/enums/types";
+import useAuth from "@/hooks/useAuth";
 import {trainerLessonQueryKey} from "@/hooks/useTrainerLessonQuery";
 import trainerLessonConfirmationsApi from "@/lib/api/trainer/trainerLessonConfirmationsApi";
 import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
-import {formatBookingTimeRange, formatCancelPolicy, formatMonthDay, formatMonthDayWeekday, formatTime} from "@/lib/util/utils";
+import {formatBookingTimeRange, formatCancelPolicy, formatMonthDay, formatTime} from "@/lib/util/utils";
 
-// 수업 확인 현황 (Figma 수업 확인 현황). 행을 누르면 상태별 창을 연다 (Figma 16 수업 확인, 노쇼, 회차 복구, 24 기한 후 취소, 센터 확인 결과)
+// 수업 확인 현황 (Figma 1876:29723, 내 PT 정산의 버튼으로 들어온다). 행을 누르면 상태별 창이나 일지 화면을 연다 (Figma 16 수업 확인, 노쇼, 회차 복구, 24 기한 후 취소, 센터 확인 결과)
+// 진행 확인이 필요한 지난 수업은 지난 수업 기록(GET /api/trainer/lesson-records)에서 가져와 함께 보여 준다
 // 마감 뒤 취소, 노쇼로 차감한 수업은 사유를 남기고 회차를 복구한다. ?lesson_id= 로 들어오면 그 수업의 차감 내역을 연다
-const confirmStatusLabels = {PENDING: '확인 대기', CONFIRMED: '회원 확인', DISPUTED: '정산 보류', AUTO_CONFIRMED: '자동 완료'};
+const confirmStatusLabels = {PENDING: '확인 대기', CONFIRMED: '회원 확인', DISPUTED: '센터 확인 중', AUTO_CONFIRMED: '자동 완료'};
 
 // 센터가 미진행으로 처리한 수업 모양. 지금 서버는 그때 확인 상태를 지워 목록에 오지 않는다 (서버가 판정 결과를 남기면 보인다)
 const isRejectedByCenter = lesson => lesson.member_confirm_status === 'DISPUTED' && lesson.status === LessonStatus.CANCELED;
 
+// 예약 시간이 지나도록 시작하지 않은 수업 (지난 수업 기록의 진행 확인 필요)
+const isMissed = lesson => lesson.record_status === LessonRecordStatus.UNCONFIRMED;
+// 끝냈지만 일지를 보내지 않아 자동 완료 시각이 없는 수업
+const isUnsent = lesson => lesson.restored_at === null && lesson.is_late_canceled !== 1 && lesson.member_confirm_status === 'PENDING' && !lesson.member_confirm_due_at;
+
 const getStatusLabel = lesson => {
+    if (isMissed(lesson)) return '진행 확인 필요';
     if (lesson.restored_at !== null) return '회차 복구';
-    if (lesson.is_late_canceled === 1) return lesson.is_no_show === 1 ? '노쇼' : '마감 뒤 취소';
+    if (lesson.is_late_canceled === 1) return lesson.is_no_show === 1 ? '노쇼' : '기한 후 취소';
     if (isRejectedByCenter(lesson)) return '미수강 확인';
+    if (isUnsent(lesson)) return '전달 대기';
     return confirmStatusLabels[lesson.member_confirm_status];
 };
 
-// 일지를 아직 보내지 않은 확인 대기(마감 시각 없음)는 열 창이 없다
-const isOpenable = lesson => lesson.restored_at === null && (lesson.is_late_canceled === 1 || lesson.member_confirm_status === 'DISPUTED'
-    || (lesson.member_confirm_status === 'PENDING' && Boolean(lesson.member_confirm_due_at)));
+// 카드 아랫줄. 수업별 정산 금액은 서버가 알려 주지 않아 '-' 다
+const getCardDetail = lesson => {
+    if (isMissed(lesson)) return `${formatBookingTimeRange(lesson)} · 수업 일지 작성 또는 노쇼 처리`;
+    if (lesson.restored_at !== null) return `회차 복구 · ${lesson.restore_reason ?? '-'}`;
+    if (lesson.is_late_canceled === 1) return `${formatBookingTimeRange(lesson)} · 1회 차감`;
+    if (isRejectedByCenter(lesson)) return '수업 미진행 · 차감 없음';
+    if (isUnsent(lesson)) return '일지를 아직 보내지 않았어요 · 보내기 ›';
+    if (lesson.member_confirm_status === 'PENDING') return `${formatDateAndTime(lesson.member_confirm_due_at)} 자동 완료 예정`;
+    if (lesson.member_confirm_status === 'DISPUTED') return '미수강 접수 · 차감 및 정산 보류';
+    return `${lesson.pt_ticket?.name ?? 'PT'} · 정산 반영 -원`;
+};
+
+const isOpenable = lesson => isMissed(lesson) || (lesson.restored_at === null && (lesson.is_late_canceled === 1 || lesson.member_confirm_status === 'DISPUTED' || lesson.member_confirm_status === 'PENDING'));
 
 const getCancelRuleLabel = center => {
     if (!center?.booking_cancel_policy) return '-';
@@ -85,6 +104,11 @@ export default function LessonConfirmationBoard() {
         queryKey: ['trainer', 'lesson-confirmations'],
         queryFn: () => trainerLessonConfirmationsApi.index().then(response => response.data.data),
     });
+    const {data: records} = useQuery({
+        queryKey: ['trainer', 'lesson-records', 'confirmations'],
+        queryFn: () => trainerLessonsApi.records({page: 1}).then(response => response.data.data),
+    });
+    const center = useAuth('trainer').user?.center;
 
     const openSheet = (name, nextLesson) => {
         turnRef.current += 1;
@@ -150,6 +174,8 @@ export default function LessonConfirmationBoard() {
     });
 
     const openLesson = async item => {
+        if (isMissed(item)) return router.push(`/trainer/lessons/records/write?lesson_ids=${item.id}`);
+        if (isUnsent(item)) return router.push(`/trainer/lessons/${item.id}/journal`);
         const turn = ++turnRef.current;
         if (item.is_late_canceled === 1) return openSheet('detail', item);
         if (isRejectedByCenter(item)) return openSheet('result', item);
@@ -166,6 +192,18 @@ export default function LessonConfirmationBoard() {
         openConfirmState(`${item.center_user.name} 회원 · ${formatDateAndTime(detail?.journal?.written_at)} 일지 전달\n${formatDateAndTime(item.member_confirm_due_at)}까지 응답이 없으면\n수업이 자동 완료되고 1회가 차감돼요.`, '회원 확인을 기다리고 있어요');
     };
 
+    // 달마다 묶어 최근 수업부터 보여 준다
+    const items = [...(records ?? []).filter(isMissed), ...(lessons ?? [])]
+        .sort((a, b) => new Date(b.scheduled_started_at) - new Date(a.scheduled_started_at));
+    // Object.groupBy 는 예전 웹뷰에 없다
+    const months = items.reduce((groups, item) => {
+        const date = new Date(item.scheduled_started_at);
+        const month = `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
+        (groups[month] ??= []).push(item);
+        return groups;
+    }, {});
+    const confirmHours = center?.lesson_confirm_hours ?? 24;
+
     const remaining = lesson?.pt_ticket?.remaining_count;
     const isNoShow = lesson?.is_no_show === 1;
     // 차감 당시 남은 횟수는 서버에 없다 (remaining 은 지금 값)
@@ -174,24 +212,32 @@ export default function LessonConfirmationBoard() {
 
     return (
         <>
-            {lessons !== undefined && lessons.length === 0 && <EmptyNotice className="mx-[19px] mt-[24px]">확인할 수업이 없어요</EmptyNotice>}
-            <ul className="mt-[16px] flex flex-col gap-[8px] px-[19px]">
-                {(lessons ?? []).map(item => (
-                    <li key={item.id} className="rounded-[18px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] p-[16px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]">
-                        <button type="button" disabled={!isOpenable(item)} onClick={() => openLesson(item)} className="block w-full cursor-pointer text-left disabled:cursor-default">
-                            <span className="flex items-start justify-between gap-[12px]">
-                                <span className={`min-w-0 font-bold wrap-anywhere ${bodySmallClassName} ${primaryTextClassName}`}>{`${item.center_user.name} 회원`}</span>
-                                <span className={`flex-none font-semibold ${bodySmallClassName} ${secondaryTextClassName}`}>{getStatusLabel(item)}</span>
-                            </span>
-                            <span className={`mt-[2px] block ${bodySmallClassName} ${secondaryTextClassName}`}>{`${formatMonthDayWeekday(item.scheduled_started_at)} ${formatBookingTimeRange(item)}`}</span>
-                            {item.restore_reason !== null && <span className={`mt-[4px] block wrap-anywhere ${bodySmallClassName} ${secondaryTextClassName}`}>{`복구 사유: ${item.restore_reason}`}</span>}
-                        </button>
-                        {item.is_restorable === 1 && (
-                            <button type="button" onClick={() => openSheet('restore', item)} className={`mt-[10px] !h-[40px] w-full ${recordSecondaryButtonClassName}`}>회차 복구</button>
-                        )}
-                    </li>
+            <div className="mt-[24px] flex flex-col px-[20px] pb-[24px]">
+                {lessons !== undefined && records !== undefined && items.length === 0 && <EmptyNotice>확인할 수업이 없어요</EmptyNotice>}
+                {Object.entries(months).map(([month, monthItems], index) => (
+                    <section key={month} className={index === 0 ? '' : 'mt-[24px]'}>
+                        <h2 className={`font-extrabold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>{month}</h2>
+                        {index === 0 && <p className={`mt-[8px] ${bodySmallClassName} ${secondaryTextClassName}`}>{`회원이 수강을 확인하거나 일지 전달 후 ${confirmHours}시간이 지나면 수업이 완료되고 1회가 차감돼요.`}</p>}
+                        <ul className="mt-[14px] flex flex-col gap-[10px]">
+                            {monthItems.map(item => (
+                                <li key={item.id} className={recordCardClassName}>
+                                    <button type="button" disabled={!isOpenable(item)} onClick={() => openLesson(item)} className="block w-full cursor-pointer text-left disabled:cursor-default">
+                                        <span className="flex items-center justify-between gap-[12px]">
+                                            <span className={`min-w-0 wrap-anywhere ${bodySmallClassName} ${secondaryTextClassName}`}>{`${formatMonthDay(item.scheduled_started_at)} · ${item.center_user.name}`}</span>
+                                            <span className={`flex-none font-bold ${bodySmallClassName} ${isMissed(item) ? brandTextClassName : primaryTextClassName}`}>{getStatusLabel(item)}</span>
+                                        </span>
+                                        <span className={`mt-[6px] block wrap-anywhere ${bodySmallClassName} ${secondaryTextClassName}`}>{getCardDetail(item)}</span>
+                                    </button>
+                                    {item.is_restorable === 1 && (
+                                        <button type="button" onClick={() => openSheet('restore', item)} className={`mt-[10px] !h-[40px] w-full ${recordSecondaryButtonClassName}`}>회차 복구</button>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
                 ))}
-            </ul>
+                <button type="button" onClick={() => router.push('/trainer/mypage/settlement')} className={`mt-[10px] w-full !flex-none ${recordPrimaryButtonClassName}`}>정산 내역 보기</button>
+            </div>
 
             <TitledBottomSheet isOpen={sheet === 'detail'} onClose={() => setSheet(null)} title={isNoShow ? '노쇼 처리 내역' : '기한 후 취소'} description={lesson === null ? '' : formatLessonLine(lesson)}>
                 <div className="flex flex-col gap-[10px] px-[22px] pt-[19px]">

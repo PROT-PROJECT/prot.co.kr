@@ -3,12 +3,12 @@
 import {useMutation} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
 import UsageEndedLabel from "@/components/trainer/UsageEndedLabel";
 import {bodySmallClassName, primaryTextClassName} from "@/components/trainer/trainerClassNames";
 import useReloadTrainerCenterData from "@/hooks/useReloadTrainerCenterData";
 import useTrainerCenterTrainersQuery from "@/hooks/useTrainerCenterTrainersQuery";
 import trainerCentersApi from "@/lib/api/trainer/trainerCentersApi";
-import {showConfirm} from "@/lib/util/dialog";
 
 /*
  * 트레이너앱 헬스장 관리의 근무 센터 목록과 삭제하기 (02 화면별 API 87)
@@ -38,16 +38,15 @@ export default function TrainerGymList() {
         onSuccess: reloadTrainerCenterData,
     });
 
-    const confirmDelete = async (centerTrainer) => {
-        const isConfirmed = await showConfirm({
-            title: '헬스장을 삭제할까요?',
-            description: `${centerTrainer.center.name}에서 더 이상 근무하지 않는 것으로 바뀌어요. 다시 일하게 되면 [헬스장 추가하기] 버튼으로 추가해주세요.`,
-            confirmLabel: '삭제하기',
-            isDestructive: true,
-        });
-
-        if (isConfirmed) deleteMutation.mutate(centerTrainer.id);
-    };
+    // 확인 창은 Figma 09 근무 센터 · 연결 해제
+    const {openDialog, dialogProps} = useTrainerDialog();
+    const confirmDelete = (centerTrainer) => openDialog({
+        title: '센터 연결을 해제할까요?',
+        description: `${centerTrainer.center.name}의 회원과 수업 일정을\n이 계정에서 더 이상 볼 수 없어요.`,
+        confirmLabel: '연결 해제',
+        cancelLabel: '취소',
+        onConfirm: () => deleteMutation.mutate(centerTrainer.id),
+    });
 
     if (isLoading) {
         return (
@@ -68,6 +67,7 @@ export default function TrainerGymList() {
     if (centerTrainers.length === 0) return <EmptyNotice className="mt-[10px] ml-[8px]">근무 중인 헬스장이 없어요</EmptyNotice>;
 
     return (
+        <>
         <ul className={listClassName}>
             {centerTrainers.map(centerTrainer => (
                 <li key={centerTrainer.id} className={rowClassName}>
@@ -89,5 +89,7 @@ export default function TrainerGymList() {
                 </li>
             ))}
         </ul>
+        <TrainerDialog {...dialogProps}/>
+        </>
     );
 }

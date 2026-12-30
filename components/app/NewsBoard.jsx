@@ -5,7 +5,7 @@ import {FormatNoticeType, NoticeType} from "@/enums/types";
 
 // 소식 화면의 안쪽 탭(전체, 공지사항, 이벤트)과 탭별 내용. 회원앱 소식과 트레이너앱 헬스장 소식이 같이 쓴다
 // Figma 소식 전체(1:4875), 소식 공지사항(1:4984), 소식 이벤트(1:5090) 는 같은 화면에서 탭만 다르게 고른 모습이다
-// 시안의 FAQ 탭은 서버에 FAQ 가 없어 그리지 않는다
+// 시안의 FAQ 탭은 서버에 FAQ 가 없어 트레이너앱만 눌리지 않는 자리로 그리고, 회원앱은 그리지 않는다
 // Figma 프로토타입에 탭끼리의 연결은 없다. 시안에 선택, 비선택 모습이 모두 있어서 눌러 고를 수 있게 한다
 // 고른 탭은 주소(?type=NOTICE, ?type=EVENT, 전체는 없음)에 둬서 뒤로가기, 새로고침에도 유지한다. 탭 값이 공지 종류(NoticeType)라 form 을 그대로 소식 목록 API 에 넘긴다 (13 프론트 연동 7)
 // 탭 내용은 두 앱의 소식(components/app/NewsNoticeBoard)이 탭 줄(NewsTabList)과 탭 내용 자리(newsLayouts)를 같이 쓰고 공지 API 로 그린다
@@ -27,17 +27,20 @@ const tabs = [
 export const newsLayouts = {
     user: {
         listClassName: 'h-[37px] pl-[32.5px]',
-        tabClassNames: {'': 'w-[34px]', [NoticeType.NOTICE]: 'ml-[27px] w-[66px]', [NoticeType.EVENT]: 'ml-[7.19px] w-[66px]'},
+        tabClassNames: {'': 'flex-none w-[34px]', [NoticeType.NOTICE]: 'flex-none ml-[27px] w-[66px]', [NoticeType.EVENT]: 'flex-none ml-[7.19px] w-[66px]'},
         // 밑줄은 탭 줄 아래 테두리(0.667px)를 덮는다
         underlineClassName: '-bottom-[0.667px]',
         allBannerClassName: 'mt-[17px]',
         noticeListClassName: 'mt-[23px]',
         typeTabBannerClassName: 'mt-[24px]',
         showBannerIndicators: true,
+        // 시안의 FAQ 탭. 서버에 FAQ 가 없어 누를 수 없는 자리만 둔다
+        disabledTabLabel: 'FAQ',
     },
     trainer: {
-        listClassName: 'mx-[20px] h-[37.33px] pl-[12px]',
-        tabClassNames: {'': 'w-[37px]', [NoticeType.NOTICE]: 'ml-[25.39px] w-[66px]', [NoticeType.EVENT]: 'ml-[7.3px] w-[66px]'},
+        listClassName: 'mx-[20px] h-[37.33px]',
+        tabClassNames: {'': 'flex-1', [NoticeType.NOTICE]: 'flex-1', [NoticeType.EVENT]: 'flex-1'},
+        disabledTabLabel: 'FAQ',
         // 밑줄은 탭 줄 아래 테두리(0.667px)보다 0.34px 아래까지 그린다
         underlineClassName: '-bottom-[1.01px]',
         allBannerClassName: 'mt-[16.67px]',
@@ -47,7 +50,7 @@ export const newsLayouts = {
     },
 };
 
-const tabClassName = 'relative flex flex-none cursor-pointer justify-center pt-[10px] whitespace-nowrap text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
+const tabClassName = 'relative flex cursor-pointer justify-center pt-[10px] whitespace-nowrap text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 const selectedTabClassName = 'font-bold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 const otherTabClassName = 'font-medium text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
@@ -76,9 +79,8 @@ export function NewsTabList({variant, selectedType, onSelectTab}) {
                     </button>
                 );
             })}
-            {/* 시안의 FAQ 탭. 서버에 FAQ 가 없어 누를 수 없는 자리만 둔다 */}
-            {variant === 'user' && (
-                <button type="button" role="tab" aria-selected={false} disabled className={`${tabClassName} ml-[27px] w-[34px] opacity-40 ${otherTabClassName} cursor-default`}>FAQ</button>
+            {layout.disabledTabLabel && (
+                <button type="button" role="tab" aria-selected={false} disabled className={`${tabClassName} flex-1 !cursor-default opacity-40 ${otherTabClassName}`}>{layout.disabledTabLabel}</button>
             )}
         </div>
     );

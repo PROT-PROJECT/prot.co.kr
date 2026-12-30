@@ -23,6 +23,13 @@ export const notificationSettingSources = {
 
 const pushPermissionQueryKey = ['device-push-permission'];
 
+// 트레이너앱 Figma 알림설정_트레이너의 이름. 나머지는 FormatNotificationSettingType 그대로다
+const trainerLabels = {
+    [NotificationSettingType.NEWS]: '소식·공지',
+    [NotificationSettingType.PROMOTION]: '프로티 소식 받기 (광고)',
+    [NotificationSettingType.MESSAGE]: '회원 메시지',
+};
+
 const skeletonRowCount = 6;
 
 const promotionRowIndex = 2;
@@ -143,7 +150,7 @@ export default function NotificationSettingList({variant}) {
                     return (
                         <NotificationSettingRow
                             key={setting.type}
-                            label={FormatNotificationSettingType[setting.type]}
+                            label={(variant === 'trainer' && trainerLabels[setting.type]) || FormatNotificationSettingType[setting.type]}
                             isEnabled={isEnabled}
                             disabled={isPending}
                             onToggle={() => changeSetting({type: setting.type, is_enabled: isShownEnabled ? 0 : 1})}
