@@ -80,7 +80,7 @@ export default function DashboardTimetableCard() {
                 <h2 className={`min-w-0 truncate font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>트레이너 일일 PT 시간표</h2>
                 {isLoading && <Skeleton className="mt-[7px] h-[14px] w-[110px] flex-none rounded-[4px]"/>}
                 {data !== undefined && (
-                    <p className={`mt-[4px] flex-none font-semibold whitespace-nowrap ${labelClassName} ${primaryTextClassName}`}>{`수업 트레이너 ${data.trainers.filter(trainer => trainer.lessons.length > 0).length}명 · PT ${data.lesson_count}건`}</p>
+                    <p className={`mt-[4px] flex-none font-semibold whitespace-nowrap ${labelClassName} ${primaryTextClassName}`}>{`소속 ${data.trainer_count}명 · 수업 트레이너 ${data.trainers.filter(trainer => trainer.lessons.length > 0).length}명 · PT ${data.lesson_count}건`}</p>
                 )}
             </div>
 

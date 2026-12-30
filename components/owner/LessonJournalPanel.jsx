@@ -8,7 +8,7 @@ import useLinkPreviewQuery from "@/hooks/useLinkPreviewQuery";
 import {detailBox} from "@/components/app/DialogHost";
 import {FormatBodyPart} from "@/enums/types";
 import ownerLessonsApi from "@/lib/api/owner/ownerLessonsApi";
-import {formatMonthDay, formatNumber, formatWorkoutWeight} from "@/lib/util/utils";
+import {formatHourMinutes, formatMonthDay, formatNumber, formatWorkoutWeight} from "@/lib/util/utils";
 
 // 대표 웹 수업일지 창 (Figma 14 수업일지 / 회차 상세). 대시보드, 트레이너 관리, 회원 상세가 같이 쓴다
 // 회원에게 보내기 전 일지는 서버가 내용을 내려주지 않는다
@@ -27,19 +27,23 @@ export default function LessonJournalPanel({isOpen, onClose, lessonId, onMember 
     const journal = isLoaded && lesson.journal?.written_at ? lesson.journal : null;
     const exerciseLines = journal?.exercises.filter(exercise => exercise.best_set).map(exercise => `${exercise.exercise.name} · ${formatWorkoutWeight(exercise.best_set.weight)} × ${exercise.best_set.reps}회 × ${exercise.sets?.length ?? 0}세트`).join('\n');
     const totalVolume = journal?.exercises.flatMap(exercise => exercise.sets ?? []).reduce((sum, set) => sum + set.weight * set.reps, 0);
+    // 시안에 없지만 원래 있던 값: 트레이너, 운동 시간, 세트 기록이 없는 운동
+    const trainerLine = isLoaded ? [`${lesson.trainer.name} 트레이너`, lesson.duration_minutes !== null && `운동 ${formatHourMinutes(lesson.duration_minutes)}`].filter(Boolean).join(' · ') : null;
+    const unrecorded = journal?.exercises.filter(exercise => !exercise.best_set).map(exercise => exercise.exercise.name).join(', ');
     const summary = journal === null
         ? '아직 작성되지 않은 수업일지예요'
         : [formatMonthDay(lesson.scheduled_started_at), journal.body_part && FormatBodyPart[journal.body_part], totalVolume > 0 && `총 ${formatNumber(totalVolume)}kg`].filter(Boolean).join(' · ');
 
     return (
         <ConfirmModal isOpen={isOpen && isLoaded} onClose={onClose} title={isLoaded ? `${lesson.center_user.name} 회원 · ${lesson.round}회차` : ''} description={isLoaded ? summary : null} cancelLabel={null} confirmLabel="회원 상세로" onConfirm={() => onMember(lesson)}>
-            {detailBox(exerciseLines)}
+            {detailBox([exerciseLines, unrecorded && `세트 기록 없음 · ${unrecorded}`].filter(Boolean).join('\n'))}
+            {isLoaded && <p className="w-full text-[length:var(--prot-bodysmall-fontsize)] text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{trainerLine}</p>}
             {/* 시안에 없는 값. 원래 있던 정보라 아래에 둔다 (예비 시안). 길면 여기만 굴린다 */}
             {journal !== null && (
                 <div className="flex max-h-[30vh] w-full flex-col gap-[8px] overflow-y-auto">
                     {detailBox([
                         ...journal.exercises.filter(exercise => exercise.comment).map(exercise => `${exercise.exercise.name} 코멘트 · ${exercise.comment}`),
-                        journal.review && `오늘 총평 · ${journal.review}`,
+                        journal.review && `오늘 총평 (${formatMonthDay(journal.written_at)}) · ${journal.review}`,
                     ].filter(Boolean).join('\n'))}
                     {journal.link_url && <JournalAttachment lessonId={lesson.id} linkUrl={journal.link_url}/>}
                 </div>

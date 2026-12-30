@@ -12,7 +12,8 @@ import useQueryForm from "@/hooks/useQueryForm";
 import ownerSubscriptionApi from "@/lib/api/owner/ownerSubscriptionApi";
 import {FormatSubscriptionPaymentStatus, SubscriptionPaymentStatus} from "@/enums/statuses";
 import {EMPTY_CELL_LABEL} from "@/lib/util/constants";
-import {formatDate, formatListCountLabel, formatNumber} from "@/lib/util/utils";
+import {formatDate, formatDateRange, formatListCountLabel, formatNumber} from "@/lib/util/utils";
+import {getCardText} from "@/components/owner/ownerBilling";
 import {
     bodySmallClassName,
     borderColorClassName,
@@ -102,7 +103,12 @@ export default function BillingPaymentBoard() {
 
                     {!isListLoading && payments !== null && payments.map(payment => (
                         <div key={payment.id} role="row" className={rowClassName}>
-                            <span role="cell" className={`${cellClassName} tabular-nums ${secondaryTextClassName}`}>{formatDate(payment.paid_at ?? payment.created_at, '.')}</span>
+                            <span role="cell" className={`${cellClassName} tabular-nums ${secondaryTextClassName}`}>
+                                <span className="block">{formatDate(payment.paid_at ?? payment.created_at, '.')}</span>
+                                {/* 시안에 없는 이용 기간과 결제 카드 (예비 시안) */}
+                                <span className={`block break-keep ${captionClassName} ${tertiaryTextClassName}`}>{formatDateRange(payment.period_started_on, payment.period_ended_on, '.')}</span>
+                                <span className={`block break-keep ${captionClassName} ${tertiaryTextClassName}`}>{getCardText(payment)}</span>
+                            </span>
                             <span role="cell" className={`${cellClassName} font-extrabold tabular-nums wrap-anywhere ${primaryTextClassName}`}>
                                 <span className="block">{payment.paid_at === null ? EMPTY_CELL_LABEL : `${formatNumber(getPaidAmount(payment))}원`}</span>
                                 {payment.status === SubscriptionPaymentStatus.REFUNDED && (
