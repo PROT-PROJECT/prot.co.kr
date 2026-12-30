@@ -161,6 +161,7 @@ export default function InquiryPanel() {
                                             <button
                                                 type="button"
                                                 aria-current={isSelected ? 'true' : undefined}
+                                                title={inquiry.title}
                                                 onClick={() => setForm({inquiry_id: String(inquiry.id)})}
                                                 className={`cursor-pointer ${inquiryRowClassName}`}
                                             >

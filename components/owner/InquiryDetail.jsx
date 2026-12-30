@@ -71,7 +71,7 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
                 {isSuccess ? (
                     <>
                         <p className="ml-[0.39px] truncate text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] font-extrabold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{authorName}</p>
-                        <p className={`mt-[-0.19px] ml-[0.14px] ${bodySmallClassName} font-normal text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>
+                        <p title={formatMonthDayTime(inquiry.created_at)} className={`mt-[-0.19px] ml-[0.14px] ${bodySmallClassName} font-normal text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>
                             문의 유형 / {FormatInquiryType[inquiry.type]} · {formatReceivedTime(inquiry.created_at)} 접수
                         </p>
 

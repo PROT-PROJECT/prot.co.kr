@@ -75,7 +75,8 @@ export default function DashboardTimetableCard() {
     return (
         // Figma 카드는 다른 대시보드 카드와 달리 16px 모서리에 border default 테두리, 그림자가 없다
         <section className="flex min-w-0 flex-col rounded-[16px] border border-[var(--prot-color-border-default)] bg-[var(--prot-color-surface-default)] pt-[15px] pr-[23px] pb-[17px] pl-[21px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-background-secondary)]">
-            <div className="flex items-start justify-between gap-[12px]">
+            {/* 좁은 창에서는 오른쪽 문구가 다음 줄로 내려간다 */}
+            <div className="flex flex-wrap items-start justify-between gap-x-[12px]">
                 <h2 className={`min-w-0 truncate font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>트레이너 일일 PT 시간표</h2>
                 {isLoading && <Skeleton className="mt-[7px] h-[14px] w-[110px] flex-none rounded-[4px]"/>}
                 {data !== undefined && (

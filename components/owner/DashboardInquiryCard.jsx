@@ -28,6 +28,8 @@ const inquirySource = {
         id: inquiry.id,
         name: getInquiryAuthorName(inquiry),
         tag: FormatInquiryType[inquiry.type],
+        // 줄에는 제목이 없어 '확인'에 올려 보면 알 수 있게 한다
+        title: inquiry.title,
         time: formatReceivedTime(inquiry.created_at),
         isUnanswered: inquiry.status === InquiryStatus.PENDING,
     })),

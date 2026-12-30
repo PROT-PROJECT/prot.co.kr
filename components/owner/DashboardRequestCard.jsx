@@ -144,7 +144,7 @@ function RequestCardView({header, emptyText, confirmHrefPrefix, onConfirm, viewA
                             </div>
                             <p className="mt-[22.5px] flex-none text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] font-normal whitespace-nowrap text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]">{row.time}</p>
                             {confirmHrefPrefix ? (
-                                <Link href={`${confirmHrefPrefix}${row.id}`} scroll={false} className={confirmClassName}>확인</Link>
+                                <Link href={`${confirmHrefPrefix}${row.id}`} scroll={false} title={row.title} aria-label={row.title && `확인 ${row.title}`} className={confirmClassName}>확인</Link>
                             ) : (
                                 <button type="button" aria-haspopup="dialog" onClick={() => onConfirm(row)} className={confirmClassName}>확인</button>
                             )}
