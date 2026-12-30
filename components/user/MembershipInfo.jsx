@@ -1,12 +1,15 @@
 'use client';
 
+import {useEffect} from "react";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import {useQuery} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import UserEmptyState from "@/components/user/UserEmptyState";
 import useCurrentMembershipQuery from "@/hooks/useCurrentMembershipQuery";
 import ptTicketsApi from "@/lib/api/ptTicketsApi";
+import {showConfirm} from "@/lib/util/dialog";
 import {countDaysBetween, formatDate} from "@/lib/util/utils";
 
 // 회원권정보_회원(1:5260) 의 잔여 PT 카드와 이용 중인 회원권 카드 (04 화면별 API)
@@ -51,6 +54,20 @@ const usePtTicketQuery = () => useQuery({
 export default function MembershipInfo() {
     const {data: ptTicket} = usePtTicketQuery();
     const {data: membership} = useCurrentMembershipQuery({skipAlert: true});
+    const router = useRouter();
+    const expiredCenterName = membership && membership.is_active === 0 ? membership.center.name : null;
+
+    // 가장 늦게 끝나는 회원권이 끝났으면 화면을 열 때 알려 준다 (1836:28555 회원권 정보 / 만료)
+    useEffect(() => {
+        if (expiredCenterName === null) return;
+        showConfirm({
+            title: '회원권 이용 기간이 끝났어요',
+            description: `${expiredCenterName} 회원권이 만료됐어요.\n연장을 원하시면 센터에 문의해 주세요.`,
+            cancelLabel: '닫기', confirmLabel: '센터에 문의',
+        }).then(isAsking => {
+            if (isAsking) router.push('/mypage/inquiry');
+        });
+    }, [expiredCenterName, router]);
 
     if (ptTicket === null && membership === null) {
         return <UserEmptyState className="mt-[150px]" title="이용 중인 회원권이 없어요" description={'이미 등록한 회원권이 보이지 않는다면\n센터에 문의해 주세요.'} actionLabel="센터에 문의" href="/mypage/inquiry"/>;
