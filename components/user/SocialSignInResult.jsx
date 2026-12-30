@@ -167,7 +167,7 @@ export default function SocialSignInResult({provider}) {
     if (failure !== null && isTrainer && !isLinking) {
         return <TrainerDialog isOpen onClose={() => {}} dialog={{
             title: '인증을 마치지 못했어요',
-            description: failure,
+            description: failure === failedMessage ? '잠시 후 다시 시도하거나 휴대전화 번호로\n로그인할 수 있어요.' : failure,
             confirmLabel: '다시 시도',
             cancelLabel: '다른 방법으로 로그인',
             onConfirm: () => startSocialLogin(provider, {trainer: true, contact: contactRef.current}),
