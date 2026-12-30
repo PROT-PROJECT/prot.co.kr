@@ -52,9 +52,9 @@ function Limits({limits}) {
 function Preview({preview}) {
     return (
         <>
-            <PauseBox title="만료일 변경 예정">
+            {preview.tickets.length > 0 && <PauseBox title="만료일 변경 예정">
                 {preview.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={`${shortDate(ticket.ended_on)} → ${shortDate(ticket.new_ended_on)}`}/>)}
-            </PauseBox>
+            </PauseBox>}
             <PauseBox title={preview.cancellations.length > 0 ? `자동 취소될 PT 예약 ${preview.cancellations.length}건` : '취소할 PT 예약이 없습니다'}>
                 {preview.cancellations.map(row => <PauseRow key={row.scheduled_started_at} label={`${shortDate(row.scheduled_started_at)} ${row.scheduled_started_at.slice(11, 16)}`} value={`${row.trainer_name} 트레이너`}/>)}
                 <p>휴회 기간에는 센터 출입과 수업 이용이 제한됩니다.</p>
