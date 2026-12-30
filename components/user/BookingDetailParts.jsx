@@ -45,7 +45,7 @@ const statusChipClassNames = {
  * PT 예약 한 건을 어떤 모습으로 그릴지 (예약 상세, 예약 관리, 예약 취소 화면). 화면 제목, 상태 칩, 큰 제목과 설명, 카드 섹션 제목과 모습(kind)
  *   pending: 승인 대기 (Figma 997:20072), confirmed: 확정이고 수업 전 (997:20176)
  *   승인된 신청도 대표 환불, 관리자 처리로 수업이 취소되거나 수업이 진행, 완료될 수 있어 수업 상태(lesson_status)로 나눈다
- *   rejected, canceled, lesson_canceled, in_progress, completed 는 Figma 에 없어 예약 상세 모양에 칩과 제목만 바꾼다 (정해야할것 회원-17)
+ *   lesson_canceled, in_progress, completed 는 Figma 에 없어 예약 상세 모양에 칩과 제목만 바꾼다 (정해야할것 회원-17)
  *   start_passed: 트레이너가 응답하지 않은 채 예약 시각이 지난 대기 신청(is_start_passed). 트레이너가 더 수락할 수 없어 승인 대기 대신 미승인으로 그린다.
  *     Figma 에 없는 상태라 같은 방식으로 칩과 제목만 바꾸고, 신청은 취소할 수 있다 (정해야할것 회원-17)
  */

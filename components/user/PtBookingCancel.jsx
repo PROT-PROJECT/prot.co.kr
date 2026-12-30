@@ -50,8 +50,11 @@ export default function PtBookingCancel({ptBookingId}) {
         mutationFn: () => ptBookingsApi.cancel(ptBookingId, {}, {skipErrorPage: true}),
         onSuccess: () => invalidatePtBookingSchedules(queryClient),
         onError: async (error) => {
-            refetch();
-            if (error.response && error.response.status < 500) return;
+            // 연결이 끊긴 때 다시 받으면 오류 화면으로 넘어가 창이 닫힌다. 다시 누를 때 cancel() 이 새로 받는다
+            if (error.response && error.response.status < 500) {
+                refetch();
+                return;
+            }
             // Figma '예약 취소 / 신청 처리 중' (1836:26494)
             const isConfirmed = await showConfirm({
                 title: '취소 결과를 확인해 주세요',
