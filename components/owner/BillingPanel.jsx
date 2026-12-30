@@ -16,7 +16,7 @@ import {getCardText, getChargeAmountOn, getLastUsedOn, getNextBillingOn, getRetr
 import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 import useOwnerSubscriptionQuery, {invalidateOwnerSubscription} from "@/hooks/useOwnerSubscriptionQuery";
 import ownerSubscriptionApi from "@/lib/api/owner/ownerSubscriptionApi";
-import {SubscriptionStatus} from "@/enums/statuses";
+import {SubscriptionPaymentStatus, SubscriptionStatus} from "@/enums/statuses";
 import {FormatSubscriptionEndReason} from "@/enums/types";
 import {EMPTY_CELL_LABEL, OWNER_BILLING_PATH, PROT_EMAIL, PROT_PHONE, TOSS_PAYMENT_CANCELED_CODES, TOSS_USER_CANCEL_CODE} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
@@ -270,6 +270,14 @@ export default function BillingPanel({cardReturn, className = ''}) {
     const badge = getSubscriptionBadge(subscription);
     const canChangeCard = hasPrice && (hasCard || needsCard(subscription)) && !isCanceled;
     const latestPaidOn = latestPayment === undefined ? null : new Date(latestPayment.paid_at.replace(' ', 'T'));
+    // 가장 최근 결제가 지난달 것이면 '이번 달' 이라고 하지 않는다
+    const today = new Date();
+    const billLabel = latestPaidOn !== null && latestPaidOn.getFullYear() === today.getFullYear() && latestPaidOn.getMonth() === today.getMonth() ? '이번 달' : '최근';
+    // 공급가액과 부가세는 위에 보이는 그 결제의 값이다. 결제가 없으면 지금 계약 값이다. 환불한 결제는 환불 금액을 같이 보여 합계가 맞게 한다
+    const supplyAmount = latestPayment === undefined ? subscription.monthly_price : latestPayment.supply_amount;
+    const taxAmount = latestPayment === undefined ? subscription.tax_amount : latestPayment.tax_amount;
+    const refundAmount = latestPayment?.status === SubscriptionPaymentStatus.REFUNDED ? latestPayment.refund_amount : null;
+    const formatWonOrEmpty = amount => (amount === null || amount === undefined ? EMPTY_CELL_LABEL : `${formatNumber(amount)}원`);
     const notice = getNotice(subscription);
     const rows = getRows(subscription);
     const isBusy = isChargeRequesting || cardWindowMutation.isPending || undoCancelMutation.isPending || isConfirming;
@@ -341,7 +349,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
                             <button type="button" onClick={() => setIsBillOpen(true)} disabled={!hasPrice} aria-haspopup="dialog" className={secondaryButtonClassName}>청구서 보기</button>
                         </div>
                         <p className={`mt-[8px] break-keep tabular-nums ${captionClassName} ${secondaryTextClassName}`}>
-                            월 정가 - / 계약 공급가액 {hasPrice ? `${formatNumber(subscription.monthly_price)}원` : EMPTY_CELL_LABEL} + 부가세 {hasPrice ? `${formatNumber(subscription.tax_amount)}원` : EMPTY_CELL_LABEL}
+                            월 정가 - / 계약 공급가액 {formatWonOrEmpty(supplyAmount)} + 부가세 {formatWonOrEmpty(taxAmount)}{refundAmount !== null && ` - 환불 ${formatNumber(refundAmount)}원`}
                         </p>
                         {/* 프로티가 이용 중에 금액을 바꾸면 30일 전에 문자로 알리고 여기에도 보여준다 (이용약관 제8조 5항). 해지를 신청한 센터는 더 결제되지 않아 뺀다 */}
                         {hasPrice && subscription.scheduled_price_on !== null && !isCanceled && (
@@ -411,18 +419,19 @@ export default function BillingPanel({cardReturn, className = ''}) {
             <BillingDialog
                 isOpen={isBillOpen}
                 onClose={() => setIsBillOpen(false)}
-                title="이번 달 결제 내역"
+                title={`${billLabel} 결제 내역`}
                 description={`${center?.name ?? ''}${latestPaidOn === null ? '' : ` / ${latestPaidOn.getFullYear()}년 ${latestPaidOn.getMonth() + 1}월`}`}
                 box={(
                     <div className="mt-[14px] rounded-[12px] bg-[var(--prot-color-brand-primary-alpha-8)] px-[16px] py-[12px]">
-                        <p className={`font-semibold ${captionClassName} ${brandTextClassName}`}>이번 달 실결제액</p>
+                        <p className={`font-semibold ${captionClassName} ${brandTextClassName}`}>{billLabel} 실결제액</p>
                         <p className={`mt-[2px] font-extrabold tabular-nums text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${brandTextClassName}`}>{latestPayment === undefined ? EMPTY_CELL_LABEL : `${formatNumber(getPaidAmount(latestPayment))}원`}</p>
                     </div>
                 )}
                 rows={[
                     {label: '월 정가', value: EMPTY_CELL_LABEL},
-                    {label: '계약 공급가액', value: hasPrice ? `${formatNumber(subscription.monthly_price)}원` : EMPTY_CELL_LABEL},
-                    {label: '부가세', value: hasPrice ? `${formatNumber(subscription.tax_amount)}원` : EMPTY_CELL_LABEL},
+                    {label: '계약 공급가액', value: formatWonOrEmpty(supplyAmount)},
+                    {label: '부가세', value: formatWonOrEmpty(taxAmount)},
+                    ...(refundAmount === null ? [] : [{label: '환불', value: `-${formatNumber(refundAmount)}원`}]),
                     null,
                     {label: '할인 종료일', value: EMPTY_CELL_LABEL},
                     {label: '정가 적용일', value: EMPTY_CELL_LABEL},

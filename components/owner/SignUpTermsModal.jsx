@@ -2,6 +2,7 @@
 
 import {useId} from "react";
 import Link from "next/link";
+import ThemeImg from "@/components/ThemeImg";
 import CenterModal from "@/components/app/CenterModal";
 import AuthCheckBox from "@/components/owner/AuthCheckBox";
 import {authDescriptionClassName, authSubmitClassName} from "@/components/owner/authClassNames";
@@ -27,7 +28,12 @@ export default function SignUpTermsModal({isOpen, onClose, agrees, onChangeAgree
 
     return (
         <CenterModal isOpen={isOpen} onClose={onClose} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={`p-[28px] ${modalPanelClassName}`}>
-            <h2 id={titleId} className={dialogTitleClassName}>가입 약관을 확인해 주세요</h2>
+            <div className="flex items-start justify-between gap-[12px]">
+                <h2 id={titleId} className={dialogTitleClassName}>가입 약관을 확인해 주세요</h2>
+                <button type="button" onClick={onClose} disabled={isSubmitting} aria-label="닫기" className="flex size-[24px] flex-none cursor-pointer items-center justify-center disabled:cursor-default">
+                    <ThemeImg className="size-[18px]" src="/images/app-common/icon_close.svg" darkSrc="/images/app-common/icon_close_dark.svg" width={18} height={18} alt=""/>
+                </button>
+            </div>
             <p className={`mt-[8px] break-keep ${authDescriptionClassName}`}>필수 항목만 선택해도 가입할 수 있어요.</p>
 
             <label className={`mt-[16px] cursor-pointer border-b pb-[8px] ${rowClassName} ${borderColorClassName}`}>
