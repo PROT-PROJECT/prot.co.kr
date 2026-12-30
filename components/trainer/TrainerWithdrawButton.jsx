@@ -4,6 +4,7 @@ import {useState} from "react";
 import Link from "next/link";
 import {useMutation} from "@tanstack/react-query";
 import ConfirmModal from "@/components/app/ConfirmModal";
+import TrainerDialog from "@/components/trainer/TrainerDialog";
 import MenuRowContent from "@/components/app/MenuRowContent";
 import ReasonRadioGroup from "@/components/app/ReasonRadioGroup";
 import {menuRowClassName} from "@/components/app/commonClassNames";
@@ -55,20 +56,18 @@ export default function TrainerWithdrawButton() {
                 <ReasonRadioGroup labels={FormatTrainerWithdrawReason} value={reason} onChange={setReason} ariaLabel="탈퇴 사유" className="w-full gap-[12px]" optionClassName="before:-inset-y-[6px]"/>
             </ConfirmModal>
 
-            <ConfirmModal
+            <TrainerDialog
                 isOpen={step === 'confirm'}
                 onClose={close}
-                title="트레이너 계정을 탈퇴할까요?"
-                description={`${RESTORE_DAYS}일 안에 복구할 수 있어요. ${eraseDate}에 계정이 삭제되며 퇴사한 센터의 권한은 복구되지 않아요. 한 곳에서만 퇴사했다면 헬스장 관리에서 소속을 변경해 주세요.`}
-                confirmLabel="계정 탈퇴하기"
-                onConfirm={() => withdrawMutation.mutate()}
-                // 성공한 뒤에도 로그인 화면으로 넘어갈 때까지 막는다
-                isConfirmDisabled={withdrawMutation.isPending || withdrawMutation.isSuccess}
-                cancelLabel="계정 유지하기"
-                onCancel={close}
-            >
-                <Link href="/trainer/mypage/gyms" className="text-[length:var(--prot-bodysmall-fontsize)] underline text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">한 곳에서만 퇴사했다면 헬스장 관리로 이동</Link>
-            </ConfirmModal>
+                dialog={{
+                    title: '트레이너 계정을 탈퇴할까요?',
+                    description: `${RESTORE_DAYS}일 안에 복구할 수 있어요. ${eraseDate}에 계정이 삭제되며 퇴사한 센터의 권한은 복구되지 않아요. 한 곳에서만 퇴사했다면 헬스장 관리에서 소속을 변경해 주세요.`,
+                    extra: <Link href="/trainer/mypage/gyms" className="text-[length:var(--prot-bodysmall-fontsize)] underline text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">한 곳에서만 퇴사했다면 헬스장 관리로 이동</Link>,
+                    confirmLabel: '계정 탈퇴하기',
+                    cancelLabel: '계정 유지하기',
+                    onConfirm: () => withdrawMutation.mutate(),
+                }}
+            />
         </>
     );
 }
