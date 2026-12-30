@@ -2,7 +2,7 @@ import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
 import LoginLanding from "@/components/app/LoginLanding";
 import {TrainerLandingReset} from "@/components/trainer/TrainerSocialLinkParts";
-import SocialLoginButtons from "@/components/user/SocialLoginButtons";
+import SocialLoginButtons, {LastPhoneLoginBadge} from "@/components/user/SocialLoginButtons";
 import {AUTH_GUARDS} from "@/lib/util/constants";
 
 // 트레이너앱 로그인 첫 화면(LoginLanding). 로그인하지 않았으면 여기로 온다 (AUTH_GUARDS.trainer.loginPath)
@@ -15,7 +15,7 @@ export default async function Page({searchParams}) {
 
     return (
         <TrainerLandingReset>
-            <LoginLanding signUpPath="/trainer/sign-up" signInPath="/trainer/sign-in" redirect={redirectPath}>
+            <LoginLanding signUpPath="/trainer/sign-up" signInPath="/trainer/sign-in" redirect={redirectPath} phoneBadge={<LastPhoneLoginBadge/>}>
                 <SocialLoginButtons trainer/>
             </LoginLanding>
         </TrainerLandingReset>
