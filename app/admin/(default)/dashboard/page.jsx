@@ -34,9 +34,9 @@ const paymentCounts = [
 
 // 시안에 없는 건수. 있던 기능이라 아래에 남긴다
 const extraCounts = [
-    {label: '답변 대기 문의', unit: '건', href: '/admin/inquiries', url: `/api/admin/inquiries?status=${InquiryStatus.PENDING}`},
-    {label: '처리 대기 신고', unit: '건', href: '/admin/conversations', url: `/api/admin/conversations?report_status=${ConversationReportStatus.PENDING}`},
-    {label: '인증 대기 자격증', unit: '건', href: '/admin/trainer-certificates', url: '/api/admin/trainer-certificates?is_verified=0'},
+    {label: '답변 대기 문의', unit: '건', href: '/admin/inquiries', query: `?status=${InquiryStatus.PENDING}`, url: `/api/admin/inquiries?status=${InquiryStatus.PENDING}`},
+    {label: '처리 대기 신고', unit: '건', href: '/admin/conversations', query: `?report_status=${ConversationReportStatus.PENDING}`, url: `/api/admin/conversations?report_status=${ConversationReportStatus.PENDING}`},
+    {label: '인증 대기 자격증', unit: '건', href: '/admin/trainer-certificates', query: '?is_verified=0', url: '/api/admin/trainer-certificates?is_verified=0'},
     {label: '회원', unit: '명', href: '/admin/users', url: `/api/admin/users?status=${AccountStatus.ACTIVE}`},
     {label: '트레이너', unit: '명', href: '/admin/trainers', url: `/api/admin/trainers?status=${AccountStatus.ACTIVE}`},
     {label: '대표', unit: '명', href: '/admin/owners', url: '/api/admin/owners'},
@@ -227,6 +227,7 @@ function OperationDashboard({role}) {
             {/* 시안에 없는 지점별 지표와 건수. 있던 기능이라 아래에 남긴다 */}
             <div className="mt-[32px] flex flex-col gap-[24px]">
                 <AdminCenterMetrics/>
+                {!isAll && <p className={`${bodySmallClassName} ${secondaryTextClassName}`}>아래 건수는 전체 지점 기준이에요.</p>}
                 <div className="grid grid-cols-4 gap-[19px]">
                     {extraCounts.filter(item => canOpenAdminPath(role, item.href)).map(item => <CountCard key={item.href} {...item}/>)}
                 </div>
@@ -236,14 +237,14 @@ function OperationDashboard({role}) {
 }
 
 // 정산 담당자는 지점, 문의, 신고 화면을 열 수 없어 결제 건수만 보여준다
-function CountCard({label, unit, href, url}) {
+function CountCard({label, unit, href, url, query = ''}) {
     const total = useQuery({
         // 위 목록 조회(useAdminList)와 주소가 같아도 값 모양이 달라 키를 나눈다
         queryKey: ['admin', 'dashboard', 'count', url],
         queryFn: async () => (await axiosInstance.get(url, {params: {per_page: 1}, ...silentConfig})).data.meta.total,
     }).data;
 
-    return <SummaryCard label={label} value={formatCount(total)} unit={unit} href={href}/>;
+    return <SummaryCard label={label} value={formatCount(total)} unit={unit} href={`${href}${query}`}/>;
 }
 
 export default function Page() {

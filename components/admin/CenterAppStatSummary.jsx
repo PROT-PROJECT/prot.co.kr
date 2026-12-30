@@ -57,12 +57,12 @@ export default function CenterAppStatSummary({initialPeriod}) {
     if (summaryQuery.isError) return null;
 
     const summary = summaryQuery.data;
-    const isLoading = summaryQuery.isLoading || summaryQuery.isPlaceholderData;
+    const isLoading = !summary || summaryQuery.isPlaceholderData;
 
     return (
         <section className={`p-[20px] ${cardClassName}`}>
             <div className="flex items-center gap-[6px]">
-                <h2 className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>최근 {form.period}일</h2>
+                <h2 className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>전체 지점 · 최근 {form.period}일</h2>
                 {isLoading ? (
                     <Skeleton className="h-[12px] w-[150px] rounded-[4px]"/>
                 ) : (
