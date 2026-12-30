@@ -165,7 +165,7 @@ function OperationForm({center, coupon, couponCount, className}) {
     const setNumber = (setDraft, key, max) => event => setDraft(draft => ({...draft, [key]: limitString(extractNumber(event.target.value), String(max).length)}));
 
     const isExchangeable = point.isPointEnabled && coupon !== null && coupon.is_visible === 1;
-    const previewPoint = Number(point.checkInPoint || 0);
+    const previewPoint = point.isPointEnabled ? Number(point.checkInPoint || 0) : 0;
 
     return (
         <div className={className}>
@@ -269,6 +269,7 @@ function OperationForm({center, coupon, couponCount, className}) {
                         <div className={`mt-[20px] border-t pt-[20px] ${borderColorClassName}`}>
                             <h3 className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>회원 안내</h3>
                             <p className={`mt-[10px] break-keep ${captionClassName} ${secondaryTextClassName}`}>
+                                {coupon?.target_label && <>{`적용 대상: ${coupon.target_label}`}<br/></>}
                                 {Number(couponValues.minPaymentAmount) > 0 ? `이용권을 ${formatNumber(Number(couponValues.minPaymentAmount))}원 이상 결제하면 ` : '이용권을 결제하면 '}
                                 {`${formatNumber(Number(couponValues.discountAmount))}원을 할인받을 수 있어요.`}
                                 <br/>
