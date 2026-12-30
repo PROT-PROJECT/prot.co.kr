@@ -155,18 +155,19 @@ function TrainerPanel({trainer}) {
     const fieldId = useId();
     const savedType = trainer.employment_type ?? '';
     const savedRate = trainer.pay_rate === null ? '' : String(trainer.pay_rate);
-    const [employmentType, setEmploymentType] = useState(savedType);
-    const [payRate, setPayRate] = useState(savedRate);
+    // 고친 칸만 들고 나머지는 서버 값을 보인다 (다른 곳에서 바꾼 조건을 옛 값으로 덮어쓰지 않게)
+    const [edits, setEdits] = useState({});
+    const employmentType = edits.employmentType ?? savedType;
+    const payRate = edits.payRate ?? savedRate;
+    const setEmploymentType = value => setEdits(current => ({...current, employmentType: value === savedType ? undefined : value}));
+    const setPayRate = value => setEdits(current => ({...current, payRate: value === savedRate ? undefined : value}));
     const saveMutation = useSettingMutation(() => ownerSettlementsApi.updateTrainer(trainer.trainer_id, {
         employment_type: employmentType || null,
         pay_rate: payRate === '' ? null : Number(payRate),
     }));
     const isChanged = employmentType !== savedType || payRate !== savedRate;
     const isRateValid = payRate === '' || (Number.isInteger(Number(payRate)) && Number(payRate) >= 0 && Number(payRate) <= 100);
-    const cancel = () => {
-        setEmploymentType(savedType);
-        setPayRate(savedRate);
-    };
+    const cancel = () => setEdits({});
 
     return (
         <section aria-labelledby={`${fieldId}-title`} className={`p-[24px] ${settingsCardClassName}`}>
@@ -206,7 +207,7 @@ function TrainerPanel({trainer}) {
 
             <div className="mt-[20px] flex justify-end gap-[8px]">
                 <button type="button" onClick={cancel} disabled={!isChanged || saveMutation.isPending} className={settingsCardButtonClassName}>취소</button>
-                <button type="button" onClick={() => saveMutation.mutate()} disabled={!isChanged || !isRateValid || saveMutation.isPending} className={modalSaveButtonClassName}>조건 저장</button>
+                <button type="button" onClick={() => saveMutation.mutate(undefined, {onSuccess: cancel})} disabled={!isChanged || !isRateValid || saveMutation.isPending} className={modalSaveButtonClassName}>조건 저장</button>
             </div>
         </section>
     );

@@ -24,7 +24,7 @@ export default function SocialLinkList() {
     const unlink = async (provider) => {
         const confirmed = await showConfirm({
             title: `${labels[provider]} 연결을 해제할까요?`,
-            description: `해제하면 ${labels[provider]} 계정으로 로그인할 수 없어요. 프로티 계정, 이용권과 예약은 유지돼요.`,
+            description: `해제해도 확인된 이메일이나 번호가 같으면 다음 ${labels[provider]} 로그인 때 다시 연결될 수 있어요. 프로티 계정, 이용권과 예약은 유지돼요.`,
             confirmLabel: '연결 해제',
             cancelLabel: '연결 유지',
             isDestructive: true,

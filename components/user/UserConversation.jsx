@@ -86,6 +86,15 @@ export default function UserConversation({conversationId}) {
         conversationListQueryKey: userConversationsQueryKey,
         onSendFailed: setFailedSend,
     });
+    // [대화로 이동] 으로 입력칸에 되돌린 글의 실패 기록. 다음 글을 보낼 때 그 말풍선을 지운다
+    const restoredSendRef = useRef(null);
+    const send = (params) => {
+        if (params.type === MessageType.TEXT && restoredSendRef.current !== null) {
+            messageSender.discardFailed(restoredSendRef.current);
+            restoredSendRef.current = null;
+        }
+        messageSender.send(params);
+    };
 
     return (
         // Figma 대화 영역 아래 끝에서 화면 아래까지 108.65px (입력 줄 78.57px 포함) 을 비운다
@@ -133,14 +142,14 @@ export default function UserConversation({conversationId}) {
             </main>
 
             {/* 처음 불러오기에 실패해 대화가 없으면(참여하지 않은 대화) 보낼 곳이 없어 입력 줄을 그리지 않는다. 받는 동안은 고정 요소라 그대로 그린다 */}
-            {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={messageSender.send} restoreRef={restoreBodyRef}/>}
+            {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={send} restoreRef={restoreBodyRef}/>}
 
             <ConversationReportSheet isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} api={conversationsApi} conversationId={conversationId}/>
 
             {/* 시안의 전송 실패 창. 닫아도 말풍선 아래의 다시 보내기와 삭제는 남는다 */}
             <StateModal isOpen={failedSend !== null} onClose={() => setFailedSend(null)} title="메시지를 보내지 못했어요" cancelLabel="대화로 이동" onCancel={() => {
-                // 쓴 글을 빈 입력칸에 되돌려 고칠 수 있게 하고, 두 번 보내지 않게 보내지 못한 말풍선은 지운다
-                if (failedSend.params.type === MessageType.TEXT && restoreBodyRef.current?.(failedSend.params.body)) messageSender.discardFailed(failedSend);
+                // 쓴 글을 빈 입력칸에 되돌려 고칠 수 있게 한다. 보내지 못한 말풍선은 그 글을 다시 보낼 때 지운다 (안 보내고 나가도 글이 남게)
+                if (failedSend.params.type === MessageType.TEXT && restoreBodyRef.current?.(failedSend.params.body)) restoredSendRef.current = failedSend;
                 setFailedSend(null);
             }} confirmLabel="다시 보내기" onConfirm={() => {
                 setFailedSend(null);

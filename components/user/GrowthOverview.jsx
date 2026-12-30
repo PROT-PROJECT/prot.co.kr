@@ -40,10 +40,13 @@ const optionalQueryConfig = {skipErrorPage: true};
 
 export default function GrowthOverview() {
     const {data: growth, isLoading, isError} = useGrowthQuery();
-    const {data: reward} = useCheckInRewardQuery(optionalQueryConfig);
-    const {data: pointSummary} = usePointSummaryQuery(optionalQueryConfig);
+    const rewardQuery = useCheckInRewardQuery(optionalQueryConfig);
+    const pointSummaryQuery = usePointSummaryQuery(optionalQueryConfig);
+    // 다시 받기에 실패하면 전날이나 이전 지점의 값을 남기지 않고 그 칸을 비운다
+    const reward = rewardQuery.isError ? undefined : rewardQuery.data;
+    const pointSummary = pointSummaryQuery.isError ? undefined : pointSummaryQuery.data;
     const [isGuideOpen, setIsGuideOpen] = useState(false);
-    const isPointEnabled = reward?.is_point_enabled === 1;
+    const isPointEnabled = (reward ?? pointSummary)?.is_point_enabled === 1;
     // 첫 출석 전. 출석 횟수는 지점별이라 칭호(계정 단위)로 본다
     const isFirstVisit = growth?.earned_title_count === 0;
 
@@ -68,7 +71,7 @@ export default function GrowthOverview() {
                         <AttendanceCard growth={growth} isFirstVisit={isFirstVisit}/>
                         <BestTitleCard growth={growth} isFirstVisit={isFirstVisit} isPointEnabled={isPointEnabled}/>
                         {reward?.today_reward && <TodayRewardCard todayReward={reward.today_reward}/>}
-                        {!isFirstVisit && pointSummary?.is_menu_visible === 1 && <PointRow balance={pointSummary.balance}/>}
+                        {!isFirstVisit && pointSummary?.is_menu_visible === 1 && <PointRow balance={pointSummary.balance} isExchangeable={pointSummary.is_point_enabled !== 0}/>}
                     </main>
                     <div className={`${growthBottomBarClassName} pb-[calc(28px+env(safe-area-inset-bottom))]`}>
                         {isFirstVisit ? (
@@ -194,12 +197,12 @@ function TodayRewardCard({todayReward}) {
     );
 }
 
-function PointRow({balance}) {
+function PointRow({balance, isExchangeable}) {
     return (
         <Link href={POINT_HISTORY_PATH} className={`mt-[12px] flex min-h-[66px] items-center gap-[12px] rounded-[18px] px-[15px] py-[11px] ${growthCardClassName}`}>
             <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                 <span className={`font-bold whitespace-nowrap ${bodyClassName} ${primaryTextClassName}`}>{`내 포인트 ${formatPoint(balance)}`}</span>
-                <span className={`font-normal whitespace-nowrap ${captionClassName} ${secondaryTextClassName}`}>적립 내역 확인 및 쿠폰 교환</span>
+                <span className={`font-normal whitespace-nowrap ${captionClassName} ${secondaryTextClassName}`}>{isExchangeable ? '적립 내역 확인 및 쿠폰 교환' : '적립 내역 확인'}</span>
             </span>
             <ThemeImg className="flex-none" src="/images/app-common/icon_chevron_right.svg" darkSrc="/images/app-common/icon_chevron_right_dark.svg" width={18} height={18} alt=""/>
         </Link>

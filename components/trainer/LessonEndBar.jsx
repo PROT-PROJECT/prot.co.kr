@@ -103,7 +103,8 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
         },
         // 서버가 거절한 요청(4xx)은 그 문구가 알림으로 뜬다
         onError: (error) => {
-            if (error.response && error.response.status < 500) return;
+            // 이미 끝난 수업이면 진행 화면에 남지 않게 다시 받는다
+            if (error.response && error.response.status < 500) return queryClient.invalidateQueries({queryKey: trainerLessonQueryKey(String(lesson.id))});
             setIsOpen(false);
             openDelayedDialog();
         },

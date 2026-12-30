@@ -167,7 +167,8 @@ function JournalSendBar({lesson, lessonId, trainerName, openDialog, onSent}) {
         mutationFn: () => trainerLessonsApi.sendJournal(lessonId, {skipErrorPage: true}).then(response => response.data.data),
         // Figma 11 일지 / 전송 실패(1836:36922). 서버가 거절한 요청(4xx)은 그 문구가 알림으로 뜬다
         onError: (error) => {
-            if (error.response && error.response.status < 500) return;
+            // 앞서 보낸 요청이 저장됐는데 응답만 잃은 경우(4xx)가 있어 상세를 다시 받는다
+            if (error.response && error.response.status < 500) return queryClient.invalidateQueries({queryKey: trainerLessonQueryKey(lessonId)});
             openDialog({
                 title: '일지 전달 대기 중이에요',
                 description: '전송에 실패해 일지를 저장했어요.\n회원에게 전달된 뒤부터 확인 시간을 계산해요.',
@@ -177,7 +178,8 @@ function JournalSendBar({lesson, lessonId, trainerName, openDialog, onSent}) {
             });
         },
         onSuccess: (sentLesson) => {
-            if (isConfirmRequested) {
+            // 일지를 쓰는 동안 회원이 이미 확인했거나 이의를 냈을 수 있어 응답의 상태를 본다
+            if (sentLesson.member_confirm_status === 'PENDING') {
                 openDialog({
                     title: `${userName} 회원에게 보냈어요`,
                     description: '수업 확인 전까지는 정산에 반영되지 않아요.',

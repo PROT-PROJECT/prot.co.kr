@@ -54,6 +54,7 @@ export default function Page() {
     const [centerId, setCenterId] = useState(null);
     const [draft, setDraft] = useState(null);
     const [isConfirming, setIsConfirming] = useState(false);
+    const [isChecking, setIsChecking] = useState(false);
     const {data: centers = [], isError} = useQuery({
         queryKey: ['/api/admin/centers', 'all'],
         queryFn: () => fetchAllAdminPages('/api/admin/centers'),
@@ -79,20 +80,17 @@ export default function Page() {
     const exemptConfirm = isExemptStarted ? getSaveConfirm(center, {is_exempt: true, monthly_price: form.price}) : null;
     // 예약한 금액이 있을 때 지금 금액으로 되돌려 저장하면 서버는 예약을 취소한다
     const isScheduleCanceled = subscription !== null && subscription.scheduled_price_on !== null && form.price === String(subscription.monthly_price);
+    const isCancelReserved = subscription?.status === 'CANCEL_RESERVED';
     const confirmText = isExemptStarted
         ? `이용 조건을 유료에서 무상으로 바꿔요. ${exemptConfirm?.description ?? ''}`
         : isScheduleCanceled
         ? `예약한 금액 변경(${won(saved.price)})을 취소하고 지금 공급가액 ${won(form.price)}을 유지해요.`
-        : `계약 공급가액 ${won(saved.price)} → ${won(form.price)}. 저장하면 대표에게 문자로 안내돼요. 결제하고 있는 센터는 30일 뒤부터 처음 오는 결제일에 바뀐 금액으로 결제돼요.${saved.isExempt ? ' 결제 없이 이용은 대표가 첫 결제를 마치면 꺼져요.' : ''}`;
+        : `계약 공급가액 ${won(saved.price)} → ${won(form.price)}. 저장하면 대표에게 문자로 안내돼요. ${isCancelReserved ? '해지 예정인 센터라 해지를 취소하지 않는 한 청구되지 않아요.' : '결제하고 있는 센터는 30일 뒤부터 처음 오는 결제일에 바뀐 금액으로 결제돼요.'}${saved.isExempt ? ' 결제 없이 이용은 대표가 첫 결제를 마치면 꺼져요.' : ''}`;
 
     const saveMutation = useMutation({
-        // 서버가 이름, 사업자 번호, 주소를 항상 요구해 그대로 다시 보낸다
-        mutationFn: () => axiosInstance.patch(`/api/admin/centers/${center.id}`, {
-            name: center.name,
-            business_number: center.business_number,
-            address: center.address,
-            ...(isExemptStarted ? {is_exempt: 1} : {monthly_price: form.price}),
-        }),
+        // 누른 순간의 지점과 값으로 바로 보낸다 (붙잡아 뒀다가 다른 지점을 고른 뒤 나가지 않게)
+        networkMode: 'always',
+        mutationFn: ({id, body}) => axiosInstance.patch(`/api/admin/centers/${id}`, body),
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: ['/api/admin/centers']});
             setDraft(null);
@@ -100,12 +98,32 @@ export default function Page() {
         onSettled: () => setIsConfirming(false),
     });
 
+    // 서버가 이름, 사업자 번호, 주소를 항상 요구해 그대로 다시 보낸다
+    const save = () => saveMutation.mutate({id: center.id, body: {
+        name: center.name,
+        business_number: center.business_number,
+        address: center.address,
+        ...(isExemptStarted ? {is_exempt: 1} : {monthly_price: form.price}),
+    }});
+    // 화면을 열어 둔 사이 대표가 고친 이름, 주소나 바뀐 결제 상태를 옛 값으로 덮지 않게 새로 받아 확인 문구와 보낼 값에 쓴다
+    const openConfirm = async () => {
+        setIsChecking(true);
+        const fresh = await axiosInstance.get(`/api/admin/centers/${center.id}`).then(response => response.data.data, () => null);
+        setIsChecking(false);
+        if (fresh === null) return;
+        queryClient.setQueryData(['/api/admin/centers', 'all'], list => list?.map(item => (item.id === fresh.id ? fresh : item)));
+        // 사업자 번호가 바뀌어 묶음이 달라져도 고른 지점이 남게 한다
+        setGymValue(fresh.business_number ?? `center-${fresh.id}`);
+        setCenterId(String(fresh.id));
+        setIsConfirming(true);
+    };
+
     const next = getNextCharge(subscription);
 
     return (
         <>
             <AdminPageHeader title="센터 계약" description="사업자와 지점을 확인한 뒤 계약 조건을 설정하세요."/>
-            <div className="mt-[45px] grid grid-cols-2 gap-[20px]">
+            <div inert={saveMutation.isPending || isChecking} className="mt-[45px] grid grid-cols-2 gap-[20px]">
                 <AdminCard title="계약 조건" description={`월 정가는 지점당 ${won(LIST_PRICE)}이며 부가세는 별도예요.`} className="flex min-h-[697px] flex-col p-[28px]! pt-[22px]!">
                     {isError && <p role="alert" className={`mt-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>지점 목록을 불러오지 못했어요.</p>}
                     <div className="mt-[32px] grid grid-cols-2 gap-[16px]">
@@ -157,7 +175,7 @@ export default function Page() {
                     </div>
                     <div className="mt-auto mb-[5px] grid grid-cols-[170fr_323fr] gap-[16px] pt-[24px]">
                         <button type="button" disabled={draft === null} onClick={() => setDraft(null)} className={caseCancelButtonClassName}>취소</button>
-                        <button type="button" disabled={!isSavable || saveMutation.isPending} onClick={() => setIsConfirming(true)} className={casePrimaryButtonClassName}>변경 내역 확인</button>
+                        <button type="button" disabled={!isSavable || saveMutation.isPending || isChecking} onClick={openConfirm} className={casePrimaryButtonClassName}>변경 내역 확인</button>
                     </div>
                 </AdminCard>
 
@@ -169,10 +187,10 @@ export default function Page() {
                     </div>
                     <div className={`mt-[11px] flex items-center justify-between gap-[16px] border-t pt-[24px] ${borderColorClassName}`}>
                         <span className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>이번 달 실결제액</span>
-                        <span className="text-[28px] leading-[36px] font-bold text-[#c52f25] dark:text-[#ff8075]">{won(next.total)}</span>
+                        <span className="text-[28px] leading-[36px] font-bold text-[#c52f25] dark:text-[#ff8075]">{subscription?.is_exempt === 1 || next.date ? won(next.total) : '-'}</span>
                     </div>
                     <AdminNote className="mt-[44px] min-h-[83px]">
-                        {subscription?.scheduled_price_on ? `${formatDate(subscription.scheduled_price_on, '.')} 결제부터 월 ${won(subscription.scheduled_charge_amount)}이 청구돼요. ` : ''}
+                        {isCancelReserved ? '해지 예정이라 해지를 취소하지 않는 한 청구되지 않아요. ' : subscription?.scheduled_price_on ? `${formatDate(subscription.scheduled_price_on, '.')} 결제부터 월 ${won(subscription.scheduled_charge_amount)}이 청구돼요. ` : ''}
                         금액을 바꾸면 지점 대표에게 문자로 안내돼요.
                     </AdminNote>
                     <h3 className={`mt-[56px] font-bold ${bodySmallClassName} ${primaryTextClassName}`}>개인정보 처리위탁 부속합의서</h3>
@@ -190,8 +208,8 @@ export default function Page() {
                 title={exemptConfirm?.title ?? `${center?.name} 센터의 계약 조건을 바꿀까요?`}
                 description={confirmText}
                 confirmLabel="저장"
-                onConfirm={() => saveMutation.mutate()}
-                isConfirmDisabled={saveMutation.isPending}
+                onConfirm={save}
+                isConfirmDisabled={saveMutation.isPending || !isSavable}
                 cancelLabel="닫기"
                 onCancel={() => setIsConfirming(false)}
                 isDestructive={exemptConfirm?.isDestructive ?? false}

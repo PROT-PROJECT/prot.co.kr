@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useId, useState} from "react";
+import {useEffect, useRef, useId, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
 import OwnerSelect from "@/components/owner/OwnerSelect";
@@ -142,17 +142,22 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
     }, [isOpen, resetSale]);
 
     const canSave = member !== null && product !== undefined && sellerId !== '' && method !== '' && !saveMutation.isPending;
+    // 확인창의 답을 기다리는 동안 뒤 버튼(키보드)으로 확인창이 겹치거나 결제 창이 닫혀 두 번 등록되지 않게 막는다
+    const isConfirmingRef = useRef(false);
     const closeModal = () => {
-        if (!saveMutation.isPending) onClose();
+        if (!saveMutation.isPending && !isConfirmingRef.current) onClose();
     };
 
     const confirmSale = async () => {
+        if (isConfirmingRef.current) return;
+        isConfirmingRef.current = true;
         const request = {memberId: member.id, values: {pt_product_id: Number(productId), seller_trainer_id: Number(sellerId), method}};
         const isConfirmed = await showConfirm({
             title: '이 내역으로 결제를 등록할까요?',
             description: `${member.name} 회원 · ${product.name} · ${formatWon(product.price)} · ${FormatPaymentMethod[method]}`,
             confirmLabel: '결제 등록',
         });
+        isConfirmingRef.current = false;
 
         if (isConfirmed) saveMutation.mutate(request);
     };
@@ -202,12 +207,12 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                                 <span className={`flex-none ${secondaryTextClassName}`}>다시 검색</span>
                             </button>
                         )}
-                        {member === null && searchParams.word !== '' && membersQuery.data !== undefined && !membersQuery.isPlaceholderData && (
-                            <ul className="mt-[4px] max-h-[150px] overflow-y-auto">
-                                {membersQuery.data.length === 0 && <li className={`px-[14px] py-[6px] ${bodySmallClassName} ${secondaryTextClassName}`}>검색 결과가 없어요</li>}
+                        {member === null && searchParams.word !== '' && membersQuery.data !== undefined && (
+                            <ul className={`mt-[4px] max-h-[150px] overflow-y-auto ${membersQuery.isPlaceholderData ? 'opacity-40' : ''}`}>
+                                {membersQuery.data.length === 0 && <li className={`px-[14px] py-[6px] ${bodySmallClassName} ${secondaryTextClassName}`}>{membersQuery.isPlaceholderData ? '검색 중' : '검색 결과가 없어요'}</li>}
                                 {membersQuery.data.map(centerUser => (
                                     <li key={centerUser.id}>
-                                        <button type="button" onClick={() => setMember(centerUser)} className={`w-full cursor-pointer px-[14px] py-[6px] text-left ${bodySmallClassName} ${primaryTextClassName}`}>
+                                        <button type="button" disabled={membersQuery.isPlaceholderData} onClick={() => setMember(centerUser)} className={`w-full cursor-pointer disabled:cursor-default px-[14px] py-[6px] text-left ${bodySmallClassName} ${primaryTextClassName}`}>
                                             {centerUser.name} <span className={secondaryTextClassName}>{formatNullableContact(centerUser.contact)}</span>
                                         </button>
                                     </li>
@@ -224,11 +229,11 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                         <OnlyChoice label="이용권 종류" choices={[['회원권', false], ['PT', true]]}/>
                         <Field id={`${fieldId}-product`} label="상품" value={productId} options={productOptions} onChange={setProductId} actionLabel="상품 선택"/>
                         <div className="grid grid-cols-2 gap-[11px]">
-                            {['이용 시작일', '만료일'].map(label => (
+                            {[['이용 시작일', '등록일'], ['만료일', product?.valid_months ? `등록일부터 ${product.valid_months}개월` : '-']].map(([label, value]) => (
                                 <div key={label} className="min-w-0">
                                     <span className={modalFieldLabelClassName}>{label}</span>
                                     <button type="button" disabled aria-label={`${label} 변경`} className={`${selectClassName} opacity-60`}>
-                                        <span>-</span>
+                                        <span>{product === undefined ? '-' : value}</span>
                                         <span className={secondaryTextClassName}>변경</span>
                                     </button>
                                 </div>
@@ -266,7 +271,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                 )}
                 {sold === null && isSaleStep && (
                     <>
-                        <button type="button" onClick={() => setIsSaleStep(false)} disabled={saveMutation.isPending} className={`${modalCancelButtonClassName} disabled:cursor-default`}>이전</button>
+                        <button type="button" onClick={() => { if (!isConfirmingRef.current) setIsSaleStep(false); }} disabled={saveMutation.isPending} className={`${modalCancelButtonClassName} disabled:cursor-default`}>이전</button>
                         <button type="button" onClick={confirmSale} disabled={!canSave} className={modalSaveButtonClassName}>판매 내역 확인</button>
                     </>
                 )}

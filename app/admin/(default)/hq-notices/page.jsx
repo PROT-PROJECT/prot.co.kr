@@ -43,7 +43,9 @@ export default function Page() {
 
     const refresh = () => queryClient.invalidateQueries({queryKey: ['admin', 'hq-notices']});
     const storeMutation = useMutation({
-        mutationFn: () => hqNoticesApi.store({title: preview.title, body: preview.body, center_ids: preview.center_ids, starts_on: preview.starts_on || null, ends_on: preview.ends_on || null}),
+        // 누른 순간의 내용을 바로 보낸다 (붙잡아 뒀다가 고친 글이 나가지 않게)
+        networkMode: 'always',
+        mutationFn: values => hqNoticesApi.store({title: values.title, body: values.body, center_ids: values.center_ids, starts_on: values.starts_on || null, ends_on: values.ends_on || null}),
         onSuccess: () => {
             setPreview(null);
             reset();
@@ -51,7 +53,8 @@ export default function Page() {
         },
     });
     const destroyMutation = useMutation({
-        mutationFn: () => hqNoticesApi.destroy(deleting.id),
+        networkMode: 'always',
+        mutationFn: id => hqNoticesApi.destroy(id),
         onSuccess: () => {
             setDeleting(null);
             refresh();
@@ -72,7 +75,7 @@ export default function Page() {
             <AdminPageHeader title="공지 작성" description="선택한 지점에만 공지를 게시합니다."/>
             <div className="mt-[45px] grid grid-cols-2 gap-[20px]">
                 <AdminCard title="공지 내용" description="작성자 / 프로티 본사 운영팀" className="min-h-[697px] p-[28px]! pt-[22px]!">
-                    <form onSubmit={handleSubmit(showPreview)} onChange={() => setPreview(null)} className="mt-[43px]">
+                    <form inert={storeMutation.isPending} onSubmit={handleSubmit(showPreview)} onChange={() => setPreview(null)} className="mt-[43px]">
                         <p className={caseLabelClassName}>대상 지점</p>
                         <details className="relative mt-[8px]">
                             <summary className={`flex cursor-pointer list-none items-center justify-between gap-[8px] ${caseInputClassName} [&::-webkit-details-marker]:hidden`}>
@@ -108,7 +111,7 @@ export default function Page() {
                     </div>
                     <div className="mt-auto mb-[8px] grid grid-cols-[170fr_323fr] gap-[16px] pt-[24px]">
                         <button type="button" onClick={() => setFocus('title')} className={caseCancelButtonClassName}>수정</button>
-                        <button type="button" disabled={preview === null || storeMutation.isPending} onClick={() => storeMutation.mutate()} className={casePrimaryButtonClassName}>{targetCount ? `${targetCount}개 지점에 게시` : '게시'}</button>
+                        <button type="button" disabled={preview === null || storeMutation.isPending} onClick={() => storeMutation.mutate(preview)} className={casePrimaryButtonClassName}>{targetCount ? `${targetCount}개 지점에 게시` : '게시'}</button>
                     </div>
                 </AdminCard>
             </div>
@@ -130,7 +133,7 @@ export default function Page() {
                 </div>
             )}
 
-            <ConfirmModal isOpen={deleting !== null} onClose={() => setDeleting(null)} title="본사 공지를 삭제할까요?" description="대표 웹에서 보이지 않게 돼요. 이미 보낸 알림은 남아요." confirmLabel="삭제" onConfirm={() => destroyMutation.mutate()} isConfirmDisabled={destroyMutation.isPending} cancelLabel="닫기" onCancel={() => setDeleting(null)} isDestructive/>
+            <ConfirmModal isOpen={deleting !== null} onClose={() => setDeleting(null)} title="본사 공지를 삭제할까요?" description="대표 웹에서 보이지 않게 돼요. 이미 보낸 알림은 남아요." confirmLabel="삭제" onConfirm={() => destroyMutation.mutate(deleting.id)} isConfirmDisabled={destroyMutation.isPending} cancelLabel="닫기" onCancel={() => setDeleting(null)} isDestructive/>
         </>
     );
 }
