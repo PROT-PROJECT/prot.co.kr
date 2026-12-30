@@ -15,10 +15,10 @@ import {FormatTrainerSpecialty} from "@/enums/types";
 import {addHyphen} from "@/lib/util/utils";
 
 // 트레이너 상세 (Figma '트레이너 상세 / 우측 패널'). 트레이너 표의 이름을 눌러 연다
-const badgeClassName = `flex-none rounded-[8px] bg-[rgba(245,67,54,0.1)] px-[8px] py-[4px] font-bold whitespace-nowrap ${captionClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]`;
-const cardClassName = `mt-[12px] p-[18px] ${panelCardClassName}`;
-const cardTitleClassName = `font-extrabold ${bodySmallClassName} ${primaryTextClassName}`;
-const secondaryButtonClassName = `mt-[16px] flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] border font-bold ${borderColorClassName} ${bodySmallClassName} ${primaryTextClassName}`;
+export const badgeClassName = `flex-none rounded-[8px] bg-[rgba(245,67,54,0.1)] px-[8px] py-[4px] font-bold whitespace-nowrap ${captionClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]`;
+export const cardClassName = `mt-[12px] p-[18px] ${panelCardClassName}`;
+export const cardTitleClassName = `font-extrabold ${bodySmallClassName} ${primaryTextClassName}`;
+export const secondaryButtonClassName = `mt-[16px] flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] border font-bold ${borderColorClassName} ${bodySmallClassName} ${primaryTextClassName}`;
 
 // 연락처 '010-••••-2740'
 const maskContact = (contact) => (contact === null ? '-' : addHyphen(contact).replace(/-\d+-/, '-••••-'));
@@ -41,6 +41,7 @@ export default function TrainerDetailPanel({isOpen, onClose, centerTrainer, onOp
         queryKey: ['owner', 'center-trainers', id, 'detail'],
         queryFn: () => ownerCenterTrainersApi.show(id).then(response => response.data.data),
         enabled: isOpen && id !== null,
+        placeholderData: undefined,
     });
     // 만족도 창과 같은 값을 쓴다. 응답이 없는 퇴사 트레이너는 목록에 없어 0명이다
     const satisfactionQuery = useQuery({
@@ -95,10 +96,10 @@ export default function TrainerDetailPanel({isOpen, onClose, centerTrainer, onOp
                         </div>
                         <dl className="mt-[14px]">
                             {satisfactionQuery.isLoading ? <Skeleton className="h-[20px] rounded-[8px]"/> : satisfactionQuery.data !== undefined && (
-                                <Row label="누적 응답">{`만족 ${satisfaction?.satisfied_count ?? 0}명 / 불만족 ${satisfaction?.dissatisfied_count ?? 0}명`}</Row>
+                                <Row label={`${center?.name ?? '센터'} 응답 ${(satisfaction?.satisfied_count ?? 0) + (satisfaction?.dissatisfied_count ?? 0)}명`}>{`만족 ${satisfaction?.satisfied_count ?? 0}명 / 불만족 ${satisfaction?.dissatisfied_count ?? 0}명`}</Row>
                             )}
                         </dl>
-                        <button type="button" aria-haspopup="dialog" onClick={onOpenOpinions} className={secondaryButtonClassName}>비공개 의견 보기</button>
+                        <button type="button" aria-haspopup="dialog" onClick={onOpenOpinions} className={secondaryButtonClassName}>대표 전용 의견함</button>
                     </section>
 
                     <button type="button" aria-haspopup="dialog" onClick={() => onEdit(centerTrainer)} className={`mt-[16px] flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-[var(--prot-color-brand-primary)] font-bold ${bodySmallClassName} text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]`}>트레이너 정보 수정</button>
