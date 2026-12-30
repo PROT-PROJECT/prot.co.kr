@@ -3,6 +3,7 @@
 import {useEffect, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
+import Img from "@/components/Img";
 import Skeleton from "@/components/app/Skeleton";
 import useExitFlow from "@/hooks/useExitFlow";
 import TodayWorkoutTabs from "@/components/user/TodayWorkoutTabs";
@@ -143,13 +144,14 @@ function WorkoutTypeForm({workout, measuredAt}) {
                 <h2 className={`mt-[32px] font-bold ${headingClassName} ${primaryTextClassName}`}>{isReadOnly ? '운동 기록' : '오늘 어떤 운동 하셨나요?'}</h2>
                 <p className={`mt-[7px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>{isReadOnly ? '저장한 운동 부위와 유형이에요.' : '오늘 운동한 부위나 운동 유형을 모두 선택해 주세요.'}</p>
 
-                {/* 측정 시간. 테두리가 있어서 Figma 좌표(왼쪽 15px, 위 24px, 시간 위 19px)에서 테두리 1px 을 뺀다. 시간은 길어질 수 있어 오른쪽에 붙인다 */}
-                <div className={`mt-[25px] flex h-[72px] items-start justify-between gap-[12px] rounded-[16px] px-[14px] ${outlinedCardClassName}`}>
-                    <span className={`mt-[23px] font-medium whitespace-nowrap ${labelClassName} ${secondaryTextClassName}`}>이번 운동 시간</span>
-                    <span role="timer" className={`mt-[18px] font-bold tabular-nums whitespace-nowrap text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>{formatWorkoutDuration(elapsedSeconds)}</span>
+                {/* 측정 시간. 홈 운동 카드와 같은 그라데이션 카드 (Figma 회원 · 운동 진행·휴식·기록, 운동 기록) */}
+                <div className="relative mt-[25px] flex flex-col items-center overflow-hidden rounded-[16px] bg-[var(--prot-color-brand-primary)] bg-[url('/images/user-home/bg_workout_card.png')] bg-[length:100%_100%] py-[14px] text-[color:var(--prot-color-text-inverse)] dark:bg-[var(--prot-dark-background-secondary)] dark:bg-[url('/images/user-home/bg_workout_card_dark.png')] dark:text-[color:var(--prot-dark-text-primary)]">
+                    <Img className="pointer-events-none absolute right-[16px] bottom-[8px] opacity-60" src="/images/user-workout/symbol_card.svg" width={40} height={36} alt=""/>
+                    <span className={`font-semibold whitespace-nowrap ${labelClassName}`}>오늘 운동한 시간</span>
+                    <span role="timer" className={`mt-[4px] font-bold tabular-nums whitespace-nowrap text-[28px] leading-[34px]`}>{formatWorkoutDuration(elapsedSeconds)}</span>
                 </div>
 
-                <h3 className={`mt-[30px] font-bold whitespace-nowrap ${titleSmallClassName} ${primaryTextClassName}`}>운동 부위, 유형</h3>
+                <h3 className={`mt-[30px] font-bold whitespace-nowrap ${titleSmallClassName} ${primaryTextClassName}`}>운동 부위·유형</h3>
                 <ul className="mt-[17px] flex flex-col gap-[7px]">
                     {(isReadOnly ? selectedTypes : workoutTypes).map(type => (
                         <li key={type}>
