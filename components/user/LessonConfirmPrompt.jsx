@@ -52,15 +52,15 @@ export default function LessonConfirmPrompt() {
                     </div>
                     <div className={stateModalButtonRowClassName}>
                         <button type="button" onClick={() => confirmMutation.mutate(false)} disabled={confirmMutation.isPending} className={secondaryButtonClassName}>받지 않았어요</button>
-                        <button type="button" onClick={() => confirmMutation.mutate(true)} disabled={confirmMutation.isPending} className={primaryButtonClassName}>받았어요</button>
+                        <button type="button" onClick={() => confirmMutation.mutate(true)} disabled={confirmMutation.isPending} className={primaryButtonClassName}>수업을 받았어요</button>
                     </div>
                 </>
             )}
             {answer !== null && (
                 <>
                     <div className="flex flex-col gap-[8px]">
-                        <h2 id={titleId} className={dialogTitleClassName}>{answer === 'received' ? '수업을 확인했어요' : '센터에 확인을 요청했어요'}</h2>
-                        <p className={descriptionClassName}>{answer === 'received' ? 'PT 1회가 차감됐어요.' : '센터가 확인할 때까지 차감하지 않아요.'}</p>
+                        <h2 id={titleId} className={dialogTitleClassName}>{answer === 'received' ? '직접 수강을 확인했어요' : '센터 확인 중이에요'}</h2>
+                        <p className={descriptionClassName}>{answer === 'received' ? 'PT 1회가 차감됐어요. 수업 내역이 다르면 센터에 문의해 주세요.' : '센터가 확인할 때까지 차감하지 않아요.'}</p>
                     </div>
                     <div className={stateModalButtonRowClassName}>
                         <Link href={answer === 'received' ? '/messages' : '/mypage/inquiry'} className={`flex items-center justify-center ${secondaryButtonClassName}`}>{answer === 'received' ? '메시지 보기' : '센터에 문의'}</Link>

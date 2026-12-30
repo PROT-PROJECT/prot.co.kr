@@ -17,7 +17,7 @@ const earnedMilliseconds = 1300;
 const cardClassName = 'flex flex-col gap-[10px] rounded-[16px] border border-[var(--prot-color-border-default)] bg-[var(--prot-color-surface-default)] px-[16px] pt-[12px] pb-[14px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]';
 
 // 홈 출석과 칭호 요약. Figma 출석과 칭호 · 홈 요약(1030:3715)과 첫 헬린이 탈출 전(1030:4067)
-// 10일 단위 출석 목표('70일 출석까지 2일')는 서버에 규칙이 없어 그 줄은 비운다 (goalLabel '')
+// 10일 단위 출석 목표('70일 출석까지 2일')는 누적 출석 일수로 화면에서 센다
 
 // 서버 MemberGrowth::CHECK_IN_XP. 칭호까지 일수는 경험치로 센다 (출석 일수는 지점별이고 경험치와 칭호는 계정 단위라 섞지 않는다)
 const CHECK_IN_XP = 10;
@@ -38,6 +38,12 @@ const getEscapeLabels = (xpTitles, xp, noviceThreshold) => {
 };
 
 const findXpTitleAt = (xpTitles, xp) => xpTitles.filter(xpTitle => xpTitle.threshold <= xp).at(-1)?.title ?? null;
+
+const formatNextMilestone = (count) => {
+    const milestone = (Math.floor(count / 10) + 1) * 10;
+
+    return `${formatNumber(milestone)}일 출석까지 ${milestone - count}일 남았어요`;
+};
 
 const getGauge = (growth, phase) => {
     const newTitle = growth.xp_titles.find(xpTitle => xpTitle.title === growth.new_xp_title);
@@ -77,7 +83,7 @@ const getGauge = (growth, phase) => {
     return {
         ...current,
         statusLabel,
-        goalLabel: '',
+        goalLabel: formatNextMilestone(growth.attendance_count),
         amountLabel: `${FormatMemberTitle[growth.goal_title]}까지 ${formatNumber(growth.remaining_check_ins)}일`,
         percent: progress.percent,
     };

@@ -6,12 +6,13 @@ import {formatWorkoutWeight} from "@/lib/util/utils";
  * bestSet: 대표 세트 {weight, reps}. 기록한 세트가 없으면 null 이라 줄을 그리지 않는다. 무게 0 은 맨몸이다
  * className: 줄 자리 (위 간격, 왼쪽 여백)
  */
-export default function ExerciseBestSet({bestSet, className = ''}) {
+export default function ExerciseBestSet({bestSet, separator = null, className = ''}) {
     if (bestSet === null) return null;
 
     return (
         <p className={`flex gap-[var(--prot-shared-itemspacing-3,3px)] font-normal whitespace-nowrap text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)] ${className}`}>
             <span>{formatWorkoutWeight(bestSet.weight)}</span>
+            {separator && <span>{separator}</span>}
             <span>{`${bestSet.reps}rep`}</span>
         </p>
     );
