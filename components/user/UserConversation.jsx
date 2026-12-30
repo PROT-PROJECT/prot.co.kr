@@ -21,7 +21,7 @@ import conversationsApi from "@/lib/api/conversationsApi";
 import blocksApi from "@/lib/api/blocksApi";
 import {ConversationType, MessageType} from "@/enums/types";
 import {IMAGE_UPLOAD_ACCEPT, MESSAGE_MAX_LENGTH} from "@/lib/util/constants";
-import {showConfirm} from "@/lib/util/dialog";
+import {askUnblockRetry, showConfirm} from "@/lib/util/dialog";
 import {formatDate, formatMonthDayWeekday, formatTwelveHourTime, formatUserConversationName, getGivenNameInitial, getUserConversationPartner} from "@/lib/util/utils";
 import {StateModal} from "@/components/app/FlowScreen";
 
@@ -192,8 +192,11 @@ function BlockButton({conversation, conversationId, isBar = false}) {
     });
 
     const unblockMutation = useMutation({
-        mutationFn: () => blocksApi.destroy(conversation.block_id),
+        mutationFn: () => blocksApi.destroy(conversation.block_id, {}, {skipErrorPage: true}),
         onSuccess: invalidateBlockState,
+        onError: (error) => {
+            if (!error.response || error.response.status >= 500) askUnblockRetry().then(isRetry => isRetry && unblockMutation.mutate());
+        },
     });
 
     const isPending = blockMutation.isPending || unblockMutation.isPending;
