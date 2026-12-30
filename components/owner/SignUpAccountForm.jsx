@@ -1,16 +1,14 @@
 'use client';
 
-import {useEffect, useId} from "react";
-import Link from "next/link";
+import {useEffect, useId, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useForm, useWatch} from "react-hook-form";
 import {useMutation} from "@tanstack/react-query";
-import AuthCheckBox from "@/components/owner/AuthCheckBox";
 import AuthPasswordFields from "@/components/owner/AuthPasswordFields";
 import {useSignUpDraft} from "@/components/owner/SignUpDraftProvider";
-import {OWNER_PRIVACY_PATH, OWNER_TERMS_PATH} from "@/lib/util/constants";
+import SignUpTermsModal from "@/components/owner/SignUpTermsModal";
 import {authInputBoxClassName, authInputClassName, authLabelClassName, authSubmitClassName} from "@/components/owner/authClassNames";
-import {bodySmallClassName, captionClassName, primaryTextClassName, secondaryTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
+import {bodySmallClassName, captionClassName, primaryTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
 import useAuth from "@/hooks/useAuth";
 import ownerAuthApi from "@/lib/api/owner/ownerAuthApi";
 import {CENTER_LOCATION_MISSING_ALERT, CONTACT_VERIFICATION_REQUIRED_MESSAGE} from "@/lib/util/constants";
@@ -19,20 +17,12 @@ import {findCenterLocation} from "@/lib/util/kakaoMap";
 import Regex from "@/lib/util/regex";
 import {addHyphen, isRejectedWith} from "@/lib/util/utils";
 
-// 대표 웹 센터 가입 2단계 계정 만들기 입력. 대표자 이름, 이메일, 비밀번호, 비밀번호 확인, 약관 동의
+// 대표 웹 센터 가입 2단계 계정 만들기 입력. 대표자 이름, 이메일, 비밀번호, 비밀번호 확인. 약관 동의는 '약관 확인하고 계속하기' 가 띄우는 창(SignUpTermsModal)에서 한다
 // 입력칸, 칸 이름, 제출 버튼은 센터 가입 헬스장 정보(SignUpGymForm)와 같은 모양이고, 칸은 비워 두고 시작한다
-// 약관 동의: 회원앱 회원가입(components/user/SignUpForm.jsx)의 짜임(전체 동의 아래 항목을 들여 쓰고 오른쪽에 보기)에
-//   대표 웹 로그인의 네모 체크 표시(AuthCheckBox)를 쓰고, 바탕은 로그인 아래 회색 링크 줄(AuthLinkCard)과 같은 색, 모서리다
-// 가입 완료는 이름, 이메일 모양, 비밀번호 규칙, 비밀번호 확인이 맞고 필수 약관에 모두 동의해야 누를 수 있다
+// 약관 확인하고 계속하기는 이름, 이메일 모양, 비밀번호 규칙, 비밀번호 확인이 맞아야 누를 수 있고, 가입은 창에서 필수 약관에 모두 동의해야 누를 수 있다
 //   이메일 모양은 브라우저 type="email" 검증보다 느슨하지 않은 Regex.EMAIL, 비밀번호 규칙은 백엔드와 같은 Regex.PASSWORD 다
 // 1단계 헬스장 정보 값은 가입 중인 입력값(SignUpDraftProvider, useSignUpDraft 의 gymInfo)으로 읽는다
 //   새로고침이나 주소로 바로 열어 1단계 값이 없으면 가입할 수 없어 1단계로 기록을 바꿔(replace) 보낸다
-
-// href: 보기가 여는 글. 개인정보 수집 및 이용은 수집 목적, 항목, 보유 기간과 거부할 권리가 있는 개인정보처리방침을 연다
-const agreements = [
-    {key: 'terms', label: '서비스 이용약관', href: OWNER_TERMS_PATH},
-    {key: 'privacy', label: '개인정보 수집 및 이용', href: OWNER_PRIVACY_PATH},
-];
 
 const emptyValues = {
     name: '',
@@ -42,10 +32,7 @@ const emptyValues = {
     agrees: {terms: false, privacy: false},
 };
 
-// 회원앱 회원가입 약관 보기와 같은 글자
-const viewLinkClassName = `flex-none font-normal whitespace-nowrap ${captionClassName} ${tertiaryTextClassName}`;
-
-// Figma 01 · 로그인·센터 등록의 센터 가입 / 계정 만들기. 시안에 없는 이메일 칸과 약관 동의는 가입 요청(서버)이 요구해서 둔다
+// Figma 01 · 로그인·센터 등록의 센터 가입 / 계정 만들기. 시안에 없는 이메일 칸은 가입 요청(서버)이 요구해서 둔다
 export default function SignUpAccountForm() {
     const fieldId = useId();
     const router = useRouter();
@@ -53,16 +40,12 @@ export default function SignUpAccountForm() {
     const {login} = useAuth('owner');
     const {register, handleSubmit, control, setValue} = useForm({defaultValues: emptyValues});
     const values = useWatch({control});
-    const isAllAgreed = agreements.every(agreement => values.agrees[agreement.key]);
+    const [isTermsOpen, setIsTermsOpen] = useState(false);
+    const isAllAgreed = values.agrees.terms && values.agrees.privacy;
     const isFilled = values.name.trim() !== ''
         && Regex.EMAIL.test(values.email.trim())
         && Regex.PASSWORD.test(values.password)
-        && values.passwordConfirm === values.password
-        && isAllAgreed;
-
-    const changeAllAgreed = (event) => {
-        agreements.forEach(agreement => setValue(`agrees.${agreement.key}`, event.target.checked));
-    };
+        && values.passwordConfirm === values.password;
 
     const isDraftEmpty = gymInfo.gymName === '';
 
@@ -104,6 +87,7 @@ export default function SignUpAccountForm() {
             return login(response.data.data.owner, response.data.data.token, '/owner/sign-up/complete', {replace: true});
         },
         onError: (error) => {
+            setIsTermsOpen(false);
             if (!isRejectedWith(error, CONTACT_VERIFICATION_REQUIRED_MESSAGE)) return;
             setVerifiedContact(null);
             // 계정 만들기는 늘 1단계의 다음으로(push)에서 들어온다 (1단계 값이 없으면 위에서 1단계로 보낸다)
@@ -112,7 +96,9 @@ export default function SignUpAccountForm() {
     });
 
     return (
-        <form onSubmit={handleSubmit(accountValues => signUpMutation.mutate(accountValues))} className="mt-[22.13px]">
+        <form onSubmit={handleSubmit(() => {
+            if (isFilled && !isDraftEmpty) setIsTermsOpen(true);
+        })} className="mt-[22.13px]">
             <label htmlFor={`${fieldId}-name`} className={authLabelClassName}>대표자 이름</label>
             <input id={`${fieldId}-name`} type="text" autoComplete="name" {...register('name')} className={`mt-[4.33px] ${authInputClassName}`}/>
 
@@ -127,36 +113,22 @@ export default function SignUpAccountForm() {
                 <span className={`flex-none font-medium ${captionClassName} ${tertiaryTextClassName}`}>{addHyphen(gymInfo.contact)} · 인증 완료</span>
             </p>
 
-            {/* 약관 동의. 전체 동의는 두 항목을 한 번에 켜고 끈다 */}
-            <div className="mt-[8.34px] rounded-[12px] bg-[var(--prot-color-surface-canvas)] px-[14px] py-[12px] dark:bg-[var(--prot-dark-background-secondary)]">
-                <label className="flex cursor-pointer items-start gap-[6px]">
-                    <input type="checkbox" checked={isAllAgreed} onChange={changeAllAgreed} className="peer sr-only"/>
-                    <AuthCheckBox checked={isAllAgreed}/>
-                    <span className={`min-w-0 font-bold ${bodySmallClassName} ${primaryTextClassName}`}>전체 동의</span>
-                </label>
-                {/* 항목 체크 표시는 전체 동의 글자 자리(체크 20px + 간격 6px)에 맞춰 들여 쓴다 */}
-                <ul className="mt-[8px] flex flex-col gap-[8px] pl-[26px]">
-                    {agreements.map(agreement => (
-                        <li key={agreement.key} className="flex items-center gap-[12px]">
-                            <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-[6px]">
-                                <input type="checkbox" {...register(`agrees.${agreement.key}`)} className="peer sr-only"/>
-                                <AuthCheckBox checked={values.agrees[agreement.key]}/>
-                                <span className={`flex min-w-0 flex-1 items-start gap-[4px] ${bodySmallClassName}`}>
-                                    <span className="flex-none font-bold whitespace-nowrap text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]">[필수]</span>
-                                    <span className={`min-w-0 font-normal ${secondaryTextClassName}`}>{agreement.label}</span>
-                                </span>
-                            </label>
-                            {/* 이 화면을 떠나면 입력한 계정 값이 사라져서 새 탭으로 연다 */}
-                            <Link href={agreement.href} target="_blank" aria-label={`${agreement.label} 보기`} className={viewLinkClassName}>보기</Link>
-                        </li>
-                    ))}
-                </ul>
-            </div>
+            <p className={`mt-[10px] break-keep ${captionClassName} ${tertiaryTextClassName}`}>가입 약관을 확인해 주세요.</p>
 
-            {/* 성공한 뒤에도(isSuccess) 코드 발급 완료로 넘어갈 때까지 막는다 */}
-            <button type="submit" disabled={!isFilled || isDraftEmpty || signUpMutation.isPending || signUpMutation.isSuccess} className={`mt-[24px] ${authSubmitClassName}`}>가입 완료</button>
+            <button type="submit" disabled={!isFilled || isDraftEmpty} aria-haspopup="dialog" className={`mt-[14px] ${authSubmitClassName}`}>약관 확인하고 계속하기</button>
             {/* 1단계는 늘 이 화면 바로 앞 기록이다 (위에서 1단계 값이 없으면 1단계로 보낸다) */}
             <button type="button" onClick={() => router.back()} className={`mt-[14px] block w-full cursor-pointer text-center font-bold ${captionClassName} ${tertiaryTextClassName}`}>헬스장 정보 수정</button>
+            {/* 성공한 뒤에도(isSuccess) 코드 발급 완료로 넘어갈 때까지 막는다 */}
+            <SignUpTermsModal
+                isOpen={isTermsOpen}
+                onClose={() => setIsTermsOpen(false)}
+                agrees={values.agrees}
+                onChangeAgree={(key, checked) => setValue(`agrees.${key}`, checked)}
+                onSubmit={handleSubmit(accountValues => {
+                    if (isFilled && isAllAgreed) signUpMutation.mutate(accountValues);
+                })}
+                isSubmitting={signUpMutation.isPending || signUpMutation.isSuccess}
+            />
         </form>
     );
 }

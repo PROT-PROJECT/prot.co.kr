@@ -3,7 +3,7 @@ import SettingsHeader, {settingsTabs} from "@/components/owner/SettingsHeader";
 import SettingsExerciseBoard from "@/components/owner/SettingsExerciseBoard";
 
 export const metadata = {
-    title: '설정',
+    title: '센터 관리',
 };
 
 // 대표 웹 설정의 보유 기구 탭 (고객 요청 12-11, 정해야할것 09-A). Figma 에 없는 화면이라 설정 제목, 탭 줄(SettingsHeader)과 회원 관리 목록 카드 모양으로 만들었다

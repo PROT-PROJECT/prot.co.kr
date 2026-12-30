@@ -61,7 +61,9 @@ export default function AuthLoginForm() {
                         <span className={`font-semibold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>로그인 상태 유지</span>
                     </label>
                     {/* 비밀번호 찾기(/owner/password-reset). 로그인 화면 위에 Figma 17 의 창을 띄운다 */}
-                    <Link href="/owner/password-reset" className={`ml-auto flex-none cursor-pointer font-bold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]`}>
+                    {/* 코드 찾기(Figma 17)는 서버에 없어 누를 수 없다 */}
+                    <button type="button" disabled className={`ml-auto flex-none font-bold whitespace-nowrap opacity-40 ${bodySmallClassName} text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]`}>코드 찾기</button>
+                    <Link href="/owner/password-reset" className={`flex-none cursor-pointer font-bold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]`}>
                         비밀번호 찾기
                     </Link>
                 </div>

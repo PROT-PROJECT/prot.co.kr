@@ -126,7 +126,7 @@ export default function OwnerGymSwitchMenu() {
         closeMenu();
         const isConfirmed = await showConfirm({
             title: '추가할 지점이 있나요?',
-            description: '새 지점의 사업자 정보와 주소를 확인한 뒤 같은 계정에서 관리할 수 있습니다.',
+            description: '새 지점의 사업자 정보와 연락처를 확인한 뒤 같은 계정에서 관리할 수 있습니다.',
             confirmLabel: '센터 정보 입력',
             cancelLabel: '취소',
         });
