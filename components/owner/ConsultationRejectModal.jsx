@@ -46,7 +46,7 @@ export default function ConsultationRejectModal({userName, isOpen, isPending, on
     return (
         <CenterModal
             isOpen={isOpen}
-            onClose={onClose}
+            onClose={isPending ? undefined : onClose}
             dimClassName="bg-[rgba(0,0,0,0.45)]"
             labelledBy={titleId}
             panelClassName={modalPanelClassName}

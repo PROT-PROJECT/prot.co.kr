@@ -311,7 +311,7 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
         .map(field => (field.type === 'pair' ? {...field, fields: field.fields.filter(pairField => !(isCreating ? pairField.isEditOnly : pairField.isCreateOnly))} : field));
     const editableFields = flattenFields(visibleFields).filter(field => editableTypes.includes(field.type));
 
-    const {register, handleSubmit, reset, setValue, control} = useForm({defaultValues: {}});
+    const {register, handleSubmit, reset, setValue, control, formState: {isDirty}} = useForm({defaultValues: {}});
     const values = useWatch({control});
 
     useEffect(() => {
@@ -389,6 +389,7 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
         <SidePanel
             isOpen={isOpen}
             onClose={onClose}
+            closeOnDimClick={!isDirty}
             dimClassName="bg-[rgba(0,0,0,0.45)]"
             labelledBy={titleId}
             panelClassName="flex w-[480px] flex-col bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-background-main)]"

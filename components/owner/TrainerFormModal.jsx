@@ -53,6 +53,9 @@ export default function TrainerFormModal({isOpen, onClose, centerTrainer, onSave
     const queryClient = useQueryClient();
     const {control, register, reset, handleSubmit} = useForm({defaultValues: emptyValues});
     const name = useWatch({control, name: 'name'});
+    const joinedOn = useWatch({control, name: 'joinedOn'});
+    // 서버는 빈 입사일을 받으면 그대로 두므로, 있던 입사일을 지우고는 저장하지 못하게 한다
+    const isJoinedOnCleared = joinedOn === '' && Boolean(centerTrainer?.joined_on);
     const titleId = `${fieldId}-title`;
 
     const saveMutation = useMutation({
@@ -71,7 +74,7 @@ export default function TrainerFormModal({isOpen, onClose, centerTrainer, onSave
             onClose();
         },
     });
-    const isSubmitDisabled = name.trim() === '' || saveMutation.isPending;
+    const isSubmitDisabled = name.trim() === '' || isJoinedOnCleared || saveMutation.isPending;
 
     // 저장하는 동안은 X, 취소, Esc 로 닫지 않는다 (닫고 다른 트레이너를 열면 앞 저장이 끝나며 새 모달을 닫는다)
     const closeModal = () => {
@@ -124,6 +127,7 @@ export default function TrainerFormModal({isOpen, onClose, centerTrainer, onSave
                     <div className="min-w-0">
                         <label htmlFor={`${fieldId}-joined`} className={formFieldLabelClassName}>입사일</label>
                         <input id={`${fieldId}-joined`} type="date" max={formatDate(new Date())} {...register('joinedOn')} className={`px-[10.34px] dark:[color-scheme:dark] ${inputBoxClassName} ${inputTextClassName}`}/>
+                        {isJoinedOnCleared && <p role="alert" className={`mt-[4px] ${captionClassName} text-[color:var(--prot-color-brand-primary)]`}>입사일을 선택해 주세요</p>}
                     </div>
                     <div className="min-w-0">
                         <label htmlFor={`${fieldId}-status`} className={formFieldLabelClassName}>근무 상태</label>

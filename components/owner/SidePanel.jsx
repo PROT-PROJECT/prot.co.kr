@@ -12,7 +12,7 @@ import {closeEasingClassName, openEasingClassName} from "@/components/app/overla
 
 // isOpen: 열림 여부
 // dimClassName: 딤 색 (Figma overlayBackground, 예: bg-[rgba(0,0,0,0.45)])
-// closeOnDimClick: 딤을 누르면 닫는지. 쓰던 글이 있는 패널만 false 로 준다
+// closeOnDimClick: 딤, Esc, 기기 뒤로가기로 닫는지. 저장하거나 보내지 않은 글이 있으면 false 를 줘 X 버튼으로만 닫게 한다
 // onClose: 딤, Esc, 기기 뒤로가기로 닫을 때 부른다
 // panelClassName: 패널 모양 (폭 등)
 // labelledBy: 패널 제목 요소의 id
@@ -26,7 +26,7 @@ let openPanelCount = 0;
 
 export default function SidePanel({isOpen, onClose, closeOnDimClick = true, dimClassName, panelClassName, labelledBy, resetScrollOnOpen = false, children}) {
     const panelRef = useRef(null);
-    useOverlayLock(isOpen, panelRef, onClose);
+    useOverlayLock(isOpen, panelRef, closeOnDimClick ? onClose : undefined);
 
     useEffect(() => {
         if (!isOpen) return;
