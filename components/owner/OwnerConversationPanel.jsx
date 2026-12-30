@@ -1,5 +1,6 @@
 'use client';
 
+import {showConfirm} from "@/lib/util/dialog";
 import {Fragment, useEffect, useRef, useState} from "react";
 import {useInfiniteQuery, useIsMutating, useMutation} from "@tanstack/react-query";
 import InfinitePagination from "@/components/InfinitePagination";
@@ -111,7 +112,13 @@ export default function OwnerConversationPanel({isOpen, onClose, openParams, tit
     const isMessagesReady = messagesQuery.isSuccess && !messagesQuery.isPlaceholderData;
     const isLoading = isOpen && openKey !== null && !isOpenFailed && !isMessagesReady && !messagesQuery.isError;
 
-    const messageSender = useSendConversationMessage({api: ownerConversationsApi, conversationId, conversationQueryKey, conversationListQueryKey: null});
+    const messageSender = useSendConversationMessage({
+        api: ownerConversationsApi, conversationId, conversationQueryKey, conversationListQueryKey: null,
+        onSendFailed: async (variables) => {
+            const isRetry = await showConfirm({title: '메시지를 보내지 못했습니다', description: '네트워크 상태를 확인하고 다시 시도해 주세요.', confirmLabel: '다시 보내기'});
+            if (isRetry) messageSender.retryFailed(variables);
+        },
+    });
     // 앱을 탈퇴한 상대면 보낼 수 없다는 안내. 대화를 받기 전에는 아직 모른다 (그동안은 받는 중이라 막혀있다)
     // 같은 상대를 다시 여는 동안에는 열어둔 대화를 보여주지만, 패널을 닫은 사이 탈퇴했을 수 있어 새 열기 결과를 받을 때까지 보내기를 막는다
     const sendBlockedText = conversation === null ? null : getSendBlockedText(conversation);

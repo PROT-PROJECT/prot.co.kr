@@ -41,8 +41,8 @@ export default function DialogHost() {
     useEffect(() => {
         const receiveAlert = (event) => {
             event.preventDefault();
-            const {title, description, onClose} = event.detail;
-            alertQueue.add({title, description, onClose}, queuedAlert => queuedAlert.title === title && queuedAlert.description === description);
+            const {title, description, buttonLabel, onClose} = event.detail;
+            alertQueue.add({title, description, buttonLabel, onClose}, queuedAlert => queuedAlert.title === title && queuedAlert.description === description);
         };
         const receiveConfirm = (event) => {
             event.preventDefault();
@@ -81,7 +81,7 @@ export default function DialogHost() {
 
     return (
         <>
-            <NoticeModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description}/>
+            <NoticeModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description} buttonLabel={shownAlert.buttonLabel}/>
             <ConfirmModal
                 isOpen={confirmQueue.isOpen}
                 onClose={() => answerConfirm(null)}

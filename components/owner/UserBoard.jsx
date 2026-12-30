@@ -197,9 +197,9 @@ export default function UserBoard({className = ''}) {
     const confirmDelete = async (centerUser) => {
         const isConfirmed = await showConfirm({
             title: `${centerUser.name} 회원을 삭제할까요?`,
-            description: '회원 목록에서 빠져요. 예정된 수업이 있으면 삭제할 수 없어요.',
+            description: '삭제 전 남은 이용권과 예약 내역을 확인해 주세요.',
             confirmLabel: '삭제하기',
-            isDestructive: true,
+            cancelLabel: '취소',
         });
 
         if (isConfirmed) deleteMutation.mutate(centerUser.id);

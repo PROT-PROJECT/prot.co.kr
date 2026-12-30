@@ -17,8 +17,8 @@ import ownerNoticesApi from "@/lib/api/owner/ownerNoticesApi";
 import {FormatNoticeStatus, NoticeStatus} from "@/enums/statuses";
 import {FormatNoticeAudience, FormatNoticeType, NoticeAudience, NoticeType} from "@/enums/types";
 import {IMAGE_UPLOAD_ACCEPT, NOTICE_DELETE_CONFIRM} from "@/lib/util/constants";
-import {formatDate, formatDateTime, hasEditorContent} from "@/lib/util/utils";
-import {showConfirm} from "@/lib/util/dialog";
+import {formatDate, formatDateTime, hasEditorContent, isRejectedWith} from "@/lib/util/utils";
+import {showConfirm, showAlert} from "@/lib/util/dialog";
 import {bodySmallClassName, captionClassName, errorTextClassName, labelClassName, labelSmallClassName, primaryTextClassName, secondaryTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
 import {showToast} from "@/lib/util/toast";
 
@@ -155,6 +155,8 @@ const deleteButtonClassName = `w-[77px] text-[color:var(--prot-color-text-muted-
 const imageBoxClassName = 'size-[95.981px] flex-none rounded-[var(--prot-shared-cornerradius-17-19581413269043,17.196px)]';
 
 // noticeId: 수정할 게시글 id (주소의 id. 없으면 작성 화면)
+const BANNER_LIMIT_MESSAGE = '상단 배너는 최대 3개까지 노출할 수 있습니다.';
+
 export default function NoticeForm({noticeId}) {
     const isEdit = noticeId !== undefined;
     const {data: notice, isFetchedAfterMount, isPlaceholderData, isError} = useQuery({
@@ -185,6 +187,7 @@ function NoticeFields({notice}) {
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const imageInputRef = useRef(null);
     const {register, control, setValue, getValues} = useForm({defaultValues: isEdit ? getEditValues(notice) : createValues});
+    const [initialValuesText] = useState(() => JSON.stringify(getValues()));
     const values = useWatch({control});
     // 첨부 이미지 {key, id(남긴 이미지), url, file(새 이미지)}. 여러 장을 고르면 남은 자리(최대 5장)만큼 순서대로 더한다
     const {images, addFiles: handleImageChange, removeImage} = useImageAttachments({
@@ -197,7 +200,8 @@ function NoticeFields({notice}) {
     const saveMutation = useMutation({
         mutationFn: (status) => {
             const params = toNoticeParams(getValues(), images, status);
-            return isEdit ? ownerNoticesApi.update(notice.id, params) : ownerNoticesApi.store(params);
+            const config = {skipAlertMessages: [BANNER_LIMIT_MESSAGE]};
+            return isEdit ? ownerNoticesApi.update(notice.id, params, config) : ownerNoticesApi.store(params, config);
         },
         onSuccess: async (response, status) => {
             if (status === NoticeStatus.DRAFT) showToast('게시글을 임시저장했습니다.');
@@ -205,6 +209,11 @@ function NoticeFields({notice}) {
             else if (isEdit) showToast('변경 사항을 저장했습니다.');
             await queryClient.invalidateQueries({queryKey: ['owner', 'notices']});
             router.replace('/owner/notices');
+        },
+        onError: async (error) => {
+            if (!isRejectedWith(error, BANNER_LIMIT_MESSAGE)) return;
+            const isShow = await showConfirm({title: '상단 배너가 3개입니다', description: '현재 노출 중인 배너를 한 개 해제하면 새 글을 배너로 등록할 수 있습니다.', confirmLabel: '배너 확인'});
+            if (isShow) router.push('/owner/notices');
         },
     });
 
@@ -227,18 +236,48 @@ function NoticeFields({notice}) {
         if (isConfirmed) deleteMutation.mutate();
     };
 
-    // 예약 발행은 한 번 묻는다 (Figma 15 공지 / 예약 확인)
+    // 예약 글을 임시저장으로 바꾸면 예약이 취소되어 한 번 묻는다 (Figma 15 공지 / 예약 취소)
+    const save = async (status) => {
+        if (isEdit && notice.status === NoticeStatus.SCHEDULED && status === NoticeStatus.DRAFT) {
+            const isConfirmed = await showConfirm({title: '예약 발행을 취소할까요?', description: '게시글은 임시저장 상태로 변경되고 예약 알림은 발송되지 않습니다.', confirmLabel: '예약 취소', cancelLabel: '예약 유지'});
+            if (!isConfirmed) return;
+        }
+        saveMutation.mutate(status);
+    };
+
+    // 빠진 칸과 지난 예약 시각은 창으로 알리고, 예약 발행은 한 번 묻는다 (Figma 15 공지 / 필수 항목, 예약 시각 오류, 예약 확인)
     const confirmPublish = async () => {
+        if (values.title.trim() === '' || !hasEditorContent(values.description)) {
+            showAlert({title: '제목과 본문을 입력해 주세요', description: '게시할 내용을 작성하면 회원 앱에서 미리 볼 수 있습니다.', buttonLabel: '작성 계속하기'});
+            return;
+        }
         if (values.status === NoticeStatus.SCHEDULED) {
+            const scheduledText = `${formatDate(values.publishDate, '.')} ${values.publishTime}`;
+            if (new Date(`${values.publishDate}T${values.publishTime}`) <= new Date()) {
+                showAlert({title: '예약 시각을 확인해 주세요', description: `현재 시각보다 이후로 예약해 주세요. 선택한 일시 · ${scheduledText}`, buttonLabel: '시각 수정'});
+                return;
+            }
             const isConfirmed = await showConfirm({
                 title: '공지 발행을 예약할까요?',
-                description: `${values.publishDate} ${values.publishTime}에 게시됩니다. ${values.title.trim()}`,
+                description: `정해진 시각에 게시${values.isPush ? '하고 푸시 알림을 보냅니다' : '됩니다'}. ${values.title.trim()} · ${scheduledText}`,
                 confirmLabel: '예약하기',
                 cancelLabel: '취소',
             });
             if (!isConfirmed) return;
         }
-        saveMutation.mutate(values.status);
+        save(values.status);
+    };
+
+    // 쓰던 글을 두고 나가면 저장할지 묻는다 (Figma 15 공지 / 초안 저장)
+    const leave = async () => {
+        const isChanged = JSON.stringify(getValues()) !== initialValuesText || images.some(image => image.file !== null);
+        if (!isChanged || !canSaveDraft) {
+            goBack();
+            return;
+        }
+        const isSave = await showConfirm({title: '작성 중인 게시글이 있습니다', description: '화면을 나가기 전에 지금까지 쓴 내용을 저장할까요?', confirmLabel: '임시저장', cancelLabel: '저장 안 함'});
+        if (isSave === true) save(NoticeStatus.DRAFT);
+        else if (isSave === false) goBack();
     };
 
     const isSaving = saveMutation.isPending || deleteMutation.isPending;
@@ -271,7 +310,7 @@ function NoticeFields({notice}) {
                     <button
                         type="button"
                         aria-label="뒤로가기"
-                        onClick={goBack}
+                        onClick={leave}
                         className="flex size-[37.988px] flex-none cursor-pointer items-center justify-center rounded-[14.33px] border-[1.433px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]"
                     >
                         <ThemeImg className="size-[14px] rotate-180" src="/images/owner-notices/icon_back.svg" darkSrc="/images/owner-notices/icon_back_dark.svg" width={14} height={14} alt=""/>
@@ -286,7 +325,7 @@ function NoticeFields({notice}) {
                         </button>
                     ) : (
                         // 작성 화면은 지울 글이 없어 작성을 그만두고 뒤로 간다
-                        <button type="button" onClick={goBack} disabled={isSaving} className={deleteButtonClassName}>
+                        <button type="button" onClick={leave} disabled={isSaving} className={deleteButtonClassName}>
                             삭제하기
                         </button>
                     )}
@@ -300,14 +339,14 @@ function NoticeFields({notice}) {
                         <ThemeImg className="size-[15.003px] flex-none" src="/images/owner-notices/icon_preview.svg" darkSrc="/images/owner-notices/icon_preview_dark.svg" width={15} height={15} alt=""/>
                         미리보기
                     </button>
-                    <button type="button" onClick={() => saveMutation.mutate(NoticeStatus.DRAFT)} disabled={!canSaveDraft || isSaving} className={`w-[63.866px] ${primaryTextClassName} ${headerButtonClassName}`}>
+                    <button type="button" onClick={() => save(NoticeStatus.DRAFT)} disabled={!canSaveDraft || isSaving} className={`w-[63.866px] ${primaryTextClassName} ${headerButtonClassName}`}>
                         임시저장
                     </button>
                     {/* 게시하기(작성), 저장하기(수정) (PROT / Controls Kind=Confirm). 다크 시안은 그림자가 없고 체크 아이콘이 회색이다 */}
                     <button
                         type="button"
                         onClick={confirmPublish}
-                        disabled={!canPublish || isSaving}
+                        disabled={isSaving || (!canPublish && !isTitleEmpty && hasEditorContent(values.description))}
                         className={`flex h-[37.988px] w-[99.922px] flex-none cursor-pointer items-center justify-center gap-[10.992px] rounded-[14.33px] bg-[var(--prot-color-brand-primary)] font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-40 ${labelSmallClassName} text-[color:var(--prot-color-surface-default)] drop-shadow-[0px_5.732px_8.598px_rgba(245,67,54,0.2)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none`}
                     >
                         <ThemeImg className="size-[15.992px] flex-none" src="/images/owner-notices/icon_publish.svg" darkSrc="/images/owner-notices/icon_publish_dark.svg" width={16} height={16} alt=""/>

@@ -31,7 +31,7 @@ import {ownerCenterQueryKey} from "@/hooks/useOwnerCenterQuery";
 import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
 import {CenterTrainerStatus, FormatCenterTrainerStatus} from "@/enums/statuses";
 import {NAME_SEARCH_WORD_MAX_LENGTH} from "@/lib/util/constants";
-import {formatDate, formatListCountLabel, formatNullableContact, formatNumber, getNameInitial} from "@/lib/util/utils";
+import {formatDate, formatListCountLabel, formatNullableContact, formatNumber, getNameInitial, isRejectedWith} from "@/lib/util/utils";
 import {showConfirm} from "@/lib/util/dialog";
 import {
     badgeTones,
@@ -123,6 +123,8 @@ const cellClassName = 'flex min-w-0 flex-col gap-[3px] pr-[12px]';
 // 담당 회원 이번 달 증감 '+2', '+0', '-1'
 const formatUserChange = (count) => (count >= 0 ? `+${count}` : `${count}`);
 
+const TRAINER_HAS_MEMBERS_MESSAGES = ['담당 회원의 PT 가 남아 있어 삭제할 수 없습니다.', '대기 중인 예약 신청이 있어 삭제할 수 없습니다.'];
+
 export default function TrainerBoard({className = ''}) {
     const {form, setForm, searchTerm, onWordChange, search} = useQueryForm({status: '', page: 1});
     const queryClient = useQueryClient();
@@ -169,7 +171,7 @@ export default function TrainerBoard({className = ''}) {
 
     // 트레이너를 지우면 트레이너 표와 숫자, 왼쪽 메뉴 트레이너 수를 다시 받는다. 담당 회원의 PT 나 대기 중인 신청이 있으면 서버 문구가 알림으로 뜬다
     const deleteMutation = useMutation({
-        mutationFn: (centerTrainerId) => ownerCenterTrainersApi.destroy(centerTrainerId),
+        mutationFn: (centerTrainerId) => ownerCenterTrainersApi.destroy(centerTrainerId, {}, {skipAlertMessages: TRAINER_HAS_MEMBERS_MESSAGES}),
         onSuccess: () => Promise.all([
             queryClient.invalidateQueries({queryKey: ['owner', 'center-trainers']}),
             queryClient.invalidateQueries({queryKey: ownerCenterQueryKey}),
@@ -180,12 +182,18 @@ export default function TrainerBoard({className = ''}) {
     const confirmDelete = async (centerTrainer) => {
         const isConfirmed = await showConfirm({
             title: '소속 트레이너에서 삭제할까요?',
-            description: `${centerTrainer.trainer.name} 트레이너가 이 센터에서 빠져요. 담당 회원의 PT 나 대기 중인 예약 신청이 남아 있으면 삭제할 수 없어요.`,
+            description: `${centerTrainer.trainer.name} 트레이너의 센터 관리 권한이 해제됩니다.`,
             confirmLabel: '삭제하기',
-            isDestructive: true,
+            cancelLabel: '취소',
         });
 
-        if (isConfirmed) deleteMutation.mutate(centerTrainer.id);
+        if (isConfirmed) deleteMutation.mutate(centerTrainer.id, {
+            onError: async (error) => {
+                if (!TRAINER_HAS_MEMBERS_MESSAGES.some(message => isRejectedWith(error, message))) return;
+                const isShow = await showConfirm({title: '담당 회원이 남아 있습니다', description: '배정된 회원과 수업 일정을 확인한 뒤 담당자를 변경해 주세요.', confirmLabel: '담당 회원 보기'});
+                if (isShow) openUserList(centerTrainer);
+            },
+        });
     };
 
     const selectStatus = statusKey => {

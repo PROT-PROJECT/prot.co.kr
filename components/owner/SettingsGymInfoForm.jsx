@@ -21,7 +21,7 @@ import ownerCentersApi from "@/lib/api/owner/ownerCentersApi";
 import ownerCenterHoursApi from "@/lib/api/owner/ownerCenterHoursApi";
 import {CenterHourType} from "@/enums/types";
 import {CENTER_ADDRESS_MAX_LENGTH, CENTER_LOCATION_MISSING_ALERT, CENTER_NAME_MAX_LENGTH} from "@/lib/util/constants";
-import {showAlert} from "@/lib/util/dialog";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {findCenterLocation} from "@/lib/util/kakaoMap";
 import Regex from "@/lib/util/regex";
 import {getNameInitial, getTodayWeekday} from "@/lib/util/utils";
@@ -468,7 +468,9 @@ function GymInfoFields({center, operationHours, onRestart, className}) {
                 actions={(
                     <GymInfoActions
                         onPreview={() => setIsPreviewOpen(true)}
-                        onCancel={onRestart}
+                        onCancel={async () => {
+                            if (await showConfirm({title: '변경한 내용을 취소할까요?', description: '저장하지 않은 항목은 이전 상태로 돌아갑니다.', confirmLabel: '변경 취소', cancelLabel: '계속 편집'})) onRestart();
+                        }}
                         onSave={handleSubmit(values => saveMutation.mutate(values))}
                         isCancelDisabled={saveMutation.isPending}
                         isSaveDisabled={!canSubmit}

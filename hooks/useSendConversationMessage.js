@@ -37,7 +37,7 @@ export default function useSendConversationMessage({api, conversationId, convers
                 nextQueuedSendAt = Math.max(nextQueuedSendAt, Date.now()) + QUEUED_SEND_GAP_MS;
                 await new Promise(resolve => setTimeout(resolve, nextQueuedSendAt - Date.now()));
             }
-            const response = await api.storeMessage(conversationId, params, {skipErrorPage: true});
+            const response = await api.storeMessage(conversationId, params, {skipErrorPage: true, ...(onSendFailed && {skipAlert: true})});
             return response.data.data;
         },
         // 먼저 보낸 메시지가 먼저 저장되게 한 대화의 보내기는 하나씩 보낸다

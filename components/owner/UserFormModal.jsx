@@ -1,5 +1,7 @@
 'use client';
 
+import {useRouter} from "next/navigation";
+import {showConfirm} from "@/lib/util/dialog";
 import {useEffect, useId, useState} from "react";
 import {useForm, useWatch} from "react-hook-form";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
@@ -19,7 +21,7 @@ import useOwnerCentersQuery from "@/hooks/useOwnerCentersQuery";
 import {CenterTrainerStatus} from "@/enums/statuses";
 import {FormatPaymentMethod, PaymentMethod} from "@/enums/types";
 import {PAYMENT_INSTALLMENT_MONTHS} from "@/lib/util/constants";
-import {extractNumber, formatWon, isDateText} from "@/lib/util/utils";
+import {extractNumber, formatWon, isDateText, isRejectedWith} from "@/lib/util/utils";
 
 export const userFormModes = {
     add: 'add',
@@ -115,6 +117,8 @@ function SelectField({id, label, shownLabel, value, options, emptyOptionLabel, o
     );
 }
 
+const DUPLICATE_CONTACT_MESSAGE = '이미 등록된 연락처입니다.';
+
 export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
     const fieldId = useId();
     const queryClient = useQueryClient();
@@ -122,6 +126,7 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
     const [name, contact, joinYear, joinMonth, joinDay] = useWatch({control, name: ['name', 'contact', 'joinYear', 'joinMonth', 'joinDay']});
     const joinedOn = toJoinedOn(joinYear, joinMonth, joinDay);
     const isEdit = mode === userFormModes.edit;
+    const router = useRouter();
     const [membershipProductId, ptProductId, trainerId, method, installmentMonths] = useWatch({control, name: ['membershipProductId', 'ptProductId', 'trainerId', 'method', 'installmentMonths']});
     const isContactLocked = isEdit && centerUser !== null && centerUser.user_id !== null;
     const registrationLabels = getRegistrationLabels(centerUser);
@@ -161,7 +166,8 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
     const saveMutation = useMutation({
         mutationFn: values => {
             const params = toCenterUserParams(values, initialTrainerId, isPaid, partnerCenterId);
-            return isEdit ? ownerCenterUsersApi.update(centerUser.id, params) : ownerCenterUsersApi.store(params);
+            const config = {skipAlertMessages: [DUPLICATE_CONTACT_MESSAGE]};
+            return isEdit ? ownerCenterUsersApi.update(centerUser.id, params, config) : ownerCenterUsersApi.store(params, config);
         },
         onSuccess: async () => {
             await Promise.all([
@@ -172,7 +178,14 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
             onClose();
         },
         // 화면을 연 사이 상품의 이용 지점이 바뀌어 거절될 수 있어 상품을 다시 받아 지금 지점으로 동의를 다시 받는다
-        onError: () => queryClient.invalidateQueries({queryKey: ownerMembershipProductsQueryKey}),
+        onError: async (error, values) => {
+            queryClient.invalidateQueries({queryKey: ownerMembershipProductsQueryKey});
+            if (!isRejectedWith(error, DUPLICATE_CONTACT_MESSAGE)) return;
+            const isShow = await showConfirm({title: '이미 등록된 연락처입니다', description: '기존 회원 정보를 확인하거나 연락처를 수정해 주세요.', confirmLabel: '회원 정보 확인', cancelLabel: '다시 입력'});
+            if (!isShow) return;
+            onClose();
+            router.push(`/owner/users?word=${encodeURIComponent(values.name.trim())}`);
+        },
     });
     const isSubmitDisabled = name.trim() === '' || contact.length < contactMinLength || (joinedOn !== null && !isDateText(joinedOn)) || (isPaid && method === '') || (needsPartnerConsent && !isPartnerConsented) || saveMutation.isPending;
 

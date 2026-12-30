@@ -15,7 +15,7 @@ import {FormatConsultationPurpose} from "@/enums/types";
 import {CONSULTATION_ALREADY_ANSWERED_MESSAGE} from "@/lib/util/constants";
 import {formatMinutesOfDay, formatMonthDayWeekday, formatReceivedTime, formatTime, getMinutesOfDay, isRejectedWith} from "@/lib/util/utils";
 import {showToast} from "@/lib/util/toast";
-import {showConfirm} from "@/lib/util/dialog";
+import {showConfirm, showAlert} from "@/lib/util/dialog";
 
 // 상담 신청 확인 패널. Figma 회원 상담 신청 내역04_확인버튼 혹은 해당 상담 신청 클릭시(1:1443) 의 오른쪽 패널(1:1865), 다크(31:34245) 317x960
 // 목록의 확인 버튼과 신청 행, 캘린더의 상담 칸으로 연다. Figma 에 여는 연결은 없고 프레임 이름을 따랐다. 전환은 대표 웹의 다른 오른쪽 패널과 같다 (SidePanel)
@@ -72,11 +72,13 @@ export default function ConsultationDetailPanel({consultation, isOpen, onClose})
     // 이미 처리된 신청이면 다시 받은 값으로 보게 패널을 닫는다. 다른 거절(방문 시간이 지남 등)은 패널에 머문다
     const handleAnswerError = (error, consultationId) => {
         refreshConsultations();
-        if (isRejectedWith(error, CONSULTATION_ALREADY_ANSWERED_MESSAGE)) closeIfCurrent(consultationId);
+        if (!isRejectedWith(error, CONSULTATION_ALREADY_ANSWERED_MESSAGE)) return;
+        closeIfCurrent(consultationId);
+        showAlert({title: '이미 처리된 신청입니다', description: '다른 관리자가 응답했거나 회원이 신청을 취소했습니다.', buttonLabel: '목록 새로고침'});
     };
 
     const acceptMutation = useMutation({
-        mutationFn: (consultationId) => ownerConsultationsApi.accept(consultationId),
+        mutationFn: (consultationId) => ownerConsultationsApi.accept(consultationId, {}, {skipAlertMessages: [CONSULTATION_ALREADY_ANSWERED_MESSAGE]}),
         onSuccess: async (response, consultationId) => {
             showToast('상담을 수락했습니다.');
             await refreshConsultations();
@@ -86,7 +88,7 @@ export default function ConsultationDetailPanel({consultation, isOpen, onClose})
     });
 
     const rejectMutation = useMutation({
-        mutationFn: ({consultationId, rejectReason}) => ownerConsultationsApi.reject(consultationId, {reject_reason: rejectReason}),
+        mutationFn: ({consultationId, rejectReason}) => ownerConsultationsApi.reject(consultationId, {reject_reason: rejectReason}, {skipAlertMessages: [CONSULTATION_ALREADY_ANSWERED_MESSAGE]}),
         onSuccess: async (response, {consultationId}) => {
             showToast('반려 사유를 보냈습니다.');
             await refreshConsultations();
