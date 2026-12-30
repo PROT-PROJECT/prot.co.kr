@@ -34,7 +34,7 @@ const variants = {
     },
 };
 
-export default function CenterAgreementModal({isOpen, onClose, centerName, centerAddress, centerContact, onAgree, isAgreePending, isTrainer = false}) {
+export default function CenterAgreementModal({isOpen, onClose, centerName, centerAddress, centerContact, onAgree, isAgreePending, isTrainer = false, confirmLabel = null}) {
     const variant = isTrainer ? variants.trainer : variants.user;
     const contactText = centerContact === null ? '등록된 연락처가 없습니다. 프로티 고객센터로 문의해주세요.' : addHyphen(centerContact);
 
@@ -44,7 +44,7 @@ export default function CenterAgreementModal({isOpen, onClose, centerName, cente
             onClose={onClose}
             title={<><span className="wrap-anywhere">{centerName}</span> 개인정보 제3자 제공 동의</>}
             description={variant.description}
-            confirmLabel={(
+            confirmLabel={confirmLabel ?? (
                 <span className="flex min-w-0 max-w-full gap-[0.25em]">
                     <span className="flex-none">동의하고</span>
                     <span className="min-w-0 truncate">{centerName}</span>
