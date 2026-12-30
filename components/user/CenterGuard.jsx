@@ -4,7 +4,7 @@ import {useEffect, useRef} from "react";
 import {usePathname, useRouter} from "next/navigation";
 import useAuth from "@/hooks/useAuth";
 import useHydrated from "@/hooks/useHydrated";
-import {AUTH_GUARDS, CENTER_OPTIONAL_PATHS, CENTER_SELECT_PATH, USER_CENTER_NOT_SELECTED_EVENT} from "@/lib/util/constants";
+import {AUTH_GUARDS, CENTER_OPTIONAL_PATHS, CENTER_SELECT_PATH, APP_NETWORK_RETRY_EVENT, USER_CENTER_NOT_SELECTED_EVENT} from "@/lib/util/constants";
 import {showAlert} from "@/lib/util/dialog";
 import {isPathUnder} from "@/lib/util/utils";
 
@@ -43,12 +43,15 @@ export default function CenterGuard({children}) {
     const isRefreshingRef = useRef(false);
     // 지금 센터가 없다고 거절된 회원 API 의 문구 (USER_CENTER_NOT_SELECTED_EVENT). 내 정보를 다시 받은 뒤 알릴지 정한다
     const rejectedMessageRef = useRef(null);
+    // 내 정보를 받지 못했는지. 네트워크오류 화면의 [다시 시도] 때 다시 받는다
+    const hasFailedRef = useRef(false);
 
     // 401 밖의 실패(응답 없음, 5xx)는 axios 가 오류 화면으로 보내고 여기서 삼키지 않는다. 401 은 axios 가 세션 만료 모달을 띄운다
     // 받는 동안 다른 화면으로 옮겼을 수 있어서 센터 선택으로 보낼지는 받은 뒤의 화면으로 정한다
     const checkCenter = () => {
         if (isRefreshingRef.current) return;
         isRefreshingRef.current = true;
+        hasFailedRef.current = false;
 
         refreshUser()
             .then(refreshedUser => {
@@ -62,6 +65,10 @@ export default function CenterGuard({children}) {
                 if (refreshedUser.center_id === null && isPathUnder(currentPath, CENTER_SELECT_PATH)) return;
                 // 센터가 남아 있거나(대표가 명부를 지운 경우) 센터 없이 여는 다른 화면이면 거절 문구를 그대로 알린다
                 if (rejectedMessageRef.current !== null) showAlert({title: rejectedMessageRef.current});
+            })
+            .catch(error => {
+                hasFailedRef.current = true;
+                throw error;
             })
             .finally(() => {
                 isRefreshingRef.current = false;
@@ -102,6 +109,14 @@ export default function CenterGuard({children}) {
     // checkCenter 는 그릴 때마다 새로 만들지만 ref, router, refreshUser 만 써서 이때 만든 것을 불러도 같다
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAuthenticated]);
+
+    useEffect(() => {
+        const retry = () => {
+            if (hasFailedRef.current && isAuthenticated) checkCenter();
+        };
+        window.addEventListener(APP_NETWORK_RETRY_EVENT, retry);
+        return () => window.removeEventListener(APP_NETWORK_RETRY_EVENT, retry);
+    });
 
     if (!isCenterRequired) return children;
     if (!hydrated && serverCenterCheckedPaths.some(path => isPathUnder(pathname, path))) return children;

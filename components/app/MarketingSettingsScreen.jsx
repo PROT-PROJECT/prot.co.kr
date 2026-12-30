@@ -12,12 +12,14 @@ import PolicyOverlayButton from "@/components/app/PolicyOverlayButton";
 import SwitchTrack from "@/components/app/SwitchTrack";
 import {menuRowClassName} from "@/components/app/commonClassNames";
 import useAuth from "@/hooks/useAuth";
+import useLeaveConfirm from "@/hooks/useLeaveConfirm";
 import marketingCentersApi from "@/lib/api/marketingCentersApi";
 import {NotificationSettingType} from "@/enums/types";
 import {addHyphen} from "@/lib/util/utils";
 
 // 광고 수신 설정 (법적문서 S11). Figma '알림 설정 / 광고 수신 관리', '수신 동의 철회', '수신 설정 저장 실패' (2186:42927). 트레이너앱 팝업은 2186:55382
 // 스위치는 고른 값만 바꾸고 [저장하기] 를 눌러야 저장한다. 끄는 것부터 하나씩 보내고, 실패하면 멈춘다. 저장한 것은 그대로 두고 남은 것만 다시 시도한다
+// 저장하지 않고 나가려 하면 묻는다. 일부만 저장하고 실패하면 저장한 것(철회 포함)을 알린다
 // 지점 광고를 켤 때는 이용 동의와 수신 동의를 둘 다 고르게 한다
 const sources = {
     user: {prefix: '/api', queryKey: ['marketing-centers'], settingsHref: '/mypage/notification-settings'},
@@ -90,11 +92,16 @@ export default function MarketingSettingsScreen({variant}) {
 
     const {mutate: save, isPending} = useMutation({
         mutationFn: async (items) => {
+            const saved = [];
             const withdrawn = [];
             for (const {center, name, isEnabled} of items) {
                 const response = await (center
                     ? marketingCentersApi.update(source.prefix, center.center_id, isEnabled, {skipAlert: true, skipErrorPage: true})
-                    : settingSource.api.update({type: NotificationSettingType.PROMOTION, is_enabled: isEnabled ? 1 : 0}, {skipAlert: true, skipErrorPage: true}));
+                    : settingSource.api.update({type: NotificationSettingType.PROMOTION, is_enabled: isEnabled ? 1 : 0}, {skipAlert: true, skipErrorPage: true}))
+                    .catch(error => {
+                        throw Object.assign(error, {saved, withdrawn});
+                    });
+                saved.push(name);
                 queryClient.setQueryData(center ? source.queryKey : settingSource.queryKey, response.data.data);
                 if (!center) refreshUser();
                 if (!isEnabled) withdrawn.push(name);
@@ -105,8 +112,13 @@ export default function MarketingSettingsScreen({variant}) {
             setDraft({});
             if (withdrawn.length > 0) setNotice({name: withdrawn.join(', ')});
         },
-        onError: () => setNotice({isFailed: true}),
+        onError: (error) => setNotice({isFailed: true, saved: error.saved ?? [], withdrawn: error.withdrawn ?? []}),
     });
+
+    useLeaveConfirm(changes.length > 0 && !isPending);
+
+    const savedOff = notice?.withdrawn ?? [];
+    const savedOn = (notice?.saved ?? []).filter(name => !savedOff.includes(name));
 
     // 지점 광고를 새로 켤 때만 동의를 묻는다
     const toggle = (row) => {
@@ -195,7 +207,11 @@ export default function MarketingSettingsScreen({variant}) {
                     setNotice(null);
                 }}
             >
-                기존 수신 설정을 유지했어요.<br/>{isTrainer ? '연결을' : '연결 상태를'} 확인한 뒤 다시 시도해 주세요.
+                {savedOff.length + savedOn.length === 0 ? '기존 수신 설정을 유지했어요.' : <>
+                    {savedOff.length > 0 && `${savedOff.join(', ')} 광고 수신은 철회했어요. `}
+                    {savedOn.length > 0 && `${savedOn.join(', ')} 광고 수신은 켰어요. `}
+                    나머지는 저장하지 못했어요.
+                </>}<br/>{isTrainer ? '연결을' : '연결 상태를'} 확인한 뒤 다시 시도해 주세요.
             </StateModal>
         </FlowScreen>
     );

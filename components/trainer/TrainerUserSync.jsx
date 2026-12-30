@@ -4,6 +4,7 @@ import {createContext, useContext, useEffect, useRef, useState} from "react";
 import {usePathname} from "next/navigation";
 import {matchMutation, useQueryClient} from "@tanstack/react-query";
 import useAuth from "@/hooks/useAuth";
+import {APP_NETWORK_RETRY_EVENT} from "@/lib/util/constants";
 import {refetchStaleActiveQueries} from "@/lib/util/utils";
 
 /*
@@ -112,6 +113,14 @@ export default function TrainerUserSync({children}) {
         return () => document.removeEventListener('visibilitychange', syncWhenVisible);
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAuthenticated]);
+
+    useEffect(() => {
+        const retry = () => {
+            if (isAuthenticated) syncUser();
+        };
+        window.addEventListener(APP_NETWORK_RETRY_EVENT, retry);
+        return () => window.removeEventListener(APP_NETWORK_RETRY_EVENT, retry);
+    });
 
     return (
         <TrainerUserSyncContext.Provider value={{isChecked, isRefreshing, waitForSync, markSynced}}>
