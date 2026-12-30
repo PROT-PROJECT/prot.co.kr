@@ -1,8 +1,8 @@
 'use client';
 
+import UserEmptyState from "@/components/user/UserEmptyState";
 import {useState} from "react";
 import Link from "next/link";
-import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassName, labelClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import useBookingOptionsQuery from "@/hooks/useBookingOptionsQuery";
@@ -104,7 +104,7 @@ export default function BookingOptionForm({trainerId}) {
             {isLoading ? (
                 <BookingOptionGroupsSkeleton/>
             ) : groups.length === 0 ? (
-                <EmptyNotice className={`${firstGroupTitleClassName} pl-[4px]`}>예약할 수 있는 수업이 없어요</EmptyNotice>
+                <UserEmptyState className="mt-[120px]" title="지금은 예약할 수업이 없어요" description={'다른 선생님의 수업을 살펴보거나\n트레이너에게 가능한 시간을 물어보세요.'} secondaryLabel="다른 트레이너" secondaryHref="/trainers" actionLabel="메시지 보내기" href="/messages"/>
             ) : (
                 <div role="radiogroup" aria-label="수업">
                     {groups.map((group, index) => (
