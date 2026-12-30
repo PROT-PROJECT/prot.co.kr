@@ -13,7 +13,8 @@ import {showAlert, showConfirm} from "@/lib/util/dialog";
  * agreementModalProps: 쓰는 화면이 <LocationAgreementModal {...agreementModalProps}/> 로 같이 그린다
  */
 // failedConfirm: 주면 알림 대신 이 확인 창을 띄우고, 확인을 누르면 다시 받는다
-export default function useDeviceLocationRequest({failedConfirm = null} = {}) {
+// onDenied: 권한을 거절해 못 받았을 때 알림 대신 할 일 (트레이너앱 Figma 09 위치 권한 거절)
+export default function useDeviceLocationRequest({onDenied, failedConfirm = null} = {}) {
     const [isLocating, setIsLocating] = useState(false);
     // 동의 모달에서 누른 답을 기다리는 함수. 모달이 닫혀 있으면 null
     const [answerAgreement, setAnswerAgreement] = useState(null);
@@ -34,7 +35,9 @@ export default function useDeviceLocationRequest({failedConfirm = null} = {}) {
             return await getDeviceLocation();
         } catch (error) {
             console.error(error);
-            if (failedConfirm === null) showAlert(DEVICE_LOCATION_FAILED_ALERT);
+            // 권한 거절: 브라우저는 code 1, Capacitor 는 OS-PLUG-GLOC-0003. 위치 서비스 켜기 거절은 여기 들지 않는다
+            if (onDenied && (error?.code === 1 || error?.code === 'OS-PLUG-GLOC-0003')) onDenied();
+            else if (failedConfirm === null) showAlert(DEVICE_LOCATION_FAILED_ALERT);
             else if (await showConfirm(failedConfirm)) return await requestLocation();
             return null;
         } finally {

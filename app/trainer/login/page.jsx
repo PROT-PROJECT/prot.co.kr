@@ -1,6 +1,7 @@
 import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
 import LoginLanding from "@/components/app/LoginLanding";
+import TrainerLoggedOutNotice from "@/components/trainer/TrainerLoggedOutNotice";
 import {TrainerLandingReset} from "@/components/trainer/TrainerSocialLinkParts";
 import SocialLoginButtons, {LastPhoneLoginBadge} from "@/components/user/SocialLoginButtons";
 import {AUTH_GUARDS} from "@/lib/util/constants";
@@ -18,6 +19,7 @@ export default async function Page({searchParams}) {
             <LoginLanding signUpPath="/trainer/sign-up" signInPath="/trainer/sign-in" redirect={redirectPath} phoneBadge={<LastPhoneLoginBadge/>}>
                 <SocialLoginButtons trainer/>
             </LoginLanding>
+            <TrainerLoggedOutNotice/>
         </TrainerLandingReset>
     );
 }

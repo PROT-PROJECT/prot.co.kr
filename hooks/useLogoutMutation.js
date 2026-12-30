@@ -13,7 +13,7 @@ import {GUARD_PUSH_TOKEN_API} from "@/lib/util/pushNotifications";
  * 로그인 화면으로 가면서 페이지를 새로 열어 받아 둔 쿼리도 같이 사라진다
  * guard: 로그아웃할 로그인 ('api' 회원 | 'trainer' 트레이너)
  */
-export default function useLogoutMutation(guard = 'api') {
+export default function useLogoutMutation(guard = 'api', options) {
     const {logout} = useAuth(guard);
     const pushToken = useSelector(state => state.app.pushToken);
 
@@ -22,6 +22,6 @@ export default function useLogoutMutation(guard = 'api') {
             if (pushToken) await GUARD_PUSH_TOKEN_API[guard].destroy({token: pushToken});
             return GUARD_AUTH_API[guard].logout();
         },
-        onSuccess: () => logout(),
+        onSuccess: () => logout(options),
     });
 }

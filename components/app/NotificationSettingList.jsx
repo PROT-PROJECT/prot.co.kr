@@ -11,6 +11,7 @@ import useAuth from "@/hooks/useAuth";
 import notificationSettingsApi from "@/lib/api/notificationSettingsApi";
 import trainerNotificationSettingsApi from "@/lib/api/trainer/trainerNotificationSettingsApi";
 import {FormatNotificationSettingType, NotificationSettingType} from "@/enums/types";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
 import {PUSH_PERMISSION_DENIED_ALERT, PUSH_SETUP_FAILED_ALERT} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {checkPushPermission, registerPush} from "@/lib/util/pushNotifications";
@@ -81,6 +82,7 @@ export default function NotificationSettingList({variant}) {
     const queryClient = useQueryClient();
     const {refreshUser} = useAuth(source.guard);
     const [isMarketingPolicyOpen, setIsMarketingPolicyOpen] = useState(false);
+    const {openDialog, dialogProps} = useTrainerDialog();
 
     const {data: settings, isLoading, isError} = useQuery({
         queryKey: source.queryKey,
@@ -96,12 +98,14 @@ export default function NotificationSettingList({variant}) {
     });
 
     const {mutate: changeSetting, isPending, variables} = useMutation({
+        // 오프라인에서도 바로 실패시켜 저장 실패 창을 띄운다
+        networkMode: 'always',
         mutationFn: async (params) => {
             const isPushTurningOn = params.type === NotificationSettingType.PUSH && params.is_enabled === 1;
             const isPushGranted = isPushTurningOn ? await registerPush() : null;
 
-            // 회원앱은 연결 실패와 서버 오류를 오류 화면 대신 창으로 알린다
-            const changedSettings = await source.api.update(params, {skipErrorPage: variant === 'user'}).then(response => response.data.data);
+            // 연결 실패와 서버 오류는 오류 화면 대신 창으로 알린다
+            const changedSettings = await source.api.update(params, {skipErrorPage: true}).then(response => response.data.data);
             return {changedSettings, isPushGranted};
         },
         onSuccess: ({changedSettings, isPushGranted}, params) => {
@@ -122,6 +126,21 @@ export default function NotificationSettingList({variant}) {
             if (params.type === NotificationSettingType.PUSH) queryClient.invalidateQueries({queryKey: pushPermissionQueryKey});
 
             if (error.isAxiosError) {
+                // 저장됐는데 응답만 잃었을 수 있어 스위치를 서버 값으로 맞춘다. 못 받으면 그대로 둔다
+                source.api.index({}, {skipErrorPage: true, skipAlert: true})
+                    .then(response => queryClient.setQueryData(source.queryKey, response.data.data))
+                    .catch(() => {});
+
+                // Figma 22 알림 설정 / 저장 실패
+                if (variant === 'trainer' && isNetworkOrServerError(error)) {
+                    openDialog({
+                        title: '변경 사항을 저장하지 못했어요',
+                        description: '기존 수신 설정을 유지했어요.\n연결을 확인한 뒤 다시 시도해 주세요.',
+                        confirmLabel: '다시 시도',
+                        cancelLabel: '취소',
+                        onConfirm: () => changeSetting(params),
+                    });
+                }
                 if (variant === 'user' && isNetworkOrServerError(error)) {
                     showConfirm({title: '설정을 바꾸지 못했어요', description: '변경한 내용이 저장되지 않았어요.\n연결 상태를 확인하고 다시 시도해 주세요.', cancelLabel: '닫기', confirmLabel: '다시 시도'})
                         .then(isRetrying => isRetrying && changeSetting(params));
@@ -162,6 +181,7 @@ export default function NotificationSettingList({variant}) {
                     );
                 })}
             </NotificationSettingCard>
+            <TrainerDialog {...dialogProps}/>
             {isMarketingPolicyOpen && <PolicyOverlay Policy={MarketingPolicy} label={MARKETING_POLICY_TITLE} onClose={() => setIsMarketingPolicyOpen(false)}/>}
         </>
     );
