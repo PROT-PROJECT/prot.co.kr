@@ -94,19 +94,19 @@ function ConversationIndex() {
     const tableRows = rows.map(row => getConversationRow(row, reportsById.get(row.id), requestsQuery.data, me));
 
     const columns = [
-        {key: 'kind', label: '분류', render: row => <span className={row.isUrgent ? accentTextClassName : ''}>{row.kind}</span>},
-        {key: 'number', label: '사건번호', render: row => row.number},
-        {key: 'reason', label: '유형', render: row => row.reason},
-        {key: 'due', label: '최초 확인 기한', render: row => row.due},
-        {key: 'remaining', label: '남은 시간', render: row => <span className={row.isHurry ? accentTextClassName : ''}>{row.remaining}</span>},
-        {key: 'status', label: '진행 상태', render: row => row.status},
-        {key: 'original', label: '원문 열람', render: row => row.original},
+        {key: 'kind', label: '분류', width: '9%', render: row => <span className={row.isUrgent ? accentTextClassName : ''}>{row.kind}</span>},
+        {key: 'number', label: '사건번호', width: '13%', render: row => row.number},
+        {key: 'reason', label: '유형', width: '18%', render: row => row.reason},
+        {key: 'due', label: '최초 확인 기한', width: '17%', render: row => row.due},
+        {key: 'remaining', label: '남은 시간', width: '15%', render: row => <span className={row.isHurry ? accentTextClassName : ''}>{row.remaining}</span>},
+        {key: 'status', label: '진행 상태', width: '14%', render: row => row.status},
+        {key: 'original', label: '원문 열람', width: '14%', render: row => row.original},
     ];
 
     return (
         <>
             <AdminPageHeader title="신고 관리" description="긴급 신고를 우선 확인해요. 일반 신고는 영업일 기준 24시간 안에 최초 확인하고, 조치 결과는 따로 안내해요."/>
-            <AdminCard title={<span className="sr-only">신고 목록</span>} className="mt-[45px] min-h-[698px] pt-[28px]!">
+            <AdminCard title={<span className="sr-only">신고 목록</span>} className="mt-[41px] min-h-[700px] pt-[28px]!">
                 <div role="tablist" aria-label="진행 상태" className="flex gap-[12px]">
                     {tabs.map(tab => {
                         // 대시보드에서 '처리 전' 으로 들어오면 그 둘을 함께 표시한다
@@ -137,7 +137,7 @@ function ConversationIndex() {
                 <div className="mt-[24px]">
                     <AdminCaseTable label="신고 목록" columns={columns} rows={tableRows} isLoading={isLoading} emptyText={listQuery.isError ? '목록을 불러오지 못했어요.' : '해당하는 신고가 없어요.'} rowClassName="h-[71px]" onSelect={id => router.push(`/admin/conversations/${id}`)}/>
                 </div>
-                <AdminNote className="mt-[30px]">최초 확인 기한은 신고 내용을 담당자가 처음 확인하는 시점까지예요. 조치 완료 시간과 다를 수 있어요.</AdminNote>
+                <AdminNote className="mt-[30px]">최초 확인 기한은 신고 내용을 담당자가 처음 확인하는 시점까지예요. 조치 완료 시각과 다를 수 있어요.</AdminNote>
                 <OwnerListFooter
                     countLabel={listQuery.isSuccess && !isLoading ? formatListCountLabel(countMeta, '건') : null}
                     page={currentPage}

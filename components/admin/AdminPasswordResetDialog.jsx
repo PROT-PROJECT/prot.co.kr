@@ -5,6 +5,9 @@ import {useRouter} from "next/navigation";
 import {useMutation} from "@tanstack/react-query";
 import {adminAuthButtonClassName, adminAuthInputClassName, adminAuthLabelClassName, adminAuthPrimaryButtonClassName} from "@/components/admin/AdminLoginScreen";
 import {borderColorClassName, primaryTextClassName, secondaryTextClassName, surfaceClassName} from "@/components/owner/ownerClassNames";
+import {MetaSlash} from "@/components/admin/AdminCaseParts";
+import AdminNavIcon from "@/components/admin/AdminNavIcon";
+import {adminSelectArrowClassName} from "@/components/admin/adminClassNames";
 import adminAuthApi from "@/lib/api/admin/adminAuthApi";
 import Regex from "@/lib/util/regex";
 import {extractNumber, limitString} from "@/lib/util/utils";
@@ -101,7 +104,7 @@ export default function AdminPasswordResetDialog() {
         },
         code: {
             title: '인증번호를 확인해 주세요',
-            description: <>본사 관리자<span className="px-[10px]">/</span>{step === 'code' && maskEmail(email.trim())}</>,
+            description: <>본사 관리자<MetaSlash/>{step === 'code' && maskEmail(email.trim())}</>,
             cancelLabel: '재발송',
             onCancel: () => sendMutation.mutate(),
             submitLabel: isWrongCode ? '다시 확인' : '확인',
@@ -142,10 +145,10 @@ export default function AdminPasswordResetDialog() {
             className={`m-auto w-[520px] max-w-[calc(100%-32px)] rounded-[20px] p-[24px] backdrop:bg-black/40 ${surfaceClassName} ${primaryTextClassName}`}
         >
             <div className="flex items-start justify-between gap-[12px]">
-                <h2 id={`${fieldId}-title`} className="text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] font-bold">{current.title}</h2>
-                <button type="button" aria-label="닫기" onClick={close} disabled={isLocked} className={`flex size-[26px] flex-none cursor-pointer disabled:cursor-default disabled:opacity-40 items-center justify-center text-[22px] leading-none ${secondaryTextClassName}`}>×</button>
+                <h2 id={`${fieldId}-title`} className="text-[20px] leading-[28px] font-bold">{current.title}</h2>
+                <button type="button" aria-label="닫기" onClick={close} disabled={isLocked} className={`flex size-[26px] flex-none cursor-pointer disabled:cursor-default disabled:opacity-40 items-center justify-center ${secondaryTextClassName}`}><AdminNavIcon name="close" className="size-[26px]"/></button>
             </div>
-            <p className={`mt-[20px] ${smallTextClassName} ${secondaryTextClassName}`}>{current.description}</p>
+            <p className={`mt-[15px] ${smallTextClassName} ${secondaryTextClassName}`}>{current.description}</p>
 
             <form
                 onSubmit={event => {
@@ -156,28 +159,28 @@ export default function AdminPasswordResetDialog() {
                 {step === 'account' && (
                     <>
                         <label htmlFor={`${fieldId}-type`} className={`mt-[32px] ${adminAuthLabelClassName}`}>계정 유형</label>
-                        <select id={`${fieldId}-type`} className={`mt-[8px] ${adminAuthInputClassName}`}>
+                        <select id={`${fieldId}-type`} className={`mt-[8px] ${adminAuthInputClassName} ${adminSelectArrowClassName}`}>
                             <option>본사 관리자</option>
                         </select>
-                        <label htmlFor={`${fieldId}-email`} className={`mt-[30px] ${adminAuthLabelClassName}`}>업무 이메일</label>
+                        <label htmlFor={`${fieldId}-email`} className={`mt-[20px] ${adminAuthLabelClassName}`}>업무 이메일</label>
                         <input id={`${fieldId}-email`} type="email" autoComplete="username" autoFocus placeholder="admin@example.com" value={email} onChange={event => setEmail(event.target.value)} className={`mt-[8px] ${adminAuthInputClassName}`}/>
                     </>
                 )}
                 {step === 'code' && (
                     <>
-                        <label htmlFor={`${fieldId}-code`} className={`mt-[32px] ${adminAuthLabelClassName}`}>인증번호</label>
+                        <label htmlFor={`${fieldId}-code`} className={`mt-[29px] ${adminAuthLabelClassName}`}>인증번호</label>
                         <input id={`${fieldId}-code`} inputMode="numeric" autoComplete="one-time-code" autoFocus aria-invalid={isWrongCode} value={code} onChange={event => setCode(limitString(extractNumber(event.target.value), 6))} className={`mt-[8px] ${adminAuthInputClassName}`}/>
-                        <p aria-live="polite" className={`mt-[16px] min-h-[40px] ${isWrongCode ? errorClassName : `${smallTextClassName} ${secondaryTextClassName}`}`}>
+                        <p aria-live="polite" className={`mt-[18px] min-h-[40px] ${isWrongCode ? errorClassName : `${smallTextClassName} ${secondaryTextClassName}`}`}>
                             {isWrongCode ? '인증번호가 일치하지 않거나 만료됐어요. 재발송해 주세요.' : `등록된 관리자 이메일이면 인증번호를 ${isResent ? '다시 ' : ''}보냈어요. 10분 안에 입력해 주세요.`}
                         </p>
                     </>
                 )}
                 {step === 'password' && (
                     <>
-                        <label htmlFor={`${fieldId}-password`} className={`mt-[32px] ${adminAuthLabelClassName}`}>새 비밀번호</label>
+                        <label htmlFor={`${fieldId}-password`} className={`mt-[30px] ${adminAuthLabelClassName}`}>새 비밀번호</label>
                         <PasswordInput id={`${fieldId}-password`} autoComplete="new-password" autoFocus aria-invalid={isPasswordInvalid} value={password} onChange={event => setPassword(event.target.value)} wrapperClassName="mt-[8px]" className={adminAuthInputClassName}/>
                         <p className={`mt-[4px] min-h-[20px] ${isPasswordInvalid ? errorClassName : `${smallTextClassName} ${secondaryTextClassName}`}`}>영문 대소문자, 숫자, 특수문자 중 3가지, 8~16자</p>
-                        <label htmlFor={`${fieldId}-confirm`} className={`mt-[10px] ${adminAuthLabelClassName}`}>새 비밀번호 확인</label>
+                        <label htmlFor={`${fieldId}-confirm`} className={`mt-[3px] ${adminAuthLabelClassName}`}>새 비밀번호 확인</label>
                         <PasswordInput id={`${fieldId}-confirm`} autoComplete="new-password" aria-invalid={isMismatched} value={passwordConfirm} onChange={event => setPasswordConfirm(event.target.value)} wrapperClassName="mt-[8px]" className={adminAuthInputClassName}/>
                         <p aria-live="polite" className={`mt-[4px] min-h-[20px] ${errorClassName}`}>{isMismatched && '비밀번호가 일치하지 않아요.'}</p>
                     </>
@@ -185,7 +188,7 @@ export default function AdminPasswordResetDialog() {
 
                 {errorText && <p role="alert" className={`mt-[16px] ${errorClassName}`}>{errorText}</p>}
 
-                <div className={`flex gap-[10px] ${step === 'done' ? 'mt-[60px]' : 'mt-[50px]'}`}>
+                <div className={`flex gap-[10px] ${{account: 'mt-[50px]', code: 'mt-[78px]', password: 'mt-[18px]', done: 'mt-[71px]'}[step]}`}>
                     {step !== 'done' && (
                         <button type="button" onClick={current.onCancel ?? close} disabled={isLocked || (step === 'code' && sendMutation.isPending)} className={`h-[46px] w-[162px] flex-none disabled:cursor-default disabled:opacity-40 ${adminAuthButtonClassName} ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`}>
                             {current.cancelLabel ?? '취소'}

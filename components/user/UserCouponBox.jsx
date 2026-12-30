@@ -41,9 +41,6 @@ export default function UserCouponBox({tab}) {
                 </Suspense>
             </main>
 
-            <div className={rewardBottomBarClassName}>
-                <Link href={TRAINERS_PATH} className={rewardBottomButtonClassName}>쿠폰 사용하기</Link>
-            </div>
         </div>
     );
 }
@@ -67,6 +64,12 @@ function CouponTabSection({selectedTab, onSelectTab = () => {}, isTabPending = f
                 ))}
             </div>
             {isTabPending ? <UserCouponListSkeleton/> : <UserCouponList tab={selectedTab}/>}
+            {/* 쓸 수 있는 쿠폰 탭에만 사용 버튼을 둔다 */}
+            {selectedTab === USER_COUPON_TABS[0].key && (
+                <div className={rewardBottomBarClassName}>
+                    <Link href={TRAINERS_PATH} className={rewardBottomButtonClassName}>쿠폰 사용하기</Link>
+                </div>
+            )}
         </>
     );
 }

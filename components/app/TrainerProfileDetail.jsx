@@ -2,25 +2,35 @@
 
 import EmptyNotice from "@/components/app/EmptyNotice";
 import TrainerIntroSection, {TrainerIntroSectionSkeleton} from "@/components/app/TrainerIntroSection";
-import {TrainerNameSatisfactionSkeleton} from "@/components/app/TrainerNameSatisfaction";
+import TrainerNameSatisfaction, {TrainerNameSatisfactionSkeleton} from "@/components/app/TrainerNameSatisfaction";
+import TrainerQuote from "@/components/app/TrainerQuote";
 import TrainerTopKeywords from "@/components/app/TrainerTopKeywords";
 import {TrainerDetailPhotoCard, TrainerPhotoCardSkeleton} from "@/components/app/TrainerPhotoCard";
 import {TrainerCredentialSectionSkeleton, TrainerDetailCredentialSection} from "@/components/app/TrainerCredentialSection";
 
 const SKELETON_CREDENTIAL_COUNT = 4;
 
-export default function TrainerProfileDetail({trainer, isShown}) {
+export default function TrainerProfileDetail({trainer, isShown, isTrainer = false}) {
     const hasCredentials = trainer.trainer_profile.certificates.length > 0 || trainer.centers.length > 0;
 
     return (
         <>
-            <TrainerDetailPhotoCard trainer={trainer} isShown={isShown} likeCount={trainer.satisfied_user_count}/>
-            <div className="mt-[12px] flex flex-col items-center gap-[3px] text-center wrap-anywhere">
-                <h2 className="font-bold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{`${trainer.name} 트레이너`}</h2>
-                {trainer.trainer_profile.one_line_introduction && (
-                    <p className="select-text font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{`“${trainer.trainer_profile.one_line_introduction}”`}</p>
-                )}
-            </div>
+            <TrainerDetailPhotoCard trainer={trainer} isShown={isShown} likeCount={isTrainer ? 0 : trainer.satisfied_user_count}/>
+            {isTrainer ? (
+                <>
+                    {trainer.trainer_profile.one_line_introduction && (
+                        <TrainerQuote text={trainer.trainer_profile.one_line_introduction} className="mt-[12px] text-center"/>
+                    )}
+                    <TrainerNameSatisfaction name={trainer.name} satisfiedUserCount={trainer.satisfied_user_count} className="mt-[4px]"/>
+                </>
+            ) : (
+                <div className="mt-[12px] flex flex-col items-center gap-[3px] text-center wrap-anywhere">
+                    <h2 className="font-bold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{`${trainer.name} 트레이너`}</h2>
+                    {trainer.trainer_profile.one_line_introduction && (
+                        <p className="select-text font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{`“${trainer.trainer_profile.one_line_introduction}”`}</p>
+                    )}
+                </div>
+            )}
 
             <TrainerIntroSection introduction={trainer.trainer_profile.introduction} oneLineIntroduction={null} className="mt-[20px]"/>
 

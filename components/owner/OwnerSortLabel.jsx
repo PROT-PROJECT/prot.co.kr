@@ -1,17 +1,35 @@
+'use client';
+
+import {useRef, useState} from "react";
 import ThemeImg from "@/components/ThemeImg";
-import {borderColorClassName, labelSmallClassName, primaryTextClassName, surfaceClassName} from "@/components/owner/ownerClassNames";
+import useDismissOnOutside from "@/hooks/useDismissOnOutside";
+import {borderColorClassName, brandTextClassName, labelSmallClassName, primaryTextClassName, surfaceClassName} from "@/components/owner/ownerClassNames";
 
-// 대표 웹 목록 카드 도구 줄의 정렬 표시 (PROT / Badge Kind=Badge 9). 회원 관리(가입일 ↓), 상담 신청(최신순 ↓)이 같이 쓴다
-// Figma 수정본은 Badge 9 글자를 Label small SemiBold(12px)로 바꾸고 높이 36px, 안쪽 여백 14.5px 로 그렸다 (12-10 대조)
-// 고르는 정렬 목록이 Figma 에 없고 서버 정렬도 하나뿐이라 Figma 모양 그대로 누를 수 없는 표시로 둔다 (사용자 지시 12-01)
-// 공지/이벤트 정렬(Badge 7)은 1.433배 크기라 따로 그린다
 
-// children: 정렬 이름
-export default function OwnerSortLabel({children}) {
+// 정렬 버튼과 메뉴 (Figma 13 정렬 메뉴). options 의 첫 번째가 지금 정렬이다. 서버에 다른 정렬이 없어 나머지는 비활성이다
+export default function OwnerSortLabel({options, shapeClassName = 'h-[36px] gap-[12px] rounded-[var(--prot-shared-cornerradius-10,10px)] border px-[14.5px]', children}) {
+    const [isOpen, setIsOpen] = useState(false);
+    const wrapperRef = useRef(null);
+    const buttonRef = useRef(null);
+    useDismissOnOutside(isOpen, () => setIsOpen(false), wrapperRef, buttonRef);
+
     return (
-        <span className={`flex h-[36px] flex-none items-center justify-center gap-[12px] rounded-[var(--prot-shared-cornerradius-10,10px)] border px-[14.5px] font-semibold whitespace-nowrap ${labelSmallClassName} ${primaryTextClassName} ${borderColorClassName} ${surfaceClassName}`}>
-            <ThemeImg className="size-[14px] flex-none" src="/images/owner-common/icon_sort.svg" darkSrc="/images/owner-common/icon_chevron_down_dark.svg" width={14} height={14} alt=""/>
-            {children}
-        </span>
+        <div ref={wrapperRef} className="relative flex-none">
+            <button ref={buttonRef} type="button" aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className={`flex cursor-pointer items-center justify-center font-semibold whitespace-nowrap ${shapeClassName} ${labelSmallClassName} ${primaryTextClassName} ${borderColorClassName} ${surfaceClassName}`}>
+                <ThemeImg className="size-[14px] flex-none" src="/images/owner-common/icon_sort.svg" darkSrc="/images/owner-common/icon_chevron_down_dark.svg" width={14} height={14} alt=""/>
+                {children}
+            </button>
+
+            {isOpen && (
+                <div role="menu" aria-label="정렬" className={`absolute top-[calc(100%+4px)] right-0 z-20 w-[164px] rounded-[12px] border py-[6px] shadow-lg ${borderColorClassName} ${surfaceClassName}`}>
+                    {options.map((label, index) => (
+                        <button key={label} type="button" role="menuitemradio" aria-checked={index === 0} disabled={index !== 0} onClick={() => setIsOpen(false)} className={`flex h-[40px] w-full cursor-pointer items-center justify-between px-[16px] font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-40 ${labelSmallClassName} ${index === 0 ? brandTextClassName : primaryTextClassName}`}>
+                            {label}
+                            {index === 0 && <span aria-hidden="true">✓</span>}
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
     );
 }

@@ -30,7 +30,7 @@ export default function ConfirmModal({isOpen, onClose, title, description = null
             )}
             <div className="flex w-full flex-col gap-[8px]">
                 <h2 id={titleId} className={isPlain ? stateModalTitleClassName : dialogTitleClassName}>{title}</h2>
-                {description !== null && <p className={isPlain ? `whitespace-pre-line ${stateModalDescriptionClassName}` : "font-normal break-keep text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]"}>{description}</p>}
+                {description !== null && <p className={isPlain ? `whitespace-pre-line ${stateModalDescriptionClassName}` : "font-normal break-keep whitespace-pre-line text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]"}>{description}</p>}
             </div>
             {children}
             <div className={isStacked || cancelLabel === null ? 'flex w-full flex-col gap-[8px]' : stateModalButtonRowClassName}>
