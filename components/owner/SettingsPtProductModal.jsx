@@ -90,7 +90,10 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product, 
 
     const saveMutation = useMutation({
         mutationFn: formValues => (isEdit ? ownerPtProductsApi.update(product.id, toProductParams(formValues), {skipAlert: true}) : ownerPtProductsApi.store(toProductParams(formValues), {skipAlert: true})),
-        onError: (error, formValues) => confirmRetrySave(error, () => saveMutation.mutate(formValues)),
+        onError: (error, formValues) => {
+            if (!isEdit) queryClient.invalidateQueries({queryKey: ownerPtProductsQueryKey});
+            confirmRetrySave(error, isEdit ? () => saveMutation.mutate(formValues) : null);
+        },
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: ownerPtProductsQueryKey});
             onClose();

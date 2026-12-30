@@ -213,7 +213,7 @@ function NoticeFields({notice}) {
         onError: async (error) => {
             if (!isRejectedWith(error, BANNER_LIMIT_MESSAGE)) return;
             const isShow = await showConfirm({title: '상단 배너가 3개입니다', description: '현재 노출 중인 배너를 한 개 해제하면 새 글을 배너로 등록할 수 있습니다.', confirmLabel: '배너 확인'});
-            if (isShow) router.push('/owner/notices');
+            if (isShow) window.open('/owner/notices', '_blank');
         },
     });
 
@@ -244,6 +244,9 @@ function NoticeFields({notice}) {
         }
         saveMutation.mutate(status);
     };
+
+    // 게시중, 종료 글의 [임시저장]은 지금 상태로 저장해 앱에서 내려가지 않게 한다
+    const saveDraft = () => save(isEdit && (notice.status === NoticeStatus.PUBLISHED || notice.status === NoticeStatus.ENDED) ? NoticeStatus.PUBLISHED : NoticeStatus.DRAFT);
 
     // 빠진 칸과 지난 예약 시각은 창으로 알리고, 예약 발행은 한 번 묻는다 (Figma 15 공지 / 필수 항목, 예약 시각 오류, 예약 확인)
     const confirmPublish = async () => {
@@ -277,7 +280,7 @@ function NoticeFields({notice}) {
             return;
         }
         const isSave = await showConfirm({title: '작성 중인 게시글이 있습니다', description: '화면을 나가기 전에 지금까지 쓴 내용을 저장할까요?', confirmLabel: '임시저장', cancelLabel: '저장 안 함'});
-        if (isSave === true) save(NoticeStatus.DRAFT);
+        if (isSave === true) saveDraft();
         else if (isSave === false) goBack();
     };
 
@@ -342,7 +345,7 @@ function NoticeFields({notice}) {
                         <ThemeImg className="size-[15.003px] flex-none" src="/images/owner-notices/icon_preview.svg" darkSrc="/images/owner-notices/icon_preview_dark.svg" width={15} height={15} alt=""/>
                         미리보기
                     </button>
-                    <button type="button" onClick={() => save(NoticeStatus.DRAFT)} disabled={!canSaveDraft || isSaving} className={`w-[63.866px] ${primaryTextClassName} ${headerButtonClassName}`}>
+                    <button type="button" onClick={saveDraft} disabled={!canSaveDraft || isSaving} className={`w-[63.866px] ${primaryTextClassName} ${headerButtonClassName}`}>
                         임시저장
                     </button>
                     {/* 게시하기(작성), 저장하기(수정) (PROT / Controls Kind=Confirm). 다크 시안은 그림자가 없고 체크 아이콘이 회색이다 */}

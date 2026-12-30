@@ -67,6 +67,7 @@ export default function useContactVerification({contact, code, onResetCode, subm
     const [handedOverContact, setHandedOverContact] = useState(null);
     const {remainingSeconds, start: startCountdown} = useCountdown();
     // 마지막으로 보낸 휴대폰 번호와 확인을 보낸 인증번호 (버튼과 autoAdvance 모두). autoAdvance 가 거절된 값을 저절로 다시 보내지 않으려고 둔다
+    const lastVariablesRef = useRef();
     const lastSentContactRef = useRef(null);
     const lastVerifiedCodeRef = useRef(null);
 
@@ -101,8 +102,8 @@ export default function useContactVerification({contact, code, onResetCode, subm
     const verifyMutation = useMutation({
         mutationFn: ({contact: verifyingContact, code: verifyingCode}) => verificationApi.verify({contact: verifyingContact, code: verifyingCode}, onVerifyError ? {skipAlert: true} : requestConfig),
         onError: (error, variables) => {
-            if (onVerifyError) onVerifyError(error, {resend: () => sendCode(), retry: () => verifyMutation.mutate(variables)});
-            else offerRetry(error, 'verify', () => verifyAndSubmit());
+            if (onVerifyError) onVerifyError(error, {resend: () => sendCode(), retry: () => verifyAndSubmit(lastVariablesRef.current)});
+            else offerRetry(error, 'verify', () => verifyAndSubmit(lastVariablesRef.current));
         },
         onSuccess: (response, {contact: verifyingContact}) => setVerifiedContact(verifyingContact),
     });
@@ -132,6 +133,7 @@ export default function useContactVerification({contact, code, onResetCode, subm
 
     const verifyAndSubmit = (variables = getSubmitVariables?.()) => {
         lastVerifiedCodeRef.current = code;
+        lastVariablesRef.current = variables;
         verifyMutation.mutate({contact, code}, {onSuccess: () => submitVerified(variables)});
     };
 
