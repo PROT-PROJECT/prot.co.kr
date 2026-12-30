@@ -19,6 +19,7 @@ import {
 import {formatAdminName} from "@/components/admin/adminRoles";
 import OwnerListFooter from "@/components/owner/OwnerListFooter";
 import {secondaryTextClassName} from "@/components/owner/ownerClassNames";
+import {AdminAccessItem, FormatAdminAccessItem, FormatAdminAccessPurpose} from "@/enums/types";
 import useAdminMe from "@/hooks/useAdminMe";
 import useAdminQuery from "@/hooks/useAdminQuery";
 import axiosInstance from "@/lib/util/axiosInstance";
@@ -28,36 +29,74 @@ import {formatListCountLabel} from "@/lib/util/utils";
 const url = '/api/admin/access-requests';
 
 const stateLabels = {PENDING: '승인 대기', APPROVED: '승인', REJECTED: '거절', EXPIRED: '만료', REASSIGNED: '담당 변경'};
-const itemLabels = {CONTACT: '연락처', PHOTOS: '첨부 사진'};
+const getItems = request => request.approved_items ?? request.items ?? [];
+// 서버 시각 'Y-m-d H:i:s' ↔ datetime-local 칸 값
+const toInputValue = value => (value ? value.slice(0, 16).replace(' ', 'T') : '');
+const toServerValue = (value, seconds = '00') => `${value.replace('T', ' ')}:${seconds}`;
 
 const getCasePath = request => `/admin/${request.target_type === 'INQUIRY' ? 'inquiries' : 'conversations'}/${request.target_id}`;
 
-// 문의는 고른 항목, 대화는 요청한 메시지 구간. 둘 다 없는 예전 신청은 적어 낸 범위
+// 승인한(승인 전에는 신청한) 항목과 메시지 구간. 항목이 없는 예전 신청은 적어 낸 범위
 const getScopeLabel = request => {
-    if (request.items?.length) return request.items.map(item => itemLabels[item]).join(', ');
-    if (request.message_from && request.message_until) return `${formatShortDateTime(request.message_from)} – ${formatShortDateTime(request.message_until)}`;
-    return request.scope;
+    const items = getItems(request);
+    if (items.length === 0) return request.scope;
+    const from = request.approved_message_from ?? request.message_from;
+    const until = request.approved_message_until ?? request.message_until;
+    const labels = items.map(item => FormatAdminAccessItem[item]).join(', ');
+    return from && until ? `${labels} (${formatShortDateTime(from)} – ${formatShortDateTime(until)})` : labels;
 };
 
 // 다른 관리자의 신청 내용. 대기 중이면 승인, 거절한다 (본인 신청은 서버도 막는다). 승인, 거절 모두 이유를 남긴다 (I03 3)
+// 승인할 때는 신청한 안에서 항목, 메시지 구간, 열람 시간을 줄일 수 있다
 function Decision({request}) {
     const queryClient = useQueryClient();
     const [decisionReason, setDecisionReason] = useState('');
+    const [items, setItems] = useState(request.items ?? []);
+    const [from, setFrom] = useState(toInputValue(request.message_from));
+    const [to, setTo] = useState(toInputValue(request.message_until));
+    const [expiresAt, setExpiresAt] = useState('');
+    const hasRange = request.message_from !== null && (items.includes(AdminAccessItem.ORIGINAL) || items.includes(AdminAccessItem.PHOTOS));
     const mutation = useMutation({
-        mutationFn: isApproved => axiosInstance.patch(`${url}/${request.id}`, {is_approved: isApproved, decision_reason: decisionReason.trim()}),
+        mutationFn: isApproved => axiosInstance.patch(`${url}/${request.id}`, {
+            is_approved: isApproved,
+            decision_reason: decisionReason.trim(),
+            ...(isApproved && {
+                items,
+                // 고치지 않은 구간은 보내지 않아 신청한 그대로 승인한다
+                ...(hasRange && (from !== toInputValue(request.message_from) || to !== toInputValue(request.message_until)) && {message_from: toServerValue(from), message_until: toServerValue(to, '59')}),
+                ...(expiresAt !== '' && {expires_at: toServerValue(expiresAt)}),
+            }),
+        }),
         onSettled: () => queryClient.invalidateQueries({queryKey: [url]}),
     });
     const isDisabled = decisionReason.trim() === '' || mutation.isPending;
 
     return (
         <div className={bodySmallClassName}>
-            <p className="break-words whitespace-pre-line">{`${formatAdminName(request.admin)} · ${request.reason}\n${request.scope} · ~ ${formatShortDateTime(request.requested_until)}`}</p>
+            <p className="break-words whitespace-pre-line">{`${formatAdminName(request.admin)} · ${FormatAdminAccessPurpose[request.purpose] ?? '-'} · ${request.reason}\n${getScopeLabel(request)} · ~ ${formatShortDateTime(request.requested_until)}`}</p>
             {request.state === 'PENDING' ? (
-                <div className="mt-[10px] flex flex-wrap gap-[8px]">
-                    <input aria-label="처리 이유" value={decisionReason} maxLength={200} onChange={event => setDecisionReason(event.target.value)} placeholder="처리 이유" className={`flex-1 ${caseInputClassName}`}/>
-                    <button type="button" disabled={isDisabled} onClick={() => mutation.mutate(false)} className={caseCancelButtonClassName}>거절</button>
-                    <button type="button" disabled={isDisabled} onClick={() => mutation.mutate(true)} className={casePrimaryButtonClassName}>승인</button>
-                </div>
+                <>
+                    <div className="mt-[10px] flex flex-wrap items-end gap-[14px]">
+                        {(request.items ?? []).map(item => (
+                            <label key={item} className="flex h-[46px] cursor-pointer items-center gap-[8px] font-bold">
+                                <input type="checkbox" checked={items.includes(item)} onChange={event => setItems(event.target.checked ? [...items, item] : items.filter(value => value !== item))} className="size-[22px] accent-[var(--prot-color-brand-primary)]"/>
+                                {FormatAdminAccessItem[item]}
+                            </label>
+                        ))}
+                        {hasRange && (
+                            <>
+                                <label className="font-bold">메시지 시작<input type="datetime-local" value={from} onChange={event => setFrom(event.target.value)} className={`mt-[4px] block font-normal ${caseInputClassName}`}/></label>
+                                <label className="font-bold">메시지 종료<input type="datetime-local" value={to} onChange={event => setTo(event.target.value)} className={`mt-[4px] block font-normal ${caseInputClassName}`}/></label>
+                            </>
+                        )}
+                        <label className="font-bold">승인 종료 (줄일 때만)<input type="datetime-local" value={expiresAt} onChange={event => setExpiresAt(event.target.value)} className={`mt-[4px] block font-normal ${caseInputClassName}`}/></label>
+                    </div>
+                    <div className="mt-[10px] flex flex-wrap gap-[8px]">
+                        <input aria-label="처리 이유" value={decisionReason} maxLength={200} onChange={event => setDecisionReason(event.target.value)} placeholder="처리 이유" className={`flex-1 ${caseInputClassName}`}/>
+                        <button type="button" disabled={isDisabled} onClick={() => mutation.mutate(false)} className={caseCancelButtonClassName}>거절</button>
+                        <button type="button" disabled={isDisabled || items.length === 0} onClick={() => mutation.mutate(true)} className={casePrimaryButtonClassName}>승인</button>
+                    </div>
+                </>
             ) : (
                 request.decision_reason && <p className="mt-[10px] break-words">{`처리 이유: ${request.decision_reason}`}</p>
             )}

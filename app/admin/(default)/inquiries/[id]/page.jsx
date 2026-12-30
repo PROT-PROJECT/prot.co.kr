@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from "react";
+import {useCallback, useState} from "react";
 import Link from "next/link";
 import {useParams, useRouter} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
@@ -20,6 +20,7 @@ import {
     caseTextareaClassName,
     caseNumber,
 } from "@/components/admin/AdminCaseParts";
+import {PurposeSelect, toOneLine, useAccessExpiry} from "@/components/admin/AdminAccessFields";
 import {formatAdminName} from "@/components/admin/adminRoles";
 import {borderColorClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
 import {AdminAccessTarget, AdminRole, FormatInquiryType, InquiryType} from "@/enums/types";
@@ -144,10 +145,19 @@ function OriginalCard({inquiry}) {
     const router = useRouter();
     const queryClient = useQueryClient();
     const {data: me} = useAdminMe();
+    const [purpose, setPurpose] = useState('');
     const [reason, setReason] = useState('');
     const [opened, setOpened] = useState(null);
+    // 승인받은 시간이 끝나면 승인으로 열린 연락처와 사진만 다시 가린다. 쓰던 답변은 남긴다
+    const closeApproved = useCallback(() => setOpened(current => current && {
+        ...current,
+        access_until: null,
+        photo_imgs: [],
+        center_user: {...current.center_user, contact: inquiry.center_user.contact, user: null},
+    }), [inquiry.center_user.contact]);
+    useAccessExpiry(opened?.access_until, closeApproved);
     const openMutation = useMutation({
-        mutationFn: () => axiosInstance.post(`${url}/${inquiry.id}/original`, {reason: reason.trim()}),
+        mutationFn: () => axiosInstance.post(`${url}/${inquiry.id}/original`, {purpose, reason: reason.trim()}),
         onSuccess: response => {
             setOpened(response.data.data);
             setReason('');
@@ -179,22 +189,22 @@ function OriginalCard({inquiry}) {
                 <>
                     <OpenedInquiry inquiry={opened} onClose={() => setOpened(null)}/>
                     {/* 추가 승인을 받은 뒤 다시 열람한다. 쓰던 답변은 그대로 둔다 */}
-                    <div className="mt-[14px] flex gap-[10px]">
+                    <PurposeSelect id="inquiry-reopen-purpose" value={purpose} onChange={setPurpose} className="mt-[14px]"/>
+                    <div className="mt-[10px] flex gap-[10px]">
                         <input aria-label="다시 열람 사유" value={reason} maxLength={200} onChange={event => setReason(event.target.value)} placeholder="추가 승인을 받았다면 사유를 적어 주세요" className={`flex-1 ${caseInputClassName}`}/>
-                        <button type="button" onClick={() => openMutation.mutate()} disabled={reason.trim() === '' || openMutation.isPending} className={caseCancelButtonClassName}>다시 열람</button>
+                        <button type="button" onClick={() => openMutation.mutate()} disabled={purpose === '' || reason.trim() === '' || openMutation.isPending} className={caseCancelButtonClassName}>다시 열람</button>
                     </div>
                 </>
             ) : (
                 <>
-                    <label htmlFor="inquiry-purpose" className={`mt-[14px] ${caseLabelClassName}`}>열람 목적</label>
-                    <select id="inquiry-purpose" disabled className={`mt-[8px] ${caseInputClassName}`}><option>-</option></select>
+                    <PurposeSelect id="inquiry-purpose" value={purpose} onChange={setPurpose} disabled={!canView} className="mt-[14px]"/>
                     <label htmlFor="inquiry-reason" className={`mt-[20px] ${caseLabelClassName}`}>사유</label>
-                    <textarea id="inquiry-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(event.target.value)} placeholder="열람이 필요한 이유를 입력해 주세요" className={`mt-[8px] ${caseTextareaClassName}`}/>
+                    <textarea id="inquiry-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(toOneLine(event.target.value))} placeholder="열람이 필요한 이유를 한 줄로 적어 주세요" className={`mt-[8px] ${caseTextareaClassName}`}/>
                     <AdminNote className="mt-[12px]">담당자와 열람 시각, 사유가 기록돼요.<br/>담당자가 바뀌거나 처리가 끝나면 접근이 종료돼요.</AdminNote>
                     {blockedHint && <p className={hintClassName}>{blockedHint}</p>}
                     <div className="mt-[24px] flex gap-[10px]">
                         <button type="button" onClick={() => router.push('/admin/inquiries')} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
-                        <button type="button" onClick={() => openMutation.mutate()} disabled={!canView || reason.trim() === '' || openMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>사유 기록 후 열람</button>
+                        <button type="button" onClick={() => openMutation.mutate()} disabled={!canView || purpose === '' || reason.trim() === '' || openMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>사유 기록 후 열람</button>
                     </div>
                     <InquiryManage inquiry={inquiry}/>
                 </>
@@ -203,15 +213,17 @@ function OriginalCard({inquiry}) {
     );
 }
 
-// 시안의 '중요 원문' 은 서버에 없는 항목이라 고를 수 없다. 연락처, 첨부 사진은 다른 관리자가 승인해야 열린다
+// '중요 원문'(신고 대상 대화 구간)은 신고 상세에서 신청한다. 문의의 연락처, 첨부 사진은 다른 관리자가 승인해야 열린다
 function ApprovalCard({inquiry}) {
     const [items, setItems] = useState([]);
+    const [purpose, setPurpose] = useState('');
     const [reason, setReason] = useState('');
     const [until, setUntil] = useState(getDefaultUntil);
     const [isRequested, setIsRequested] = useState(false);
     const canView = inquiry.can_view_original === 1;
     const reset = () => {
         setItems([]);
+        setPurpose('');
         setReason('');
     };
     const requestMutation = useMutation({
@@ -219,6 +231,7 @@ function ApprovalCard({inquiry}) {
             target_type: AdminAccessTarget.INQUIRY,
             target_id: inquiry.id,
             items,
+            purpose,
             reason: reason.trim(),
             requested_until: `${until.replace('T', ' ')}:00`,
         }),
@@ -252,15 +265,16 @@ function ApprovalCard({inquiry}) {
                     </label>
                 ))}
             </div>
+            <PurposeSelect id="access-purpose" value={purpose} onChange={setPurpose} disabled={!canView} className="mt-[14px]"/>
             <label htmlFor="access-reason" className={`mt-[14px] ${caseLabelClassName}`}>요청 사유</label>
-            <textarea id="access-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(event.target.value)} className={`mt-[8px] ${caseTextareaClassName}`}/>
+            <textarea id="access-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(toOneLine(event.target.value))} className={`mt-[8px] ${caseTextareaClassName}`}/>
             <label htmlFor="access-until" className={`mt-[14px] ${caseLabelClassName}`}>열람 종료 시각</label>
             <input id="access-until" type="datetime-local" value={until} disabled={!canView} onChange={event => setUntil(event.target.value)} className={`mt-[8px] ${caseInputClassName}`}/>
             <AdminNote className="mt-[14px]">승인된 항목만 정해진 시간 동안 확인할 수 있어요.</AdminNote>
             {isRequested && <p className={hintClassName}>승인을 요청했어요. 승인되면 다시 열람해 주세요.</p>}
             <div className="mt-[24px] flex gap-[10px]">
                 <button type="button" onClick={reset} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
-                <button type="button" onClick={() => requestMutation.mutate()} disabled={!canView || items.length === 0 || reason.trim() === '' || until === '' || requestMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>{buttonLabel}</button>
+                <button type="button" onClick={() => requestMutation.mutate()} disabled={!canView || items.length === 0 || purpose === '' || reason.trim() === '' || until === '' || requestMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>{buttonLabel}</button>
             </div>
             <Link href="/admin/access-requests" className={`mt-[14px] block text-center font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>열람 요청 내역 보기</Link>
         </AdminCard>
