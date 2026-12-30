@@ -189,6 +189,11 @@ export default function SettlementBoard() {
                             {isClosed ? '마감한 금액입니다. 지급 기록 기능은 준비 중이에요.' : '회원 확인 대기·이의·보류 수업은 이번 마감에서 제외합니다.'}
                         </p>
                     )}
+                    {data !== undefined && (
+                        <p className={`pl-[10px] ${bodySmallClassName} ${secondaryTextClassName}`}>
+                            정산 기간 {data.started_on.replaceAll('-', '.')} ~ {data.ended_on.replaceAll('-', '.')}{!isClosed && ` · 마감 예정일 ${data.due_on.replaceAll('-', '.')}`}
+                        </p>
+                    )}
                 </div>
                 <div className="flex flex-wrap items-center gap-[12px] pt-[5px]">
                     <div className={`relative ${selectGroupClassName}`}>

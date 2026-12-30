@@ -3,6 +3,8 @@
 import {useEffect} from "react";
 import {useQuery} from "@tanstack/react-query";
 import ConfirmModal from "@/components/app/ConfirmModal";
+import JournalAttachmentSection from "@/components/app/JournalAttachmentSection";
+import useLinkPreviewQuery from "@/hooks/useLinkPreviewQuery";
 import {detailBox} from "@/components/app/DialogHost";
 import {FormatBodyPart} from "@/enums/types";
 import ownerLessonsApi from "@/lib/api/owner/ownerLessonsApi";
@@ -32,6 +34,27 @@ export default function LessonJournalPanel({isOpen, onClose, lessonId, onMember 
     return (
         <ConfirmModal isOpen={isOpen && isLoaded} onClose={onClose} title={isLoaded ? `${lesson.center_user.name} 회원 · ${lesson.round}회차` : ''} description={isLoaded ? summary : null} cancelLabel={null} confirmLabel="회원 상세로" onConfirm={() => onMember(lesson)}>
             {detailBox(exerciseLines)}
+            {/* 시안에 없는 값. 원래 있던 정보라 아래에 둔다 (예비 시안). 길면 여기만 굴린다 */}
+            {journal !== null && (
+                <div className="flex max-h-[30vh] w-full flex-col gap-[8px] overflow-y-auto">
+                    {detailBox([
+                        ...journal.exercises.filter(exercise => exercise.comment).map(exercise => `${exercise.exercise.name} 코멘트 · ${exercise.comment}`),
+                        journal.review && `오늘 총평 · ${journal.review}`,
+                    ].filter(Boolean).join('\n'))}
+                    {journal.link_url && <JournalAttachment lessonId={lesson.id} linkUrl={journal.link_url}/>}
+                </div>
+            )}
         </ConfirmModal>
     );
+}
+
+function JournalAttachment({lessonId, linkUrl}) {
+    const {preview} = useLinkPreviewQuery({
+        url: linkUrl,
+        // 트레이너가 링크를 바꾸면 미리보기도 새로 받는다
+        queryKey: ['owner', 'lessons', lessonId, 'link-preview', linkUrl],
+        fetchPreview: (config) => ownerLessonsApi.linkPreview(lessonId, config),
+    });
+
+    return <JournalAttachmentSection preview={preview} titleAs="h3" titleClassName="sr-only"/>;
 }

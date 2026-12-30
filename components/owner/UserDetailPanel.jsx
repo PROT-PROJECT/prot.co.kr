@@ -116,6 +116,19 @@ export default function UserDetailPanel({isOpen, onClose, centerUser, onOpenMess
                             <Link href={`/owner/pauses?center_user_id=${centerUser.id}`} className={secondaryButtonClassName}>출석 및 휴회 이력</Link>
                         </section>
 
+                        {/* 시안에 없는 값. 원래 있던 정보라 아래에 둔다 (예비 시안) */}
+                        <section className={cardClassName}>
+                            <h3 className={cardTitleClassName}>추가 정보</h3>
+                            <dl className={rowsClassName}>
+                                <Row label="이메일" value={centerUser.email ?? EMPTY_CELL_LABEL}/>
+                                <Row label="앱 연동" value={centerUser.user_id === null ? '연동필요' : '연동됨'}/>
+                                <Row label="방문 수" value={`${centerUser.check_in_count}회`}/>
+                                {membership !== null && <Row label="회원권 시작일" value={toDate(membership.started_on)}/>}
+                                {ptTicket !== null && <Row label="PT 진행" value={`${ptTicket.used_count}/${ptTicket.lesson_count}회`}/>}
+                                {ptTicket !== null && <Row label="PT 만료일" value={toDate(ptTicket.expired_on)}/>}
+                            </dl>
+                        </section>
+
                         <button type="button" aria-haspopup="dialog" onClick={() => setIsJournalOpen(true)} disabled={ptTicket === null} className={`mt-[16px] flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-[var(--prot-color-brand-primary)] font-bold disabled:cursor-default disabled:opacity-40 ${bodySmallClassName} text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]`}>수업 일지와 코칭 메모 보기</button>
                     </>
                 )}
