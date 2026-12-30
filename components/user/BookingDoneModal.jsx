@@ -19,7 +19,7 @@ import useExitFlow from "@/hooks/useExitFlow";
 // initial: 원 안 글자 (트레이너 이름의 성을 뺀 첫 글자), trainerName: 트레이너 (김민수 트레이너), careerLabel: 경력 (8년차. 경력을 적지 않은 트레이너는 빈 글자)
 // trainerId: 예약 화면 주소의 트레이너 (/trainers/{id}/booking 아래가 예약 흐름이다)
 // ptBookingId: 방금 신청한 예약 (예약 내역이 그 예약 상세로 간다. 열기 전에는 null)
-export default function BookingDoneModal({isOpen, trainerId, initial, trainerName, careerLabel, ptBookingId}) {
+export default function BookingDoneModal({isOpen, trainerId, initial, trainerName, careerLabel, ptBookingId, isTrial = false}) {
     const titleId = useId();
     const exitFlow = useExitFlow(`/trainers/${trainerId}/booking`);
 
@@ -40,7 +40,7 @@ export default function BookingDoneModal({isOpen, trainerId, initial, trainerNam
             panelClassName={stateModalPanelClassName}
         >
             <DoneCheckBadge/>
-            <StateModalHeading titleId={titleId} title="예약 신청을 보냈어요">
+            <StateModalHeading titleId={titleId} title={isTrial ? '무료 체험을 신청했어요' : '예약 신청을 보냈어요'}>
                 {/* 트레이너 이름은 '김민수 트레이너' 라 조사는 늘 '가' 다. 이름은 API 값이라 공백 없이 길면 줄을 끊는다 */}
                 <span className="wrap-anywhere">{`${trainerName}가 신청을 확인하고 있어요.`}</span>
                 <br/>
