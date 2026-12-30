@@ -6,7 +6,6 @@ import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialo
 import Skeleton from "@/components/app/Skeleton";
 import trainerBlocksApi from "@/lib/api/trainer/trainerBlocksApi";
 import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
-import {showConfirm} from "@/lib/util/dialog";
 import {isNetworkOrServerError} from "@/lib/util/utils";
 
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
@@ -54,15 +53,13 @@ export default function TrainerBlockList() {
         </>
     );
 
-    const unblock = async (block) => {
-        const isConfirmed = await showConfirm({
-            title: '차단을 해제할까요?',
-            description: `${block.name} 회원님과 다시 메시지를 주고받을 수 있어요.`,
-            confirmLabel: '차단 해제',
-            cancelLabel: '취소',
-        });
-        if (isConfirmed) unblockMutation.mutate(block);
-    };
+    const unblock = (block) => openDialog({
+        title: '차단을 해제할까요?',
+        description: `${block.name} 회원님과 다시 메시지를\n주고받을 수 있어요.`,
+        confirmLabel: '차단 해제',
+        cancelLabel: '취소',
+        onConfirm: () => unblockMutation.mutate(block),
+    });
 
     return (
         <>
