@@ -22,9 +22,9 @@ import {
     formatShortDateTime,
     useAdminAssignees,
 } from "@/components/admin/AdminCaseParts";
-import {getFirstCheckDue, getReportStatus, shortReportReasons, useConversationAccessRequests} from "@/components/admin/adminReports";
+import {getFirstCheckDue, getReportStatus, useConversationAccessRequests} from "@/components/admin/adminReports";
 import {formatAdminName} from "@/components/admin/adminRoles";
-import {borderColorClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
+import {primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
 import {AdminAccessTarget, AdminRole, FormatConversationReportReason, FormatConversationType, MessageType} from "@/enums/types";
 import useAdminMe from "@/hooks/useAdminMe";
 import axiosInstance from "@/lib/util/axiosInstance";
@@ -46,7 +46,9 @@ const getDefaultUntil = () => toInputDateTime(new Date(Date.now() + 24 * 60 * 60
 const getRangeLabel = request => {
     const from = request.approved_message_from ?? request.message_from;
     const until = request.approved_message_until ?? request.message_until;
-    return from && until ? `${formatShortDateTime(from)} – ${formatShortDateTime(until)}` : null;
+    if (!from || !until) return null;
+    const end = formatShortDateTime(until);
+    return `${formatShortDateTime(from)} – ${from.slice(0, 10) === until.slice(0, 10) ? end.slice(6) : end}`;
 };
 
 function MessageContent({message}) {
@@ -116,33 +118,34 @@ function RequestCard({conversation, approved, onOpen}) {
         },
     });
 
+    const canRequest = canView && from !== '' && to !== '' && reason.trim() !== '' && until !== '' && !requestMutation.isPending;
+
     let blockedHint = null;
     if (conversation.reports.length === 0) blockedHint = '회원, 트레이너가 신고한 대화만 열람할 수 있어요.';
     else if (conversation.reports.every(report => report.handled_at !== null)) blockedHint = '처리를 마친 신고는 원문을 열람할 수 없어요.';
     else if (!canView) blockedHint = conversation.assigned_admin === null ? '담당자를 배정하면 그 담당자가 요청할 수 있어요.' : '배정된 담당자만 원문을 열람할 수 있어요.';
 
     return (
-        <AdminCard title="대화 원문 열람 요청" description="신고된 대화 중 확인이 필요한 구간만 요청하세요.">
-            <div className="mt-[20px] grid grid-cols-2 gap-[10px]">
+        <AdminCard title="대화 원문 열람 요청" description="신고된 대화 중 확인이 필요한 구간만 요청하세요." className="flex flex-col pb-[33px]!">
+            <div className="mt-[52px] grid grid-cols-2 gap-[10px]">
                 <label className={caseLabelClassName}>시작 시각<input type="datetime-local" value={from} disabled={!canView} onChange={event => setFrom(event.target.value)} className={`mt-[8px] font-normal ${caseInputClassName}`}/></label>
                 <label className={caseLabelClassName}>종료 시각<input type="datetime-local" value={to} disabled={!canView} onChange={event => setTo(event.target.value)} className={`mt-[8px] font-normal ${caseInputClassName}`}/></label>
             </div>
-            <label htmlFor="report-reason" className={`mt-[20px] ${caseLabelClassName}`}>열람 사유</label>
-            <textarea id="report-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(event.target.value)} className={`mt-[8px] ${caseTextareaClassName}`}/>
+            <label htmlFor="report-reason" className={`mt-[52px] ${caseLabelClassName}`}>열람 사유</label>
+            <textarea id="report-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(event.target.value)} className={`mt-[8px] ${caseTextareaClassName} h-[131px]! flex-none`}/>
             <label htmlFor="report-until" className={`mt-[20px] ${caseLabelClassName}`}>열람 종료 시각</label>
             <input id="report-until" type="datetime-local" value={until} disabled={!canView} onChange={event => setUntil(event.target.value)} className={`mt-[8px] ${caseInputClassName}`}/>
-            <AdminNote className="mt-[24px]">열람 목적과 구간이 기록되며, 승인되지 않은 대화는 가려져요.</AdminNote>
+            <AdminNote className="mt-[24px] py-[23px]!">{approved ? '승인된 요청이 있어요. 열람 사유를 적고 원문을 여세요. 열람할 때마다 기록돼요.' : '열람 목적과 구간이 기록되며, 승인되지 않은 대화는 가려져요.'}</AdminNote>
             {blockedHint && <p className={hintClassName}>{blockedHint}</p>}
-            <div className="mt-[24px] flex gap-[10px]">
-                <button type="button" onClick={() => router.push('/admin/conversations')} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
-                <button type="button" onClick={() => requestMutation.mutate()} disabled={!canView || from === '' || to === '' || reason.trim() === '' || until === '' || requestMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>승인 요청</button>
+            {/* 승인받은 요청이 있으면 주 버튼이 원문 열람이 되고 '승인 요청'(다른 구간)이 옆으로 간다 */}
+            <div className="mt-auto flex gap-[10px] pt-[24px]">
+                {approved
+                    ? <button type="button" onClick={() => requestMutation.mutate()} disabled={!canRequest} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>승인 요청</button>
+                    : <button type="button" onClick={() => router.push('/admin/conversations')} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>}
+                {approved
+                    ? <button type="button" onClick={() => openMutation.mutate()} disabled={!canView || reason.trim() === '' || openMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>승인 구간 원문 열람</button>
+                    : <button type="button" onClick={() => requestMutation.mutate()} disabled={!canRequest} className={`flex-1 ${casePrimaryButtonClassName}`}>승인 요청</button>}
             </div>
-            {approved && (
-                <>
-                    <button type="button" onClick={() => openMutation.mutate()} disabled={!canView || reason.trim() === '' || openMutation.isPending} className={`mt-[10px] w-full ${casePrimaryButtonClassName}`}>승인 구간 원문 열람</button>
-                    <p className={hintClassName}>승인된 요청이 있어요. 위에 열람 사유를 적고 눌러 주세요. 열람할 때마다 기록돼요.</p>
-                </>
-            )}
         </AdminCard>
     );
 }
@@ -178,21 +181,29 @@ function HistoryCard({conversation, latest}) {
     const {handle, isPending} = useHandleReports(conversation);
     const due = getFirstCheckDue(conversation.reports);
     const contact = conversation.center_user && formatNullableContact((conversation.center_user.user ?? conversation.center_user).contact);
+    const needsAssignee = conversation.assigned_admin === null && conversation.reports.some(report => report.handled_at === null);
 
     return (
-        <AdminCard title="승인 요청 내역" description="승인 전에는 대화 원문을 열 수 없어요." className="flex flex-col">
-            <span className={`mt-[20px] w-fit rounded-[8px] bg-[var(--prot-color-surface-brand-subtle)] px-[9px] py-[5px] font-bold text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:bg-[var(--prot-dark-brand-tint)] ${accentTextClassName}`}>
+        <AdminCard title="승인 요청 내역" description="승인 전에는 대화 원문을 열 수 없어요." className="flex flex-col pb-[33px]!">
+            <span className={`mt-[46px] w-fit rounded-[8px] bg-[var(--prot-color-surface-brand-subtle)] px-[9px] py-[5px] font-bold text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:bg-[var(--prot-dark-brand-tint)] ${accentTextClassName}`}>
                 {latest ? stateLabels[latest.state] : '미요청'}
             </span>
-            <div className={`mt-[10px] border-b ${borderColorClassName}`}><AdminInfoRow label="요청 범위">{latest ? getRangeLabel(latest) ?? latest.scope : '-'}</AdminInfoRow></div>
-            <div className={`border-b ${borderColorClassName}`}><AdminInfoRow label="최초 확인 기한">{due === null ? '-' : formatShortDateTime(due)}</AdminInfoRow></div>
-            <AdminInfoRow label="진행 상태">{getReportStatus(conversation)}</AdminInfoRow>
-            <AdminNote className="mt-[10px]">원문 열람 승인은 신고 처리와 별도로 진행됩니다.</AdminNote>
+            <div className="mt-[22px] [&>div]:min-h-[61px]">
+                <AdminInfoRow label="요청 범위">{latest ? getRangeLabel(latest) ?? latest.scope : '-'}</AdminInfoRow>
+                {/* 처음 확인한 시각은 서버에 기록이 없다 */}
+                <AdminInfoRow label="최초 확인">-</AdminInfoRow>
+                <AdminInfoRow label="진행 상태">{getReportStatus(conversation)}</AdminInfoRow>
+            </div>
+            <AdminNote className="mt-[55px] py-[23px]!">원문 열람 승인은 신고 처리와 별도로 진행됩니다.</AdminNote>
 
-            <div className={`mt-[20px] border-t pt-[6px] ${borderColorClassName}`}>
+            {/* 시안에 없는 대화 정보, 신고 사유, 담당자 배정, 바로 처리는 접어 둔다. 담당자를 정해야 하면 펼친다 */}
+            <details key={conversation.id} open={needsAssignee} className="mt-[16px]">
+                <summary className={`cursor-pointer font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>신고 내용과 담당자</summary>
+                <AdminInfoRow label="지점">{conversation.center.name}</AdminInfoRow>
                 <AdminInfoRow label="대화">{FormatConversationType[conversation.type]} · 메시지 {formatNumber(conversation.message_count)}개</AdminInfoRow>
                 {conversation.center_user && <AdminInfoRow label="회원">{conversation.center_user.name} ({contact})</AdminInfoRow>}
                 {conversation.trainer && <AdminInfoRow label="트레이너">{conversation.trainer.name} ({formatNullableContact(conversation.trainer.contact)})</AdminInfoRow>}
+                <AdminInfoRow label="최초 확인 기한">{due === null ? '-' : formatShortDateTime(due)}</AdminInfoRow>
                 <ul className="flex flex-col gap-[10px]">
                     {conversation.reports.map(report => (
                         <li key={report.id} className={`${bodySmallClassName} ${primaryTextClassName}`}>
@@ -202,11 +213,11 @@ function HistoryCard({conversation, latest}) {
                     ))}
                 </ul>
                 <AssigneeField key={`${conversation.id}-${conversation.assigned_admin?.id}`} conversation={conversation}/>
-            </div>
+                {conversation.can_view_original === 1 && <button type="button" onClick={handle} disabled={isPending} className={`mt-[10px] w-full ${caseCancelButtonClassName}`}>열람 없이 처리 완료</button>}
+            </details>
 
-            <div className="mt-auto flex gap-[10px] pt-[24px]">
-                <button type="button" onClick={() => router.push('/admin/conversations')} className={`flex-1 ${caseCancelButtonClassName}`}>신고 목록으로</button>
-                {conversation.can_view_original === 1 && <button type="button" onClick={handle} disabled={isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>신고 처리 완료</button>}
+            <div className="mt-auto pt-[24px]">
+                <button type="button" onClick={() => router.push('/admin/conversations')} className={`w-full ${caseCancelButtonClassName} h-[40px]!`}>신고 목록으로</button>
             </div>
         </AdminCard>
     );
@@ -214,21 +225,25 @@ function HistoryCard({conversation, latest}) {
 
 function MessagesCard({opened, approved, onClose}) {
     const range = approved ? getRangeLabel(approved) : null;
+    // 시안처럼 이름 대신 신고한 쪽인지만 보여준다
+    const reporterTypes = new Set(opened.reports.map(report => report.reporter_type));
 
     return (
-        <AdminCard title="대화 확인" description={[range, approved?.expires_at && `열람 종료 ${formatShortDateTime(approved.expires_at)}`].filter(Boolean).join(' / ') || null}>
-            {range && <AdminNote className="mt-[20px] py-[12px]!">이전 대화는 열람 범위 밖입니다.</AdminNote>}
-            <ol className="mt-[20px] flex max-h-[420px] flex-col gap-[20px] overflow-y-auto">
+        <AdminCard title="대화 확인" description={range && <>{range}{approved.expires_at && <><span className="px-[10px]">/</span>열람 종료 {formatShortDateTime(approved.expires_at)}</>}</>} className="flex flex-col pb-[33px]!">
+            {range && <AdminNote className="mt-[53px]">이전 대화는 열람 범위 밖입니다.</AdminNote>}
+            <ol className="mt-[46px] flex max-h-[420px] flex-col gap-[60px] overflow-y-auto">
                 {opened.messages.map(message => (
-                    <li key={message.id} className={`min-w-0 ${bodySmallClassName} ${primaryTextClassName}`}>
-                        <p className={secondaryTextClassName}>{formatDateTime(message.created_at, '.').slice(11)} {message.sender?.name} {senderTitles[message.sender_type]}</p>
-                        <div className="mt-[4px]"><MessageContent message={message}/></div>
+                    <li key={message.id} className={`min-w-0 ${primaryTextClassName}`}>
+                        <p className={`${bodySmallClassName} ${secondaryTextClassName}`}>{formatDateTime(message.created_at, '.').slice(11)}<span className="pl-[10px]">{reporterTypes.has(message.sender_type) ? '신고자' : '대화 상대'}</span></p>
+                        <div className="mt-[16px] text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)]"><MessageContent message={message}/></div>
                     </li>
                 ))}
             </ol>
             {opened.messages.length === 0 && <p className={hintClassName}>승인한 구간에 메시지가 없어요.</p>}
-            {range && <AdminNote className="mt-[20px] py-[12px]!">이후 대화는 열람 범위 밖입니다.</AdminNote>}
-            <button type="button" onClick={onClose} className={`mt-[24px] w-full ${caseCancelButtonClassName}`}>열람 종료</button>
+            {range && <AdminNote className="mt-[60px]">이후 대화는 열람 범위 밖입니다.</AdminNote>}
+            <div className="mt-auto pt-[24px]">
+                <button type="button" onClick={onClose} className={`w-full ${caseCancelButtonClassName} h-[40px]!`}>열람 종료</button>
+            </div>
         </AdminCard>
     );
 }
@@ -239,14 +254,14 @@ function ResultCard({opened, onClose}) {
     const {handle, isPending} = useHandleReports(opened, onClose);
 
     return (
-        <AdminCard title="조치 결과 안내" description="신고자에게 전달할 내용만 작성하세요.">
-            <label htmlFor="result-status" className={`mt-[20px] ${caseLabelClassName}`}>처리 상태</label>
+        <AdminCard title="조치 결과 안내" description="신고자에게 전달할 내용만 작성하세요." className="flex flex-col pb-[33px]!">
+            <label htmlFor="result-status" className={`mt-[49px] ${caseLabelClassName}`}>처리 상태</label>
             <select id="result-status" disabled className={`mt-[8px] ${caseInputClassName}`}><option>조치 완료</option></select>
-            <label htmlFor="result-message" className={`mt-[20px] ${caseLabelClassName}`}>안내 내용</label>
-            <textarea id="result-message" disabled placeholder="-" className={`mt-[8px] ${caseTextareaClassName}`}/>
-            <label className={`mt-[20px] flex items-center gap-[10px] font-bold opacity-40 ${bodySmallClassName}`}><input type="checkbox" disabled className="size-[22px]"/>이의제기 경로 포함</label>
+            <label htmlFor="result-message" className={`mt-[44px] ${caseLabelClassName}`}>안내 내용</label>
+            <textarea id="result-message" disabled placeholder="-" className={`mt-[8px] ${caseTextareaClassName} h-[153px]! flex-none`}/>
+            <label className={`mt-[60px] flex items-center gap-[10px] font-bold opacity-40 ${bodySmallClassName}`}><input type="checkbox" disabled className="size-[22px]"/>이의제기 경로 포함</label>
             <p className={hintClassName}>결과 안내 발송은 아직 없어 처리 상태만 바뀌어요.</p>
-            <div className="mt-[24px] flex gap-[10px]">
+            <div className="mt-auto flex gap-[10px] pt-[24px]">
                 <button type="button" onClick={onClose} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
                 <button type="button" onClick={handle} disabled={isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>신고 처리 완료</button>
             </div>
@@ -275,11 +290,11 @@ export default function Page() {
         <>
             {isOpened
                 ? <AdminPageHeader title="신고 처리" description={<>{number}<span className="px-[10px]">/</span>승인한 대화 구간만 확인할 수 있어요.</>}/>
-                : <AdminPageHeader title="신고 상세" description={conversation ? <>{number}<span className="px-[10px]">/</span>{conversation.center.name}<span className="px-[10px]">/</span>{conversation.reports.length > 0 ? shortReportReasons[conversation.reports[0].reason] : '신고 없음'}<span className="px-[10px]">/</span>{getReportStatus(conversation)}</> : ' '}/>}
+                : <AdminPageHeader title="신고 상세" description={conversation ? <>{number}<span className="px-[10px]">/</span>최초 확인 -<span className="px-[10px]">/</span>{getReportStatus(conversation)}</> : ' '}/>}
             {itemQuery.isError && <p className={`py-[60px] text-center ${bodySmallClassName} ${secondaryTextClassName}`}>신고를 불러오지 못했어요.</p>}
             {itemQuery.isLoading && <Skeleton className="h-[690px] w-full rounded-[18px]"/>}
             {conversation && (
-                <div className="mt-[7px] grid min-h-[698px] items-stretch gap-[23px] min-[1200px]:grid-cols-2">
+                <div className="mt-[45px] grid min-h-[698px] items-stretch gap-[23px] min-[1200px]:grid-cols-2">
                     {isOpened ? (
                         <>
                             <MessagesCard opened={opened} approved={approved} onClose={() => setOpened(null)}/>

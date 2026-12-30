@@ -104,7 +104,7 @@ function ConversationIndex() {
     return (
         <>
             <AdminPageHeader title="신고 관리" description="긴급 신고를 우선 확인해요. 일반 신고는 영업일 기준 24시간 안에 최초 확인하고, 조치 결과는 따로 안내해요."/>
-            <AdminCard title={<span className="sr-only">신고 목록</span>} className="mt-[7px] min-h-[698px] pt-[28px]!">
+            <AdminCard title={<span className="sr-only">신고 목록</span>} className="mt-[45px] min-h-[698px] pt-[28px]!">
                 <div role="tablist" aria-label="진행 상태" className="flex gap-[12px]">
                     {tabs.map(tab => {
                         const isSelected = form.report_status === tab.value;
