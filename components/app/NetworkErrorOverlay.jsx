@@ -7,6 +7,7 @@ import ConfirmModal from "@/components/app/ConfirmModal";
 import NetworkErrorNotice from "@/components/app/NetworkErrorNotice";
 import useGoBack from "@/hooks/useGoBack";
 import useOverlayLock from "@/hooks/useOverlayLock";
+import {confirmLeave} from "@/lib/util/overlayStack";
 import {APP_NETWORK_ERROR_EVENT, APP_NETWORK_RETRY_EVENT} from "@/lib/util/constants";
 
 // 회원앱 화면의 회원 API, 트레이너앱 화면의 트레이너 API 가 응답 없이 실패하면(오프라인 등) 보던 화면 위에 네트워크오류 화면을 그린다. axiosInstance 가 이벤트를 보낸다
@@ -23,18 +24,30 @@ export default function NetworkErrorOverlay({homePath = '/home'}) {
     const queryClient = useQueryClient();
     // 기기 뒤로가기는 이전 화면으로 간다
     const goBack = useGoBack(homePath);
+    // [다시 시도] 뒤 같은 화면에서 또 실패하면(연결은 잡히지만 서버에 닿지 않는 경우) 이전 화면으로 갈 길을 준다
+    const hasRetriedRef = useRef(false);
+    // 저장하지 않은 수정이 있는 화면은 먼저 묻는다. 묻는 창이 오류 화면 뒤에 가려지지 않게 먼저 닫는다
+    const leave = async () => {
+        setIsStillOffline(false);
+        setIsOpen(false);
+        if (await confirmLeave()) goBack();
+    };
 
     const retry = () => {
         if (!navigator.onLine) return setIsStillOffline(true);
         setIsOpen(false);
+        hasRetriedRef.current = true;
         window.dispatchEvent(new Event(APP_NETWORK_RETRY_EVENT));
         queryClient.refetchQueries({type: 'active'});
     };
 
-    useOverlayLock(isOpen, panelRef, goBack);
+    useOverlayLock(isOpen, panelRef, leave);
 
     useEffect(() => {
-        const open = () => setIsOpen(true);
+        const open = () => {
+            setIsOpen(true);
+            if (hasRetriedRef.current) setIsStillOffline(true);
+        };
         window.addEventListener(APP_NETWORK_ERROR_EVENT, open);
         return () => window.removeEventListener(APP_NETWORK_ERROR_EVENT, open);
     }, []);
@@ -42,6 +55,7 @@ export default function NetworkErrorOverlay({homePath = '/home'}) {
     useEffect(() => {
         setIsOpen(false);
         setIsStillOffline(false);
+        hasRetriedRef.current = false;
     }, [pathname]);
 
     if (!isOpen) return null;
@@ -56,10 +70,7 @@ export default function NetworkErrorOverlay({homePath = '/home'}) {
                 confirmLabel="확인"
                 onConfirm={() => setIsStillOffline(false)}
                 cancelLabel="이전 화면으로"
-                onCancel={() => {
-                    setIsStillOffline(false);
-                    goBack();
-                }}
+                onCancel={leave}
             />
         </div>
     );

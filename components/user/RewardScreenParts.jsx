@@ -93,7 +93,11 @@ export function IssuedCouponCard({userCoupon, as: Tag = 'div', className = '', .
 
 export const rewardListItemClassName = 'flex font-normal text-[15px] leading-[18px]';
 
-const formatUsageCondition = (coupon) => (coupon.min_payment_amount > 0 ? `${formatCouponCondition(coupon)} 적용` : `${coupon.target_label} 결제 시 적용`);
+// 최소 결제 금액이 할인 금액 이하면 '가격이 할인 금액보다 커야 함'이 실제 조건이다 (서버 UserCoupon 의 거절 조건)
+const formatUsageCondition = (coupon) => {
+    if (coupon.min_payment_amount > coupon.discount_amount) return `${formatCouponCondition(coupon)} 적용`;
+    return `${coupon.target_label} ${formatNumber(coupon.discount_amount)}원 초과 결제 시 적용`;
+};
 
 // coupon: target_label, min_payment_amount, valid_days, monthly_limit(교환 전 할인권만, 없으면 null)
 export function CouponConditionCard({coupon}) {
