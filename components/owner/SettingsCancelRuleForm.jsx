@@ -138,6 +138,8 @@ function CancelRuleForm({center, className}) {
         setIsRestorable(saved.is_booking_restorable);
         setEffectiveOn(saved.effective_on);
         setConfirmHours(String(center.lesson_confirm_hours));
+        setAsksExisting(false);
+        setChangeReason('');
     };
     const closeComparing = () => {
         if (!saveMutation.isPending) setIsComparing(false);
