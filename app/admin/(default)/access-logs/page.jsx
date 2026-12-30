@@ -4,7 +4,7 @@ import {Suspense} from "react";
 import AdminIndex from "@/components/admin/AdminIndex";
 import {formatAdminName} from "@/components/admin/adminRoles";
 import {tableMainTextClassName} from "@/components/owner/ownerClassNames";
-import {AdminAccessTarget, FormatAdminAccessTarget} from "@/enums/types";
+import {AdminAccessTarget, FormatAdminAccessPurpose, FormatAdminAccessTarget} from "@/enums/types";
 import {formatDateTime, toSelectOptions} from "@/lib/util/utils";
 
 const targetOptions = toSelectOptions(Object.values(AdminAccessTarget), FormatAdminAccessTarget);
@@ -13,7 +13,8 @@ const columns = [
     {key: 'created_at', label: '열람 시각', width: '150fr', render: log => <span className={`block ${tableMainTextClassName}`}>{formatDateTime(log.created_at, '.')}</span>},
     {key: 'admin', label: '담당자', width: '140fr', render: log => <span className={`block truncate ${tableMainTextClassName}`}>{formatAdminName(log.admin)}</span>},
     {key: 'target', label: '대상', width: '110fr', render: log => <span className={`block ${tableMainTextClassName}`}>{FormatAdminAccessTarget[log.target_type]} {log.target_id}번</span>},
-    {key: 'reason', label: '사유', width: '360fr', render: log => <span title={log.reason} className={`line-clamp-2 whitespace-pre-line ${tableMainTextClassName}`}>{log.reason}</span>},
+    {key: 'purpose', label: '목적', width: '170fr', render: log => <span className={`block truncate ${tableMainTextClassName}`}>{FormatAdminAccessPurpose[log.purpose] ?? '-'}</span>},
+    {key: 'reason', label: '사유', width: '300fr', render: log => <span title={log.reason} className={`line-clamp-2 whitespace-pre-line ${tableMainTextClassName}`}>{log.reason}</span>},
 ];
 
 function AccessLogIndex() {

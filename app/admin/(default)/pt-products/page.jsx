@@ -63,6 +63,8 @@ const panel = {
                 {label: '트레이너', getValue: product => product.trainer.name},
                 {label: '종류', getValue: product => FormatPtProductType[product.type]},
                 {label: '회당 금액', getValue: product => formatWon(product.price_per_lesson)},
+                // 일수, 기간 없는 상품은 위 '유효 기간'이 0개월이라 실제 기간을 따로 보인다
+                {label: '실제 기간', getValue: product => (product.valid_days === 0 ? '기간 없음' : `${product.valid_days}일`), isHidden: product => (product.valid_days ?? null) === null},
             ],
         },
     ],
