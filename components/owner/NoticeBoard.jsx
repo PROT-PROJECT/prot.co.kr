@@ -1,5 +1,6 @@
 'use client';
 
+import OwnerSortLabel from "@/components/owner/OwnerSortLabel";
 import Link from "next/link";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
@@ -37,7 +38,7 @@ import {
 //   주소에 없는 탭 값은 전체, 1보다 작은 페이지는 1 로 본다. 마지막 페이지의 마지막 글을 지워 그 페이지가 비면(주소로 마지막보다 큰 페이지를 연 경우도) 마지막 페이지로 옮긴다
 // 분류 탭은 Figma 에 고른 모습(전체)과 고르지 않은 모습이 있어 눌러 고를 수 있게 한다
 //   Figma 탭은 글자마다 양옆 간격이 달라서 첫 탭 값(안쪽 여백 9.836px, 탭 사이 3.16px)으로 맞췄다. 탭 묶음이 Figma 보다 4px 정도 넓다
-// 최신순(정렬)은 고르는 목록이 Figma 에 없고 서버 정렬도 최신순 하나라 누를 수 없는 표시로 둔다 (사용자 지시 12-01)
+// 정렬 메뉴는 Figma 13 의 항목이다. 서버 정렬이 최신순 하나라 다른 항목은 비활성이다 (OwnerSortLabel)
 // 행 값: 분류 뱃지('공지', '이벤트'), 제목 앞 압정은 상단 배너 글(is_banner), 이벤트 기간 줄 '기간 05.18 – 06.30'(started_on, ended_on 가운데 있는 것만),
 //   노출 대상(여럿이면 쉼표로 잇는다), 작성자 '{이름} 대표', 게시일 published_at '2026.05.20'(임시저장처럼 없으면 '—'), 상태 뱃지, 조회수
 // 행 연필 아이콘은 게시글 수정(/owner/notices/{id}/edit)으로 간다. Figma 연결은 없고 화면과 경로 표의 경로로 건다
@@ -207,10 +208,7 @@ export default function NoticeBoard({className = ''}) {
                         />
                     </form>
                     {/* 정렬 (PROT / Badge Kind=Badge 7). Figma 수정본은 글자가 Label small SemiBold(12px), 높이 36.87px, 양옆 여백 12.5px 다 (12-10 대조) */}
-                    <span className={`flex h-[36.87px] flex-none items-center justify-center gap-[6px] rounded-[var(--prot-shared-cornerradius-14-32984447479248,14.33px)] border-[1.433px] px-[12.5px] font-semibold whitespace-nowrap ${labelSmallClassName} ${primaryTextClassName} ${borderColorClassName} ${surfaceClassName}`}>
-                        <ThemeImg className="size-[14px] flex-none" src="/images/owner-common/icon_sort.svg" darkSrc="/images/owner-common/icon_chevron_down_dark.svg" width={14} height={14} alt=""/>
-                        최신순
-                    </span>
+                    <OwnerSortLabel options={['최신순', '오래된순', '조회수순']}>최신순</OwnerSortLabel>
                 </div>
             </div>
 
