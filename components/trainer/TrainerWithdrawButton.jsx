@@ -59,7 +59,7 @@ export default function TrainerWithdrawButton() {
                 isOpen={step === 'confirm'}
                 onClose={close}
                 title="트레이너 계정을 탈퇴할까요?"
-                description={`탈퇴 후 ${RESTORE_DAYS}일 동안 계정을 복구할 수 있어요. 퇴사한 헬스장의 권한은 복구되지 않아요. ${eraseDate} 이후 계정 정보를 삭제해요.`}
+                description={`탈퇴 후 ${RESTORE_DAYS}일 동안 계정을 복구할 수 있어요. 퇴사한 헬스장의 권한은 복구되지 않아요. ${eraseDate} 이후 계정 정보를 삭제해요. 한 곳에서만 퇴사했다면 헬스장 관리에서 소속을 변경해 주세요.`}
                 confirmLabel="계정 탈퇴하기"
                 onConfirm={() => withdrawMutation.mutate()}
                 // 성공한 뒤에도 로그인 화면으로 넘어갈 때까지 막는다
