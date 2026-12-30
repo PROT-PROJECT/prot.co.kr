@@ -7,31 +7,42 @@ import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 import ownerCentersApi from "@/lib/api/owner/ownerCentersApi";
 import ownerCenterTransfersApi from "@/lib/api/owner/ownerCenterTransfersApi";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
+import {addHyphen} from "@/lib/util/utils";
 import {
     bodySmallClassName,
+    borderColorClassName,
+    brandTextClassName,
+    modalFieldLabelClassName,
     modalInputClassName,
+    modalSaveButtonClassName,
     primaryTextClassName,
     secondaryTextClassName,
     settingsCardButtonClassName,
     settingsCardClassName,
     settingsCardDescriptionClassName,
     settingsCardTitleClassName,
+    tableHeaderLabelClassName,
 } from "@/components/owner/ownerClassNames";
 
 /*
- * 같은 사업자 안의 지점 대표 이관. Figma 에 시안이 없는 예비 화면이다
+ * 같은 사업자 안의 지점 대표 이관. Figma 대표 계정 / 지점 이관·자료실 (2186-49235)의 대표자 변경 카드와 지점별 이관 내역 표다
+ * 시안에 있어도 서버에 없는 것은 그리지 않았다: 사업자 변경(본사 검토, 개인정보 이전), 대표 탈퇴 전 확인, 지점별 업무 확인
  * 설정 헬스장 정보에는 요청 칸과 기록을 두고, 요금 결제 화면(receivedOnly)에는 받은 요청만 둔다
  *   (받는 대표의 지점이 결제 전이면 다른 화면은 열리지 않는다. OwnerUsageGuard)
  */
-const statusLabels = {REQUESTED: '확인 대기', ACCEPTED: '이관 완료', DECLINED: '거절', CANCELED: '취소'};
+const statusLabels = {REQUESTED: '새 대표 확인 중', ACCEPTED: '이관 완료', DECLINED: '거절', CANCELED: '취소'};
 const queryKey = ['owner', 'center-transfers'];
 const cardNotice = '지점을 넘기면 지금 등록된 카드의 자동결제가 해제되고, 받는 대표가 카드를 등록해야 해요.';
+
+// 지점, 이전 대표, 새 대표, 날짜, 상태
+const columnsClassName = 'grid min-w-[640px] grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.4fr)] items-center gap-[10px] px-[16px]';
+const fieldBoxClassName = 'mt-[8px] flex min-h-[44px] items-center rounded-[12px] border px-[14px] font-semibold break-all';
 
 export default function CenterTransferCard({receivedOnly = false, className = ''}) {
     const titleId = useId();
     const emailId = useId();
     const queryClient = useQueryClient();
-    const {updateUser, refreshUser} = useAuth('owner');
+    const {user, updateUser, refreshUser} = useAuth('owner');
     const {data: center} = useOwnerCenterQuery();
     const [email, setEmail] = useState('');
     const {data: transfers = []} = useQuery({queryKey, queryFn: () => ownerCenterTransfersApi.index({}, {skipAlert: true}).then(response => response.data.data)});
@@ -66,10 +77,9 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
         onError: refresh,
     });
 
-    const pending = transfers.filter(transfer => transfer.status === 'REQUESTED');
-    const received = pending.filter(transfer => transfer.is_received === 1);
-    const sent = pending.filter(transfer => transfer.is_received !== 1);
-    const history = transfers.filter(transfer => transfer.status !== 'REQUESTED');
+    const received = transfers.filter(transfer => transfer.status === 'REQUESTED' && transfer.is_received === 1);
+    // 받는 화면(요금 결제)에는 답할 요청만 둔다
+    const rows = receivedOnly ? received : transfers;
     const isBusy = requestMutation.isPending || closeMutation.isPending || acceptMutation.isPending;
 
     if (receivedOnly && received.length === 0) return null;
@@ -81,7 +91,7 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
         const isConfirmed = await showConfirm({
             title: `${center.name}의 대표를 바꿀까요?`,
             description: `${values.email} 대표가 확인하면 지금 계정은 이 지점의 회원, 결제, 수업 자료를 볼 수 없어요. 이 지점의 헬스장 코드로는 새 대표만 로그인하고, 다른 지점이 없으면 지금 계정은 로그인할 수 없게 돼요. ${cardNotice}`,
-            confirmLabel: '이관 요청',
+            confirmLabel: '이관 신청',
             isDestructive: true,
         });
 
@@ -98,47 +108,75 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
         if (isConfirmed) acceptMutation.mutate(transfer);
     };
 
-    const rowClassName = `flex flex-wrap items-center justify-between gap-[8px] ${bodySmallClassName} ${primaryTextClassName}`;
-
     return (
-        <section aria-labelledby={titleId} className={`p-[24px] ${settingsCardClassName} ${className}`}>
-            <h2 id={titleId} className={settingsCardTitleClassName}>대표 변경</h2>
-            <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>
-                같은 사업자 안에서 대표가 바뀔 때 써요. 새 대표는 같은 사업자번호의 지점을 가진 대표 계정이 있어야 해요. 사업자가 바뀌는 경우는 프로티에 문의해주세요.
-            </p>
-
-            {received.map(transfer => (
-                <div key={transfer.id} className={`mt-[16px] ${rowClassName}`}>
-                    <span className="min-w-0 font-semibold break-keep">{transfer.from_name} 대표가 {transfer.center_name} 이관을 요청했어요</span>
-                    <span className="flex gap-[8px]">
-                        <button type="button" onClick={() => accept(transfer)} disabled={isBusy} className={settingsCardButtonClassName}>이관받기</button>
-                        <button type="button" onClick={() => closeMutation.mutate(transfer.id)} disabled={isBusy} className={settingsCardButtonClassName}>거절</button>
-                    </span>
-                </div>
-            ))}
-
-            {!receivedOnly && sent.map(transfer => (
-                <div key={transfer.id} className={`mt-[16px] ${rowClassName}`}>
-                    <span className="min-w-0 font-semibold break-all">{transfer.center_name}: {transfer.to_name}({transfer.to_email}) 대표의 확인을 기다리고 있어요</span>
-                    <button type="button" onClick={() => closeMutation.mutate(transfer.id)} disabled={isBusy} className={settingsCardButtonClassName}>요청 취소</button>
-                </div>
-            ))}
-
+        <div className={`flex flex-col gap-[20px] ${className}`}>
             {!receivedOnly && (
-                <form onSubmit={request} className="mt-[16px] flex flex-wrap items-center gap-[8px]">
-                    <label htmlFor={emailId} className="sr-only">새 대표 이메일</label>
-                    <input id={emailId} type="email" required maxLength={255} value={email} onChange={event => setEmail(event.target.value)} placeholder="새 대표의 로그인 이메일" className={`px-[11.863px] ${modalInputClassName} max-w-[320px]`}/>
-                    <button type="submit" disabled={isBusy || center === undefined} className={settingsCardButtonClassName}>이관 요청</button>
-                </form>
+                <section aria-labelledby={titleId} className={`max-w-[560px] p-[24px] ${settingsCardClassName}`}>
+                    <h2 id={titleId} className={settingsCardTitleClassName}>대표자 변경</h2>
+                    <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>
+                        같은 사업자 안에서 대표가 바뀔 때 써요. 새 대표는 같은 사업자번호의 지점을 가진 대표 계정이 있어야 해요.
+                    </p>
+                    <form onSubmit={request} className="mt-[20px] flex flex-col gap-[16px]">
+                        <div>
+                            <span className={modalFieldLabelClassName}>이관할 지점</span>
+                            <p className={`${fieldBoxClassName} ${bodySmallClassName} ${borderColorClassName} ${primaryTextClassName}`}>{center?.name}</p>
+                        </div>
+                        <div>
+                            <span className={modalFieldLabelClassName}>현재 사업자</span>
+                            <p className={`${fieldBoxClassName} ${bodySmallClassName} ${borderColorClassName} ${primaryTextClassName}`}>{center && `${addHyphen(center.business_number, true)} / ${user?.name ?? ''}`}</p>
+                        </div>
+                        <div>
+                            <label htmlFor={emailId} className={modalFieldLabelClassName}>새 대표자</label>
+                            <input id={emailId} type="email" required maxLength={255} value={email} onChange={event => setEmail(event.target.value)} placeholder="새 대표의 로그인 이메일" className={`mt-[8px] px-[14px] ${modalInputClassName}`}/>
+                        </div>
+                        <p className={`rounded-[14px] bg-[rgba(15,23,42,0.03)] px-[18px] py-[14px] break-keep dark:bg-[rgba(255,255,255,0.04)] ${bodySmallClassName} ${secondaryTextClassName}`}>
+                            새 대표가 확인하면 권한이 넘어가요.<br/>사업자가 바뀌는 경우는 프로티에 문의해주세요.
+                        </p>
+                        <button type="submit" disabled={isBusy || center === undefined} className={`${modalSaveButtonClassName} w-full`}>이관 신청</button>
+                    </form>
+                </section>
             )}
 
-            {!receivedOnly && history.length > 0 && (
-                <ul className={`mt-[16px] flex flex-col gap-[4px] ${bodySmallClassName} ${secondaryTextClassName}`}>
-                    {history.map(transfer => (
-                        <li key={transfer.id}>{transfer.responded_at} · {transfer.center_name} · {transfer.from_name} → {transfer.to_name} · {statusLabels[transfer.status]}</li>
-                    ))}
-                </ul>
+            {rows.length > 0 && (
+                <section aria-labelledby={`${titleId}-history`} className={`p-[24px] ${settingsCardClassName}`}>
+                    <h2 id={`${titleId}-history`} className={settingsCardTitleClassName}>대표자 이관 신청</h2>
+                    <div className="mt-[16px] overflow-x-auto">
+                        <div role="table" aria-label="지점별 이관 내역" className="min-w-[640px]">
+                            <div role="row" className={`${columnsClassName} h-[44px] rounded-[10px] bg-[rgba(15,23,42,0.03)] dark:bg-[rgba(255,255,255,0.04)]`}>
+                                {['지점', '이전 대표', '새 대표', '날짜', '상태'].map(label => <span key={label} role="columnheader" className={tableHeaderLabelClassName}>{label}</span>)}
+                            </div>
+                            {rows.map(transfer => {
+                                const isPending = transfer.status === 'REQUESTED';
+
+                                return (
+                                    <div key={transfer.id} role="row" className={`${columnsClassName} min-h-[56px] border-b py-[8px] last:border-b-0 ${borderColorClassName} ${bodySmallClassName} ${primaryTextClassName}`}>
+                                        <span role="cell" className="truncate font-bold">{transfer.center_name}</span>
+                                        <span role="cell" className="truncate">{transfer.from_name}</span>
+                                        <span role="cell" className="min-w-0 break-all">{transfer.to_name}<span className={`block ${secondaryTextClassName}`}>{transfer.to_email}</span></span>
+                                        <span role="cell" className={secondaryTextClassName}>{isPending ? transfer.requested_at : transfer.responded_at}</span>
+                                        <span role="cell" className="flex flex-wrap items-center gap-[8px]">
+                                            {isPending && transfer.is_received === 1 ? (
+                                                <>
+                                                    <button type="button" onClick={() => accept(transfer)} disabled={isBusy} className={settingsCardButtonClassName}>이관받기</button>
+                                                    <button type="button" onClick={() => closeMutation.mutate(transfer.id)} disabled={isBusy} className={settingsCardButtonClassName}>거절</button>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <span className={`font-semibold ${isPending ? brandTextClassName : ''}`}>{statusLabels[transfer.status]}</span>
+                                                    {isPending && <button type="button" onClick={() => closeMutation.mutate(transfer.id)} disabled={isBusy} className={settingsCardButtonClassName}>요청 취소</button>}
+                                                </>
+                                            )}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                    <p className={`mt-[16px] rounded-[14px] bg-[rgba(15,23,42,0.03)] px-[18px] py-[14px] break-keep dark:bg-[rgba(255,255,255,0.04)] ${bodySmallClassName} ${secondaryTextClassName}`}>
+                        이관이 완료되면 해당 지점의 관리 권한이 새 대표에게 넘어가요. 다른 지점의 권한은 유지돼요.
+                    </p>
+                </section>
             )}
-        </section>
+        </div>
     );
 }
