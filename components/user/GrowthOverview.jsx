@@ -16,21 +16,36 @@ import {
     secondaryTextClassName,
 } from "@/components/user/GrowthScreenParts";
 import TitleNameplate from "@/components/user/TitleNameplate";
+import useCheckInRewardQuery from "@/hooks/useCheckInRewardQuery";
 import useGrowthQuery from "@/hooks/useGrowthQuery";
-import {WEEKLY_GOAL_DAYS} from "@/lib/util/constants";
-import {formatNumber, getNextXpTitleProgress} from "@/lib/util/utils";
+import usePointSummaryQuery from "@/hooks/usePointSummaryQuery";
+import {POINT_HISTORY_PATH} from "@/lib/util/constants";
+import {formatNumber, formatPoint, formatRewardAmounts} from "@/lib/util/utils";
 import {FormatMemberTitle, MemberTitle} from "@/enums/types";
 
 const cardTitleClassName = 'text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)]';
 
-
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 
-const mainClassName = 'px-[20px] pb-[calc(96px+env(safe-area-inset-bottom))]';
+const bodyClassName = 'text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)]';
+
+const dividerClassName = 'h-px border-0 bg-[var(--prot-color-border-default)] dark:bg-[var(--prot-dark-border-default)]';
+
+const mainClassName = 'px-[20px] pb-[calc(100px+env(safe-area-inset-bottom))]';
+
+const bottomButtonClassName = `rounded-[26px] ${growthBottomButtonClassName}`;
+
+// 리워드와 포인트는 덧붙이는 값이라 받지 못해도 화면을 오류 화면으로 바꾸지 않고 그 칸만 비운다
+const optionalQueryConfig = {skipErrorPage: true};
 
 export default function GrowthOverview() {
     const {data: growth, isLoading, isError} = useGrowthQuery();
+    const {data: reward} = useCheckInRewardQuery(optionalQueryConfig);
+    const {data: pointSummary} = usePointSummaryQuery(optionalQueryConfig);
     const [isGuideOpen, setIsGuideOpen] = useState(false);
+    const isPointEnabled = reward?.is_point_enabled === 1;
+    // 첫 출석 전. 출석 횟수는 지점별이라 칭호(계정 단위)로 본다
+    const isFirstVisit = growth?.earned_title_count === 0;
 
     return (
         <div className={growthScreenClassName}>
@@ -40,7 +55,7 @@ export default function GrowthOverview() {
                 fallbackHref="/mypage"
                 paddingTopClassName="pt-[10px]"
                 action={(
-                    <button type="button" aria-label="경험치와 칭호 안내" onClick={() => setIsGuideOpen(true)} disabled={growth === undefined} className="relative block size-[22px] cursor-pointer touch-target disabled:cursor-default">
+                    <button type="button" aria-label="출석과 칭호 안내" onClick={() => setIsGuideOpen(true)} disabled={growth === undefined} className="relative block size-[22px] cursor-pointer touch-target disabled:cursor-default">
                         <ThemeImg src="/images/user-growth/icon_info.svg" darkSrc="/images/user-growth/icon_info_dark.svg" width={22} height={22} alt=""/>
                     </button>
                 )}
@@ -49,30 +64,41 @@ export default function GrowthOverview() {
             {isError ? null : isLoading ? <GrowthOverviewSkeleton/> : (
                 <>
                     <main className={mainClassName}>
-                        <RepresentativeTitleBanner growth={growth}/>
-                        <XpCard growth={growth}/>
-                        <AttendanceCard growth={growth}/>
+                        <RepresentativeTitleBanner growth={growth} isFirstVisit={isFirstVisit}/>
+                        <AttendanceCard growth={growth} isFirstVisit={isFirstVisit}/>
+                        <BestTitleCard growth={growth} isFirstVisit={isFirstVisit} isPointEnabled={isPointEnabled}/>
+                        {reward?.today_reward && <TodayRewardCard todayReward={reward.today_reward}/>}
+                        {!isFirstVisit && pointSummary?.is_menu_visible === 1 && <PointRow balance={pointSummary.balance}/>}
                     </main>
-                    <div className={`${growthBottomBarClassName} pb-[calc(24px+env(safe-area-inset-bottom))]`}>
-                        <Link href="/mypage/growth/titles" className={`rounded-[16px] ${growthBottomButtonClassName}`}>
-                            {`칭호 보관함 보기 ${growth.earned_title_count} / ${growth.title_count}개`}
-                        </Link>
+                    <div className={`${growthBottomBarClassName} pb-[calc(28px+env(safe-area-inset-bottom))]`}>
+                        {isFirstVisit ? (
+                            <button type="button" onClick={() => setIsGuideOpen(true)} className={bottomButtonClassName}>출석과 칭호 안내</button>
+                        ) : (
+                            <Link href="/mypage/growth/titles" className={bottomButtonClassName}>
+                                {`칭호 보관함 보기 · ${growth.earned_title_count} / ${growth.title_count}개`}
+                            </Link>
+                        )}
                     </div>
-                    <GrowthGuideModal isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} xpTitles={growth.xp_titles}/>
+                    <GrowthGuideModal isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} xpTitles={growth.xp_titles} isPointEnabled={isPointEnabled}/>
                 </>
             )}
         </div>
     );
 }
 
-function RepresentativeTitleBanner({growth}) {
+function RepresentativeTitleBanner({growth, isFirstVisit}) {
+    const accentClassName = `font-semibold whitespace-nowrap text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-brand-primary)] ${bodySmallClassName}`;
+
     return (
         <section className="mt-[24px] flex h-[168px] flex-col items-center justify-center gap-[10px] rounded-[20px] border border-[var(--prot-color-border-default)] bg-[var(--prot-color-surface-brand-subtle-alpha-53)] p-[16px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]">
-            <h2 className={`font-semibold whitespace-nowrap text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-brand-primary)] ${bodySmallClassName}`}>대표 칭호</h2>
-            {growth.representative_title === null ? (
-                <p className={`text-center font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{`첫 출석을 하면 ${FormatMemberTitle[MemberTitle.STARTER]}가 돼요`}</p>
+            {isFirstVisit ? (
+                <>
+                    <h2 className={accentClassName}>{`첫 출석을 하면 ${FormatMemberTitle[MemberTitle.STARTER]}가 돼요`}</h2>
+                    <p className={`font-normal ${captionClassName} ${secondaryTextClassName}`}>{`모은 칭호 ${growth.earned_title_count} / ${growth.title_count}개`}</p>
+                </>
             ) : (
                 <>
+                    <h2 className={accentClassName}>대표 칭호</h2>
                     <TitleNameplate title={growth.representative_title} size="large"/>
                     <p className={`w-full text-center font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{formatNumber(growth.representative_title_user_count)}명의 회원만이 얻었어요.</p>
                 </>
@@ -81,56 +107,102 @@ function RepresentativeTitleBanner({growth}) {
     );
 }
 
-const formatWeeklyGoal = (thisWeekAttendanceCount) => {
-    const countLabel = `이번 주 ${thisWeekAttendanceCount}/${WEEKLY_GOAL_DAYS}일`;
-    if (thisWeekAttendanceCount >= WEEKLY_GOAL_DAYS) return `${countLabel}, 목표를 달성했어요.`;
+// '70일 출석까지' 는 서버에 규칙이 없어 '-' 로 둔다. 칭호까지 일수는 서버의 remaining_check_ins 다
+const formatMilestone = (growth, isFirstVisit) => {
+    if (isFirstVisit) return `첫 출석 시 ${FormatMemberTitle[MemberTitle.STARTER]}, 3일 출석 시 ${FormatMemberTitle[MemberTitle.HELLINI]}예요.`;
+    if (growth.goal_title === null) return '모든 칭호를 얻었어요.';
 
-    return `${countLabel}, ${WEEKLY_GOAL_DAYS - thisWeekAttendanceCount}일 더 출석하면 목표 달성이에요.`;
+    return `-일 출석까지 -일 · ${FormatMemberTitle[growth.goal_title]}까지 ${formatNumber(growth.remaining_check_ins)}일`;
 };
 
-function XpCard({growth}) {
-    const progress = getNextXpTitleProgress(growth);
+function AttendanceCard({growth, isFirstVisit}) {
+    const goal = growth.xp_titles.find(title => title.title === growth.goal_title);
+    const percent = goal === undefined ? 100 : growth.xp / goal.threshold * 100;
 
     return (
-        <section className={`mt-[14px] min-h-[118px] rounded-[18px] px-[16px] pt-[12px] pb-[23px] ${growthCardClassName}`}>
-            <div className="flex items-start justify-between gap-[12px]">
-                <h2 className={`mt-[4px] font-semibold whitespace-nowrap ${bodySmallClassName} ${primaryTextClassName}`}>누적 경험치</h2>
-                <p className={`text-right font-bold whitespace-nowrap ${cardTitleClassName} ${primaryTextClassName}`}>{formatNumber(growth.xp)} XP</p>
+        <section className={`mt-[16px] min-h-[118px] rounded-[18px] px-[17px] pt-[13px] pb-[22px] ${growthCardClassName}`}>
+            <div className="flex items-center justify-between gap-[12px]">
+                <h2 className={`font-semibold whitespace-nowrap ${bodySmallClassName} ${primaryTextClassName}`}>누적 출석</h2>
+                <p className={`text-right font-bold whitespace-nowrap ${cardTitleClassName} ${primaryTextClassName}`}>{formatNumber(growth.attendance_count)}일</p>
             </div>
             <div className="mt-[13px] h-[6px] overflow-hidden rounded-[3px] bg-[var(--prot-color-border-default)] dark:bg-[var(--prot-dark-border-default)]">
-                <div className="h-full rounded-[3px] bg-[var(--prot-color-brand-primary)]" style={{width: `${progress === null ? 100 : progress.percent}%`}}/>
+                <div className="h-full rounded-[3px] bg-[var(--prot-color-brand-primary)]" style={{width: `${percent}%`}}/>
             </div>
-            <div className={`mt-[14px] flex flex-wrap items-center justify-between gap-x-[12px] gap-y-[2px] whitespace-nowrap ${bodySmallClassName}`}>
-                <span className={`font-semibold ${primaryTextClassName}`}>
-                    {growth.xp_title === null ? '칭호 획득 전' : `현재 칭호 ${FormatMemberTitle[growth.xp_title]}`}
-                </span>
-                <span className={`font-medium ${secondaryTextClassName}`}>
-                    {progress === null ? '모든 칭호를 얻었어요.' : `${FormatMemberTitle[growth.next_xp_title]}까지 ${formatNumber(progress.remainingXp)} XP 남았어요.`}
-                </span>
-            </div>
+            <p className={`mt-[13px] px-[9px] font-medium break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>{formatMilestone(growth, isFirstVisit)}</p>
         </section>
     );
 }
 
-function AttendanceCard({growth}) {
+function BestTitleCard({growth, isFirstVisit, isPointEnabled}) {
+    const columnClassName = 'flex min-w-0 flex-col gap-[4px]';
+    const labelClassName = `font-medium whitespace-nowrap ${captionClassName} ${secondaryTextClassName}`;
+    const valueClassName = `font-bold whitespace-nowrap ${cardTitleClassName} ${primaryTextClassName}`;
+
     return (
-        <section className={`relative mt-[13px] min-h-[116px] rounded-[18px] pb-[23px] ${growthCardClassName}`}>
-            <div className="grid grid-cols-2 pt-[13px]">
-                <div className="flex min-w-0 flex-col gap-[4px] pl-[16px]">
-                    <h2 className={`font-medium whitespace-nowrap ${captionClassName} ${secondaryTextClassName}`}>누적 출석</h2>
-                    <p className={`font-bold whitespace-nowrap ${cardTitleClassName} ${primaryTextClassName}`}>{formatNumber(growth.attendance_count)}회</p>
+        <section className={`mt-[11px] min-h-[84px] rounded-[18px] px-[17px] pt-[14px] pb-[14px] ${growthCardClassName}`}>
+            <div className="relative grid grid-cols-2">
+                <div className={columnClassName}>
+                    <h2 className={labelClassName}>최고 획득 칭호</h2>
+                    <p className={valueClassName}>{growth.xp_title === null ? '아직 없어요' : FormatMemberTitle[growth.xp_title]}</p>
                 </div>
-                <div className="flex min-w-0 flex-col gap-[4px] pl-[20px]">
-                    <h2 className={`font-medium whitespace-nowrap ${captionClassName} ${secondaryTextClassName}`}>이번 회차</h2>
-                    <p className={`font-bold whitespace-nowrap ${cardTitleClassName} ${primaryTextClassName}`}>{growth.streak_weeks}주 연속</p>
+                <div className={`${columnClassName} pl-[20px]`}>
+                    <h2 className={labelClassName}>누적 경험치</h2>
+                    <p className={valueClassName}>{formatNumber(growth.xp)} XP</p>
                 </div>
+                <span aria-hidden="true" className="absolute top-0 left-1/2 h-full w-px bg-[var(--prot-color-border-default)] dark:bg-[var(--prot-dark-border-default)]"/>
             </div>
-            <span aria-hidden="true" className="absolute top-[15px] left-1/2 h-[52px] w-px -translate-x-1/2 bg-[var(--prot-color-border-default)] dark:bg-[var(--prot-dark-border-default)]"/>
-            <hr className="mx-[16px] mt-[10px] h-px border-0 bg-[var(--prot-color-border-default)] dark:bg-[var(--prot-dark-border-default)]"/>
-            <p className={`mx-[16px] mt-[9px] font-medium break-keep ${captionClassName} ${secondaryTextClassName}`}>
-                {formatWeeklyGoal(growth.this_week_attendance_count)}
-            </p>
+            {isFirstVisit && (
+                <>
+                    <hr className={`mt-[10px] ${dividerClassName}`}/>
+                    <p className={`mt-[9px] px-[9px] font-medium break-keep ${captionClassName} ${secondaryTextClassName}`}>{isPointEnabled ? '첫 인증에 100 P와 10 XP를 받을 수 있어요.' : '첫 인증에 10 XP를 받을 수 있어요.'}</p>
+                </>
+            )}
         </section>
+    );
+}
+
+function TodayRewardCard({todayReward}) {
+    const {check_in_point: checkInPoint, check_in_xp: checkInXp, bonus_weeks: bonusWeeks, bonus_point: bonusPoint, bonus_xp: bonusXp} = todayReward;
+    const valueClassName = `font-semibold whitespace-nowrap ${primaryTextClassName}`;
+    const rowClassName = 'flex items-center justify-between gap-[12px]';
+
+    return (
+        <section className={`mt-[16px] rounded-[18px] px-[17px] pt-[15px] pb-[19px] ${growthCardClassName}`}>
+            <div className={rowClassName}>
+                <h2 className={`pl-[6px] font-semibold whitespace-nowrap ${bodySmallClassName} ${primaryTextClassName}`}>오늘의 적립 내역</h2>
+                <p className={`${bodyClassName} ${valueClassName}`}>{formatRewardAmounts(checkInPoint + bonusPoint, checkInXp + bonusXp, ' · ')}</p>
+            </div>
+            <dl className={`mt-[11px] flex flex-col gap-[9px] ${bodySmallClassName}`}>
+                <div className={rowClassName}>
+                    <dt className={`font-normal ${primaryTextClassName}`}>오늘 첫 출석</dt>
+                    <dd className={valueClassName}>{formatRewardAmounts(checkInPoint, checkInXp, ' · ')}</dd>
+                </div>
+                {bonusWeeks !== null && (
+                    <div className={rowClassName}>
+                        <dt className={`font-normal ${primaryTextClassName}`}>{`${bonusWeeks}주 연속 달성`}</dt>
+                        <dd className={valueClassName}>{formatRewardAmounts(bonusPoint, bonusXp, ' · ')}</dd>
+                    </div>
+                )}
+            </dl>
+            {bonusWeeks !== null && (
+                <>
+                    <hr className={`mt-[7px] ${dividerClassName}`}/>
+                    <p className={`mt-[8px] px-[9px] font-normal break-keep ${captionClassName} ${secondaryTextClassName}`}>{`${bonusWeeks}주 연속 3일씩 출석해 보너스를 받았어요.`}</p>
+                </>
+            )}
+        </section>
+    );
+}
+
+function PointRow({balance}) {
+    return (
+        <Link href={POINT_HISTORY_PATH} className={`mt-[12px] flex min-h-[66px] items-center gap-[12px] rounded-[18px] px-[15px] py-[11px] ${growthCardClassName}`}>
+            <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
+                <span className={`font-bold whitespace-nowrap ${bodyClassName} ${primaryTextClassName}`}>{`내 포인트 ${formatPoint(balance)}`}</span>
+                <span className={`font-normal whitespace-nowrap ${captionClassName} ${secondaryTextClassName}`}>적립 내역 확인 및 쿠폰 교환</span>
+            </span>
+            <ThemeImg className="flex-none" src="/images/app-common/icon_chevron_right.svg" darkSrc="/images/app-common/icon_chevron_right_dark.svg" width={18} height={18} alt=""/>
+        </Link>
     );
 }
 
@@ -138,8 +210,8 @@ function GrowthOverviewSkeleton() {
     return (
         <main aria-busy="true" className={mainClassName}>
             <Skeleton className="mt-[24px] h-[168px] w-full rounded-[20px]"/>
-            <Skeleton className="mt-[14px] h-[118px] w-full rounded-[18px]"/>
-            <Skeleton className="mt-[13px] h-[116px] w-full rounded-[18px]"/>
+            <Skeleton className="mt-[16px] h-[118px] w-full rounded-[18px]"/>
+            <Skeleton className="mt-[11px] h-[84px] w-full rounded-[18px]"/>
         </main>
     );
 }

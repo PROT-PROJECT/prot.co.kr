@@ -54,9 +54,23 @@ export default function TitleVault() {
                             <h2 className={`font-bold whitespace-nowrap text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] ${primaryTextClassName}`}>모은 칭호</h2>
                             <p className={`whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${accentTextClassName}`}>{`${growth.earned_title_count} / ${growth.title_count}개`}</p>
                         </div>
-                        <p className={`mt-[6px] ml-[2px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>획득한 칭호를 마이페이지에 표시해요.</p>
+                        {growth.representative_title !== null && (
+                            <p className={`mt-[6px] ml-[2px] flex gap-[8px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>
+                                <span>대표 칭호</span>
+                                <span className={`font-semibold ${primaryTextClassName}`}>{FormatMemberTitle[growth.representative_title]}</span>
+                            </p>
+                        )}
 
-                        <TitleList titles={growth.xp_titles} representativeTitle={growth.representative_title} selectedTitle={selectedTitle} onSelect={setSelectedTitle}/>
+                        {[{label: '획득한 칭호', isEarned: 1}, {label: '다음 칭호', isEarned: 0}].map(section => {
+                            const titles = growth.xp_titles.filter(title => title.is_earned === section.isEarned);
+
+                            return titles.length === 0 ? null : (
+                                <section key={section.label} className="mt-[18px]">
+                                    <h3 className={`ml-[2px] font-bold text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${primaryTextClassName}`}>{section.label}</h3>
+                                    <TitleList titles={titles} representativeTitle={growth.representative_title} selectedTitle={selectedTitle} onSelect={setSelectedTitle}/>
+                                </section>
+                            );
+                        })}
                     </main>
                     <div className={`${growthBottomBarClassName} pb-[calc(28px+env(safe-area-inset-bottom))]`}>
                         <button type="button" onClick={() => changeMutation.mutate()} disabled={selectedTitle === null || changeMutation.isPending} className={`rounded-[26px] ${growthBottomButtonClassName}`}>
@@ -86,7 +100,7 @@ function TitleList({titles, representativeTitle, selectedTitle, onSelect}) {
                 >
                     <TitleNameplate title={title.title}/>
                     <span className={`flex min-w-0 flex-1 flex-col items-end gap-[3px] text-right whitespace-nowrap ${captionClassName}`}>
-                        <TitleStatus isEarned={title.is_earned === 1} isRepresentative={isRepresentative} isSelected={isSelected}/>
+                        <TitleStatus isEarned={title.is_earned === 1} isSelected={isSelected}/>
                         <span className={`font-medium ${secondaryTextClassName}`}>{`${formatNumber(title.threshold)} XP`}</span>
                     </span>
                 </button>
@@ -94,11 +108,10 @@ function TitleList({titles, representativeTitle, selectedTitle, onSelect}) {
         );
     });
 
-    return <ul className="mt-[13px] flex flex-col gap-[6px]">{rows}</ul>;
+    return <ul className="mt-[9px] flex flex-col gap-[6px]">{rows}</ul>;
 }
 
-function TitleStatus({isEarned, isRepresentative, isSelected}) {
-    if (isRepresentative) return <span className={accentTextClassName}>현재 대표</span>;
+function TitleStatus({isEarned, isSelected}) {
     if (isSelected) return <span className={accentTextClassName}>선택됨</span>;
 
     return <span className={`font-normal ${secondaryTextClassName}`}>{isEarned ? '획득' : '미획득'}</span>;
