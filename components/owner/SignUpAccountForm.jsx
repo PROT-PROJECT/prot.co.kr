@@ -17,24 +17,22 @@ import {findCenterLocation} from "@/lib/util/kakaoMap";
 import Regex from "@/lib/util/regex";
 import {addHyphen, isRejectedWith} from "@/lib/util/utils";
 
-// 대표 웹 센터 가입 2단계 계정 만들기 입력. 대표자 이름, 이메일, 비밀번호, 비밀번호 확인. 약관 동의는 '약관 확인하고 계속하기' 가 띄우는 창(SignUpTermsModal)에서 한다
+// 대표 웹 센터 가입 2단계 계정 만들기 입력. 대표자 이름, 비밀번호, 비밀번호 확인. 약관 동의는 '약관 확인하고 계속하기' 가 띄우는 창(SignUpTermsModal)에서 한다
 // 입력칸, 칸 이름, 제출 버튼은 센터 가입 헬스장 정보(SignUpGymForm)와 같은 모양이고, 칸은 비워 두고 시작한다
-// 약관 확인하고 계속하기는 이름, 이메일 모양, 비밀번호 규칙, 비밀번호 확인이 맞아야 누를 수 있고, 가입은 창에서 필수 약관에 모두 동의해야 누를 수 있다
-//   이메일 모양은 브라우저 type="email" 검증보다 느슨하지 않은 Regex.EMAIL, 비밀번호 규칙은 백엔드와 같은 Regex.PASSWORD 다
+// 약관 확인하고 계속하기는 이름, 비밀번호 규칙, 비밀번호 확인이 맞아야 누를 수 있고, 가입은 창에서 필수 약관에 모두 동의해야 누를 수 있다
+//   비밀번호 규칙은 백엔드와 같은 Regex.PASSWORD 다
 // 1단계 헬스장 정보 값은 가입 중인 입력값(SignUpDraftProvider, useSignUpDraft 의 gymInfo)으로 읽는다
 //   새로고침이나 주소로 바로 열어 1단계 값이 없으면 가입할 수 없어 1단계로 기록을 바꿔(replace) 보낸다
 
-const EMAIL_TAKEN_MESSAGE = '이미 사용 중인 이메일입니다.';
 
 const emptyValues = {
     name: '',
-    email: '',
     password: '',
     passwordConfirm: '',
     agrees: {terms: false, privacy: false},
 };
 
-// Figma 01 · 로그인·센터 등록의 센터 가입 / 계정 만들기. 시안에 없는 이메일 칸은 가입 요청(서버)이 요구해서 둔다
+// Figma 01 · 로그인·센터 등록의 센터 가입 / 계정 만들기.
 export default function SignUpAccountForm() {
     const fieldId = useId();
     const router = useRouter();
@@ -45,7 +43,6 @@ export default function SignUpAccountForm() {
     const [isTermsOpen, setIsTermsOpen] = useState(false);
     const isAllAgreed = values.agrees.terms && values.agrees.privacy;
     const isFilled = values.name.trim() !== ''
-        && Regex.EMAIL.test(values.email.trim())
         && Regex.PASSWORD.test(values.password)
         && values.passwordConfirm === values.password;
 
@@ -58,7 +55,7 @@ export default function SignUpAccountForm() {
     }, []);
 
     // 가입 완료: POST /api/owner/sign-up (01). 1단계 헬스장 정보와 이 계정 값을 같이 보낸다. 서버가 사업자를 다시 확인하고 1단계에서 확인한 휴대폰 인증을 소비한다
-    //   이미 쓰는 이메일, 이미 가입된 휴대폰, 계속사업자가 아닌 번호는 서버 문구가 알림으로 뜨고 이 화면에 머문다
+    //   이미 가입된 휴대폰, 계속사업자가 아닌 번호는 서버 문구가 알림으로 뜨고 이 화면에 머문다
     //   1단계에서 확인한 인증이 30분이 지나 '휴대폰 인증을 완료해 주세요.' 로 거절되면, 알림 뒤 확인한 번호를 지우고 1단계로 돌아가 인증번호를 다시 받게 한다 (1단계 입력값은 남는다)
     // 가입하면 응답의 대표와 토큰으로 로그인하고 센터 가입 · 코드 발급 완료(1:14519)로 간다. 가입을 마치는 이동이라 기록을 바꿔(replace) 이 화면 기록을 코드 발급 완료로 바꾼다
     //   그래서 코드 발급 완료에서 뒤로가기를 누르면 이 화면이 아니라 1단계 헬스장 정보로 간다
@@ -76,7 +73,6 @@ export default function SignUpAccountForm() {
                 latitude: location.latitude,
                 longitude: location.longitude,
                 name: accountValues.name.trim(),
-                email: accountValues.email.trim(),
                 password: accountValues.password,
                 password_confirmation: accountValues.passwordConfirm,
                 agrees: {terms: 1, privacy: 1},
@@ -95,11 +91,6 @@ export default function SignUpAccountForm() {
                     .then(isCheck => isCheck && router.push('/owner/login'));
                 return;
             }
-            if (isRejectedWith(error, EMAIL_TAKEN_MESSAGE)) {
-                showConfirm({title: '이미 등록된 계정입니다', description: '기존 계정으로 로그인하거나 비밀번호를 재설정해 주세요.', confirmLabel: '로그인', cancelLabel: '비밀번호 찾기'})
-                    .then(isLogin => isLogin !== null && router.push(isLogin ? '/owner/login' : '/owner/password-reset'));
-                return;
-            }
             showAlert({title: error.response.data.message});
             if (!isRejectedWith(error, CONTACT_VERIFICATION_REQUIRED_MESSAGE)) return;
             setVerifiedContact(null);
@@ -113,9 +104,6 @@ export default function SignUpAccountForm() {
         })} className="mt-[22.13px]">
             <label htmlFor={`${fieldId}-name`} className={authLabelClassName}>대표자 이름</label>
             <input id={`${fieldId}-name`} type="text" autoComplete="name" {...register('name')} className={`mt-[4.33px] ${authInputClassName}`}/>
-
-            <label htmlFor={`${fieldId}-email`} className={`mt-[11px] ${authLabelClassName}`}>이메일</label>
-            <input id={`${fieldId}-email`} type="email" autoComplete="email" {...register('email')} className={`mt-[4.33px] ${authInputClassName}`}/>
 
             <AuthPasswordFields register={register} control={control} label="비밀번호"/>
 

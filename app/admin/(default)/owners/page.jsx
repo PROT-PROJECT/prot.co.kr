@@ -34,7 +34,7 @@ const panel = {
     getSubtitle: owner => `${owner.name} 대표`,
     fields: [
         {type: 'text', key: 'name', label: '이름', required: true, maxLength: 50},
-        {type: 'readonly', label: '이메일', getValue: owner => owner.email, hint: '이메일은 가입 때 넣은 값이라 바꿀 수 없어요.'},
+        {type: 'readonly', label: '이메일', getValue: owner => owner.email ?? '-', hint: '이메일은 가입 때 넣은 값이라 바꿀 수 없어요.'},
         {type: 'readonly', label: '휴대폰', getValue: owner => addHyphen(owner.contact), hint: '휴대폰은 가입 때 인증한 값이라 바꿀 수 없어요.'},
         {
             type: 'info', rows: [
