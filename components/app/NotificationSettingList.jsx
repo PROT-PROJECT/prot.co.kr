@@ -105,7 +105,11 @@ export default function NotificationSettingList({variant}) {
                 refreshUser();
             }
 
-            if (isPushGranted === false) showAlert(PUSH_PERMISSION_DENIED_ALERT);
+            if (isPushGranted === false) {
+                // 회원앱 시안(알림 / 접근 권한)의 '설정 열기'는 앱이 기기 설정을 여는 기능이 없어 [확인] 하나만 둔다
+                if (variant === 'user') showConfirm({title: '기기에서 알림이 꺼져 있어요', description: '수업 일정과 센터 소식을 받으려면\n기기 설정에서 PROT 알림을 허용해 주세요.', confirmLabel: '확인', cancelLabel: null});
+                else showAlert(PUSH_PERMISSION_DENIED_ALERT);
+            }
         },
         onError: (error, params) => {
             if (params.type === NotificationSettingType.PUSH) queryClient.invalidateQueries({queryKey: pushPermissionQueryKey});

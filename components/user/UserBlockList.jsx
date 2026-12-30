@@ -48,7 +48,7 @@ export default function UserBlockList() {
     const unblock = async (block) => {
         const isConfirmed = await showConfirm({
             title: '차단을 해제할까요?',
-            description: `${block.trainer.name} 트레이너와 다시 메시지를 주고받을 수 있어요.`,
+            description: `${block.trainer.name} 트레이너와 다시\n메시지를 주고받을 수 있어요.`,
             confirmLabel: '차단 해제',
             cancelLabel: '취소',
         });

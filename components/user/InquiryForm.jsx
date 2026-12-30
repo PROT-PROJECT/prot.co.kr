@@ -2,6 +2,7 @@
 
 import {useId, useRef, useState} from "react";
 import {useForm} from "react-hook-form";
+import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import Img from "@/components/Img";
 import ThemeImg from "@/components/ThemeImg";
@@ -15,11 +16,12 @@ import {disabledPrimaryButtonClassName} from "@/components/app/commonClassNames"
 import {FormatInquiryType, InquiryType} from "@/enums/types";
 import useGrantedDeviceLocation from "@/hooks/useGrantedDeviceLocation";
 import useInquiryCentersQuery from "@/hooks/useInquiryCentersQuery";
+import useLeaveConfirm from "@/hooks/useLeaveConfirm";
 import useObjectUrl from "@/hooks/useObjectUrl";
 import inquiriesApi from "@/lib/api/inquiriesApi";
 import {IMAGE_UPLOAD_ACCEPT} from "@/lib/util/constants";
-import {showAlert} from "@/lib/util/dialog";
-import {getNameInitial} from "@/lib/util/utils";
+import {showConfirm} from "@/lib/util/dialog";
+import {getNameInitial, isNetworkOrServerError} from "@/lib/util/utils";
 
 // 문의/건의 입력 영역과 화면 아래 접수하기 띠. Figma 문의/건의(1:5379), 다크(31:26080) 기준
 // 좌표는 Figma 본문 스크롤 영역(상태바 아래 y 55) 기준이다
@@ -32,7 +34,7 @@ import {getNameInitial} from "@/lib/util/utils";
 // 접수하기는 POST /api/inquiries 에 center_id, type, title, description, is_anonymous(1, 0), photo_imgs(사진 파일)를 FormData 로 보내고 문의 완료 모달을 띄운다
 // 접수한 뒤에는 입력칸, 유형, 사진, 익명을 비워 같은 문의를 다시 접수하지 않게 한다 (고른 헬스장은 그대로 둔다)
 // 사진 첨부는 기기 사진(파일 선택)을 최대 3장 고른다. 고른 사진 칸과 지우기 버튼은 Figma 에 없어 첨부 칸과 같은 크기, 모서리로 그린다
-// 고른 사진 칸, 지우기 버튼 모습과 3장을 넘겼을 때의 알림은 지금 모습 그대로 쓴다 (사용자 지시 11-25, 정해야할것 확정된 것 연동-32 일부)
+// 고른 사진 칸, 지우기 버튼 모습은 지금 모습 그대로 쓴다 (사용자 지시 11-25). 확인창 문구는 시안(회원 · 문의·사진 첨부)을 따른다
 // 익명으로 접수 스위치는 퍼블리싱한 꺼진 모습(Figma 값) 그대로 두고 누르면 켜고 끈다. 켠 모습은 Figma 에 없어 공용 스위치(SwitchTrack)처럼 바탕을 brand primary 로, 손잡이를 오른쪽(왼쪽과 같은 간격)으로 옮긴다
 // 위치 권한을 이미 받은 사람이면 기기 위치를 GET /api/inquiries/centers 에 latitude, longitude 로 보내 헬스장변경 시트 카드에 거리를 그린다 (useGrantedDeviceLocation. 권한 창은 띄우지 않는다)
 
@@ -181,11 +183,13 @@ export default function InquiryForm() {
     const descriptionInputId = useId();
     const queryClient = useQueryClient();
 
+    const router = useRouter();
     const location = useGrantedDeviceLocation();
     const {data: centers, isLoading: isCentersLoading} = useInquiryCentersQuery(location);
 
     const storeMutation = useMutation({
-        mutationFn: (params) => inquiriesApi.store(params).then(response => response.data.data),
+        // 30초는 사진 3장을 느린 연결로 올려도 넉넉한 값이다. 넘기면 접수됐는지 알 수 없어 문의 내역을 보게 한다
+        mutationFn: (params) => inquiriesApi.store(params, {skipErrorPage: true, timeout: 30000}).then(response => response.data.data),
         onSuccess: (inquiry) => {
             // 문의내역의 숫자 칸과 목록에 방금 접수한 문의가 바로 나오게 한다
             queryClient.invalidateQueries({queryKey: ['inquiries', 'summary']});
@@ -196,27 +200,69 @@ export default function InquiryForm() {
         },
         // 고른 센터의 명부 행이 지워져 거절되면('선택한 헬스장이 없습니다.') 그 센터가 카드와 시트에 남지 않게 문의할 헬스장 목록을 다시 받는다
         // 다시 받은 목록에 고른 센터가 없으면 카드는 목록 첫 행(지금 센터)으로 돌아간다
-        onError: () => queryClient.invalidateQueries({queryKey: ['inquiries', 'centers']}),
+        onError: (error, params) => {
+            // 연결이 끊겼을 때 다시 받으면 그 실패로 네트워크 오류 화면이 떠 아래 창을 덮는다
+            if (!isNetworkOrServerError(error)) queryClient.invalidateQueries({queryKey: ['inquiries', 'centers']});
+            askAfterFailure(error, params);
+        },
     });
+
+    // 거절 문구(422 등)는 axiosInstance 가 알림으로 띄운다. 여기서는 연결, 서버, 사진 크기 실패만 묻는다
+    const askAfterFailure = async (error, params) => {
+        if (error.code === 'ECONNABORTED') {
+            const isHistory = await showConfirm({title: '문의 접수 결과를 확인해 주세요', description: '센터의 응답이 늦어지고 있어요.\n다시 보내기 전에 문의 내역을 확인해 주세요.', cancelLabel: '돌아가기', confirmLabel: '문의 내역'});
+            if (isHistory) router.push('/mypage/inquiry/history');
+            return;
+        }
+        const status = error.response?.status;
+        if (params.photo_imgs.length > 0 && (status === 413 || status >= 500)) {
+            const isRetry = await showConfirm({title: '사진을 올리지 못했어요', description: '작성하신 내용은 그대로 남아 있어요.\n사진을 다시 올리거나 빼고 접수해 주세요.', cancelLabel: '사진 빼기', confirmLabel: '다시 올리기'});
+            if (isRetry) storeMutation.mutate(params);
+            else if (isRetry === false) setValue('photo_imgs', []);
+            return;
+        }
+        if (isNetworkOrServerError(error)) {
+            const isRetry = await showConfirm({title: '문의를 보내지 못했어요', description: '작성한 제목과 내용은 그대로 남아 있어요.\n연결 상태를 확인하고 다시 시도해 주세요.', cancelLabel: '작성 화면', confirmLabel: '다시 접수'});
+            if (isRetry) storeMutation.mutate(params);
+        }
+    };
 
     // 헬스장 목록이 비었으면(이어진 명부 행이 없는 회원) 고른 센터가 없다
     const selectedCenter = centers === undefined ? undefined : centers.find(center => center.id === selectedCenterId) ?? centers[0];
     const isFilled = selectedCenter !== undefined && selectedInquiryType !== '' && title.trim() !== '' && description.trim() !== '';
     const isSubmitDisabled = !isFilled || storeMutation.isPending;
 
-    const submitInquiry = (form) => storeMutation.mutate({...form, center_id: selectedCenter.id});
+    // 쓰던 것이 있으면 뒤로 가기 전에 묻는다. 시안은 오른쪽 주 버튼이 '계속 작성'이라 왼쪽(false)이 나가기다
+    useLeaveConfirm((title !== '' || description !== '' || photos.length > 0) && !storeMutation.isPending, () => showConfirm({
+        title: '문의 작성을 그만둘까요?',
+        description: '이 화면에서 나가면 작성한 내용과\n첨부한 사진이 사라져요.',
+        cancelLabel: '나가기',
+        confirmLabel: '계속 작성',
+    }).then(isContinue => isContinue === false));
+
+    const submitInquiry = async (form) => {
+        if (form.is_anonymous === 1) {
+            const isConfirmed = await showConfirm({title: '익명으로 접수할까요?', description: '센터에는 이름이 표시되지 않아요.\n글이나 사진에 개인정보가 없는지 확인해 주세요.', cancelLabel: '다시 확인', confirmLabel: '접수하기'});
+            if (!isConfirmed) return;
+        }
+        storeMutation.mutate({...form, center_id: selectedCenter.id});
+    };
+
+    const alertPhotoLimit = () => showConfirm({title: `사진은 ${photoMaxCount}장까지 첨부할 수 있어요`, description: '다른 사진을 넣으려면 첨부한 사진을\n먼저 한 장 삭제해 주세요.', confirmLabel: '확인', cancelLabel: null});
 
     // 고른 사진을 더한다. 3장을 넘기면 앞의 3장만 남기고 알린다. 같은 사진을 다시 고를 수 있게 입력칸을 비운다
     const addPhotos = (event) => {
         const nextPhotos = [...photos, ...Array.from(event.target.files)];
         event.target.value = '';
 
-        // Figma 에 없는 안내라 공용 알림 모달로 띄운다 (정해야할것 확정된 것 연동-32 일부)
-        if (nextPhotos.length > photoMaxCount) showAlert({title: `사진은 ${photoMaxCount}장까지 첨부할 수 있어요`});
+        if (nextPhotos.length > photoMaxCount) alertPhotoLimit();
         setValue('photo_imgs', nextPhotos.slice(0, photoMaxCount));
     };
 
-    const removePhoto = (photoIndex) => setValue('photo_imgs', photos.filter((_, index) => index !== photoIndex));
+    const removePhoto = async (photoIndex) => {
+        const isConfirmed = await showConfirm({title: '첨부한 사진을 삭제할까요?', description: '이 문의에서 사진 한 장을 제외해요.\n기기에 저장된 원본은 그대로 남아요.', cancelLabel: '유지하기', confirmLabel: '삭제하기'});
+        if (isConfirmed) setValue('photo_imgs', photos.filter((_, index) => index !== photoIndex));
+    };
 
     return (
         <form onSubmit={handleSubmit(submitInquiry)}>
@@ -262,7 +308,7 @@ export default function InquiryForm() {
                 <ul className="mt-[8.577px] flex flex-wrap gap-[8px]">
                     <li className="flex-none">
                         <input ref={photoInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} multiple onChange={addPhotos} className="hidden"/>
-                        <button type="button" aria-label="사진 첨부" onClick={() => photoInputRef.current.click()} disabled={photos.length >= photoMaxCount} className={`flex cursor-pointer flex-col items-center border-[0.963px] border-dashed border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-[var(--prot-color-surface-canvas)] pt-[15.962px] disabled:cursor-default dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-background-secondary)] ${photoBoxClassName}`}>
+                        <button type="button" aria-label="사진 첨부" onClick={() => photos.length >= photoMaxCount ? alertPhotoLimit() : photoInputRef.current.click()} className={`flex cursor-pointer flex-col items-center border-[0.963px] border-dashed border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-[var(--prot-color-surface-canvas)] pt-[15.962px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-background-secondary)] ${photoBoxClassName}`}>
                             <ThemeImg className="flex-none" src="/images/user-mypage-inquiry/icon_camera.svg" darkSrc="/images/user-mypage-inquiry/icon_camera_dark.svg" width={22.0011} height={22.0011} alt=""/>
                             <span className="relative left-[1.31px] mt-[2px] font-bold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]">{`${photos.length}/${photoMaxCount}`}</span>
                         </button>
