@@ -13,6 +13,8 @@ export default function TrainerDialog({isOpen, onClose, dialog}) {
     const titleId = useId();
 
     const answer = (callback) => {
+        // 닫히는 전환 동안 또 눌러도 한 번만 처리한다
+        if (!isOpen) return;
         onClose();
         callback?.();
     };
