@@ -21,7 +21,7 @@ const PAGE_SIZE = 5;
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 const cardTitleClassName = `text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] font-bold tracking-[-0.015em] ${primaryTextClassName}`;
-const accentTextClassName = 'text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]';
+const accentTextClassName = 'text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[#ff8075]';
 
 const silentConfig = {skipAlert: true, skipErrorPage: true};
 
@@ -37,7 +37,7 @@ const formatCount = value => (value === undefined ? '-' : formatNumber(value));
 function SummaryCard({label, value, unit, href, isAccent = false}) {
     const content = (
         <>
-            <span className={`${bodySmallClassName} ${secondaryTextClassName}`}>{label}</span>
+            <span className={`font-semibold ${bodySmallClassName} ${secondaryTextClassName}`}>{label}</span>
             <span className={`mt-[12px] text-[28px] leading-[36px] font-bold tracking-[-0.015em] ${isAccent ? accentTextClassName : primaryTextClassName}`}>{value}{unit}</span>
         </>
     );
@@ -55,11 +55,11 @@ function TodoRow({title, description, badge, href, isUrgent = false}) {
                 <span className={`${bodySmallClassName} ${secondaryTextClassName}`}>{description}</span>
             </span>
             <span className="flex flex-none items-center gap-[24px]">
-                <span className={`rounded-[8px] px-[9px] py-[5px] text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] font-bold ${isUrgent
-                    ? `bg-[var(--prot-color-surface-brand-subtle)] ${accentTextClassName} dark:bg-[var(--prot-dark-background-secondary)]`
-                    : `bg-[var(--prot-color-supporting-f7f7f7)] ${secondaryTextClassName} dark:bg-[var(--prot-dark-background-secondary)]`}`}>
+                <span className="flex w-[70px]"><span className={`rounded-[8px] px-[9px] py-[5px] text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] font-bold ${isUrgent
+                    ? `bg-[var(--prot-color-surface-brand-subtle)] ${accentTextClassName} dark:bg-[var(--prot-dark-brand-tint)]`
+                    : `bg-[var(--prot-color-supporting-f7f7f7)] ${secondaryTextClassName} dark:bg-[var(--prot-dark-admin-fill)]`}`}>
                     {badge}
-                </span>
+                </span></span>
                 <AdminNavIcon name="chevronRight" className={`size-[20px] ${secondaryTextClassName}`}/>
             </span>
         </>
@@ -80,9 +80,9 @@ function CenterTable({rows, isLoading, isError}) {
         <>
             <table className={`mt-[34px] w-full table-fixed text-center whitespace-nowrap ${bodySmallClassName} ${primaryTextClassName}`}>
                 <thead className={secondaryTextClassName}>
-                    <tr className="h-[44px] bg-[var(--prot-color-supporting-f7f7f7)] dark:bg-[var(--prot-dark-background-secondary)]">
+                    <tr className="h-[44px] bg-[var(--prot-color-supporting-f7f7f7)] dark:bg-[var(--prot-dark-admin-fill)]">
                         {['지점', '첫 실행', '가입', '연동', '상태'].map((label, index) => (
-                            <th key={label} scope="col" className={`font-bold ${index === 0 ? 'rounded-l-[10px]' : ''} ${index === 4 ? 'rounded-r-[10px]' : ''}`}>{label}</th>
+                            <th key={label} scope="col" style={{width: ['24%', '19%', '17%', '19%', '21%'][index]}} className={`font-bold ${index === 0 ? 'rounded-l-[10px]' : ''} ${index === 4 ? 'rounded-r-[10px]' : ''}`}>{label}</th>
                         ))}
                     </tr>
                 </thead>
@@ -107,11 +107,11 @@ function CenterTable({rows, isLoading, isError}) {
             </table>
             {!isLoading && rows.length === 0 && <p className={`py-[40px] text-center ${bodySmallClassName} ${secondaryTextClassName}`}>{isError ? '목록을 불러오지 못했어요.' : '지점이 없어요.'}</p>}
             {rows.length > 0 && (
-                <div className={`mt-[30px] flex items-center justify-center gap-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>
-                    <button type="button" aria-label="이전 지점 쪽" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className={pageButtonClassName}>
+                <div className={`mt-[30px] flex items-center justify-center gap-[32px] ${bodySmallClassName} ${secondaryTextClassName}`}>
+                    <button type="button" aria-label="이전 지점 쪽" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className={`${pageButtonClassName} disabled:hidden`}>
                         <AdminNavIcon name="chevronLeft" className="size-[16px]"/>
                     </button>
-                    <span>{currentPage} / {lastPage}</span>
+                    <span>{currentPage}<span className="px-[8px]">/</span>{lastPage}</span>
                     <button type="button" aria-label="다음 지점 쪽" disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)} className={pageButtonClassName}>
                         <AdminNavIcon name="chevronRight" className="size-[16px]"/>
                     </button>
@@ -147,7 +147,7 @@ function OperationDashboard() {
 
     const sumMetric = key => metrics?.filter(metric => isAll || String(metric.center_id) === centerId).reduce((sum, metric) => sum + metric[key], 0);
     const urgentCount = sumMetric('urgent_report_count');
-    const unhandledCount = sumMetric('unhandled_report_count');
+    const otherReportCount = sumMetric('unhandled_report_count') - urgentCount;
     // 삭제한 지점에 남은 문의도 눌러서 가는 목록과 같게 세도록 목록의 전체 건수를 쓴다
     const unassignedCount = useQuery({
         queryKey: ['admin', 'dashboard', 'unassigned-inquiries', centerId],
@@ -165,13 +165,16 @@ function OperationDashboard() {
     return (
         <>
             <AdminPageHeader title="운영 현황" description={<>{formatKoreanDate(new Date())}<span className="px-[12px]">/</span>접근 권한이 있는 지점만 집계합니다.</>}>
-                <AdminToolSelect
-                    label="지점"
-                    value={centerId}
-                    onChange={setCenterId}
-                    options={[{value: '', label: '전체 지점'}, ...centers.map(center => ({value: String(center.id), label: center.name}))]}
-                    className={`${adminToolSelectClassName} h-[40px]! min-w-[174px] justify-center rounded-[12px]!`}
-                />
+                <div className="mt-[4px] mr-[4px] flex">
+                    <AdminToolSelect
+                        label="지점"
+                        value={centerId}
+                        onChange={setCenterId}
+                        options={[{value: '', label: '전체 지점'}, ...centers.map(center => ({value: String(center.id), label: center.name}))]}
+                        className={`${adminToolSelectClassName} h-[40px]! min-w-[176px] justify-center rounded-[12px]! px-[36px]!`}
+                        chevronClassName="right-[19px] size-[18px]"
+                    />
+                </div>
             </AdminPageHeader>
 
             <div className="grid grid-cols-4 gap-[19px]">
@@ -190,7 +193,7 @@ function OperationDashboard() {
                 <section className={`min-w-0 p-[24px] ${cardClassName}`}>
                     <h2 className={cardTitleClassName}>처리할 일</h2>
                     <p className={`mt-[8px] mb-[14px] ${bodySmallClassName} ${secondaryTextClassName}`}>긴급 신고부터 확인하세요.</p>
-                    <TodoRow title="긴급 신고" description={`미처리 신고 ${formatCount(unhandledCount)}건 (긴급 ${formatCount(urgentCount)}건)`} badge="긴급" href={reportsHref} isUrgent/>
+                    <TodoRow title="긴급 신고" description={`대화 신고 ${formatCount(urgentCount)}건${otherReportCount > 0 ? ` · 일반 ${otherReportCount}건` : ''}`} badge="긴급" href={reportsHref} isUrgent/>
                     <TodoRow title="문의 배정" description={`담당자 미지정 ${formatCount(unassignedCount)}건`} badge="배정 전" href={inquiriesHref}/>
                     <TodoRow title="대표자 변경" description="사업자 변경 -건" badge="승인 대기"/>
                     <TodoRow title="위탁계약" description="전자서명 대기 -건" badge="서명 대기"/>
