@@ -172,7 +172,7 @@ function InquiryIndex() {
                 <Link href="/admin/access-requests" className={caseCancelButtonClassName}>열람 요청 내역</Link>
             </AdminPageHeader>
 
-            <div className="mt-[7px] grid min-h-[689px] gap-[20px] min-[1200px]:grid-cols-[minmax(0,748fr)_minmax(0,374fr)]">
+            <div className="mt-[45px] grid min-h-[689px] gap-[20px] min-[1200px]:grid-cols-[minmax(0,748fr)_minmax(0,374fr)]">
                 <AdminCard title="문의 내역" description="접수 순서">
                     <div role="tablist" aria-label="담당" className="mt-[14px] flex gap-[12px]">
                         {tabs.map(tab => {

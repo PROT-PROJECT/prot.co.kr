@@ -92,7 +92,7 @@ function AccessRequestIndex() {
     return (
         <>
             <AdminPageHeader title="열람 요청 내역" description="내가 낸 요청과 내가 승인할 수 있는 요청을 확인할 수 있어요."/>
-            <AdminCard title="추가 열람 요청" description="담당자가 바뀌거나 처리가 끝나면 남은 시간에 관계없이 열람이 종료됩니다." className="mt-[7px] min-h-[698px]">
+            <AdminCard title="추가 열람 요청" description="담당자가 바뀌거나 처리가 끝나면 남은 시간에 관계없이 열람이 종료됩니다." className="mt-[45px] min-h-[698px]">
                 <div className="mt-[32px]">
                     <AdminCaseTable label="열람 요청 목록" columns={columns} rows={rows} isLoading={isLoading} emptyText={listQuery.isError ? '목록을 불러오지 못했어요.' : '열람 요청이 없어요.'} rowClassName="h-[73px]" expandedId={reviewingId} renderExpanded={request => <Decision request={request}/>}/>
                 </div>

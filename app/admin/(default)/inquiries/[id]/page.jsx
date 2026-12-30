@@ -273,7 +273,7 @@ export default function Page() {
             {itemQuery.isError && <p className={`py-[60px] text-center ${bodySmallClassName} ${secondaryTextClassName}`}>문의를 불러오지 못했어요.</p>}
             {itemQuery.isLoading && <Skeleton className="h-[690px] w-full rounded-[18px]"/>}
             {inquiry && (
-                <div className="mt-[7px] grid items-stretch gap-[23px] min-[1200px]:grid-cols-2">
+                <div className="mt-[45px] grid items-stretch gap-[23px] min-[1200px]:grid-cols-2">
                     <OriginalCard inquiry={inquiry}/>
                     <ApprovalCard inquiry={inquiry}/>
                 </div>
