@@ -478,6 +478,14 @@ function GymInfoFields({center, operationHours, onRestart, className}) {
                 )}
             />
 
+            {/* Figma 16 '저장 중' */}
+            {saveMutation.isPending && (
+                <div role="status" className="fixed bottom-[24px] left-1/2 z-20 flex w-[420px] max-w-[calc(100%-32px)] -translate-x-1/2 items-center justify-between gap-[12px] rounded-[14px] bg-[var(--prot-color-surface-default)] py-[10px] pr-[10px] pl-[18px] text-[length:var(--prot-bodysmall-fontsize)] text-[color:var(--prot-color-text-primary)] shadow-[0px_8px_24px_rgba(15,23,42,0.16)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]">
+                    <span>변경 사항을 저장하고 있습니다.</span>
+                    <span className="flex-none rounded-[10px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] px-[12px] py-[6px] font-semibold opacity-60 dark:border-[var(--prot-dark-border-default)]">저장 중...</span>
+                </div>
+            )}
+
             <SettingsPreviewPanel isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} preview={preview}/>
             <SettingsImageEditModal
                 isOpen={imageTarget !== null}
