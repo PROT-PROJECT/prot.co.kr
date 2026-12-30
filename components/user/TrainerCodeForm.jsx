@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useId, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useForm} from "react-hook-form";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
@@ -53,6 +53,14 @@ export default function TrainerCodeForm() {
     const [dialog, setDialog] = useState({kind: null, isOpen: false});
     // 나가기를 묻는 창이 떠 있으면 그 답을 받을 함수
     const [answerLeaveConfirm, setAnswerLeaveConfirm] = useState(null);
+    // 코드 변경을 눌렀는지. 창이 닫히며 초점을 연 칸(5번째)으로 돌려놓은 뒤에 첫 칸으로 옮긴다
+    const shouldFocusFirstRef = useRef(false);
+
+    useEffect(() => {
+        if (dialog.isOpen || !shouldFocusFirstRef.current) return;
+        shouldFocusFirstRef.current = false;
+        form.setFocus('codes.0');
+    }, [dialog.isOpen, form]);
 
     const registerMutation = useMutation({
         // 결과는 이 화면의 창으로 알려서 알림과 오류 화면을 끈다
@@ -60,24 +68,33 @@ export default function TrainerCodeForm() {
             skipErrorPage: true,
             skipAlertMessages: [WRONG_CODE_MESSAGE, INACTIVE_TRAINER_MESSAGE, REGISTERED_TRAINER_MESSAGE],
         }),
+        // 오프라인에서 멈춰 두면 화면을 나간 뒤에 다시 연결될 때 등록된다. 바로 보내 실패하게 한다
+        networkMode: 'always',
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: ['trainers']});
             setDialog({kind: 'done', isOpen: true});
         },
-        onError: (error, submittedCode) => {
-            // 보내는 동안 칸을 고쳤으면(틀린 코드의 글자를 하나씩 바꾸면 첫 글자에서 이미 보냈다) 지금 코드로 다시 보낸다
-            const latestCodes = form.getValues('codes');
-            if (isCodeComplete(latestCodes) && latestCodes.join('') !== submittedCode) {
-                registerMutation.mutate(latestCodes.join(''));
-                return;
-            }
-            const message = error.response?.data?.message;
-            // 응답이 없거나 서버 오류면 등록됐는지 알 수 없다
-            if (!error.response || error.response.status >= 500) setDialog({kind: 'unknown', isOpen: true});
-            else if (message === INACTIVE_TRAINER_MESSAGE) setDialog({kind: 'inactive', isOpen: true});
-            else if (message === REGISTERED_TRAINER_MESSAGE) setDialog({kind: 'registered', isOpen: true});
-        },
     });
+
+    // 실패 처리는 mutate 에 넘긴다. 화면을 나간 뒤에는 불리지 않아 다시 보내지 않는다
+    const sendCode = (trainerCode) => registerMutation.mutate(trainerCode, {onError: handleError});
+
+    const handleError = (error, submittedCode) => {
+        // 응답이 없거나 서버 오류면 등록됐는지 알 수 없다. 고친 코드가 있어도 다시 보내지 않는다
+        if (!error.response || error.response.status >= 500) {
+            setDialog({kind: 'unknown', isOpen: true});
+            return;
+        }
+        // 거절된 코드를 보내는 동안 칸을 고쳤으면(틀린 코드의 글자를 하나씩 바꾸면 첫 글자에서 이미 보냈다) 지금 코드로 다시 보낸다
+        const latestCodes = form.getValues('codes');
+        if (error.response.status === 403 && isCodeComplete(latestCodes) && latestCodes.join('') !== submittedCode) {
+            sendCode(latestCodes.join(''));
+            return;
+        }
+        const message = error.response.data?.message;
+        if (message === INACTIVE_TRAINER_MESSAGE) setDialog({kind: 'inactive', isOpen: true});
+        else if (message === REGISTERED_TRAINER_MESSAGE) setDialog({kind: 'registered', isOpen: true});
+    };
 
     // 성공한 뒤에도(isSuccess) 옮겨 갈 때까지 막는다. 다시 누르면 이미 등록한 트레이너라고 거절된다
     const isRegistering = registerMutation.isPending || registerMutation.isSuccess;
@@ -85,7 +102,8 @@ export default function TrainerCodeForm() {
     // 틀린 코드 안내는 그 코드가 그대로 있는 동안만 보인다
     const isWrongCode = registerMutation.error?.response?.data?.message === WRONG_CODE_MESSAGE && registerMutation.variables === codes.join('');
 
-    const isLeaveGuarded = codes.some(code => code !== '') && !registerMutation.isSuccess;
+    // 보내는 중에는 묻지 않는다. 나가도 등록될 수 있고, 묻는 창이 결과 창과 겹친다
+    const isLeaveGuarded = codes.some(code => code !== '') && !isRegistering;
     useEffect(() => {
         if (!isLeaveGuarded) return;
         return pushLeaveConfirm(() => new Promise(resolve => setAnswerLeaveConfirm(() => resolve)));
@@ -99,12 +117,21 @@ export default function TrainerCodeForm() {
     // 트레이너 등록. 버튼과 5칸을 다 채웠을 때(onComplete, 이어 붙인 코드를 넘긴다)가 같이 쓴다. 보내는 중이거나 등록을 마쳤으면 다시 보내지 않는다
     const registerTrainer = (trainerCode) => {
         if (isRegistering) return;
-        registerMutation.mutate(trainerCode);
+        sendCode(trainerCode);
     };
 
     const closeDialog = () => setDialog(current => ({...current, isOpen: false}));
-    const goToMyTrainers = () => router.replace('/trainers/mine');
+    // 돌아갈 곳이 바로 앞 화면이면 뒤로 간다. replace 하면 같은 화면이 기록에 두 번 쌓여 뒤로가기가 한 번 안 먹는 것처럼 보인다
+    const goTo = (path) => {
+        const previous = window.navigation?.entries()[window.navigation.currentEntry.index - 1];
+        // 검색 조건이 붙은 목록으로는 돌아가지 않는다 (방금 등록한 트레이너가 가려질 수 있다)
+        const previousUrl = previous && new URL(previous.url);
+        if (previousUrl && previousUrl.pathname + previousUrl.search === path) router.back();
+        else router.replace(path);
+    };
+    const goToMyTrainers = () => goTo('/trainers/mine');
     const changeCode = () => {
+        shouldFocusFirstRef.current = true;
         closeDialog();
         form.reset(codeDefaultValues);
     };
@@ -136,7 +163,7 @@ export default function TrainerCodeForm() {
             <TrainerCodeDialog isOpen={dialog.kind === 'registered' && dialog.isOpen} onClose={closeDialog} title="이미 등록된 트레이너예요" secondary={{label: '코드 변경', onClick: changeCode}} primary={{label: '내 트레이너', onClick: goToMyTrainers}}>
                 내 트레이너 목록에서<br/>담당 트레이너를 확인할 수 있어요.
             </TrainerCodeDialog>
-            <TrainerCodeDialog isOpen={dialog.kind === 'inactive' && dialog.isOpen} onClose={closeDialog} title="지금은 등록할 수 없어요" hasQuestionBadge secondary={{label: '코드 변경', onClick: changeCode}} primary={{label: '목록으로', onClick: () => router.replace('/trainers')}}>
+            <TrainerCodeDialog isOpen={dialog.kind === 'inactive' && dialog.isOpen} onClose={closeDialog} title="지금은 등록할 수 없어요" hasQuestionBadge secondary={{label: '코드 변경', onClick: changeCode}} primary={{label: '목록으로', onClick: () => goTo('/trainers')}}>
                 이 센터에서 활동 중인 트레이너가 아니에요.<br/>선생님에게 소속 센터를 확인해 주세요.
             </TrainerCodeDialog>
             <TrainerCodeDialog isOpen={dialog.kind === 'unknown' && dialog.isOpen} onClose={closeDialog} title="등록 결과를 확인할 수 없어요" hasQuestionBadge secondary={{label: '돌아가기', onClick: closeDialog}} primary={{label: '목록 확인', onClick: goToMyTrainers}}>

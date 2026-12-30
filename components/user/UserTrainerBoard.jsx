@@ -112,17 +112,18 @@ function TrainerBoardSkeleton({layout, boardInitialForm}) {
 }
 
 // query: useTrainerListQuery 의 결과, emptyNotice: 조건 없이 비었을 때 문구, isMine: 등록한 트레이너 화면, onReset: 조건 지우기
-// isEmpty: 조건을 다 받은 뒤 목록이 비었는지, hasCondition: 이름, 분야, 경력, 시간 조건 중 하나라도 있는지
+// isEmpty: 확인을 마친 목록이 비었는지, hasCondition: 이름, 분야, 경력, 시간 조건 중 하나라도 있는지
 function TrainerCardList({query, emptyNotice, isMine, isEmpty, hasCondition, onReset}) {
-    const {data, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage} = query;
+    const {data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage} = query;
 
-    if (isLoading) return <TrainerCardListSkeleton/>;
+    // 오프라인이면 받지 못한 채 멈춰 있어(data 없음) isLoading 이 아니라 isPending 으로 본다
+    if (isPending) return <TrainerCardListSkeleton/>;
 
     // 실패 문구는 axiosInstance 가 알림으로 띄운다. 선택한 헬스장이 없다는 거절은 CenterGuard 가 내 정보를 다시 받은 뒤 띄우거나 센터 선택으로 보낸다
     if (isError) return null;
 
-    // 조건을 바꾼 뒤 새 목록을 받는 동안은 이전 조건의 빈 결과(keepPreviousData)라, 새 조건으로 빈 문구를 고르지 않고 받기 전 자리를 그린다
-    if (getTotal(data) === 0 && isPlaceholderData) return <TrainerCardListSkeleton/>;
+    // 0건인데 아직 확인 중이면(isEmpty 아님) 빈 문구를 고르지 않고 받기 전 자리를 그린다
+    if (getTotal(data) === 0 && !isEmpty) return <TrainerCardListSkeleton/>;
 
     if (isEmpty) {
         if (hasCondition) {
@@ -151,7 +152,9 @@ function TrainerCardList({query, emptyNotice, isMine, isEmpty, hasCondition, onR
 function TrainerBoardContent({layout, boardInitialForm, isMine}) {
     const {form, setForm} = useQueryForm(boardInitialForm);
     const query = useTrainerListQuery(form);
-    const isEmpty = !query.isLoading && !query.isError && !query.isPlaceholderData && getTotal(query.data) === 0;
+    // 확인 중인 빈 결과는 빈 것으로 보지 않는다: 조건을 바꾼 뒤의 이전 빈 결과(keepPreviousData), 등록 직후 캐시의 0건
+    const isChecking = query.isPlaceholderData || (query.fetchStatus !== 'idle' && !query.isFetchedAfterMount);
+    const isEmpty = !query.isPending && !query.isError && !isChecking && getTotal(query.data) === 0;
     const hasCondition = Boolean(form.word || form.specialties.length > 0 || form.career_range || form.start_hour);
     // 조건 없이 비어 안내 한 줄만 보이는 전체 탐색은 시안이 없어 제목을 남긴다
     const hasSectionTitle = !isEmpty || (!hasCondition && !isMine);
