@@ -3,6 +3,8 @@
 import {useQuery} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import {getTrainerBookingStatusLabel} from "@/components/trainer/BookingRequestList";
+import TrainerDialog from "@/components/trainer/TrainerDialog";
+import {formatApprovalDeadlineNotice, formatTrainerProduct, formatTrainerTimeRange} from "@/components/trainer/trainerBookingFormat";
 import Skeleton from "@/components/app/Skeleton";
 import {disabledPrimaryButtonClassName, fixedBottomClassName} from "@/components/app/commonClassNames";
 import {purposeChipClassName} from "@/components/trainer/trainerClassNames";
@@ -11,15 +13,14 @@ import trainerPtBookingsApi from "@/lib/api/trainer/trainerPtBookingsApi";
 import {PtBookingStatus} from "@/enums/statuses";
 import {FormatPtPurpose} from "@/enums/types";
 import {DELETED_PT_BOOKING_NOTICE, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
-import {formatBookingProduct, formatBookingTimeRange, formatMonthDay, isNotFoundError} from "@/lib/util/utils";
+import {formatMonthDay, isNotFoundError} from "@/lib/util/utils";
 
 /*
  * 트레이너앱 수업 예약 승인. Figma 수업 예약 승인 · 승인 대기(997:19968), 다크(997:20020) 390x844 기준
  * Figma 에 이 화면으로 들어오는 연결이 없어 PT 예약 신청, 변경, 취소 알림(카드와 푸시)이 연다 (알림 url /trainer/schedule/requests/{id}, 퍼블리싱 결정 트레이너앱.md)
  * 신청 한 건은 GET /api/trainer/pt-bookings/{id}. 내 신청이면 다른 센터 신청도 열린다
  *   카드: 상태 칩, 신청한 날(created_at 'M월 D일 신청'), 회원 이름, 수업 날짜와 시간, 상품과 1회 시간, 센터. 회원 요청: 운동 목적(purposes), 요청 사항(description)
- *   Figma 의 가운뎃점, 긴 줄표는 쉼표와 - 로 쓴다 (정해야할것 연동-6)
- * 아래 [거절], [예약 승인]은 요청 상세 시트와 같은 수락, 반려다 (useTrainerBookingResponse). 응답하면 이 화면을 다시 받아 응답한 상태로 그린다
+ * 아래 [거절], [예약 승인]은 요청 상세 시트와 같은 수락, 반려다 (useTrainerBookingResponse). 응답하면 이 화면을 다시 받아 응답한 상태로 그린다. 버튼 위 문구는 승인 마감(수업 30분 전) 안내다
  *   대기 신청에만 아래 줄을 둔다. 지금 근무 센터의 신청이 아니거나(is_current_center 0) 예약 시각이 지났으면(is_start_passed 1) 서버가 수락을 막아서 버튼을 막고 안내 문구를 바꾼다 (Figma 에 없는 모습, 정해야할것 트레이너-16)
  *   승인, 반려, 취소된 신청과 수업이 취소, 진행, 완료된 승인 신청은 Figma 에 없어 상태 칩 글자만 바꾸고 아래 줄을 그리지 않는다 (정해야할것 트레이너-16)
  * 회원이 그 사이 취소하거나 시간을 바꿀 수 있어 들어올 때마다 다시 받는다
@@ -64,7 +65,7 @@ export default function TrainerBookingApproval({bookingId}) {
         queryFn: () => trainerPtBookingsApi.show(bookingId, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG).then(response => response.data.data),
         staleTime: 0,
     });
-    const respondMutation = useTrainerBookingResponse(Number(bookingId));
+    const response = useTrainerBookingResponse();
 
     if (isLoading) return <TrainerBookingApprovalSkeleton/>;
 
@@ -97,12 +98,12 @@ export default function TrainerBookingApproval({bookingId}) {
                     <hr className="h-px border-0 bg-[var(--prot-color-border-default)] dark:bg-[var(--prot-dark-border-default)]"/>
                     <div className={`flex flex-col gap-[4px] font-bold ${primaryTextClassName}`}>
                         <p className={labelClassName}>{formatMonthDay(booking.scheduled_started_at)}</p>
-                        <p className={headingClassName}>{formatBookingTimeRange(booking)}</p>
+                        <p className={headingClassName}>{formatTrainerTimeRange(booking)}</p>
                     </div>
                     <dl className={`flex flex-col gap-[8px] ${bodySmallClassName}`}>
                         <div className="flex items-start justify-between gap-[12px]">
                             <dt className={`flex-none font-normal ${secondaryTextClassName}`}>상품</dt>
-                            <dd className={`min-w-0 text-right font-semibold wrap-anywhere ${primaryTextClassName}`}>{formatBookingProduct(booking)}</dd>
+                            <dd className={`min-w-0 text-right font-semibold wrap-anywhere ${primaryTextClassName}`}>{formatTrainerProduct(booking)}</dd>
                         </div>
                         <div className="flex items-start justify-between gap-[12px]">
                             <dt className={`flex-none font-normal ${secondaryTextClassName}`}>센터</dt>
@@ -146,13 +147,13 @@ export default function TrainerBookingApproval({bookingId}) {
                 // 승인 처리 줄. Figma 는 화면 아래 116px 높이(위 11px, 아래 24px)에 위쪽 1px 선을 두었다. 아래 안전 영역만큼 더 올린다
                 <div className={`${fixedBottomClassName} flex flex-col items-center gap-[10px] border-t border-[var(--prot-color-border-default)] bg-[var(--prot-color-surface-default)] px-[20px] pt-[10px] pb-[calc(24px+env(safe-area-inset-bottom))] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-background-secondary)]`}>
                     <p className={`text-center font-medium text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>
-                        {canRespond ? '승인하면 회원의 수업 일정이 확정됩니다.' : getBlockedNotice(booking)}
+                        {canRespond ? formatApprovalDeadlineNotice(booking) : getBlockedNotice(booking)}
                     </p>
                     {canRespond ? (
                         // 응답을 보내는 동안 다시 누르지 않게 막는다. 응답하면 이 화면을 다시 받아 아래 줄이 없어진다 (useTrainerBookingResponse 가 ['trainer', 'pt-bookings'] 를 무효화)
                         <div className="flex w-full gap-[8px]">
-                            <button type="button" onClick={() => respondMutation.mutate({isAccepted: false})} disabled={respondMutation.isPending} className={rejectButtonClassName}>거절</button>
-                            <button type="button" onClick={() => respondMutation.mutate({isAccepted: true})} disabled={respondMutation.isPending} className={acceptButtonClassName}>예약 승인</button>
+                            <button type="button" onClick={() => response.confirmReject(booking)} disabled={response.isPending} className={rejectButtonClassName}>거절</button>
+                            <button type="button" onClick={() => response.accept(booking)} disabled={response.isPending} className={acceptButtonClassName}>예약 승인</button>
                         </div>
                     ) : (
                         <div className="flex w-full gap-[8px]">
@@ -162,6 +163,7 @@ export default function TrainerBookingApproval({bookingId}) {
                     )}
                 </div>
             )}
+            <TrainerDialog {...response.dialogProps}/>
         </div>
     );
 }
