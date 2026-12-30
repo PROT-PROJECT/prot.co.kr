@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useState} from "react";
+import {useCallback, useState} from "react";
 import {useParams, useRouter} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import Img from "@/components/Img";
@@ -26,10 +26,11 @@ import {
     formatShortDateTime,
     useAdminAssignees,
 } from "@/components/admin/AdminCaseParts";
+import {PurposeSelect, toOneLine, useAccessExpiry} from "@/components/admin/AdminAccessFields";
 import {getFirstCheckDue, getReportStatus, useConversationAccessRequests} from "@/components/admin/adminReports";
 import {formatAdminName} from "@/components/admin/adminRoles";
 import {primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
-import {AdminAccessTarget, AdminRole, FormatConversationReportReason, FormatConversationType, MessageType} from "@/enums/types";
+import {AdminAccessItem, AdminAccessTarget, AdminRole, FormatAdminAccessItem, FormatConversationReportReason, FormatConversationType, FormatMessageType, MessageType} from "@/enums/types";
 import useAdminMe from "@/hooks/useAdminMe";
 import axiosInstance from "@/lib/util/axiosInstance";
 import {showConfirm} from "@/lib/util/dialog";
@@ -46,8 +47,12 @@ const toServerDateTime = (value, seconds = '00') => `${value.replace('T', ' ')}:
 const toInputDateTime = date => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 const getDefaultUntil = () => toInputDateTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
-// 승인받은(또는 요청한) 메시지 구간
+// 승인받은(또는 요청한) 항목
+const getItems = request => request.approved_items ?? request.items ?? [];
+
+// 승인받은(또는 요청한) 메시지 구간. 연락처만이면 신청 때 적은 구간이 남아 있어도 열리는 메시지가 없다
 const getRangeLabel = request => {
+    if (!getItems(request).some(item => item === AdminAccessItem.ORIGINAL || item === AdminAccessItem.PHOTOS)) return null;
     const from = request.approved_message_from ?? request.message_from;
     const until = request.approved_message_until ?? request.message_until;
     if (!from || !until) return null;
@@ -55,6 +60,7 @@ const getRangeLabel = request => {
     return `${formatShortDateTime(from)} – ${from.slice(0, 10) === until.slice(0, 10) ? end.slice(6) : end}`;
 };
 
+// 승인하지 않은 본문, 첨부는 서버가 비워 보낸다
 function MessageContent({message}) {
     if (message.type === MessageType.PHOTO && message.photo_img !== null) {
         return (
@@ -66,6 +72,8 @@ function MessageContent({message}) {
     if (message.type === MessageType.FILE && message.attachment_file !== null) {
         return <a href={message.attachment_file.url} target="_blank" rel="noreferrer" className="break-all underline">{message.attachment_file.name}</a>;
     }
+    if (message.type === MessageType.PHOTO || message.type === MessageType.FILE) return <p className={secondaryTextClassName}>{FormatMessageType[message.type]} · 첨부 원본은 승인 범위 밖이에요.</p>;
+    if (message.body === null && message.type === MessageType.TEXT) return <p className={secondaryTextClassName}>본문은 승인 범위 밖이에요.</p>;
     return <p className="break-words whitespace-pre-line">{formatMessagePreview(message)}</p>;
 }
 
@@ -88,23 +96,28 @@ function useHandleReports(conversation, onHandled) {
     return {handle, isPending: mutation.isPending};
 }
 
-// 구간을 정해 승인을 요청한다. 승인받았으면 사유를 적고 원문을 연다
+// 항목과 구간을 정해 승인을 요청한다. 승인받았으면 목적과 사유를 적고 원문을 연다
 function RequestCard({conversation, approved, isUnknown, onOpen}) {
     const router = useRouter();
     const queryClient = useQueryClient();
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
+    const [items, setItems] = useState([]);
+    const [purpose, setPurpose] = useState('');
     const [reason, setReason] = useState('');
     const [until, setUntil] = useState(getDefaultUntil);
     const canView = conversation.can_view_original === 1;
+    // 연락처만 요청할 때는 메시지 구간이 없다
+    const needsRange = items.includes(AdminAccessItem.ORIGINAL) || items.includes(AdminAccessItem.PHOTOS);
 
     const requestMutation = useMutation({
         mutationFn: () => axiosInstance.post(requestsUrl, {
             target_type: AdminAccessTarget.CONVERSATION,
             target_id: conversation.id,
-            message_from: toServerDateTime(from),
+            items,
             // 끝나는 분에 온 메시지도 들어가게 59초까지
-            message_until: toServerDateTime(to, '59'),
+            ...(needsRange && {message_from: toServerDateTime(from), message_until: toServerDateTime(to, '59')}),
+            purpose,
             reason: reason.trim(),
             requested_until: toServerDateTime(until),
         }),
@@ -114,7 +127,7 @@ function RequestCard({conversation, approved, isUnknown, onOpen}) {
         },
     });
     const openMutation = useMutation({
-        mutationFn: () => axiosInstance.post(`${url}/${conversation.id}/original`, {reason: reason.trim()}),
+        mutationFn: () => axiosInstance.post(`${url}/${conversation.id}/original`, {purpose, reason: reason.trim()}),
         onSuccess: response => {
             onOpen(response.data.data);
             return queryClient.invalidateQueries({queryKey: ['/api/admin/access-logs']});
@@ -127,7 +140,7 @@ function RequestCard({conversation, approved, isUnknown, onOpen}) {
         gcTime: 0,
     });
 
-    const canRequest = canView && from !== '' && to !== '' && reason.trim() !== '' && until !== '' && !requestMutation.isPending;
+    const canRequest = canView && items.length > 0 && (!needsRange || (from !== '' && to !== '')) && purpose !== '' && reason.trim() !== '' && until !== '' && !requestMutation.isPending;
 
     let blockedHint = null;
     if (conversation.reports.length === 0) blockedHint = '회원, 트레이너가 신고한 대화만 열람할 수 있어요.';
@@ -136,13 +149,25 @@ function RequestCard({conversation, approved, isUnknown, onOpen}) {
 
     return (
         <AdminCard title="대화 원문 열람 요청" description="신고된 대화 중 확인이 필요한 구간만 요청하세요." className="flex flex-col pb-[33px]!">
-            <div className="mt-[52px] grid grid-cols-2 gap-[10px]">
+            <fieldset disabled={!canView} className="mt-[32px]">
+                <legend className={caseLabelClassName}>열람 항목</legend>
+                <div className="mt-[10px] flex flex-wrap gap-[20px]">
+                    {Object.values(AdminAccessItem).map(item => (
+                        <label key={item} className={`flex items-center gap-[8px] font-bold ${bodySmallClassName} ${canView ? 'cursor-pointer' : 'opacity-40'}`}>
+                            <input type="checkbox" checked={items.includes(item)} onChange={event => setItems(event.target.checked ? [...items, item] : items.filter(value => value !== item))} className="size-[22px] accent-[var(--prot-color-brand-primary)]"/>
+                            {FormatAdminAccessItem[item]}
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+            <div className="mt-[20px] grid grid-cols-2 gap-[10px]">
                 <label className={caseLabelClassName}>시작 시각<input type="datetime-local" value={from} disabled={!canView} onChange={event => setFrom(event.target.value)} className={`mt-[8px] font-normal ${caseInputClassName}`}/></label>
                 <label className={caseLabelClassName}>종료 시각<input type="datetime-local" value={to} disabled={!canView} onChange={event => setTo(event.target.value)} className={`mt-[8px] font-normal ${caseInputClassName}`}/></label>
             </div>
-            <label htmlFor="report-reason" className={`mt-[52px] ${caseLabelClassName}`}>열람 사유</label>
-            <textarea id="report-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(event.target.value)} className={`mt-[8px] ${caseTextareaClassName} h-[131px]! flex-none`}/>
-            <AdminUntilNote className="mt-[64px]" value={until} onChange={setUntil} disabled={!canView}>{approved ? '승인된 요청이 있어요. 열람 사유를 적고 원문을 여세요. 열람할 때마다 기록돼요.' : '열람 목적과 구간이 기록되며, 승인되지 않은 대화는 가려져요.'}</AdminUntilNote>
+            <PurposeSelect id="report-purpose" value={purpose} onChange={setPurpose} disabled={!canView} className="mt-[20px]"/>
+            <label htmlFor="report-reason" className={`mt-[20px] ${caseLabelClassName}`}>열람 사유</label>
+            <textarea id="report-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(toOneLine(event.target.value))} placeholder="열람이 필요한 이유를 한 줄로 적어 주세요" className={`mt-[8px] ${caseTextareaClassName} h-[72px]! flex-none`}/>
+            <AdminUntilNote className="mt-[20px]" value={until} onChange={setUntil} disabled={!canView}>{approved ? '승인된 요청이 있어요. 열람 목적과 사유를 적고 원문을 여세요. 열람할 때마다 기록돼요.' : '열람 목적과 구간이 기록되며, 승인되지 않은 대화는 가려져요.'}</AdminUntilNote>
             {blockedHint && <p className={hintClassName}>{blockedHint}</p>}
             {isUnknown && <p className={hintClassName}>열람 신청 내역을 불러오지 못했어요. 새로고침해 주세요.</p>}
             {/* 승인받은 요청이 있으면 주 버튼이 원문 열람이 되고 '승인 요청'(다른 구간)이 옆으로 간다 */}
@@ -151,7 +176,7 @@ function RequestCard({conversation, approved, isUnknown, onOpen}) {
                     ? <button type="button" onClick={() => requestMutation.mutate()} disabled={!canRequest} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>승인 요청</button>
                     : <button type="button" onClick={() => router.push('/admin/conversations')} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>}
                 {approved
-                    ? <button type="button" onClick={() => openMutation.mutate()} disabled={!canView || reason.trim() === '' || openMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>승인 구간 원문 열람</button>
+                    ? <button type="button" onClick={() => openMutation.mutate()} disabled={!canView || purpose === '' || reason.trim() === '' || openMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>승인 구간 원문 열람</button>
                     : <button type="button" onClick={() => requestMutation.mutate()} disabled={!canRequest} className={`flex-1 ${casePrimaryButtonClassName}`}>승인 요청</button>}
             </div>
         </AdminCard>
@@ -200,7 +225,8 @@ function HistoryCard({conversation, latest, isUnknown}) {
                 {latest ? stateLabels[latest.state] : (isUnknown ? '-' : '미요청')}
             </span>
             <div className="mt-[22px] [&>div]:min-h-[61px]">
-                <AdminInfoRow label="요청 범위">{latest ? getRangeLabel(latest) ?? latest.scope : '-'}</AdminInfoRow>
+                <AdminInfoRow label="요청 범위">{latest ? getRangeLabel(latest) ?? (latest.approved_items ? '-' : latest.scope) : '-'}</AdminInfoRow>
+                <AdminInfoRow label="요청 항목">{getItems(latest ?? {}).map(item => FormatAdminAccessItem[item]).join(', ') || '-'}</AdminInfoRow>
                 {/* 처음 확인한 시각은 서버에 기록이 없다 */}
                 <AdminInfoRow label="최초 확인">-</AdminInfoRow>
                 <AdminInfoRow label="진행 상태">{getReportStatus(conversation)}</AdminInfoRow>
@@ -234,10 +260,11 @@ function HistoryCard({conversation, latest, isUnknown}) {
     );
 }
 
-function MessagesCard({opened, approvals, closesAt, onClose}) {
-    // 서버는 유효한 승인 구간을 모두 합쳐 내려준다. 구간 없이 승인된 예전 신청이 있으면 대화 전체가 온다
-    const ranges = approvals.map(getRangeLabel);
-    const isPartial = ranges.length > 0 && ranges.every(Boolean);
+function MessagesCard({opened, approvals, onClose}) {
+    // 서버는 유효한 승인 구간을 모두 합쳐 내려준다
+    const ranges = approvals.map(getRangeLabel).filter(Boolean);
+    const isPartial = ranges.length > 0;
+    const opensContact = approvals.some(request => getItems(request).includes(AdminAccessItem.CONTACT));
     const isMultiDay = new Set(opened.messages.map(message => formatDateTime(message.created_at, '.').slice(0, 10))).size > 1;
     // 시안처럼 이름 대신 신고한 쪽인지만 보여준다. 양쪽이 다 신고했으면 역할을 보여준다
     const reporterTypes = new Set(opened.reports.filter(report => report.handled_at === null).map(report => report.reporter_type));
@@ -247,7 +274,13 @@ function MessagesCard({opened, approvals, closesAt, onClose}) {
     };
 
     return (
-        <AdminCard title="대화 확인" description={isPartial && <>{ranges.join(', ')}{closesAt && <><MetaSlash/>열람 종료 {formatShortDateTime(closesAt)}</>}</>} className="flex flex-col pb-[33px]!">
+        <AdminCard title="대화 확인" description={(isPartial || Boolean(opened.access_until)) && <>{ranges.join(', ')}{isPartial && opened.access_until && <MetaSlash/>}{opened.access_until && `열람 종료 ${formatShortDateTime(opened.access_until)}`}</>} className="flex flex-col pb-[33px]!">
+            {opensContact && (
+                <div className="mt-[24px]">
+                    {opened.center_user && <AdminInfoRow label="회원 연락처">{formatNullableContact((opened.center_user.user ?? opened.center_user).contact)}</AdminInfoRow>}
+                    {opened.trainer && <AdminInfoRow label="트레이너 연락처">{formatNullableContact(opened.trainer.contact)}</AdminInfoRow>}
+                </div>
+            )}
             {isPartial && <AdminNote className="mt-[53px]">이전 대화는 열람 범위 밖입니다.</AdminNote>}
             <ol className="mt-[46px] flex max-h-[420px] flex-col gap-[62px] overflow-y-auto">
                 {opened.messages.map(message => (
@@ -257,7 +290,7 @@ function MessagesCard({opened, approvals, closesAt, onClose}) {
                     </li>
                 ))}
             </ol>
-            {opened.messages.length === 0 && <p className={hintClassName}>승인한 구간에 메시지가 없어요.</p>}
+            {opened.messages.length === 0 && <p className={hintClassName}>{isPartial ? '승인한 구간에 볼 수 있는 메시지가 없어요.' : '메시지는 승인 항목에 없어요.'}</p>}
             {isPartial && <AdminNote className="mt-[65px]">이후 대화는 열람 범위 밖입니다.</AdminNote>}
             <div className="mt-auto mb-[8px] pt-[24px]">
                 <button type="button" onClick={onClose} className={`w-full ${caseCancelButtonClassName} h-[40px]!`}>열람 종료</button>
@@ -303,23 +336,16 @@ export default function Page() {
     const approvals = requests.filter(request => request.state === 'APPROVED' && request.admin.id === me.id);
     const approved = approvals[0];
     const isUnknown = requestsQuery.data === undefined && requestsQuery.isError;
-    // 승인 중 가장 먼저 끝나는 시각에 원문을 닫는다. 남은 승인이 있으면 다시 열면 된다
-    const closesAt = approvals.map(request => request.expires_at).filter(Boolean).sort()[0] ?? null;
     const isOpened = opened !== null && conversation?.can_view_original === 1 && approved !== undefined;
     const number = caseNumber('CONVERSATION', id);
     const queryClient = useQueryClient();
 
-    useEffect(() => {
-        if (opened === null || closesAt === null) return undefined;
-        // 브라우저 시계가 빨라 이미 지난 시각이면 서버가 승인으로 주는 쪽을 믿는다
-        const delay = new Date(`${closesAt.replace(' ', 'T')}+09:00`).getTime() - Date.now();
-        if (!(delay > 0)) return undefined;
-        const timer = setTimeout(() => {
-            setOpened(null);
-            queryClient.invalidateQueries({queryKey: [requestsUrl]});
-        }, Math.min(delay, 2 ** 31 - 1));
-        return () => clearTimeout(timer);
-    }, [opened, closesAt, queryClient]);
+    // 서버가 준 열람 종료 시각에 원문을 닫는다. 남은 승인이 있으면 다시 열면 된다
+    const close = useCallback(() => {
+        setOpened(null);
+        queryClient.invalidateQueries({queryKey: [requestsUrl]});
+    }, [queryClient]);
+    useAccessExpiry(opened?.access_until, close);
 
     return (
         <>
@@ -332,7 +358,7 @@ export default function Page() {
                 <div className="mt-[41px] grid min-h-[700px] items-stretch gap-[23px] min-[1200px]:grid-cols-2">
                     {isOpened ? (
                         <>
-                            <MessagesCard opened={opened} approvals={approvals} closesAt={closesAt} onClose={() => setOpened(null)}/>
+                            <MessagesCard opened={opened} approvals={approvals} onClose={() => setOpened(null)}/>
                             <ResultCard opened={opened} onClose={() => setOpened(null)}/>
                         </>
                     ) : (

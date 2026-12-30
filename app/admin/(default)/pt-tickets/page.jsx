@@ -22,7 +22,9 @@ import {adminCenterFilter, adminTrainerFilter} from "@/components/admin/adminFil
 
 const destroyDescription = '예정된 수업이 있는 이용권은 삭제할 수 없어요. 지난 수업과 결제 기록은 남고, 결제는 환불되지 않아요.';
 
-const formatPeriod = ptTicket => `${formatDate(ptTicket.started_on, '.')} ~ ${formatDate(ptTicket.expired_on, '.')}`;
+// 기간 없는 이용권은 서버가 만료일 9999-12-31 로 준다
+// ponytail: lib/util/ptPeriod.js(PT 기간 작업)가 머지되면 그 hasNoEnd 로 바꾼다
+const formatPeriod = ptTicket => `${formatDate(ptTicket.started_on, '.')} ~ ${String(ptTicket.expired_on).startsWith('9999') ? '기간 없음' : formatDate(ptTicket.expired_on, '.')}`;
 
 const getRefundLabel = ptTicket => (ptTicket.refunded_at === null ? null : `${formatDate(ptTicket.refunded_at, '.')} 환불`);
 
