@@ -157,7 +157,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
                     <section>
                         <div className="flex items-center justify-between gap-[12px]">
                             <h3 className={sectionLabelClassName}>회원 정보 파일</h3>
-                            <button type="button" onClick={downloadMemberImportTemplate} className={`flex cursor-pointer items-center gap-[4px] font-semibold ${captionClassName} ${brandTextClassName}`}>
+                            <button type="button" onClick={downloadMemberImportTemplate} className={`flex cursor-pointer items-center gap-[4px] font-semibold ${captionClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]`}>
                                 <DownloadIcon/>
                                 엑셀 양식 다운로드
                             </button>
