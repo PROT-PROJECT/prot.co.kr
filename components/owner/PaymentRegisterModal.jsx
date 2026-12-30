@@ -10,7 +10,7 @@ import {invalidateOwnerCenterUsers} from "@/hooks/useOwnerCenterUserSummaryQuery
 import useOwnerPtProductsQuery from "@/hooks/useOwnerPtProductsQuery";
 import {CenterTrainerStatus} from "@/enums/statuses";
 import {FormatPaymentMethod, PaymentMethod} from "@/enums/types";
-import {formatWon} from "@/lib/util/utils";
+import {formatNullableContact, formatWon} from "@/lib/util/utils";
 import {
     bodySmallClassName,
     dialogTitleClassName,
@@ -128,7 +128,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                             {membersQuery.data.map(centerUser => (
                                 <li key={centerUser.id}>
                                     <button type="button" onClick={() => setMember(centerUser)} className={`w-full cursor-pointer px-[14px] py-[6px] text-left ${bodySmallClassName} ${primaryTextClassName}`}>
-                                        {centerUser.name} <span className={secondaryTextClassName}>{centerUser.contact}</span>
+                                        {centerUser.name} <span className={secondaryTextClassName}>{formatNullableContact(centerUser.contact)}</span>
                                     </button>
                                 </li>
                             ))}
