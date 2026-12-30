@@ -297,7 +297,11 @@ export default function LessonRecordWrite() {
         goBack();
     };
 
-    // 주소에 고른 수업이 없으면(직접 연 주소) 그릴 것이 없다
+    // 주소에 고른 수업이 없으면(직접 연 주소) 작성할 수업 선택으로 보낸다
+    useEffect(() => {
+        if (lessonId === undefined) router.replace(LESSON_RECORDS_PATH);
+    }, [lessonId, router]);
+
     if (lessonId === undefined) return null;
     // 불러오기 실패 문구(본인 수업이 아닙니다 등)는 axiosInstance 가 띄운다. 다음 수업을 받는 동안 남은 앞 수업 값(isPlaceholderData)은 그리지 않는다
     if (lesson === undefined || isPlaceholderData) return isError ? null : <LessonRecordWriteSkeleton/>;

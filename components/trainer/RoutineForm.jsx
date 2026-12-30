@@ -84,10 +84,10 @@ function RoutineFormSkeleton() {
         <div aria-busy="true">
             <div className="px-[20px]">
                 <section className="mt-[21.67px]">
-                    <h2 className={sectionTitleClassName}>일지 정보</h2>
+                    <h2 className={sectionTitleClassName}>루틴 정보</h2>
                     <div className={`mt-[8px] px-[13.66px] pt-[13.67px] pb-[22.33px] ${cardClassName}`}>
                         <div className={`pt-[7px] pb-[8.67px] ${fieldDividerClassName}`}>
-                            <p className={fieldLabelClassName}>일지 이름</p>
+                            <p className={fieldLabelClassName}>루틴 이름</p>
                             <Skeleton className="mt-[5.33px] mb-[3px] h-[14px] w-[120px] rounded-[4px]"/>
                         </div>
                         <div className={`pt-[7px] pb-[8.67px] ${fieldDividerClassName}`}>
@@ -160,7 +160,7 @@ export default function RoutineForm({centerUserId}) {
         <div className="pb-[110px]">
             <header className="grid grid-cols-[1fr_auto_1fr] items-start px-[20px] pt-[10.33px]">
                 <BackButton icon="close" fallbackHref={`/trainer/users/${centerUserId}/routines`} className="mt-[1.67px]"/>
-                <h1 className={`font-semibold ${headerTitleClassName} ${primaryTextClassName}`}>회원 일지 작성</h1>
+                <h1 className={`font-semibold ${headerTitleClassName} ${primaryTextClassName}`}>회원 루틴 작성</h1>
             </header>
 
             {needsRoutine && !isError && <RoutineFormSkeleton/>}
@@ -231,10 +231,10 @@ function RoutineFormFields({centerUserId}) {
         <>
             <main className="px-[20px]">
                 <section className="mt-[21.67px]">
-                    <h2 className={sectionTitleClassName}>일지 정보</h2>
+                    <h2 className={sectionTitleClassName}>루틴 정보</h2>
                     <div className={`mt-[8px] px-[13.66px] pt-[13.67px] pb-[22.33px] ${cardClassName}`}>
                         <div className={`pt-[7px] pb-[8.67px] ${fieldDividerClassName}`}>
-                            <label htmlFor={titleInputId} className={fieldLabelClassName}>일지 이름</label>
+                            <label htmlFor={titleInputId} className={fieldLabelClassName}>루틴 이름</label>
                             <input id={titleInputId} type="text" name="title" maxLength={titleMaxLength} value={title} onChange={event => changeRoutineInfo('title', event.target.value)} className={`mt-[2.33px] font-bold ${fieldInputClassName}`}/>
                         </div>
                         <div className={`pt-[7px] pb-[8.67px] ${fieldDividerClassName}`}>
@@ -261,6 +261,10 @@ function RoutineFormFields({centerUserId}) {
                                 />
                                 {targetMinutes !== '' && <span className={`font-medium ${bodySmallClassName} ${primaryTextClassName}`}>분</span>}
                             </span>
+                            {/* 시안에 없는 안내. 나머지를 다 채웠는데 저장 버튼이 꺼져 있으면 이유를 알린다 */}
+                            {Boolean(title.trim() && bodyPart && difficulty) && !(Number(targetMinutes) > 0) && (
+                                <p role="status" className="mt-[4px] font-medium text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-brand-primary)]">목표 시간을 입력하면 저장할 수 있어요</p>
+                            )}
                         </div>
                     </div>
                 </section>

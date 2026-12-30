@@ -4,9 +4,9 @@ import ErrorNotice from "@/components/app/ErrorNotice";
 // /error/network 화면과 회원 API 가 응답 없이 실패했을 때 띄우는 NetworkErrorOverlay 가 같이 쓴다
 const icon = {src: '/images/app-error/icon_wifi_off.svg', darkSrc: '/images/app-error/icon_wifi_off_dark.svg'};
 
-// homePath: 돌아갈 기록이 없을 때 갈 홈 (ErrorNotice)
-export default function NetworkErrorNotice({homePath}) {
+// homePath, onRetry: ErrorNotice
+export default function NetworkErrorNotice({homePath, onRetry}) {
     return (
-        <ErrorNotice icon={icon} title="인터넷 연결이 끊겼어요" description="모바일 데이터 및 Wi-Fi를 확인해주세요!" homePath={homePath}/>
+        <ErrorNotice icon={icon} title="인터넷 연결이 끊겼어요" description="Wi-Fi 또는 모바일 데이터 연결을 확인해 주세요." homePath={homePath} onRetry={onRetry}/>
     );
 }

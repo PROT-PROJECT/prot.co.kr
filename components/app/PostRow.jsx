@@ -26,21 +26,24 @@ const rowClassName = 'flex items-start gap-x-[10.01px] rounded-[var(--prot-list-
 
 // post: {type(NoticeType), title, date}. title 은 글자 대신 검색어를 강조한 요소(KeywordHighlight)여도 된다
 // href: 게시글 상세 주소 (없으면 누를 수 없는 행), onClick: 상세로 가기 전에 할 일 (소식 검색은 검색어를 최근 검색에 남긴다)
-export default function PostRow({post, href, onClick}) {
+// isStacked: 소식 전체 탭 시안의 두 줄 행 (뱃지와 게시일 아래 제목)
+export default function PostRow({post, href, onClick, isStacked = false}) {
     const badge = badges[post.type];
     const content = (
         <>
             <span className={`mt-[0.33px] flex-none rounded-[var(--prot-list-cornerradius-6,6px)] py-[0.665px] text-center font-bold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${badge.className}`}>{badge.label}</span>
-            <p className="min-w-0 flex-1 font-semibold wrap-anywhere text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{post.title}</p>
+            <p className={`${isStacked ? 'order-last mt-[2px] w-full' : 'min-w-0 flex-1'} font-semibold wrap-anywhere text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>{post.title}</p>
             <span className="mt-[0.33px] flex-none font-normal whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]">{post.date}</span>
         </>
     );
 
+    const className = isStacked ? `${rowClassName} flex-wrap justify-between` : rowClassName;
+
     if (href) {
-        return <Link href={href} onClick={onClick} className={`${rowClassName} cursor-pointer`}>{content}</Link>;
+        return <Link href={href} onClick={onClick} className={`${className} cursor-pointer`}>{content}</Link>;
     }
 
-    return <div className={rowClassName}>{content}</div>;
+    return <div className={className}>{content}</div>;
 }
 
 // 뱃지 자리 폭. 고정 문구 뱃지라 받기 전에도 글 종류를 알면 실제 뱃지 폭으로 그린다 ('공지' 34.36px, '이벤트' 43.05px, 모바일 폭에서 잰 값)
@@ -51,11 +54,11 @@ const badgeSkeletonWidthClassNames = {
 
 // 게시글 행을 받기 전 자리. 행 틀은 그대로 두고 뱃지, 제목(한 줄), 날짜를 같은 크기의 상자로 그린다
 // type: 글 종류(NoticeType). 공지, 이벤트가 섞이는 목록(종류 조건이 비어 있음)은 공지 뱃지 크기로 그린다
-export function PostRowSkeleton({type}) {
+export function PostRowSkeleton({type, isStacked = false}) {
     return (
-        <div className={rowClassName}>
+        <div className={isStacked ? `${rowClassName} flex-wrap justify-between` : rowClassName}>
             <Skeleton className={`mt-[0.33px] h-[19.31px] flex-none rounded-[var(--prot-list-cornerradius-6,6px)] ${badgeSkeletonWidthClassNames[type] ?? badgeSkeletonWidthClassNames[NoticeType.NOTICE]}`}/>
-            <div className="min-w-0 flex-1">
+            <div className={isStacked ? 'order-last w-full' : 'min-w-0 flex-1'}>
                 <Skeleton className="my-[3px] h-[14px] w-[160px] max-w-full rounded-[4px]"/>
             </div>
             <Skeleton className="mt-[3.33px] mb-[3px] h-[12px] w-[40px] flex-none rounded-[4px]"/>

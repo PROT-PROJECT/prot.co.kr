@@ -23,7 +23,7 @@ import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
 import {formatLessonSummary, formatLessonTitle, formatMonthDay, getTotal, isNotFoundError} from "@/lib/util/utils";
 
 /*
- * 트레이너앱 회원 상세의 이름 줄, 오늘의 PT, 일지 작성과 메시지, 코칭 메모, PT 내역. Figma 회원정보_트레이너(1:11899), 다크(31:27573)
+ * 트레이너앱 회원 상세의 이름 줄, 오늘의 PT, 루틴 작성과 메시지, 코칭 메모, PT 내역. Figma 회원정보_트레이너(1:11899), 다크(31:27573)
  * 회원 상세: GET /api/trainer/users/{centerUser} (설계 11 화면별 API 54, useTrainerUserQuery)
  *   요약 '11번째' 와 상태 뱃지는 lesson_number 와 status. Figma 는 이용중 글자뿐이라 만료와 구분되지 않아서, 상태는 회원 목록과 같은 상태 뱃지로 회차 옆에 그린다 (사용자 지시 11-25, 12-01, 확정된 것 트레이너-14). 오늘의 PT 카드는 today_lesson 이 있을 때만 그린다
  *   코칭 메모는 coaching_memo 를 줄바꿈 그대로, '마지막 수정 5월 9일' 은 memo_updated_at 이다. [수정하기]는 코칭 메모 시트(CoachingMemoSheet)를 연다
@@ -59,7 +59,7 @@ const lessonSummarySeparator = ' / ';
 
 const completedLessonForm = (centerUserId) => ({center_user_id: centerUserId, status: LessonStatus.COMPLETED});
 
-// 받기 전 이름 줄, 일지 작성과 메시지 카드, 코칭 메모 카드 자리. 오늘의 PT 카드는 있을지 몰라서 그리지 않는다
+// 받기 전 이름 줄, 루틴 작성과 메시지 카드, 코칭 메모 카드 자리. 오늘의 PT 카드는 있을지 몰라서 그리지 않는다
 function TrainerUserDetailSkeleton() {
     return (
         <div aria-busy="true">
@@ -141,7 +141,7 @@ export default function TrainerUserDetail({centerUserId}) {
                     <span className={actionIconClassName}>
                         <Img className="flex-none" src="/images/trainer-users/icon_pencil.svg" width={18} height={18} alt=""/>
                     </span>
-                    <span className={actionLabelClassName}>일지 작성</span>
+                    <span className={actionLabelClassName}>루틴 작성</span>
                 </Link>
                 {/* 대화로 옮겨 갈 때까지 다시 누르지 못하게 막는다 */}
                 <button type="button" disabled={openConversation.isPending || openConversation.isSuccess} onClick={() => openConversation.mutate(trainerUser.center_user_id)} className={actionCardClassName}>

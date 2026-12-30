@@ -1,6 +1,6 @@
 'use client';
 
-import {Fragment, useRef, useState} from "react";
+import {Fragment, useEffect, useRef, useState} from "react";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import Link from "next/link";
 import ThemeImg from "@/components/ThemeImg";
@@ -23,6 +23,7 @@ import {ConversationType, MessageType} from "@/enums/types";
 import {IMAGE_UPLOAD_ACCEPT, MESSAGE_MAX_LENGTH} from "@/lib/util/constants";
 import {showConfirm} from "@/lib/util/dialog";
 import {formatDate, formatMonthDayWeekday, formatTwelveHourTime, formatUserConversationName, getGivenNameInitial, getUserConversationPartner} from "@/lib/util/utils";
+import {StateModal} from "@/components/app/FlowScreen";
 
 /*
  * 회원앱 메시지 대화. Figma 메시지 · 김민수 트레이너 · 일지 도착(1:6532, 다크 31:25673), 메시지 · 김민수 트레이너 · 수업 종료(860:21314, 다크 860:21362) 390x844 기준
@@ -75,12 +76,15 @@ export default function UserConversation({conversationId}) {
     const {conversationQuery, messagesQuery} = useConversationQueries({api: conversationsApi, conversationId, conversationQueryKey: getUserConversationQueryKey(conversationId)});
     const {data: conversation, isLoading} = conversationQuery;
     const [isReportOpen, setIsReportOpen] = useState(false);
+    const [failedSend, setFailedSend] = useState(null);
+    const restoreBodyRef = useRef(null);
     // 입력 줄이 보내고, 메시지 목록이 보내지 못한 메시지를 다시 보내거나 지운다
     const messageSender = useSendConversationMessage({
         api: conversationsApi,
         conversationId,
         conversationQueryKey: getUserConversationQueryKey(conversationId),
         conversationListQueryKey: userConversationsQueryKey,
+        onSendFailed: setFailedSend,
     });
 
     return (
@@ -129,9 +133,19 @@ export default function UserConversation({conversationId}) {
             </main>
 
             {/* 처음 불러오기에 실패해 대화가 없으면(참여하지 않은 대화) 보낼 곳이 없어 입력 줄을 그리지 않는다. 받는 동안은 고정 요소라 그대로 그린다 */}
-            {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={messageSender.send}/>}
+            {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={messageSender.send} restoreRef={restoreBodyRef}/>}
 
             <ConversationReportSheet isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} api={conversationsApi} conversationId={conversationId}/>
+
+            {/* 시안의 전송 실패 창. 닫아도 말풍선 아래의 다시 보내기와 삭제는 남는다 */}
+            <StateModal isOpen={failedSend !== null} onClose={() => setFailedSend(null)} title="메시지를 보내지 못했어요" cancelLabel="대화로 이동" onCancel={() => {
+                // 쓴 글을 빈 입력칸에 되돌려 고칠 수 있게 하고, 두 번 보내지 않게 보내지 못한 말풍선은 지운다
+                if (failedSend.params.type === MessageType.TEXT && restoreBodyRef.current?.(failedSend.params.body)) messageSender.discardFailed(failedSend);
+                setFailedSend(null);
+            }} confirmLabel="다시 보내기" onConfirm={() => {
+                setFailedSend(null);
+                messageSender.retryFailed(failedSend);
+            }}>연결 상태를 확인하고 다시 보내거나 대화로 돌아가 내용을 수정할 수 있어요.</StateModal>
         </div>
     );
 }
@@ -139,7 +153,7 @@ export default function UserConversation({conversationId}) {
 // 머리줄의 차단과 차단 해제. block_id 가 없으면 차단(POST /api/blocks), 있으면 차단 해제(DELETE /api/blocks/{id})
 // 차단한 동안은 Figma 차단해제 조각(1:6577) 대로 꺾인 화살표 아이콘과 '해제' 로 그린다
 // 차단한 동안은 두 쪽 모두 이 대화에 보낼 수 없다 (정해야할것 12-D). 회원 쪽 입력 줄은 막아둔다 (MessageInputBar)
-// 차단은 공용 확인 모달로 한 번 묻는다. 해제는 다시 차단할 수 있어 묻지 않는다 (확인 창은 Figma 에 없다, 사용자 지시 11-30)
+// 차단과 해제는 시안(회원 · 메시지·알림·검색)의 확인 창으로 한 번 묻는다
 // 성공하면 대화 상세를 다시 받을 때까지 누를 수 없게 무효화를 기다린다
 function BlockButton({conversation, conversationId}) {
     const queryClient = useQueryClient();
@@ -164,15 +178,21 @@ function BlockButton({conversation, conversationId}) {
 
     const handleClick = async () => {
         if (isBlocked) {
-            unblockMutation.mutate();
+            const isUnblockConfirmed = await showConfirm({
+                title: '차단을 해제할까요?',
+                description: `${formatUserConversationName(conversation)}와 다시 메시지를 주고받을 수 있어요.`,
+                confirmLabel: '차단 해제',
+                cancelLabel: '취소',
+            });
+            if (isUnblockConfirmed) unblockMutation.mutate();
             return;
         }
 
         const isConfirmed = await showConfirm({
             title: `${formatUserConversationName(conversation)}를 차단할까요?`,
-            description: '차단하면 서로 메시지를 보낼 수 없어요. 대화 화면의 [해제] 버튼으로 언제든 풀 수 있어요.',
+            description: '차단하면 메시지를 주고받을 수 없어요. 마이의 채팅 설정에서 해제할 수 있어요.',
             confirmLabel: '차단하기',
-            isDestructive: true,
+            cancelLabel: '취소',
         });
 
         if (isConfirmed) blockMutation.mutate();
@@ -291,8 +311,16 @@ function LessonNoticeCard({message, trainerName, spacingClassName}) {
 //   사진, 카메라 버튼은 숨겨서 입력칸을 넓힌다. 두 버튼을 두면 입력칸이 좁아 안내 문구(14px 207.7px)가 360px 폭에서 잘린다 (12-11)
 // 사진은 기기의 사진 고르기(갤러리), 카메라는 찍어서 바로 보낸다. Figma 입력 줄에는 사진 버튼만 있어 트레이너앱 대화의 카메라 버튼을 사진 버튼 오른쪽에 더했다 (사용자 지시 12-11, 정해야할것 확정된 것 회원-29)
 // isBlocked: 상대 트레이너를 차단한 대화인지 (대화를 받기 전에는 false), onSend(params): 보내기
-function MessageInputBar({isBlocked, onSend}) {
+function MessageInputBar({isBlocked, onSend, restoreRef}) {
     const [body, setBody] = useState('');
+    useEffect(() => {
+        // 입력칸이 비어 있을 때만 되돌린다. 새로 쓰던 글은 덮지 않는다
+        restoreRef.current = (text) => {
+            if (body !== '') return false;
+            setBody(text);
+            return true;
+        };
+    }, [body, restoreRef]);
     const inputRef = useRef(null);
     const photoInputRef = useRef(null);
     const sendPhoto = (photo) => onSend({type: MessageType.PHOTO, photo_img: photo});

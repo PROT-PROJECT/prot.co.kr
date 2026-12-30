@@ -5,7 +5,7 @@ import {FormatNoticeType, NoticeType} from "@/enums/types";
 
 // 소식 화면의 안쪽 탭(전체, 공지사항, 이벤트)과 탭별 내용. 회원앱 소식과 트레이너앱 헬스장 소식이 같이 쓴다
 // Figma 소식 전체(1:4875), 소식 공지사항(1:4984), 소식 이벤트(1:5090) 는 같은 화면에서 탭만 다르게 고른 모습이다
-// 트레이너앱 헬스장 소식_트레이너(1:9207) 는 전체 탭 시안만 있어서 공지사항, 이벤트 탭은 회원앱 시안을 따른다
+// 시안의 FAQ 탭은 서버에 FAQ 가 없어 그리지 않는다
 // Figma 프로토타입에 탭끼리의 연결은 없다. 시안에 선택, 비선택 모습이 모두 있어서 눌러 고를 수 있게 한다
 // 고른 탭은 주소(?type=NOTICE, ?type=EVENT, 전체는 없음)에 둬서 뒤로가기, 새로고침에도 유지한다. 탭 값이 공지 종류(NoticeType)라 form 을 그대로 소식 목록 API 에 넘긴다 (13 프론트 연동 7)
 // 탭 내용은 두 앱의 소식(components/app/NewsNoticeBoard)이 탭 줄(NewsTabList)과 탭 내용 자리(newsLayouts)를 같이 쓰고 공지 API 로 그린다
@@ -46,10 +46,6 @@ export const newsLayouts = {
         showBannerIndicators: false,
     },
 };
-
-// 전체 탭은 공지사항, 이벤트의 앞쪽 몇 개만 보여 준다 (Figma 공지 3개, 이벤트 2개)
-export const allTabNoticeCount = 3;
-export const allTabEventCount = 2;
 
 const tabClassName = 'relative flex flex-none cursor-pointer justify-center pt-[10px] whitespace-nowrap text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 const selectedTabClassName = 'font-bold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';

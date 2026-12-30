@@ -6,9 +6,10 @@ import ThemeImg from "@/components/ThemeImg";
 import BottomSheet from "@/components/app/BottomSheet";
 import SheetHandle from "@/components/app/SheetHandle";
 import {splitByKeyword} from "@/lib/util/utils";
+import {showConfirm} from "@/lib/util/dialog";
 
 // 앱 검색 바텀시트의 틀과 부품. Figma 회원앱 트레이너 검색 프레임(1:8116), 다크(31:24315) 390x717.4 기준
-// 회원앱 트레이너 이름 검색(components/user/TrainerSearchSheet)과, 검색 시안이 없어 같은 모양을 쓰는 두 앱의 소식 검색(components/app/NewsSearchSheet)이 같이 쓴다
+// 회원앱 트레이너 이름 검색(components/user/TrainerSearchSheet)이 쓴다. 검색칸(SearchSheetBar)과 최근 검색은 두 앱의 소식 검색(components/app/NewsSearchPanel)도 같이 쓴다
 // Figma 프로토타입: 아래에서 위로 들어온다(MOVE_IN, 0.3초, EASE_OUT). 닫을 때는 열 때 전환을 거꾸로 돌려 아래로 나간다(EASE_IN)
 // 딤은 검정 45% 다. 손잡이와 그 주변 터치 영역, 취소가 닫는다(Figma CLOSE). 딤을 누르거나 아래로 끌어내리면 손잡이처럼 닫힌다 (BottomSheet)
 // 지우기, 최근 검색 삭제, 모두 지우기는 Figma 연결이 없지만 이름대로 동작한다
@@ -62,7 +63,8 @@ export default function SearchSheet({isOpen, onClose, title, searchBar, children
 // 검색칸과 취소 버튼 줄. 키보드의 검색(엔터)으로 onSubmit 을 부른다
 // onKeywordChange: 입력한 글자로 부른다 (지우기는 빈 칸으로 부른다), label: 입력칸 이름 (화면 읽기 프로그램용)
 // placeholder: 비어 있을 때 문구 (Figma 에 없어 트레이너 검색은 두지 않는다), maxLength: 그 목록 API 가 받는 검색어 길이
-export function SearchSheetBar({keyword, onKeywordChange, onSubmit, onCancel, label, placeholder, maxLength}) {
+// isNeutral: 화면 안 검색칸(소식)은 시안대로 옅은 테두리, autoFocus: 열자마자 입력
+export function SearchSheetBar({keyword, onKeywordChange, onSubmit, onCancel, label, placeholder, maxLength, isNeutral = false, autoFocus = false}) {
     const inputRef = useRef(null);
 
     // 지운 뒤 바로 다시 입력할 수 있게 입력칸으로 초점을 돌린다
@@ -74,7 +76,7 @@ export function SearchSheetBar({keyword, onKeywordChange, onSubmit, onCancel, la
     return (
         <div className="flex flex-none items-start gap-[10.01px] pr-[19.2px] pl-[20px]">
             {/* PROT / Controls / Patterns (Kind=Search clear). 컴포넌트 세트에 이 종류는 Default 상태 하나뿐이라 테두리는 늘 강조색이다 */}
-            <form role="search" onSubmit={onSubmit} className="flex h-[46px] min-w-0 flex-1 items-center gap-[10px] rounded-[100px] border border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-surface-default)] pr-[16.33px] pl-[16.34px] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[var(--prot-dark-surface-elevated)]">
+            <form role="search" onSubmit={onSubmit} className={`flex h-[46px] min-w-0 flex-1 items-center gap-[10px] rounded-[100px] border bg-[var(--prot-color-surface-default)] pr-[16.33px] pl-[16.34px] dark:bg-[var(--prot-dark-surface-elevated)] ${isNeutral ? 'border-[var(--prot-color-supporting-0f172a-alpha-7)] dark:border-[var(--prot-dark-border-default)]' : 'border-[var(--prot-color-brand-primary)] dark:border-[var(--prot-dark-brand-primary)]'}`}>
                 <Img className="flex-none" src="/images/app-search/icon_search_sheet.svg" width={18} height={18} alt=""/>
                 {/* Figma 에 그려진 커서(강조색)는 입력 커서 색으로 둔다 */}
                 <input
@@ -86,6 +88,7 @@ export function SearchSheetBar({keyword, onKeywordChange, onSubmit, onCancel, la
                     placeholder={placeholder}
                     maxLength={maxLength}
                     enterKeyHint="search"
+                    autoFocus={autoFocus}
                     className="relative -top-[0.66px] h-[24px] min-w-0 flex-1 bg-transparent font-semibold text-[length:var(--prot-labellarge-fontsize)] leading-[var(--prot-labellarge-lineheight)] text-[color:var(--prot-color-text-primary)] caret-[var(--prot-color-brand-primary)] outline-none placeholder:font-medium placeholder:text-[color:var(--prot-light-text-tertiary)] [&::-webkit-search-cancel-button]:appearance-none dark:text-[color:var(--prot-dark-text-primary)] dark:caret-[var(--prot-dark-brand-primary)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)]"
                 />
                 {/* 지울 글자가 있을 때만 보인다 */}
@@ -105,11 +108,21 @@ export function SearchSheetBar({keyword, onKeywordChange, onSubmit, onCancel, la
 export function RecentKeywordSection({keywords, onSelect, onRemove, onClearAll}) {
     if (keywords.length === 0) return null;
 
+    const confirmClearAll = async () => {
+        const isConfirmed = await showConfirm({
+            title: '최근 검색을 모두 지울까요?',
+            description: '검색 목록에 저장된 단어를 모두 지워요. 지운 검색 기록은 복원할 수 없어요.',
+            confirmLabel: '모두 지우기',
+            cancelLabel: '취소',
+        });
+        if (isConfirmed) onClearAll();
+    };
+
     return (
         <section>
             <div className="mt-[12.34px] flex items-start justify-between pr-[7.58px] pl-[20px]">
                 <h3 className={`mt-[0.66px] ${searchSectionTitleClassName}`}>최근 검색</h3>
-                <button type="button" onClick={onClearAll} className={`cursor-pointer font-normal whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>모두 지우기</button>
+                <button type="button" onClick={confirmClearAll} className={`cursor-pointer font-normal whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>모두 지우기</button>
             </div>
             {/* 최근 검색어 개수는 입력한 만큼이라, 줄에 다 들어가지 않으면 다음 줄로 넘긴다 */}
             <ul className="mt-[7px] flex flex-wrap gap-[var(--prot-shared-itemspacing-6,6px)] px-[20px]">

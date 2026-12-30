@@ -4,7 +4,7 @@ import {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
 import Img from "@/components/Img";
 import useAuth from "@/hooks/useAuth";
-import {APP_PUSH_OPEN_EVENT, AUTH_GUARDS} from "@/lib/util/constants";
+import {APP_NETWORK_RETRY_EVENT, APP_PUSH_OPEN_EVENT, AUTH_GUARDS} from "@/lib/util/constants";
 import {hideSplashScreen} from "@/lib/util/splashScreen";
 import {getSignedInPath} from "@/lib/util/utils";
 
@@ -33,6 +33,8 @@ export default function Splash() {
 
     useEffect(() => {
         let isCancelled = false;
+        // 응답 없이 실패했으면 네트워크오류 화면의 [다시 시도] 때 다시 받는다
+        let hasNoResponse = false;
 
         const cancelRedirect = () => {
             isCancelled = true;
@@ -42,22 +44,33 @@ export default function Splash() {
         router.prefetch(storedUser ? getSignedInPath(storedUser) : AUTH_GUARDS.api.homePath);
 
         // 401 밖의 실패(응답 없음, 5xx)는 axios 가 오류 화면으로 보내고 여기서 삼키지 않는다
-        refreshUser({skipRedirect: true}).then(
-            user => {
-                if (!isCancelled) router.replace(getSignedInPath(user));
-            },
-            error => {
-                const isOpeningRetryPage = error.response !== undefined && (error.response.status === 404 || error.response.status >= 500);
-                if (!isOpeningRetryPage) hideSplashScreen();
+        const load = () => {
+            hasNoResponse = false;
+            refreshUser({skipRedirect: true}).then(
+                user => {
+                    if (!isCancelled) router.replace(getSignedInPath(user));
+                },
+                error => {
+                    hasNoResponse = error.response === undefined;
+                    const isOpeningRetryPage = error.response !== undefined && (error.response.status === 404 || error.response.status >= 500);
+                    if (!isOpeningRetryPage) hideSplashScreen();
 
-                if (error.response?.status !== 401) throw error;
-                if (!isCancelled) setIsVisible(false);
-            },
-        );
+                    if (error.response?.status !== 401) throw error;
+                    if (!isCancelled) setIsVisible(false);
+                },
+            );
+        };
+        load();
+
+        const retry = () => {
+            if (hasNoResponse && !isCancelled) load();
+        };
+        window.addEventListener(APP_NETWORK_RETRY_EVENT, retry);
 
         return () => {
             isCancelled = true;
             window.removeEventListener(APP_PUSH_OPEN_EVENT, cancelRedirect);
+            window.removeEventListener(APP_NETWORK_RETRY_EVENT, retry);
             hideSplashScreen();
         };
     // 화면을 열 때 한 번만 넘어간다

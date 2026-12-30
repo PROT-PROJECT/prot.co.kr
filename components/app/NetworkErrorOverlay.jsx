@@ -2,21 +2,34 @@
 
 import {useEffect, useRef, useState} from "react";
 import {usePathname} from "next/navigation";
+import {useQueryClient} from "@tanstack/react-query";
+import ConfirmModal from "@/components/app/ConfirmModal";
 import NetworkErrorNotice from "@/components/app/NetworkErrorNotice";
 import useGoBack from "@/hooks/useGoBack";
 import useOverlayLock from "@/hooks/useOverlayLock";
-import {APP_NETWORK_ERROR_EVENT} from "@/lib/util/constants";
+import {APP_NETWORK_ERROR_EVENT, APP_NETWORK_RETRY_EVENT} from "@/lib/util/constants";
 
 // 회원앱 화면의 회원 API, 트레이너앱 화면의 트레이너 API 가 응답 없이 실패하면(오프라인 등) 보던 화면 위에 네트워크오류 화면을 그린다. axiosInstance 가 이벤트를 보낸다
 // 오프라인이면 /error/network 문서도 서버에서 받을 수 없어서, 주소를 옮기지 않고 이미 받아 둔 화면 코드로 그린다
-// 이전 화면으로를 눌러 다른 화면으로 가면 닫는다
-// homePath: 이전 화면으로를 눌렀을 때 돌아갈 기록이 없으면 갈 그 앱 홈 (기본은 회원앱 홈)
+// [다시 시도] 는 연결이 돌아왔을 때만 닫고 보던 화면의 데이터를 다시 받는다. 새로고침하지 않아서 쓰던 값이 남는다
+// 기기 뒤로가기로 다른 화면으로 가도 닫는다
+// homePath: 기기 뒤로가기를 눌렀을 때 돌아갈 기록이 없으면 갈 그 앱 홈 (기본은 회원앱 홈)
 export default function NetworkErrorOverlay({homePath = '/home'}) {
     const [isOpen, setIsOpen] = useState(false);
+    // 오프라인에서 [다시 시도] 를 눌렀는지. 아직 끊겼다고 알리고 이전 화면으로 갈 길을 준다
+    const [isStillOffline, setIsStillOffline] = useState(false);
     const panelRef = useRef(null);
     const pathname = usePathname();
-    // 기기 뒤로가기도 이 화면의 [이전 화면으로] 와 같게 이전 화면으로 간다 (ErrorNotice 와 같은 useGoBack)
+    const queryClient = useQueryClient();
+    // 기기 뒤로가기는 이전 화면으로 간다
     const goBack = useGoBack(homePath);
+
+    const retry = () => {
+        if (!navigator.onLine) return setIsStillOffline(true);
+        setIsOpen(false);
+        window.dispatchEvent(new Event(APP_NETWORK_RETRY_EVENT));
+        queryClient.refetchQueries({type: 'active'});
+    };
 
     useOverlayLock(isOpen, panelRef, goBack);
 
@@ -28,13 +41,26 @@ export default function NetworkErrorOverlay({homePath = '/home'}) {
 
     useEffect(() => {
         setIsOpen(false);
+        setIsStillOffline(false);
     }, [pathname]);
 
     if (!isOpen) return null;
 
     return (
         <div ref={panelRef} tabIndex={-1} role="alertdialog" aria-modal="true" aria-label="인터넷 연결이 끊겼어요" className="fixed inset-0 z-[100] mx-auto max-w-[var(--app-max-width)] bg-[var(--prot-color-supporting-fcfcfc)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] outline-none dark:bg-[var(--prot-dark-background-main)]">
-            <NetworkErrorNotice homePath={homePath}/>
+            <NetworkErrorNotice homePath={homePath} onRetry={retry}/>
+            <ConfirmModal
+                isOpen={isStillOffline}
+                onClose={() => setIsStillOffline(false)}
+                title="아직 연결되지 않았어요"
+                confirmLabel="확인"
+                onConfirm={() => setIsStillOffline(false)}
+                cancelLabel="이전 화면으로"
+                onCancel={() => {
+                    setIsStillOffline(false);
+                    goBack();
+                }}
+            />
         </div>
     );
 }
