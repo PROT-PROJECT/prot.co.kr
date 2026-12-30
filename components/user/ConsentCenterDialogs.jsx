@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 import CenterAgreementModal from "@/components/app/CenterAgreementModal";
 import ConfirmModal from "@/components/app/ConfirmModal";
@@ -20,12 +20,38 @@ export default function ConsentCenterDialogs({action, onClose}) {
     const queryClient = useQueryClient();
     const [isReading, setIsReading] = useState(type === 'reagree');
 
-    const withdraw = useConsentMutation(() => consentRecordsApi.withdraw(centerId), () => queryClient.invalidateQueries({queryKey: ['consent-records']}));
+    // 철회하면 지금 센터가 바뀌거나 비므로 저장된 내 정보를 다시 받는다. 창이 사라질 때 해야 센터 선택 화면으로 옮겨도 완료 창이 먼저 보이고,
+    // 뒤로가기나 내역 조회 실패로 창이 사라져도 빠지지 않는다
+    const isWithdrawn = useRef(false);
+    const isGone = useRef(false);
+    const refreshAfterWithdraw = () => refreshUser().then(() => queryClient.invalidateQueries({predicate: query => query.queryKey[0] !== 'centers'}));
+    useEffect(() => {
+        isGone.current = false;
+        return () => {
+            isGone.current = true;
+            if (isWithdrawn.current) refreshAfterWithdraw();
+        };
+    // 창이 사라질 때 한 번만 한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const withdraw = useConsentMutation(() => consentRecordsApi.withdraw(centerId), () => {
+        isWithdrawn.current = true;
+        if (isGone.current) return refreshAfterWithdraw();
+        return queryClient.invalidateQueries({queryKey: ['consent-records']});
+    });
     const reagree = useConsentMutation(() => consentRecordsApi.reagree({documents: ['CENTER_THIRD_PARTY'], center_id: centerId}), () => {
         queryClient.invalidateQueries({queryKey: ['consent-records']});
         onClose();
     });
-    const reconnect = useSelectCenterMutation(onClose, {skipErrorPage: true});
+    // 거절 문구(403, 422)는 axiosInstance 가 알리고, 연결 끊김과 서버 오류는 여기서 알린다. 창은 남아 다시 누르거나 닫을 수 있다
+    const reconnect = useSelectCenterMutation(onClose, {skipErrorPage: true}, {
+        networkMode: 'always',
+        onError: (error) => {
+            if (error.response && error.response.status < 500 && error.response.status !== 404) return;
+            showAlert({title: '다시 연결하지 못했어요', description: '연결 상태를 확인하고 다시 시도해 주세요.'});
+        },
+    });
 
     const center = useQuery({
         queryKey: ['centers', 'consent', centerId],
@@ -43,15 +69,9 @@ export default function ConsentCenterDialogs({action, onClose}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [center.isError]);
 
-    // 지금 센터가 바뀌거나 비므로 저장된 내 정보를 다시 받는다. 창을 닫은 뒤에 해야 센터 선택 화면으로 옮겨도 완료 창이 보인다
-    const finishWithdraw = () => {
-        onClose();
-        refreshUser().then(() => queryClient.invalidateQueries({predicate: query => query.queryKey[0] !== 'centers'}));
-    };
-
     if (type === 'withdraw') {
         return withdraw.isSuccess ? (
-            <StateModal isOpen onClose={finishWithdraw} title="철회 완료" confirmLabel="확인" onConfirm={finishWithdraw}>
+            <StateModal isOpen onClose={onClose} title="철회 완료" confirmLabel="확인" onConfirm={onClose}>
                 {centerName} 개인정보 제공 동의를 철회했어요.
             </StateModal>
         ) : (
@@ -99,6 +119,7 @@ export default function ConsentCenterDialogs({action, onClose}) {
             onAgree={() => (type === 'reagree' ? reagree.mutate() : reconnect.mutate({center_id: centerId, agrees: {third_party: true}}))}
             isAgreePending={isAgreePending}
             confirmLabel={type === 'reagree' ? '동의하기' : null}
+            isReagree={type === 'reagree'}
         />
     );
 }

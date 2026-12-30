@@ -34,7 +34,7 @@ const variants = {
     },
 };
 
-export default function CenterAgreementModal({isOpen, onClose, centerName, centerAddress, centerContact, onAgree, isAgreePending, isTrainer = false, confirmLabel = null}) {
+export default function CenterAgreementModal({isOpen, onClose, centerName, centerAddress, centerContact, onAgree, isAgreePending, isTrainer = false, confirmLabel = null, isReagree = false}) {
     const variant = isTrainer ? variants.trainer : variants.user;
     const contactText = centerContact === null ? '등록된 연락처가 없습니다. 프로티 고객센터로 문의해주세요.' : addHyphen(centerContact);
 
@@ -43,7 +43,7 @@ export default function CenterAgreementModal({isOpen, onClose, centerName, cente
             isOpen={isOpen}
             onClose={onClose}
             title={<><span className="wrap-anywhere">{centerName}</span> 개인정보 제3자 제공 동의</>}
-            description={variant.description}
+            description={isReagree ? '바뀐 개인정보 제공 내용을 확인해 주세요.' : variant.description}
             confirmLabel={confirmLabel ?? (
                 <span className="flex min-w-0 max-w-full gap-[0.25em]">
                     <span className="flex-none">동의하고</span>
@@ -69,7 +69,7 @@ export default function CenterAgreementModal({isOpen, onClose, centerName, cente
                     className={policyBoxClassName}
                 />
                 <p>{variant.scope}</p>
-                <p><strong className="font-bold">동의를 거부할 수 있습니다.</strong> {variant.refusal} 거부하거나 철회해도 이미 맺은 계약이 자동으로 해지되지는 않습니다.</p>
+                <p><strong className="font-bold">동의를 거부할 수 있습니다.</strong> {isReagree ? '지금 동의하지 않고 닫으면 기존 동의와 지점 연결은 그대로입니다. 기존 동의는 헬스장별 동의의 ‘철회 요청’으로 철회할 수 있습니다.' : variant.refusal} 거부하거나 철회해도 이미 맺은 계약이 자동으로 해지되지는 않습니다.</p>
                 <p>동의를 철회하려면 프로티 고객센터({PROT_EMAIL}, {PROT_PHONE}) 또는 위 지점 문의처로 요청해주세요.</p>
             </div>
         </ConfirmModal>

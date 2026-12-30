@@ -54,8 +54,11 @@ const getDocumentPath = (document, variant) => {
 };
 const getOriginalPath = (record, variant) => (record.version === publishedVersion ? getDocumentPath(record.document, variant) : null);
 // 게시한 본문을 보여 줄 수 있는 문서만 재동의를 받는다. 서버 버전이 본문과 다르면 다른 글에 동의한 기록이 남는다
+// 지점별 동의서는 회원의 개인정보 제공만 창이 있다. 지점 광고, 트레이너의 지점 제공 재동의는 창이 생길 때까지 내놓지 않는다
 const canReagree = (item, variant) => item.current_version === publishedVersion
-    && (item.document === 'CENTER_THIRD_PARTY' || getDocumentPath(item.document, variant) !== null);
+    && (item.center_id === null ? getDocumentPath(item.document, variant) !== null : variant === 'user' && item.document === 'CENTER_THIRD_PARTY');
+// 위치 약관은 게시한 본문이 선택 항목이라, 서버가 필수로 줘도 따로 받는다
+const isRequired = (item) => item.is_required && item.document !== 'LOCATION_TERMS';
 const centerKey = (record) => record.center_id ?? record.center_name ?? null;
 const today = () => new Date().toLocaleDateString('sv-SE');
 
@@ -159,7 +162,7 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
     const offered = pending.filter(item => canReagree(item, variant));
     const generalItems = offered.filter(item => item.center_id === null);
     const centerItems = offered.filter(item => item.center_id !== null);
-    const requiredItems = generalItems.filter(item => item.is_required);
+    const requiredItems = generalItems.filter(isRequired);
     const isUpcoming = offered.some(item => item.current_version > today());
     const reviewButton = <button type="button" onClick={() => setView('reagree')} disabled={offered.length === 0} className={flowPrimaryClassName}>변경 내용 확인하기</button>;
     const pendingCards = offered.map(item => (
@@ -192,7 +195,7 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
                         <FlowRow label={item.current_version > today() ? '시행 예정일' : '시행일'} value={formatDate(item.current_version)}/>
                         {item.agreed_version && <FlowRow label="동의한 버전" value={item.agreed_version}/>}
                         <FlowRow label="새 약관" value={<Link href={getDocumentPath(item.document, variant)} className={flowAccentClassName}>전문 보기</Link>}/>
-                        {!item.is_required && <FlowRow label="선택 동의" value={<button type="button" onClick={() => reagree.mutate({documents: [item.document]})} disabled={reagree.isPending} className={flowAccentClassName}>동의하기</button>}/>}
+                        {!isRequired(item) && <FlowRow label="선택 동의" value={<button type="button" onClick={() => reagree.mutate({documents: [item.document]})} disabled={reagree.isPending} className={flowAccentClassName}>동의하기</button>}/>}
                     </FlowSection>
                 ))}
                 {centerItems.map(item => (
