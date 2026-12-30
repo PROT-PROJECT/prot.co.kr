@@ -14,7 +14,7 @@ const itemClassName = `w-full text-left ${rowMenuSmallItemClassName}`;
 // 삭제하기는 메뉴를 닫고 onDelete 를 부른다. 회원 표(UserBoard)가 공용 확인 모달로 한 번 묻고 지운다 (DELETE /api/owner/center-users/{id}, 11)
 // userName: 버튼 이름에 쓰는 회원 이름, isOpen: 메뉴 열림, onOpen, onClose: 메뉴 열고 닫기, onEdit: 수정하기를 누를 때
 // onDelete: 삭제하기를 누를 때, isDeleting: 지우는 중 (삭제하기를 막는다)
-export default function UserRowMenu({pauseHref, userName, isOpen, onOpen, onClose, onEdit, onDelete, isDeleting, buttonClassName}) {
+export default function UserRowMenu({pauseHref, userName, isOpen, onOpen, onClose, onEdit, onDelete, onMessage, isDeleting, buttonClassName}) {
     return (
         <OwnerRowMenu
             buttonLabel={`${userName} 더보기`}
@@ -26,11 +26,12 @@ export default function UserRowMenu({pauseHref, userName, isOpen, onOpen, onClos
         >
             {runAndClose => (
                 <>
-                    <button type="button" role="menuitem" aria-haspopup="dialog" onClick={() => runAndClose(onEdit)} className={`block ${itemClassName}`}>수정하기</button>
+                    <button type="button" role="menuitem" aria-haspopup="dialog" onClick={() => runAndClose(onEdit)} className={`block ${itemClassName}`}>회원 정보 수정</button>
+                    <button type="button" role="menuitem" aria-haspopup="dialog" onClick={() => runAndClose(onMessage)} className={`block ${itemClassName}`}>메시지 보내기</button>
                     <Link role="menuitem" href={pauseHref} className={`block ${itemClassName}`}>휴회 관리</Link>
                     {/* 구분선이 있는 칸은 Figma 대로 높이 22px 이고 글자를 가운데에 둔다 */}
                     <button type="button" role="menuitem" aria-haspopup="dialog" onClick={() => runAndClose(onDelete)} disabled={isDeleting} className={`flex h-[22px] items-center disabled:cursor-default ${rowMenuDividerClassName} ${itemClassName}`}>
-                        삭제하기
+                        회원 삭제
                     </button>
                 </>
             )}

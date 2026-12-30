@@ -399,6 +399,7 @@ export default function UserBoard({className = ''}) {
                                 <UserRowMenu
                                     userName={centerUser.name}
                                     pauseHref={`/owner/pauses?center_user_id=${centerUser.id}`}
+                                    onMessage={() => openMessagePanel(centerUser)}
                                     isOpen={menuUserId === centerUser.id}
                                     onOpen={() => setMenuUserId(centerUser.id)}
                                     onClose={closeMenu}
