@@ -18,7 +18,7 @@ import {
 } from "@/components/owner/ownerClassNames";
 
 // 월 정산 마감 확인창. Figma 월 정산 / 미해결 이의 보류 (2186-54100)의 "5월 정산 마감" 틀이다
-// 시안의 공제액 줄과 이의 상세(이의 내용과 수업 보기)는 서버에 없어 그리지 않았다. 시안의 "미확인 인원도 마감에 포함"은 서버 규칙(회원 확인 대기 수업은 마감 대상이 아님)과 달라 서버 규칙대로 적었다
+// 시안의 공제액 줄과 이의 상세(이의 내용과 수업 보기)는 서버에 없어 그리지 않았다. 마감할 수 없으면 blockedReason 을 보이고 마감 버튼을 끈다
 // summary: SettlementBoard 가 모은 합계 (수업 건수, 금액), onConfirm: 마감하기 (닫는 것은 성공한 뒤 부르는 쪽이 한다)
 const won = amount => `${amount.toLocaleString()}원`;
 
@@ -26,7 +26,7 @@ const sectionClassName = 'rounded-[18px] bg-[rgba(15,23,42,0.03)] px-[20px] py-[
 
 const noop = () => {};
 
-export default function SettlementCloseModal({isOpen, monthLabel, isClosed, summary, isPending, onConfirm, onClose}) {
+export default function SettlementCloseModal({isOpen, monthLabel, isClosed, summary, blockedReason = null, isPending, onConfirm, onClose}) {
     const titleId = useId();
 
     return (
@@ -57,13 +57,14 @@ export default function SettlementCloseModal({isOpen, monthLabel, isClosed, summ
                         </dl>
                     </section>
 
+                    {blockedReason !== null && <p role="status" className={`break-keep font-semibold ${bodySmallClassName} ${brandTextClassName}`}>{blockedReason}</p>}
                     <p className={`break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>확정한 금액은 바꿀 수 없어요. 돈은 보내지 않아요.</p>
                 </div>
             )}
 
             <div className={modalFooterClassName}>
                 <button type="button" onClick={onClose} disabled={isPending} className={`${modalCancelButtonClassName} !w-auto px-[16px] disabled:cursor-default`}>돌아가기</button>
-                <button type="button" onClick={onConfirm} disabled={isPending} className={`${modalSaveButtonClassName} disabled:cursor-default disabled:opacity-40`}>{isClosed ? '추가 확정' : '마감하기'}</button>
+                <button type="button" onClick={onConfirm} disabled={isPending || blockedReason !== null} className={`${modalSaveButtonClassName} disabled:cursor-default disabled:opacity-40`}>{isClosed ? '추가 확정' : '마감하기'}</button>
             </div>
         </CenterModal>
     );

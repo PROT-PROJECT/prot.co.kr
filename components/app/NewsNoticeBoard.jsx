@@ -1,12 +1,14 @@
 'use client';
 
 import {useInfiniteQuery} from "@tanstack/react-query";
+import {parseAsString, useQueryState} from "nuqs";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import {NewsBannerSkeleton, NewsBannerSlider} from "@/components/app/NewsBanner";
-import {allTabEventCount, allTabNoticeCount, NewsTabList, newsLayouts, useNewsTab} from "@/components/app/NewsBoard";
+import {NewsTabList, newsLayouts, useNewsTab} from "@/components/app/NewsBoard";
 import {NewsPostRows, NewsPostRowsSkeleton, NewsPostSection} from "@/components/app/NewsPostList";
-import NoticePreviewRows, {NoticeEmptyNotice, NoticeRow} from "@/components/app/NoticeRows";
+import NewsSearchPanel from "@/components/app/NewsSearchPanel";
+import {NoticeEmptyNotice, NoticeRow} from "@/components/app/NoticeRows";
 import useNoticesQuery from "@/hooks/useNoticesQuery";
 import {noticeSources} from "@/lib/api/noticeSources";
 import {FormatNoticeType, NoticeType} from "@/enums/types";
@@ -23,8 +25,7 @@ import {formatMonthDay, getNextPageParam, getTotal} from "@/lib/util/utils";
  * 대표가 글을 올려도 이 기기에서 무효화할 쿼리가 없어 기본 staleTime(30초)을 따른다 (13)
  */
 const allTabBannerParams = {is_banner: 1};
-const allTabNoticeParams = {type: NoticeType.NOTICE, per_page: allTabNoticeCount};
-const allTabEventParams = {type: NoticeType.EVENT, per_page: allTabEventCount};
+const allTabParams = {};
 const noticeTabBannerParams = {is_banner: 1, type: NoticeType.NOTICE};
 const eventTabBannerParams = {is_banner: 1, type: NoticeType.EVENT};
 
@@ -32,6 +33,7 @@ const eventTabBannerParams = {is_banner: 1, type: NoticeType.EVENT};
 const quietConfig = {skipAlert: true};
 
 // 무한 목록의 받기 전 행 수. 첫 화면(390x844)에 보이는 만큼이다 (공지사항 탭 10행, 이벤트 탭은 배너 아래 7행)
+const allTabSkeletonRowCount = 5;
 const noticeTabSkeletonRowCount = 10;
 const eventTabSkeletonRowCount = 7;
 
@@ -53,6 +55,17 @@ export default function NewsNoticeBoard({variant, enabled = true}) {
     const {form, selectedType, selectTab} = useNewsTab();
     const layout = newsLayouts[variant];
     const source = noticeSources[variant];
+    const [searchWord, setSearchWord] = useQueryState('search_word', parseAsString);
+
+    // 검색 중이면 탭과 목록 자리에 검색칸과 결과를 그린다. [전체 소식 보기] 는 전체 탭으로 돌아간다
+    if (searchWord !== null) {
+        const showAll = () => {
+            setSearchWord(null);
+            selectTab('');
+        };
+
+        return <NewsSearchPanel variant={variant} searchWord={searchWord} onSearchWordChange={setSearchWord} onClose={() => setSearchWord(null)} onShowAll={showAll} enabled={enabled}/>;
+    }
 
     return (
         <>
@@ -61,11 +74,9 @@ export default function NewsNoticeBoard({variant, enabled = true}) {
             {selectedType === '' && (
                 <>
                     <NewsBanners params={allTabBannerParams} config={quietConfig} source={source} enabled={enabled} layout={layout} className={layout.allBannerClassName}/>
-                    <NewsPostSection title={FormatNoticeType[NoticeType.NOTICE]} className="mt-[20px]">
-                        <NoticePreviewRows params={allTabNoticeParams} source={source} enabled={enabled} listClassName="mt-[8px]" emptyText="아직 공지사항이 없어요" isLinked/>
-                    </NewsPostSection>
-                    <NewsPostSection title={FormatNoticeType[NoticeType.EVENT]} className="mt-[30.99px]">
-                        <NoticePreviewRows params={allTabEventParams} config={quietConfig} source={source} enabled={enabled} listClassName="mt-[10px]" emptyText="아직 이벤트가 없어요" isLinked/>
+                    {/* 전체 탭은 시안(소식 / 전체)대로 공지와 이벤트를 게시 시각 순으로 한 목록에 보인다. 행은 두 줄이다 */}
+                    <NewsPostSection title="최근 소식" className="mt-[20px]">
+                        <NewsInfiniteRows form={allTabParams} source={source} enabled={enabled} listClassName="mt-[8px]" skeletonRowCount={allTabSkeletonRowCount} emptyText="아직 소식이 없어요" isStacked/>
                     </NewsPostSection>
                 </>
             )}
@@ -108,7 +119,7 @@ function NewsBanners({params, config, source, enabled, layout, className, hasSke
 }
 
 // 공지사항, 이벤트 탭 목록 (무한 스크롤)
-function NewsInfiniteRows({form, source, enabled, listClassName, skeletonRowCount, emptyText}) {
+function NewsInfiniteRows({form, source, enabled, listClassName, skeletonRowCount, emptyText, isStacked = false}) {
     const {data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
         queryKey: [...source.queryKey, form],
         queryFn: ({pageParam}) => source.api.index({...form, page: pageParam}).then(response => response.data),
@@ -117,7 +128,7 @@ function NewsInfiniteRows({form, source, enabled, listClassName, skeletonRowCoun
         enabled,
     });
 
-    if (isPending) return <NewsPostRowsSkeleton rowCount={skeletonRowCount} listClassName={listClassName} type={form.type}/>;
+    if (isPending) return <NewsPostRowsSkeleton rowCount={skeletonRowCount} listClassName={listClassName} type={form.type} isStacked={isStacked}/>;
 
     // 실패 문구는 axiosInstance 가 알림으로 띄운다. 회원앱에서 선택한 헬스장이 없다는 거절은 CenterGuard 가 내 정보를 다시 받은 뒤 띄우거나 센터 선택으로 보낸다
     if (isError) return null;
@@ -127,7 +138,7 @@ function NewsInfiniteRows({form, source, enabled, listClassName, skeletonRowCoun
     return (
         <>
             <NewsPostRows listClassName={listClassName}>
-                <InfiniteList data={data} renderer={notice => <NoticeRow key={notice.id} notice={notice} source={source} isLinked/>}/>
+                <InfiniteList data={data} renderer={notice => <NoticeRow key={notice.id} notice={notice} source={source} isLinked isStacked={isStacked}/>}/>
             </NewsPostRows>
             <InfinitePagination hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} fetchNextPage={fetchNextPage}/>
         </>

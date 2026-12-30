@@ -4,7 +4,7 @@ import CenterTransferCard from "@/components/owner/CenterTransferCard";
 import SettingsHeader, {settingsTabs} from "@/components/owner/SettingsHeader";
 
 export const metadata = {
-    title: '설정',
+    title: '센터 관리',
 };
 
 // 대표 웹 설정의 요금 결제. 센터가 프로티에 내는 월 이용요금의 카드 등록, 결제, 해지, 결제 내역이다 (고객 답 12-14, 설계서 17 이용요금.md)

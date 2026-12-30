@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 
-// 기기(localStorage)에 남기는 최근 검색어 (06 화면별 API 22, 정해야할것 06-4). 트레이너 이름 검색(TrainerSearchSheet)과 두 앱의 소식 검색(NewsSearchSheet)이 저장 키만 달리 쓴다
+// 기기(localStorage)에 남기는 최근 검색어 (06 화면별 API 22, 정해야할것 06-4). 트레이너 이름 검색(TrainerSearchSheet)과 두 앱의 소식 검색(NewsSearchPanel)이 저장 키만 달리 쓴다
 // 검색한 말을 맨 앞에 두고, 같은 말이 있으면 그 자리에서 뺀다
 // storageKey: 저장 키, limit: 남겨 두는 수
 

@@ -8,26 +8,26 @@ import EmptyNotice from "@/components/app/EmptyNotice";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import Skeleton from "@/components/app/Skeleton";
-import HealthRecordSection from "@/components/trainer/HealthRecordSection";
+import HealthRecordLink from "@/components/trainer/HealthRecordLink";
 import CoachingMemoSheet from "@/components/trainer/CoachingMemoSheet";
 import NoCenterNotice from "@/components/trainer/NoCenterNotice";
 import TodayLessonCard from "@/components/trainer/TodayLessonCard";
-import UserStatusBadge from "@/components/trainer/UserStatusBadge";
 import {bodySmallClassName, captionClassName, cardClassName, primaryTextClassName, secondaryTextClassName} from "@/components/trainer/trainerClassNames";
 import useOpenTrainerConversation from "@/hooks/useOpenTrainerConversation";
 import useTrainerLessonsQuery from "@/hooks/useTrainerLessonsQuery";
 import useTrainerUserQuery from "@/hooks/useTrainerUserQuery";
 import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
-import {LessonStatus} from "@/enums/statuses";
+import {FormatUserStatus, LessonStatus} from "@/enums/statuses";
 import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
 import {formatLessonSummary, formatLessonTitle, formatMonthDay, getTotal, isNotFoundError} from "@/lib/util/utils";
 
 /*
- * 트레이너앱 회원 상세의 이름 줄, 오늘의 PT, 일지 작성과 메시지, 코칭 메모, PT 내역. Figma 회원정보_트레이너(1:11899), 다크(31:27573)
+ * 트레이너앱 회원 상세의 이름 줄, 오늘의 PT, 루틴 작성과 메시지, 코칭 메모, PT 내역. Figma 회원정보_트레이너(1:11899), 다크(31:27573)
  * 회원 상세: GET /api/trainer/users/{centerUser} (설계 11 화면별 API 54, useTrainerUserQuery)
- *   요약 '11번째' 와 상태 뱃지는 lesson_number 와 status. Figma 는 이용중 글자뿐이라 만료와 구분되지 않아서, 상태는 회원 목록과 같은 상태 뱃지로 회차 옆에 그린다 (사용자 지시 11-25, 12-01, 확정된 것 트레이너-14). 오늘의 PT 카드는 today_lesson 이 있을 때만 그린다
+ *   요약 '11번째 · 이용중' 은 lesson_number 와 status. 오늘의 PT 카드는 today_lesson 이 있을 때만 그린다
+ *   코칭 메모 제목 옆 '운동 시 주의사항' 은 회원이 동의한 건강정보 시트를 연다 (HealthRecordLink)
  *   코칭 메모는 coaching_memo 를 줄바꿈 그대로, '마지막 수정 5월 9일' 은 memo_updated_at 이다. [수정하기]는 코칭 메모 시트(CoachingMemoSheet)를 연다
- * PT 내역: GET /api/trainer/lessons?center_user_id={centerUser}&status=COMPLETED (설계 08). 카드 '11회차, 하체' 와 '5월 12일 / 총 6,840 kg'(journal.total_volume)
+ * PT 내역: GET /api/trainer/lessons?center_user_id={centerUser}&status=COMPLETED (설계 08). 카드 '11회차 · 하체' 와 '5월 12일 · 총 6,840 kg'(journal.total_volume)
  *   일지가 없는 지난 수업은 회차와 날짜만 쓴다. 카드는 그 수업의 수업일지 확인(/trainer/lessons/{id}/journal)으로 간다
  * 메시지는 그 회원과의 대화를 열고(없으면 만든다) 대화 상세로 간다 (useOpenTrainerConversation)
  * 담당 회원이 아니면 서버가 거절하고 그 문구가 알림으로 뜬다. 지금 센터가 없으면 부르지 않고 안내와 헬스장 추가하기 링크를 그린다 (NoCenterNotice)
@@ -54,21 +54,17 @@ const memoCardClassName = `mt-[7px] flex flex-col gap-[var(--prot-shared-itemspa
 const lessonCardClassName = `flex items-center justify-between gap-[12px] p-[13.667px] ${cardClassName}`;
 
 // PT 내역 카드 글자를 잇는 글자. 제목은 Figma 가운뎃점을 쉼표로 쓰고(연동-6), 둘째 줄은 무게의 천 단위 쉼표와 섞이지 않게 / 로 쓴다 (사용자 지시 12-07)
-const lessonTitleSeparator = ', ';
-const lessonSummarySeparator = ' / ';
+const lessonSeparator = ' · ';
 
 const completedLessonForm = (centerUserId) => ({center_user_id: centerUserId, status: LessonStatus.COMPLETED});
 
-// 받기 전 이름 줄, 일지 작성과 메시지 카드, 코칭 메모 카드 자리. 오늘의 PT 카드는 있을지 몰라서 그리지 않는다
+// 받기 전 이름 줄, 루틴 작성과 메시지 카드, 코칭 메모 카드 자리. 오늘의 PT 카드는 있을지 몰라서 그리지 않는다
 function TrainerUserDetailSkeleton() {
     return (
         <div aria-busy="true">
             <div className="mt-[29px] flex items-center gap-[8px]">
                 <Skeleton className="my-[4px] h-[18px] w-[64px] rounded-[4px]"/>
-                <span className="flex flex-none items-center gap-[6px]">
-                    <Skeleton className="my-[3px] h-[14px] w-[40px] rounded-[4px]"/>
-                    <Skeleton className="h-[24px] w-[46px] rounded-[var(--prot-shared-cornerradius-6,6px)]"/>
-                </span>
+                <Skeleton className="my-[3px] h-[14px] w-[92px] flex-none rounded-[4px]"/>
             </div>
             <div className="mt-[18px] grid grid-cols-2 gap-[8px]">
                 {[1, 2].map(key => (
@@ -128,10 +124,7 @@ export default function TrainerUserDetail({centerUserId}) {
             {/* 이름은 API 값이라 한 줄로 두고 길면 말줄임한다 */}
             <div className="mt-[29px] flex items-center gap-[8px]">
                 <p className={`min-w-0 truncate font-bold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>{trainerUser.center_user.name}</p>
-                <span className="flex flex-none items-center gap-[6px]">
-                    <span className={`font-normal whitespace-nowrap ${bodySmallClassName} ${secondaryTextClassName}`}>{`${trainerUser.lesson_number}번째`}</span>
-                    <UserStatusBadge status={trainerUser.status}/>
-                </span>
+                <span className={`flex-none font-normal whitespace-nowrap ${bodySmallClassName} ${secondaryTextClassName}`}>{`${trainerUser.lesson_number}번째 · ${FormatUserStatus[trainerUser.status]}`}</span>
             </div>
 
             {todayLesson !== null && <TodayLessonCard lesson={todayLesson} userName={trainerUser.center_user.name} centerUserId={centerUserId}/>}
@@ -141,7 +134,7 @@ export default function TrainerUserDetail({centerUserId}) {
                     <span className={actionIconClassName}>
                         <Img className="flex-none" src="/images/trainer-users/icon_pencil.svg" width={18} height={18} alt=""/>
                     </span>
-                    <span className={actionLabelClassName}>일지 작성</span>
+                    <span className={actionLabelClassName}>루틴 작성</span>
                 </Link>
                 {/* 대화로 옮겨 갈 때까지 다시 누르지 못하게 막는다 */}
                 <button type="button" disabled={openConversation.isPending || openConversation.isSuccess} onClick={() => openConversation.mutate(trainerUser.center_user_id)} className={actionCardClassName}>
@@ -155,7 +148,10 @@ export default function TrainerUserDetail({centerUserId}) {
             <Link href={`/trainer/users/${centerUserId}/direct-lesson`} className={`mt-[8px] flex h-[48px] items-center justify-center rounded-full bg-[var(--prot-color-brand-primary)] font-bold text-white dark:bg-[var(--prot-dark-brand-primary)] ${bodySmallClassName}`}>수업 직접 등록</Link>
 
             <section className="mt-[32px]">
-                <h2 className={`pt-[2px] ${sectionTitleClassName}`}>코칭 메모</h2>
+                <div className="flex items-center justify-between gap-[12px]">
+                    <h2 className={`pt-[2px] ${sectionTitleClassName}`}>코칭 메모</h2>
+                    <HealthRecordLink centerUserId={centerUserId} memberName={trainerUser.center_user.name}/>
+                </div>
                 <div className={memoCardClassName}>
                     {/* 메모는 줄바꿈을 살려 그대로 보여 주고, 띄어 쓰지 않은 긴 글자도 카드 안에서 줄을 바꾼다. 길게 눌러 선택할 수 있다 (AppFrame 은 글자 선택을 막는다) */}
                     {trainerUser.coaching_memo === null ? (
@@ -177,8 +173,6 @@ export default function TrainerUserDetail({centerUserId}) {
                 <CoachingMemoSheet isOpen={isMemoSheetOpen} onClose={() => setIsMemoSheetOpen(false)} centerUserId={centerUserId} memo={trainerUser.coaching_memo}/>
             </section>
 
-            <HealthRecordSection centerUserId={centerUserId} memberName={trainerUser.center_user.name}/>
-
             {/* Figma 코칭 메모 카드는 묶음 상자보다 7px 아래로 나와 있어서, 다음 묶음은 카드 아래 끝에서 25px 떨어져 있다 */}
             <section className="mt-[25px]">
                 <h2 className={`pt-[6px] ${sectionTitleClassName}`}>PT 내역(수업일지)</h2>
@@ -196,8 +190,8 @@ export default function TrainerUserDetail({centerUserId}) {
                                     {/* 회차와 날짜는 API 값이라 한 줄로 두고 길면 말줄임한다 */}
                                     <Link href={`/trainer/lessons/${lesson.id}/journal`} className={`cursor-pointer ${lessonCardClassName}`}>
                                         <span className="flex min-w-0 flex-col gap-[4px]">
-                                            <span className={`truncate font-bold ${bodySmallClassName} ${primaryTextClassName}`}>{formatLessonTitle(lesson, lessonTitleSeparator)}</span>
-                                            <span className={`truncate font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{formatLessonSummary(lesson, lessonSummarySeparator)}</span>
+                                            <span className={`truncate font-bold ${bodySmallClassName} ${primaryTextClassName}`}>{formatLessonTitle(lesson, lessonSeparator)}</span>
+                                            <span className={`truncate font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{formatLessonSummary(lesson, lessonSeparator)}</span>
                                         </span>
                                         <ThemeImg className="flex-none" src="/images/app-common/icon_chevron_right.svg" darkSrc="/images/app-common/icon_chevron_right_dark.svg" width={18} height={18} alt=""/>
                                     </Link>

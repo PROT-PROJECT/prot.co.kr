@@ -60,15 +60,18 @@ export function FlowRow({label, value, isAccent = false}) {
 }
 
 // 가운데 안내 모달 (Figma 의 '저장 실패', '철회 완료', '휴회 / 한도 소진' 판). cancelLabel 이 없으면 버튼 하나다
-export function StateModal({isOpen, onClose, title, children, cancelLabel = null, onCancel, confirmLabel, onConfirm}) {
+// isStacked: 트레이너앱 시안(2186:55382)은 주 버튼 아래에 글자 버튼을 둔다
+export function StateModal({isOpen, onClose, title, children, cancelLabel = null, onCancel, confirmLabel, onConfirm, isStacked = false}) {
     const titleId = useId();
+    const cancelClassName = isStacked ? 'w-full font-semibold text-[color:var(--prot-color-text-muted-contrast)] dark:text-[color:var(--prot-dark-text-secondary)]' : secondaryButtonClassName;
+    const cancelButton = cancelLabel && <button type="button" onClick={onCancel} className={`${modalButtonClassName} ${cancelClassName}`}>{cancelLabel}</button>;
+    const confirmButton = <button type="button" onClick={onConfirm} className={`w-full ${modalButtonClassName} ${modalPrimaryButtonClassName}`}>{confirmLabel}</button>;
 
     return (
         <CenterModal isOpen={isOpen} onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.65)]" labelledBy={titleId} panelClassName={stateModalPanelClassName}>
             <StateModalHeading titleId={titleId} title={title} gapClassName="gap-[8px]">{children}</StateModalHeading>
-            <div className={cancelLabel ? stateModalButtonRowClassName : 'w-full'}>
-                {cancelLabel && <button type="button" onClick={onCancel} className={`${modalButtonClassName} ${secondaryButtonClassName}`}>{cancelLabel}</button>}
-                <button type="button" onClick={onConfirm} className={`w-full ${modalButtonClassName} ${modalPrimaryButtonClassName}`}>{confirmLabel}</button>
+            <div className={cancelLabel && !isStacked ? stateModalButtonRowClassName : 'flex w-full flex-col'}>
+                {isStacked ? <>{confirmButton}{cancelButton}</> : <>{cancelButton}{confirmButton}</>}
             </div>
         </CenterModal>
     );

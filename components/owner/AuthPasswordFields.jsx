@@ -11,8 +11,8 @@ import Regex from "@/lib/util/regex";
 // 비밀번호 확인 칸은 다르게 넣었을 때 아래에 안내가 나오고 테두리가 오류 색이 된다. 안내가 나타날 때 아래 칸이 밀리지 않게 한 줄 자리를 늘 비워 둔다
 //   오류 색은 편의시설 추가 모달의 같은 이름과 같다 (ownerClassNames 의 errorBorderClassName, errorTextClassName)
 // 칸 사이 간격은 센터 가입 헬스장 정보(SignUpGymForm) 값이다 (칸 이름 위 11px, 안내 문구 아래 8.34px)
-// register, control: react-hook-form 의 값, label: 칸 이름 ('비밀번호', '새 비밀번호'). 확인 칸 이름은 뒤에 ' 확인' 을 붙인다
-export default function AuthPasswordFields({register, control, label}) {
+// register, control: react-hook-form 의 값, label: 칸 이름 ('비밀번호', '새 비밀번호'). 확인 칸 이름은 confirmLabel 이 없으면 뒤에 ' 확인' 을 붙인다
+export default function AuthPasswordFields({register, control, label, confirmLabel = `${label} 확인`}) {
     const fieldId = useId();
     const [password, passwordConfirm] = useWatch({control, name: ['password', 'passwordConfirm']});
     const isPasswordInvalid = password !== '' && !Regex.PASSWORD.test(password);
@@ -32,7 +32,7 @@ export default function AuthPasswordFields({register, control, label}) {
             />
             <p id={`${fieldId}-rule`} className={`mt-[2px] ${isPasswordInvalid ? authErrorClassName : authHintClassName}`}>영문 대소문자, 숫자, 특수문자 중 3가지를 섞어 8~16자로 입력해 주세요.</p>
 
-            <label htmlFor={`${fieldId}-confirm`} className={`mt-[8.34px] ${authLabelClassName}`}>{`${label} 확인`}</label>
+            <label htmlFor={`${fieldId}-confirm`} className={`mt-[8.34px] ${authLabelClassName}`}>{confirmLabel}</label>
             <input
                 id={`${fieldId}-confirm`}
                 type="password"

@@ -41,7 +41,7 @@ export default async function Page(props) {
             {/* Figma 는 탭바(아래 20px)보다 10px 위에 둔다. 탭바를 아래 29px 로 통일해서 같은 10px 간격이 되게 9px 올린다 (Figma 아래 92px → 101px) */}
             {/* 탭바 뒤 띠보다 위에 그려지게 탭바 다음에 둔다. 그림자는 이 화면 Figma 값(PROT/Elevation/Level 52, 15%)이다. 다크 시안은 그림자가 없고 + 가 회색이다 */}
             <div className={floatingButtonBarClassName}>
-                <Link href={routineFormHref} aria-label="회원 일지 작성" className={`drop-shadow-[0px_5.053px_6.316px_rgba(245,67,54,0.15)] ${floatingButtonClassName}`}>
+                <Link href={routineFormHref} aria-label="회원 루틴 작성" className={`drop-shadow-[0px_5.053px_6.316px_rgba(245,67,54,0.15)] ${floatingButtonClassName}`}>
                     <FloatingAddIcon/>
                 </Link>
             </div>

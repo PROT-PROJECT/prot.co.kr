@@ -11,7 +11,7 @@ import SettingsThemeModeCard from "@/components/owner/SettingsThemeModeCard";
 import SettingsTossPaymentsCard from "@/components/owner/SettingsTossPaymentsCard";
 
 export const metadata = {
-    title: '설정',
+    title: '센터 관리',
 };
 
 export default function Page() {

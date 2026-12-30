@@ -7,6 +7,7 @@ import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import blocksApi from "@/lib/api/blocksApi";
 import {getNextPageParam, getTotal} from "@/lib/util/utils";
+import {showConfirm} from "@/lib/util/dialog";
 
 // 회원앱 채팅 설정의 차단한 트레이너 목록 (GET /api/blocks). "트레이너 2명" 은 meta.total 이고 더보기가 없어 무한스크롤로 받는다
 // 차단 해제는 DELETE /api/blocks/{id} 이고, 성공하면 차단 목록과 대화(대화 머리줄의 차단 상태)를 다시 받는다
@@ -44,6 +45,16 @@ export default function UserBlockList() {
         ]),
     });
 
+    const unblock = async (block) => {
+        const isConfirmed = await showConfirm({
+            title: '차단을 해제할까요?',
+            description: `${block.trainer.name} 트레이너와 다시 메시지를 주고받을 수 있어요.`,
+            confirmLabel: '차단 해제',
+            cancelLabel: '취소',
+        });
+        if (isConfirmed) unblockMutation.mutate(block.id);
+    };
+
     if (isLoading) return <UserBlockListSkeleton/>;
 
     // 실패 문구는 axiosInstance 가 알림으로 띄운다
@@ -60,7 +71,7 @@ export default function UserBlockList() {
                         <li key={block.id} className={rowClassName}>
                             {/* 트레이너 이름은 API 값이라 길면 한 줄로 자른다 */}
                             <span className="min-w-0 truncate font-semibold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{block.trainer.name} 트레이너</span>
-                            <button type="button" onClick={() => unblockMutation.mutate(block.id)} disabled={unblockMutation.isPending} className={`relative cursor-pointer disabled:cursor-default touch-target ${unblockButtonClassName}`}>{unblockLabel}</button>
+                            <button type="button" onClick={() => unblock(block)} disabled={unblockMutation.isPending} className={`relative cursor-pointer disabled:cursor-default touch-target ${unblockButtonClassName}`}>{unblockLabel}</button>
                         </li>
                     )}/>
                 )}

@@ -18,7 +18,7 @@ import {rowMenuDividerClassName} from "@/components/owner/OwnerRowMenu";
 import {bodySmallClassName, captionClassName, primaryTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
 
 /*
- * 대표 웹 머리줄의 회원/트레이너 검색칸과 검색칸 아래에 펼치는 검색 결과 목록
+ * 대표 웹 머리줄의 회원·트레이너 검색칸과 검색칸 아래에 펼치는 검색 결과 목록
  * Figma 에는 검색칸(PROT / Search Kind=Search 7)만 있고 검색 결과 화면이 없어 기본안으로 만들었다 (사용자 지시 12-11, 정해야할것 대표-9)
  * 이름을 입력하고 0.3초 멈추면(SEARCH_DELAY) 회원과 트레이너를 이름으로 찾아 회원, 트레이너 묶음으로 5명씩 보여준다
  *   회원 관리, 트레이너 관리 표와 같은 API 와 이름 검색이다. 회원 GET /api/owner/center-users, 트레이너 GET /api/owner/center-trainers (word, per_page 5. 서버 word max 50)
@@ -155,8 +155,8 @@ export default function OwnerHeaderSearch() {
                     name="word"
                     autoComplete="off"
                     enterKeyHint="search"
-                    aria-label="회원/트레이너 검색"
-                    placeholder="회원/트레이너 검색"
+                    aria-label="회원·트레이너 검색"
+                    placeholder="회원·트레이너 검색"
                     maxLength={NAME_SEARCH_WORD_MAX_LENGTH}
                     value={keyword}
                     onChange={changeKeyword}
@@ -168,7 +168,7 @@ export default function OwnerHeaderSearch() {
 
             {isResultsOpen && (
                 // 목록을 눌러도 초점이 검색칸에 남게 누르기 전에 막는다 (OwnerSelect 와 같다)
-                <div ref={resultsRef} role="region" aria-label="회원/트레이너 검색 결과" onMouseDown={event => event.preventDefault()} onKeyDown={handleResultsKeyDown} className={resultsClassName}>
+                <div ref={resultsRef} role="region" aria-label="회원·트레이너 검색 결과" onMouseDown={event => event.preventDefault()} onKeyDown={handleResultsKeyDown} className={resultsClassName}>
                     {searchGroups.map((group, index) => (
                         <OwnerHeaderSearchGroup
                             key={group.key}

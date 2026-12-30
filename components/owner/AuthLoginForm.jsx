@@ -54,16 +54,20 @@ export default function AuthLoginForm() {
                 <label htmlFor={`${fieldId}-password`} className={`mt-[11px] ${authLabelClassName}`}>비밀번호</label>
                 <input id={`${fieldId}-password`} type="password" autoComplete="current-password" {...register('password')} className={`mt-[4.33px] ${authInputClassName}`}/>
 
-                <div className="mt-[12.34px] flex items-start gap-[12px]">
+                <div className="mt-[12.34px] flex flex-wrap items-start gap-x-[12px] gap-y-[8px]">
                     <label className="flex min-w-0 cursor-pointer items-start gap-[6px]">
                         <input type="checkbox" {...register('keepLogin')} className="peer sr-only"/>
                         <AuthCheckBox checked={keepLogin}/>
                         <span className={`font-semibold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>로그인 상태 유지</span>
                     </label>
-                    {/* 비밀번호 찾기(/owner/password-reset). Figma 에 화면이 없어 기존 대표 웹 부품으로 새로 만든 화면으로 간다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면") */}
-                    <Link href="/owner/password-reset" className={`ml-auto flex-none cursor-pointer font-bold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]`}>
-                        비밀번호 찾기
-                    </Link>
+                    {/* 비밀번호 찾기(/owner/password-reset). 로그인 화면 위에 Figma 17 의 창을 띄운다 */}
+                    <span className="ml-auto flex flex-wrap justify-end gap-x-[12px]">
+                        {/* 코드 찾기(Figma 17)는 서버에 없어 누를 수 없다 */}
+                        <button type="button" disabled className={`flex-none font-bold whitespace-nowrap opacity-40 ${bodySmallClassName} text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]`}>코드 찾기</button>
+                        <Link href="/owner/password-reset" className={`flex-none cursor-pointer font-bold whitespace-nowrap ${bodySmallClassName} text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]`}>
+                            비밀번호 찾기
+                        </Link>
+                    </span>
                 </div>
 
                 <button type="submit" disabled={!isFilled || signInMutation.isPending || isLeaving} className={`mt-[21.66px] ${authSubmitClassName}`}>로그인</button>

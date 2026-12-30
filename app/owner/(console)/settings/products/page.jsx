@@ -3,7 +3,7 @@ import SettingsMembershipCard from "@/components/owner/SettingsMembershipCard";
 import SettingsPtProductCard from "@/components/owner/SettingsPtProductCard";
 
 export const metadata = {
-    title: '설정',
+    title: '센터 관리',
 };
 
 // 대표 웹 설정 · 헬스장 상품. Figma 설정02_헬스장 상품(1:14822), 다크(31:37841) 1440x960 기준

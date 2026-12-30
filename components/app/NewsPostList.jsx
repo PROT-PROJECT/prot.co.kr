@@ -26,12 +26,12 @@ export function NewsPostRows({listClassName, children}) {
 }
 
 // 게시글을 받기 전 자리. rowCount 만큼 행 자리를 그린다. type: 글 종류가 정해진 목록(공지사항, 이벤트 탭, 전체 탭의 이벤트)이면 그 뱃지 크기로 그린다
-export function NewsPostRowsSkeleton({rowCount, listClassName, type}) {
+export function NewsPostRowsSkeleton({rowCount, listClassName, type, isStacked}) {
     return (
         <ul aria-busy="true" className={`${rowListClassName} ${listClassName}`}>
             {Array.from({length: rowCount}, (_, index) => (
                 <li key={index}>
-                    <PostRowSkeleton type={type}/>
+                    <PostRowSkeleton type={type} isStacked={isStacked}/>
                 </li>
             ))}
         </ul>

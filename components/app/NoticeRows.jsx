@@ -12,10 +12,10 @@ import {formatMonthDay} from "@/lib/util/utils";
 
 // 게시글 행. 날짜(5월 1일)는 게시 시각(published_at)이다
 // isLinked: 누르면 게시글 상세({source.newsHref}/{id})로 가는지 (회원앱 홈과 소식이 연결한다)
-export function NoticeRow({notice, isLinked, source = noticeSources.user}) {
+export function NoticeRow({notice, isLinked, source = noticeSources.user, isStacked = false}) {
     return (
         <li>
-            <PostRow post={{type: notice.type, title: notice.title, date: formatMonthDay(notice.published_at)}} href={isLinked ? `${source.newsHref}/${notice.id}` : undefined}/>
+            <PostRow post={{type: notice.type, title: notice.title, date: formatMonthDay(notice.published_at)}} href={isLinked ? `${source.newsHref}/${notice.id}` : undefined} isStacked={isStacked}/>
         </li>
     );
 }

@@ -2,9 +2,11 @@
 
 import {useId} from "react";
 import {useMutation} from "@tanstack/react-query";
+import {billingDialogPrimaryClassName} from "@/components/owner/BillingDialog";
 import {getLastUsedOn} from "@/components/owner/ownerBilling";
 import ownerCenterExportApi from "@/lib/api/owner/ownerCenterExportApi";
 import {SubscriptionStatus} from "@/enums/statuses";
+import {PROT_EMAIL} from "@/lib/util/constants";
 import {addDays, formatDate, formatMonthDayOrFullDate} from "@/lib/util/utils";
 import {bodySmallClassName, borderColorClassName, brandTextClassName, primaryTextClassName, secondaryTextClassName, settingsCardClassName, settingsCardTitleClassName, tableHeaderLabelClassName} from "@/components/owner/ownerClassNames";
 
@@ -12,8 +14,9 @@ import {bodySmallClassName, borderColorClassName, brandTextClassName, primaryTex
  * 해지 예정이거나 이용이 끝난 지점의 자료 내려받기. 이용 종료일부터 30일까지 받을 수 있다 (기간은 서버가 확인한다)
  * Figma 대표 계정 / 지점 이관·자료실 (2186-49235)의 자료실(안내 카드 + 자료 표) 틀이고, 요금 결제 화면의 이용요금 카드 아래에 둔다
  * 시안과 다른 것: 서버는 지금 자료를 CSV 로 만들어 기준일 칸이 없고, 서명한 계약서 PDF 는 없다
+ * 기간이 끝나면 구독 관리 / 자료 열람 만료의 값(이용 종료일, 자료 마감일, 고객센터 문의)을 보여준다
  */
-const AFTER_END_DAYS = 30;
+export const AFTER_END_DAYS = 30;
 
 // 종류, 파일 이름, 표의 자료 이름
 const types = [
@@ -58,18 +61,25 @@ export default function CenterExportCard({subscription, className = ''}) {
         <div className={`flex flex-col gap-[20px] ${className}`}>
             <section aria-labelledby={titleId} className={`p-[24px] ${settingsCardClassName}`}>
                 <h2 id={titleId} className={settingsCardTitleClassName}>
-                    {isExpired ? '자료를 받을 수 있는 기간이 끝났어요' : `${formatMonthDayOrFullDate(deadline)}까지 내려받을 수 있어요`}
+                    {isExpired ? '자료 열람 기간이 끝났어요' : `${formatMonthDayOrFullDate(deadline)}까지 내려받을 수 있어요`}
                 </h2>
                 <p className={`mt-[8px] break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>
                     {isExpired
-                        ? '이용 종료일부터 30일이 지나 자료를 받을 수 없어요.'
-                        : isEnded ? `마지막 이용일은 ${lastUsed}이에요. 이용 종료 후 30일 동안 조회와 내려받기만 할 수 있어요.` : `이용 종료일은 ${lastUsed}이에요. 종료한 뒤에도 30일 동안 받을 수 있어요.`}
+                        ? '자료 열람 및 다운로드 기간이 끝났어요.'
+                        : isEnded ? `마지막 이용일은 ${lastUsed}이에요. 이용 종료 후 30일 동안 자료를 내려받을 수 있어요.` : `이용 종료일은 ${lastUsed}이에요. 종료한 뒤에도 30일 동안 받을 수 있어요.`}
                 </p>
-                {isEnded && !isExpired && (
-                    <p className={`mt-[16px] flex items-center gap-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>
-                        <span className={`flex h-[26px] flex-none items-center rounded-[8px] bg-[var(--prot-color-brand-primary-alpha-8)] px-[10px] font-semibold ${brandTextClassName}`}>조회 전용</span>
-                        이 지점의 대표 권한으로 접속 중
-                    </p>
+                {isExpired && (
+                    <>
+                        <dl className={`mt-[16px] ${bodySmallClassName}`}>
+                            {[['이용 종료일', endedOn], ['자료 마감일', deadline]].map(([label, value]) => (
+                                <div key={label} className="flex min-h-[36px] items-center justify-between gap-[16px]">
+                                    <dt className={secondaryTextClassName}>{label}</dt>
+                                    <dd className={`font-bold tabular-nums ${primaryTextClassName}`}>{formatDate(value, '.')}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <a href={`mailto:${PROT_EMAIL}`} className={`mt-[14px] inline-flex ${billingDialogPrimaryClassName} !flex-none`}>고객센터 문의</a>
+                    </>
                 )}
             </section>
 

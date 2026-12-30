@@ -88,7 +88,7 @@ export function ReviewModal({pause, onClose, onDone}) {
             >
                 {preview && <Limits limits={preview.limits}/>}
                 <label className={modalFieldLabelClassName}>거절 사유 (필수)
-                    <input type="text" autoFocus maxLength={200} value={reason} onChange={event => setReason(event.target.value)} className={`px-[12px] ${modalInputClassName}`}/>
+                    <input type="text" autoFocus maxLength={200} value={reason} onChange={event => setReason(event.target.value)} className={`block px-[12px] ${modalInputClassName}`}/>
                 </label>
                 <PauseBox title="기존 만료일을 유지합니다">
                     <p>거절하면 이용권 기간과 PT 예약은 그대로예요.</p>
@@ -126,6 +126,8 @@ export function RegisterModal({centerUserId, memberName, onClose, onDone}) {
     const previewQuery = useQuery({
         queryKey: [...pausesQueryKey, 'preview', centerUserId, startedOn, endedOn],
         queryFn: async () => (await ownerMembershipPausesApi.preview(params)).data.data,
+        // 날짜를 바꾸면 새 미리보기가 올 때까지 등록을 막는다 (확인하지 않은 PT 예약이 취소되지 않게)
+        placeholderData: undefined,
         enabled: hasPeriod,
     });
     const preview = hasPeriod ? previewQuery.data : undefined;
@@ -150,12 +152,12 @@ export function RegisterModal({centerUserId, memberName, onClose, onDone}) {
             </>}
         >
             <div className="grid grid-cols-2 gap-[12px]">
-                <label className={modalFieldLabelClassName}>시작일<input type="date" value={startedOn} onChange={event => setStartedOn(event.target.value)} className={`px-[12px] ${modalInputClassName}`}/></label>
-                <label className={modalFieldLabelClassName}>종료일<input type="date" min={startedOn} value={endedOn} onChange={event => setEndedOn(event.target.value)} className={`px-[12px] ${modalInputClassName}`}/></label>
+                <label className={modalFieldLabelClassName}>시작일<input type="date" value={startedOn} onChange={event => setStartedOn(event.target.value)} className={`block px-[12px] ${modalInputClassName}`}/></label>
+                <label className={modalFieldLabelClassName}>종료일<input type="date" min={startedOn} value={endedOn} onChange={event => setEndedOn(event.target.value)} className={`block px-[12px] ${modalInputClassName}`}/></label>
             </div>
             {isRetro && (
                 <label className={modalFieldLabelClassName}>소급 등록 사유 (필수)
-                    <input type="text" maxLength={200} value={retroReason} onChange={event => setRetroReason(event.target.value)} className={`px-[12px] ${modalInputClassName}`}/>
+                    <input type="text" maxLength={200} value={retroReason} onChange={event => setRetroReason(event.target.value)} className={`block px-[12px] ${modalInputClassName}`}/>
                 </label>
             )}
             {preview && isHeld && <>
