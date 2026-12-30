@@ -10,16 +10,19 @@ import InfoCard from "@/components/app/InfoCard";
 import {ResultBadge} from "@/components/app/SignInResultModals";
 import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassName, labelClassName, secondaryButtonClassName} from "@/components/app/commonClassNames";
 import {modalButtonClassName, modalPrimaryButtonClassName, StateModalHeading, stateModalButtonRowClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
+import useAuth from "@/hooks/useAuth";
 import trainerUsersApi from "@/lib/api/trainerUsersApi";
+import {showAlert} from "@/lib/util/dialog";
 import {pushLeaveConfirm} from "@/lib/util/overlayStack";
 
 // 트레이너 추가의 코드 입력칸(5칸)과 트레이너 등록하기 버튼. Figma 트레이너 등록_회원(1:4343, 다크 31:22614)과 13 휴대폰 인증과 트레이너 연결 기준
 // 코드 입력칸은 트레이너앱 헬스장 추가 · 코드 입력과 같은 Figma 묶음이라 CodeInputGroup 이 그린다
-// 트레이너 등록하기는 5칸을 이어 붙여 트레이너 코드(trainer_code)로 등록한다 (POST /api/trainer-users). 소문자로 넣어도 서버가 대문자로 바꿔 찾는다
+// 트레이너 등록하기는 5칸을 이어 붙인 코드의 주인을 먼저 확인하고(GET /api/trainer-users/lookup, Figma '상대 확인', '센터 코드 입력'), [등록하기]로 등록한다 (POST /api/trainer-users). 소문자로 넣어도 서버가 대문자로 바꿔 찾는다
+// 확인 API 가 없는 서버(404, 405)에서는 확인 창 없이 바로 등록한다
 // 결과마다 Figma 상태 창을 띄운다. 서버는 403 문구로만 알려 주어 문구로 고른다
-//   Figma 의 등록 전 상대 확인, 센터 초대 코드, 다른 센터 코드 창은 서버가 구분해 주지 않아 만들지 않았다
+//   Figma 의 다른 센터 코드 창은 서버가 구분해 주지 않아 만들지 않았다
 // 5칸을 다 채우기 전에는 누를 수 없다 (퍼블리싱 결정 제출 버튼)
-// 5칸을 다 채우면 누르지 않아도 등록한다 (CodeInputGroup 의 onComplete, 사용자 지시 12-07)
+// 5칸을 다 채우면 누르지 않아도 코드를 확인한다 (CodeInputGroup 의 onComplete, 사용자 지시 12-07). 등록은 확인 창의 [등록하기]를 눌러야 한다
 
 const WRONG_CODE_MESSAGE = '트레이너 코드를 다시 확인해주세요.';
 const INACTIVE_TRAINER_MESSAGE = '이 헬스장에서 활동 중인 트레이너가 아닙니다.';
@@ -49,6 +52,7 @@ export default function TrainerCodeForm() {
     const codes = form.watch('codes');
     const queryClient = useQueryClient();
     const router = useRouter();
+    const {user: me} = useAuth();
     // 결과 창. 닫히는 동안에도 내용이 남게 열림 여부를 따로 둔다
     const [dialog, setDialog] = useState({kind: null, isOpen: false});
     // 나가기를 묻는 창이 떠 있으면 그 답을 받을 함수
@@ -61,6 +65,15 @@ export default function TrainerCodeForm() {
         shouldFocusFirstRef.current = false;
         form.setFocus('codes.0');
     }, [dialog.isOpen, form]);
+
+    const lookupMutation = useMutation({
+        mutationFn: (trainerCode) => trainerUsersApi.lookup(trainerCode, {
+            skipErrorPage: true,
+            skipNotFoundPage: true,
+            skipAlertMessages: [WRONG_CODE_MESSAGE, INACTIVE_TRAINER_MESSAGE],
+        }).then(response => response.data.data),
+        networkMode: 'always',
+    });
 
     const registerMutation = useMutation({
         // 결과는 이 화면의 창으로 알려서 알림과 오류 화면을 끈다
@@ -76,8 +89,29 @@ export default function TrainerCodeForm() {
         },
     });
 
-    // 실패 처리는 mutate 에 넘긴다. 화면을 나간 뒤에는 불리지 않아 다시 보내지 않는다
-    const sendCode = (trainerCode) => registerMutation.mutate(trainerCode, {onError: handleError});
+    // 결과 처리는 mutate 에 넘긴다. 화면을 나간 뒤에는 불리지 않아 다시 보내지 않는다
+    const register = (trainerCode) => registerMutation.mutate(trainerCode, {onError: handleError});
+    const sendCode = (trainerCode) => lookupMutation.mutate(trainerCode, {onSuccess: handleFound, onError: handleLookupError});
+
+    const handleFound = (found, submittedCode) => {
+        // 확인하는 동안 칸을 고쳤으면 지금 코드로 다시 확인한다
+        const latestCodes = form.getValues('codes');
+        if (latestCodes.join('') !== submittedCode) {
+            if (isCodeComplete(latestCodes)) sendCode(latestCodes.join(''));
+            return;
+        }
+        const kind = found.kind === 'CENTER' ? 'center' : found.registered ? 'registered' : 'confirm';
+        setDialog({kind, isOpen: true});
+    };
+
+    const handleLookupError = (error, submittedCode) => {
+        if (error.response?.status === 404 || error.response?.status === 405) return register(submittedCode);
+        if (!error.response || error.response.status >= 500) {
+            showAlert({title: '트레이너를 확인하지 못했어요', description: '연결 상태를 확인하고 다시 시도해 주세요.'});
+            return;
+        }
+        handleError(error, submittedCode);
+    };
 
     const handleError = (error, submittedCode) => {
         // 응답이 없거나 서버 오류면 등록됐는지 알 수 없다. 고친 코드가 있어도 다시 보내지 않는다
@@ -97,10 +131,10 @@ export default function TrainerCodeForm() {
     };
 
     // 성공한 뒤에도(isSuccess) 옮겨 갈 때까지 막는다. 다시 누르면 이미 등록한 트레이너라고 거절된다
-    const isRegistering = registerMutation.isPending || registerMutation.isSuccess;
+    const isRegistering = lookupMutation.isPending || registerMutation.isPending || registerMutation.isSuccess;
     const isDisabled = !isCodeComplete(codes) || isRegistering;
     // 틀린 코드 안내는 그 코드가 그대로 있는 동안만 보인다
-    const isWrongCode = registerMutation.error?.response?.data?.message === WRONG_CODE_MESSAGE && registerMutation.variables === codes.join('');
+    const isWrongCode = [lookupMutation, registerMutation].some(({error, variables}) => error?.response?.data?.message === WRONG_CODE_MESSAGE && variables === codes.join(''));
 
     // 보내는 중에는 묻지 않는다. 나가도 등록될 수 있고, 묻는 창이 결과 창과 겹친다
     const isLeaveGuarded = codes.some(code => code !== '') && !isRegistering;
@@ -114,7 +148,7 @@ export default function TrainerCodeForm() {
         setAnswerLeaveConfirm(null);
     };
 
-    // 트레이너 등록. 버튼과 5칸을 다 채웠을 때(onComplete, 이어 붙인 코드를 넘긴다)가 같이 쓴다. 보내는 중이거나 등록을 마쳤으면 다시 보내지 않는다
+    // 코드 확인. 버튼과 5칸을 다 채웠을 때(onComplete, 이어 붙인 코드를 넘긴다)가 같이 쓴다. 보내는 중이거나 등록을 마쳤으면 다시 보내지 않는다
     const registerTrainer = (trainerCode) => {
         if (isRegistering) return;
         sendCode(trainerCode);
@@ -136,6 +170,11 @@ export default function TrainerCodeForm() {
         form.reset(codeDefaultValues);
     };
     const trainerName = registerMutation.data?.data?.data?.trainer?.name;
+    const confirmRegister = () => {
+        if (isRegistering) return;
+        closeDialog();
+        register(lookupMutation.variables);
+    };
 
     return (
         <>
@@ -159,6 +198,12 @@ export default function TrainerCodeForm() {
 
             <TrainerCodeDialog isOpen={dialog.kind === 'done' && dialog.isOpen} onClose={goToMyTrainers} title="트레이너를 등록했어요" primary={{label: '마이 트레이너', onClick: goToMyTrainers}}>
                 이제 마이 트레이너에서 {trainerName} 선생님의<br/>수업 일정을 확인할 수 있어요.
+            </TrainerCodeDialog>
+            <TrainerCodeDialog isOpen={dialog.kind === 'confirm' && dialog.isOpen} onClose={closeDialog} title="이 트레이너를 등록할까요?" hasQuestionBadge secondary={{label: '코드 변경', onClick: changeCode}} primary={{label: '등록하기', onClick: confirmRegister}}>
+                {[`${lookupMutation.data?.trainer?.name} 트레이너`, me?.center?.name].filter(Boolean).join(' · ')}<br/>등록하면 마이 트레이너에 추가돼요.
+            </TrainerCodeDialog>
+            <TrainerCodeDialog isOpen={dialog.kind === 'center' && dialog.isOpen} onClose={closeDialog} title="트레이너 코드를 입력해 주세요" primary={{label: '다시 입력', onClick: changeCode}}>
+                센터 초대 코드가 입력됐어요.<br/>선생님에게 받은 개인 코드를 입력해 주세요.
             </TrainerCodeDialog>
             <TrainerCodeDialog isOpen={dialog.kind === 'registered' && dialog.isOpen} onClose={closeDialog} title="이미 등록된 트레이너예요" secondary={{label: '코드 변경', onClick: changeCode}} primary={{label: '내 트레이너', onClick: goToMyTrainers}}>
                 내 트레이너 목록에서<br/>담당 트레이너를 확인할 수 있어요.
