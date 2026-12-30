@@ -10,6 +10,8 @@ import {invalidateOwnerCenterUsers} from "@/hooks/useOwnerCenterUserSummaryQuery
 import useOwnerPtProductsQuery from "@/hooks/useOwnerPtProductsQuery";
 import {CenterTrainerStatus} from "@/enums/statuses";
 import {FormatPaymentMethod, PaymentMethod} from "@/enums/types";
+import {showConfirm} from "@/lib/util/dialog";
+import {daysLabel} from "@/lib/util/pause";
 import {formatNullableContact, formatWon} from "@/lib/util/utils";
 import {
     bodySmallClassName,
@@ -29,20 +31,41 @@ import {
 } from "@/components/owner/ownerClassNames";
 
 // 현장 결제 등록. Figma 25 / 현장 결제와 전자계약 (2186-41865)의 회원 검색 → 새 이용권 판매 → 완료 순서다. POST /api/owner/center-users/{id}/pt-sales
-// 시안에 있어도 서버에 없는 것은 그리지 않았다: 기존 이용권 수납(미수납), 회원권 판매, 이용 시작일·만료일 고르기, 동시 휴회, 전자계약·서명
+// 서버에 없는 것은 시안 자리에 비활성으로 두고 값은 '-' 다: 기존 이용권 수납(미수납), 이용 시작일·만료일 고르기, 전자계약·서명
+// 회원권 판매는 이 창이 쓰는 API 에 없어 비활성이다. 시안의 '서명을 마치면 이용할 수 있어요' 안내는 사실이 아니라 두지 않는다
 
 const trainerListParams = {status: CenterTrainerStatus.ACTIVE, per_page: 100};
 const methodOptions = [PaymentMethod.CASH, PaymentMethod.CARD, PaymentMethod.TRANSFER].map(method => ({value: method, label: FormatPaymentMethod[method]}));
 const selectClassName = `${modalInputClassName} flex items-center justify-between px-[14px] text-left`;
 const sectionClassName = 'rounded-[18px] bg-[rgba(15,23,42,0.03)] px-[20px] py-[14px] dark:bg-[rgba(255,255,255,0.04)]';
+const choiceClassName = `h-[44px] rounded-[14px] border font-bold break-keep ${bodySmallClassName}`;
 
-function Field({id, label, value, options, onChange}) {
+// 둘 중 지금 되는 쪽만 골라진 채로 둔다. choices: [글자, 되는지]
+function OnlyChoice({label, choices}) {
+    return (
+        <div role="group" aria-label={label}>
+            <span className={modalFieldLabelClassName}>{label}</span>
+            <div className="mt-[4px] grid grid-cols-2 gap-[8px]">
+                {choices.map(([text, isAvailable]) => (
+                    <button key={text} type="button" aria-pressed={isAvailable} disabled={!isAvailable} className={`${choiceClassName} ${isAvailable ? 'border-transparent bg-[var(--prot-color-brand-primary)] text-white' : `border-[var(--prot-color-supporting-0f172a-alpha-13)] opacity-40 dark:border-[var(--prot-dark-border-control)] ${primaryTextClassName}`}`}>{text}</button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+// 상품의 휴회 조건 (null 인 칸은 제한 없음, 조건이 없으면 휴회할 수 없다)
+const pauseRuleLabel = rule => (rule?.is_allowed === 1
+    ? `${rule.count === null ? '횟수 제한 없음' : `${rule.count}회`} / 최대 ${daysLabel(rule.max_days)} / 누적 ${daysLabel(rule.total_days)}`
+    : '휴회 불가');
+
+function Field({id, label, value, options, onChange, actionLabel = '선택'}) {
     return (
         <div className="min-w-0">
             <label htmlFor={id} className={modalFieldLabelClassName}>{label}</label>
             <OwnerSelect id={id} label={label} value={value} options={options} emptyOptionLabel={null} onChange={onChange} className={selectClassName}>
                 <span className="min-w-0 truncate">{options.find(option => option.value === value)?.label ?? ''}</span>
-                <span className={`flex-none ${secondaryTextClassName}`}>선택</span>
+                <span className={`flex-none ${secondaryTextClassName}`}>{actionLabel}</span>
             </OwnerSelect>
         </div>
     );
@@ -97,7 +120,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
     const product = products.find(item => String(item.id) === productId);
 
     const saveMutation = useMutation({
-        mutationFn: () => ownerCenterUsersApi.sellPt(member.id, {pt_product_id: Number(productId), seller_trainer_id: Number(sellerId), method}),
+        mutationFn: ({memberId, values}) => ownerCenterUsersApi.sellPt(memberId, values),
         onSuccess: () => Promise.all([
             invalidateOwnerCenterUsers(queryClient),
             queryClient.invalidateQueries({queryKey: ['owner', 'payments']}),
@@ -123,6 +146,17 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
         if (!saveMutation.isPending) onClose();
     };
 
+    const confirmSale = async () => {
+        const request = {memberId: member.id, values: {pt_product_id: Number(productId), seller_trainer_id: Number(sellerId), method}};
+        const isConfirmed = await showConfirm({
+            title: '이 내역으로 결제를 등록할까요?',
+            description: `${member.name} 회원 · ${product.name} · ${formatWon(product.price)} · ${FormatPaymentMethod[method]}`,
+            confirmLabel: '결제 등록',
+        });
+
+        if (isConfirmed) saveMutation.mutate(request);
+    };
+
     const memberLabel = member === null ? '' : `${member.name} · ${formatNullableContact(member.contact)}`;
     const title = sold !== null ? '결제가 완료됐습니다' : isSaleStep ? '새 이용권 판매' : '현장 결제 등록';
     const description = sold !== null ? `${member?.name} 회원의 ${sold.product_name} 이용권을 발급했습니다.`
@@ -141,7 +175,8 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                     <Card title={sold.product_name} rows={[
                         ['결제 상태', '결제 완료'],
                         ['결제 금액', formatWon(sold.amount)],
-                        ['결제 방식', FormatPaymentMethod[method]],
+                        ['계약 상태', '-'],
+                        ['이용 상태', '-'],
                     ]}/>
                 )}
 
@@ -182,9 +217,23 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                     </div>
                 )}
 
+                {sold === null && !isSaleStep && member !== null && <OnlyChoice label="등록 유형" choices={[['기존 이용권에 결제 기록', false], ['새 이용권 판매', true]]}/>}
+
                 {sold === null && isSaleStep && (
                     <>
-                        <Field id={`${fieldId}-product`} label="PT 상품" value={productId} options={productOptions} onChange={setProductId}/>
+                        <OnlyChoice label="이용권 종류" choices={[['회원권', false], ['PT', true]]}/>
+                        <Field id={`${fieldId}-product`} label="상품" value={productId} options={productOptions} onChange={setProductId} actionLabel="상품 선택"/>
+                        <div className="grid grid-cols-2 gap-[11px]">
+                            {['이용 시작일', '만료일'].map(label => (
+                                <div key={label} className="min-w-0">
+                                    <span className={modalFieldLabelClassName}>{label}</span>
+                                    <button type="button" disabled aria-label={`${label} 변경`} className={`${selectClassName} opacity-60`}>
+                                        <span>-</span>
+                                        <span className={secondaryTextClassName}>변경</span>
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
                         <div className="grid grid-cols-2 gap-[11px]">
                             <Field id={`${fieldId}-method`} label="결제 방식" value={method} options={methodOptions} onChange={setMethod}/>
                             <Field id={`${fieldId}-seller`} label="판매 담당자" value={sellerId} options={trainerOptions} onChange={setSellerId}/>
@@ -194,6 +243,8 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                                 ['판매 금액', formatWon(product.price), true],
                                 ['수업', `${product.lesson_count}회 × ${formatWon(Math.round(product.price / product.lesson_count))}`],
                                 ['담당 트레이너', product.trainer.name],
+                                ['동시 휴회', pauseRuleLabel(product.pause_rule)],
+                                ['현장 전자계약', '-'],
                             ]}/>
                         )}
                     </>
@@ -201,7 +252,12 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
             </div>
 
             <div className={modalFooterClassName}>
-                {sold !== null && <button type="button" onClick={onClose} className={modalSaveButtonClassName}>내역 보기</button>}
+                {sold !== null && (
+                    <>
+                        <button type="button" onClick={onClose} className={`${modalCancelButtonClassName} !w-auto px-[18px]`}>내역 보기</button>
+                        <button type="button" disabled className={modalSaveButtonClassName}>서명 요청</button>
+                    </>
+                )}
                 {sold === null && !isSaleStep && (
                     <>
                         <button type="button" onClick={onClose} className={modalCancelButtonClassName}>취소</button>
@@ -211,7 +267,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                 {sold === null && isSaleStep && (
                     <>
                         <button type="button" onClick={() => setIsSaleStep(false)} disabled={saveMutation.isPending} className={`${modalCancelButtonClassName} disabled:cursor-default`}>이전</button>
-                        <button type="button" onClick={() => saveMutation.mutate()} disabled={!canSave} className={modalSaveButtonClassName}>결제 등록</button>
+                        <button type="button" onClick={confirmSale} disabled={!canSave} className={modalSaveButtonClassName}>판매 내역 확인</button>
                     </>
                 )}
             </div>
