@@ -28,6 +28,8 @@ export default function SatisfactionInboxModal({isOpen, onClose, trainers, initi
         queryFn: () => ownerCenterTrainersApi.satisfactionResponses(selectedId, {skipAlert: true, skipErrorPage: true}).then(res => res.data.data),
         enabled: isOpen && selectedId !== undefined,
         staleTime: 0,
+        // 앞 트레이너의 의견을 새 이름 아래 보이지 않는다
+        placeholderData: undefined,
     });
     const rows = data?.filter(filters.find(filter => filter.key === filterKey).match);
 

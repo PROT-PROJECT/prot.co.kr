@@ -41,6 +41,7 @@ export default function TrainerDetailPanel({isOpen, onClose, centerTrainer, onOp
         queryKey: ['owner', 'center-trainers', id, 'detail'],
         queryFn: () => ownerCenterTrainersApi.show(id).then(response => response.data.data),
         enabled: isOpen && id !== null,
+        placeholderData: undefined,
     });
     // 만족도 창과 같은 값을 쓴다. 응답이 없는 퇴사 트레이너는 목록에 없어 0명이다
     const satisfactionQuery = useQuery({

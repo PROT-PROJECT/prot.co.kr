@@ -12,10 +12,10 @@ import {formatKoreanDate, formatReceivedTime, getNextPageParam} from "@/lib/util
 // 대표 알림 내역 표 (Figma '통합 알림 / 전체 내역' 2186:64057)
 const rowClassName = `grid min-w-[760px] grid-cols-[0.8fr_0.8fr_3fr_0.8fr_0.7fr_0.9fr] items-center gap-[8px] px-[12px] text-center ${borderColorClassName}`;
 const buttonClassName = `cursor-pointer rounded-[10px] border font-bold disabled:cursor-default disabled:opacity-40 ${borderColorClassName} ${captionClassName}`;
-// 시안은 '이름 / 내용' 순이다. 내용(message)에 이름이 오는 종류는 앞에 두고, 센터 이름이 오는 종류는 제목만 둔다
-const getContent = ({type, title, message}) => {
+// 시안은 '이름 / 내용' 순이다. 내용(message)에 이름이 오는 종류는 앞에 두고, 센터 이름이 오는 종류는 지금 센터면 제목만 둔다
+const getContent = ({type, title, message, center_id: centerId}, currentCenterId) => {
     if (['OWNER_INQUIRY_RECEIVED', 'OWNER_CONSULTATION_REQUESTED', 'OWNER_LESSON_DISPUTED', 'OWNER_COUPON_USED'].includes(type)) return `${message} / ${title}`;
-    if (['OWNER_NOTICE_PUBLISHED', 'OWNER_SUBSCRIPTION_PAID'].includes(type)) return title;
+    if (['OWNER_NOTICE_PUBLISHED', 'OWNER_SUBSCRIPTION_PAID'].includes(type) && (centerId === null || centerId === currentCenterId)) return title;
 
     return `${title} / ${message}`;
 };
@@ -71,7 +71,7 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
                         <div role="row" key={notification.id} className={`${rowClassName} min-h-[56px] border-t py-[10px]`}>
                             <span role="cell" className={secondaryTextClassName}>{notification.read_at === null ? '읽지 않음' : '읽음'}</span>
                             <span role="cell" className={secondaryTextClassName}>{typeLabels[notification.type]}</span>
-                            <span role="cell" className="font-bold wrap-anywhere">{getContent(notification)}</span>
+                            <span role="cell" className="font-bold wrap-anywhere">{getContent(notification, center?.id)}</span>
                             <span role="cell" className={notification.handle_status === 'TODO' ? 'font-bold text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]' : secondaryTextClassName}>{getStatusLabel(notification)}</span>
                             <span role="cell" className={secondaryTextClassName}>{formatReceivedTime(notification.created_at)}</span>
                             <span role="cell">

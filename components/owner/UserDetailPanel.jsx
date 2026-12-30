@@ -16,6 +16,7 @@ import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextC
 import ownerMembershipPausesApi from "@/lib/api/owner/ownerMembershipPausesApi";
 import {EMPTY_CELL_LABEL} from "@/lib/util/constants";
 import {countLabel, daysLabel, todayText} from "@/lib/util/pause";
+import {showAlert} from "@/lib/util/dialog";
 import {formatDate, formatLastVisit} from "@/lib/util/utils";
 
 // 회원 관리의 회원 상세 패널. Figma 28 / 회원과 문의 관리의 회원 상세 / 이용권과 출석 (2186-59324) 틀이다
@@ -52,14 +53,20 @@ export default function UserDetailPanel({isOpen, onClose, centerUser, onOpenMess
     const limitsQuery = useQuery({
         queryKey: ['owner', 'membership-pauses', 'preview', centerUser?.id, 'limits'],
         queryFn: () => ownerMembershipPausesApi.preview({center_user_id: centerUser.id, started_on: todayText(), ended_on: todayText()}, {skipAlert: true, skipErrorPage: true}).then(response => response.data.data.limits),
-        enabled: isOpen && (membership !== null || ptTicket !== null),
+        // 남은 회차를 모두 예약한 PT 는 목록에 이용권이 없어도 휴회할 수 있어 회원만 있으면 묻는다
+        enabled: isOpen && centerUser !== null,
+        // 앞 회원 값을 붙이지 않는다
+        placeholderData: undefined,
     });
     const limits = limitsQuery.data ?? [];
 
-    const refreshPause = () => {
+    // 상세의 만료일과 상태는 열 때 받은 행이라, 등록하면 닫고 새로 받은 목록을 보여 준다
+    const finishPause = () => {
         queryClient.invalidateQueries({queryKey: ['owner', 'membership-pauses']});
         queryClient.invalidateQueries({queryKey: ['owner', 'notifications']});
         invalidateOwnerCenterUsers(queryClient);
+        onClose();
+        showAlert({title: '휴회를 등록했어요'});
     };
 
     return (
@@ -95,7 +102,7 @@ export default function UserDetailPanel({isOpen, onClose, centerUser, onOpenMess
                                 {ptTicket !== null && <Row label={ptTicket.name} value={`${ptTicket.remaining_count}회 남음`}/>}
                                 {limits.length === 0 && <Row label="휴회 가능 한도" value={EMPTY_CELL_LABEL}/>}
                                 {limits.map(limit => (
-                                    <Row key={`${limit.kind}-${limit.id}`} label={limits.length === 1 ? '휴회 가능 한도' : `휴회 가능 한도 (${limit.name})`} value={limit.is_allowed === 1 ? `${countLabel(limit)} / ${daysLabel(limit.remaining_days)}` : '휴회 불가'}/>
+                                    <Row key={`${limit.kind}-${limit.id}`} label={limits.length === 1 ? '휴회 가능 한도' : `휴회 가능 한도 (${limit.name})`} value={limit.is_allowed === 1 ? `${countLabel(limit)} / ${limit.remaining_days === null && limit.max_days !== null ? `1회 최대 ${limit.max_days}일` : daysLabel(limit.remaining_days)}` : '휴회 불가'}/>
                                 ))}
                             </dl>
                             <button type="button" aria-haspopup="dialog" onClick={() => setIsPauseOpen(true)} className={secondaryButtonClassName}>휴회 직접 등록</button>
@@ -114,7 +121,7 @@ export default function UserDetailPanel({isOpen, onClose, centerUser, onOpenMess
                 )}
             </div>
         </SidePanel>
-        {isPauseOpen && centerUser !== null && <RegisterModal centerUserId={centerUser.id} memberName={centerUser.name} onClose={() => setIsPauseOpen(false)} onDone={refreshPause}/>}
+        {isPauseOpen && centerUser !== null && <RegisterModal centerUserId={centerUser.id} memberName={centerUser.name} onClose={() => setIsPauseOpen(false)} onDone={finishPause}/>}
         {centerUser !== null && <UserJournalPanels isOpen={isOpen && isJournalOpen} onClose={() => setIsJournalOpen(false)} centerUser={centerUser} onOpenMessage={onOpenMessage}/>}
         </>
     );

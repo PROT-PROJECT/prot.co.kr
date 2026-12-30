@@ -126,6 +126,8 @@ export function RegisterModal({centerUserId, memberName, onClose, onDone}) {
     const previewQuery = useQuery({
         queryKey: [...pausesQueryKey, 'preview', centerUserId, startedOn, endedOn],
         queryFn: async () => (await ownerMembershipPausesApi.preview(params)).data.data,
+        // 날짜를 바꾸면 새 미리보기가 올 때까지 등록을 막는다 (확인하지 않은 PT 예약이 취소되지 않게)
+        placeholderData: undefined,
         enabled: hasPeriod,
     });
     const preview = hasPeriod ? previewQuery.data : undefined;
