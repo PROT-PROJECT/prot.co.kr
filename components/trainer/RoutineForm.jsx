@@ -261,6 +261,10 @@ function RoutineFormFields({centerUserId}) {
                                 />
                                 {targetMinutes !== '' && <span className={`font-medium ${bodySmallClassName} ${primaryTextClassName}`}>분</span>}
                             </span>
+                            {/* 시안에 없는 안내. 나머지를 다 채웠는데 저장 버튼이 꺼져 있으면 이유를 알린다 */}
+                            {Boolean(title.trim() && bodyPart && difficulty) && !(Number(targetMinutes) > 0) && (
+                                <p role="status" className="mt-[4px] font-medium text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-brand-primary)]">목표 시간을 입력하면 저장할 수 있어요</p>
+                            )}
                         </div>
                     </div>
                 </section>
