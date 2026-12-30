@@ -91,7 +91,7 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
                 <CenterModal isOpen onClose={() => setIsDeletedOpen(false)} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={`${titleId}-deleted`} panelClassName="max-w-[562px] rounded-[24px] bg-[var(--prot-color-surface-default)] p-[26px] dark:bg-[var(--prot-dark-background-main)]">
                     <p id={`${titleId}-deleted`} className={`font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>이미 삭제된 내역입니다</p>
                     <p className={`mt-[6px] ${bodySmallClassName} ${secondaryTextClassName}`}>이 알림에 연결된 내용을 더 이상 볼 수 없습니다.</p>
-                    <button type="button" onClick={() => setIsDeletedOpen(false)} className={`mt-[16px] ${primaryButtonClassName} ${bodySmallClassName}`}>알림 목록으로</button>
+                    <div className={`mt-[20px] border-t pt-[20px] ${borderColorClassName}`}><button type="button" onClick={() => setIsDeletedOpen(false)} className={`${primaryButtonClassName} ${bodySmallClassName}`}>알림 목록으로</button></div>
                 </CenterModal>
             )}
         </CenterModal>
