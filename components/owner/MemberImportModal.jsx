@@ -119,7 +119,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
     const memberCount = shown ? new Set(shown.data.rows.filter(row => row.status === 'NEW').map(row => normalizeContact(shown.file.rows[row.row - 1].contact))).size : 0;
     // 결과 화면에는 안내할 것이 있는 줄만 남긴다: 건너뛰거나 고쳐야 하는 줄, 등록은 했지만 서버가 안내 문구를 붙인 줄(PT 정산 금액 0원 등)
     const noticeRows = rows.filter(row => row.status !== 'NEW' || row.message);
-    const panelWidthClassName = shown !== null && (!isSaved || noticeRows.length > 0) ? '!max-w-[760px]' : '!max-w-[520px]';
+    const panelWidthClassName = shown !== null && (!isSaved || noticeRows.length > 0) ? '!max-w-[760px]' : shown === null && header === null ? '!max-w-[640px]' : '!max-w-[520px]';
 
     return (
         <CenterModal isOpen={isOpen} onClose={close} dimClassName="bg-[rgba(0,0,0,0.45)]" panelClassName={`${panelWidthClassName} rounded-[18px] ${surfaceClassName}`} sidePaddingClassName="px-[24px] !max-w-none" labelledBy={titleId}>
@@ -129,14 +129,26 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
                 <div className="flex flex-col gap-[20px] px-[24px] py-[20px]">
                     <section>
                         <h3 className={sectionLabelClassName}>등록 방식</h3>
-                        <div className="mt-[8px] flex items-start gap-[10px] rounded-[12px] border border-[var(--prot-color-brand-primary)] bg-[rgba(245,67,54,0.05)] p-[14px] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[rgba(245,67,54,0.1)]">
-                            <span aria-hidden="true" className="mt-[2px] flex size-[16px] flex-none items-center justify-center rounded-full border border-[var(--prot-color-brand-primary)] dark:border-[var(--prot-dark-brand-primary)]">
-                                <span className="size-[8px] rounded-full bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]"/>
-                            </span>
-                            <p className={`min-w-0 break-keep ${captionClassName} ${secondaryTextClassName}`}>
-                                <strong className={`block ${bodySmallClassName} ${primaryTextClassName}`}>기존 회원 옮기기</strong>
-                                이용 기간과 잔여 횟수를 유지하고 이번 달 매출에서 제외합니다.
-                            </p>
+                        <div className={`mt-[8px] grid gap-[10px] ${header === null ? 'grid-cols-2' : ''}`}>
+                            <div className="flex items-start gap-[10px] rounded-[12px] border border-[var(--prot-color-brand-primary)] bg-[rgba(245,67,54,0.05)] p-[14px] dark:border-[var(--prot-dark-brand-primary)] dark:bg-[rgba(245,67,54,0.1)]">
+                                <span aria-hidden="true" className="mt-[2px] flex size-[16px] flex-none items-center justify-center rounded-full border border-[var(--prot-color-brand-primary)] dark:border-[var(--prot-dark-brand-primary)]">
+                                    <span className="size-[8px] rounded-full bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]"/>
+                                </span>
+                                <p className={`min-w-0 break-keep ${captionClassName} ${secondaryTextClassName}`}>
+                                    <strong className={`block ${bodySmallClassName} ${primaryTextClassName}`}>기존 회원 옮기기</strong>
+                                    이용 기간과 잔여 횟수를 유지하고 이번 달 매출에서 제외합니다.
+                                </p>
+                            </div>
+                            {/* 새 회원 등록(Figma 엑셀 일괄 등록)은 서버에 없어 자리만 둔다 */}
+                            {header === null && (
+                                <div aria-disabled="true" className={`flex items-start gap-[10px] rounded-[12px] border p-[14px] opacity-50 ${borderColorClassName}`}>
+                                    <span aria-hidden="true" className={`mt-[2px] size-[16px] flex-none rounded-full border ${borderColorClassName}`}/>
+                                    <p className={`min-w-0 break-keep ${captionClassName} ${secondaryTextClassName}`}>
+                                        <strong className={`block ${bodySmallClassName} ${primaryTextClassName}`}>새 회원 등록</strong>
+                                        오늘 결제한 것으로 등록하고 오늘 매출에 포함합니다.
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     </section>
 
@@ -163,7 +175,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
                                         <strong className={`block ${bodySmallClassName} ${primaryTextClassName}`}>{shownFile.fileName}</strong>
                                         파일을 불러왔어요. 미리보기에서 내용을 확인해 주세요.
                                     </>
-                                ) : '엑셀 내용을 여기에 끌어다 놓거나 파일을 선택해 주세요. (.xlsx, .csv)'}
+                                ) : '엑셀 파일을 여기에 끌어 놓으세요 (.xlsx, .csv)'}
                             </p>
                             <label className={`${lineButtonClassName} focus-within:outline-2 ${scopeKey ? '' : 'pointer-events-none opacity-50'}`}>
                                 {shownFile ? '파일 변경' : '파일 선택'}
@@ -179,6 +191,9 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
                             이름, 휴대폰 번호, 시작일(2026-01-31)은 꼭 적어 주세요. 회원권은 남은 이용일을, PT 는 트레이너 휴대폰 번호와 남은 횟수를 같이 적어 주세요.
                             결제·매출에는 잡히지 않으니 새로 결제한 회원은 &lsquo;회원 추가&rsquo;로 등록해 주세요.
                         </p>
+                        {header === null && (
+                            <p className={`mt-[10px] rounded-[10px] bg-[rgba(15,23,42,0.03)] px-[12px] py-[10px] break-keep dark:bg-[rgba(255,255,255,0.04)] ${captionClassName} ${secondaryTextClassName}`}>ⓘ 파일을 올리기 전에 센터의 상품과 담당 트레이너를 먼저 등록해 주세요.</p>
+                        )}
                     </section>
                 </div>
             )}
@@ -211,7 +226,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
 
             <div className={`flex flex-wrap items-center justify-between gap-[10px] border-t-[0.571px] px-[24px] py-[14px] ${borderColorClassName}`}>
                 <p className={`min-w-0 break-keep font-semibold ${captionClassName} ${shown && !isSaved ? primaryTextClassName : secondaryTextClassName}`}>
-                    {shown === null && '미리보기 단계에서는 등록되지 않습니다.'}
+                    {shown === null && '미리보기 단계에서는 저장되지 않습니다.'}
                     {shown !== null && !isSaved && `등록 가능 ${counts.new}건 · 회원 ${memberCount}명 · 제외 ${counts.skip + counts.error}건`}
                 </p>
                 <div className="ml-auto flex gap-[6px]">
