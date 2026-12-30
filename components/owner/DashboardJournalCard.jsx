@@ -67,7 +67,7 @@ export default function DashboardJournalCard() {
                 isOpen={isJournalOpen}
                 onClose={() => setIsJournalOpen(false)}
                 lessonId={selectedLessonId}
-                onMember={() => router.push('/owner/users')}
+                onMember={lesson => router.push(`/owner/users?word=${encodeURIComponent(lesson.center_user.name)}`)}
             />
         </>
     );

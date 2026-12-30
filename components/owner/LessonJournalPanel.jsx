@@ -23,14 +23,14 @@ export default function LessonJournalPanel({isOpen, onClose, lessonId, onMember 
     }, [isOpen, isError, onClose]);
     const isLoaded = lesson !== undefined && !isPlaceholderData;
     const journal = isLoaded && lesson.journal?.written_at ? lesson.journal : null;
-    const exerciseLines = journal?.exercises.filter(exercise => exercise.best_set).map(exercise => `${exercise.exercise.name} · ${formatWorkoutWeight(exercise.best_set.weight)} × ${exercise.best_set.reps}회 × ${exercise.sets.length}세트`).join('\n');
-    const totalVolume = journal?.exercises.flatMap(exercise => exercise.sets).reduce((sum, set) => sum + set.weight * set.reps, 0);
+    const exerciseLines = journal?.exercises.filter(exercise => exercise.best_set).map(exercise => `${exercise.exercise.name} · ${formatWorkoutWeight(exercise.best_set.weight)} × ${exercise.best_set.reps}회 × ${exercise.sets?.length ?? 0}세트`).join('\n');
+    const totalVolume = journal?.exercises.flatMap(exercise => exercise.sets ?? []).reduce((sum, set) => sum + set.weight * set.reps, 0);
     const summary = journal === null
         ? '아직 작성되지 않은 수업일지예요'
         : [formatMonthDay(lesson.scheduled_started_at), journal.body_part && FormatBodyPart[journal.body_part], totalVolume > 0 && `총 ${formatNumber(totalVolume)}kg`].filter(Boolean).join(' · ');
 
     return (
-        <ConfirmModal isOpen={isOpen && isLoaded} onClose={onClose} title={isLoaded ? `${lesson.center_user.name} 회원 · ${lesson.round}회차` : ''} description={isLoaded ? summary : null} cancelLabel={null} confirmLabel="회원 상세로" onConfirm={onMember}>
+        <ConfirmModal isOpen={isOpen && isLoaded} onClose={onClose} title={isLoaded ? `${lesson.center_user.name} 회원 · ${lesson.round}회차` : ''} description={isLoaded ? summary : null} cancelLabel={null} confirmLabel="회원 상세로" onConfirm={() => onMember(lesson)}>
             {detailBox(exerciseLines)}
         </ConfirmModal>
     );
