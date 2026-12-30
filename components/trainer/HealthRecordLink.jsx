@@ -108,7 +108,7 @@ function HealthRecordSheet({isOpen, onClose, centerUserId, memberName, records})
             <SheetHeader titleId={titleId} subtitle={[`${memberName} 회원`, record.name, me && `담당 ${me.name}`].filter(Boolean).join(' · ')} onClose={close} isDisabled={isPending}/>
 
             {records.length > 1 && (
-                <select aria-label="이용권" value={record.pt_ticket_id} onChange={event => setTicketId(Number(event.target.value))} disabled={isPending} className={`w-full flex-none ${textareaFieldClassName} ${textareaBorderClassName}`}>
+                <select aria-label="이용권" value={record.pt_ticket_id} onChange={event => setTicketId(Number(event.target.value))} disabled={isPending || isChanged} className={`w-full flex-none ${textareaFieldClassName} ${textareaBorderClassName}`}>
                     {records.map(row => <option key={row.pt_ticket_id} value={row.pt_ticket_id}>{row.name}</option>)}
                 </select>
             )}
@@ -136,17 +136,21 @@ function HealthRecordSheet({isOpen, onClose, centerUserId, memberName, records})
 
 export default function HealthRecordLink({centerUserId, memberName}) {
     const [isOpen, setIsOpen] = useState(false);
-    const {data: records} = useQuery({
+    const {data: records, isFetching, refetch} = useQuery({
         queryKey: ['trainer', 'health-records', centerUserId],
         queryFn: () => ptHealthApi.records(centerUserId).then(response => response.data.data),
         gcTime: 0,
     });
     const sheetProps = {isOpen, onClose: () => setIsOpen(false), memberName};
+    // 그사이 회원이 동의하거나 철회했을 수 있어 열 때 다시 받는다. 받지 못하면 열지 않는다 (실패 문구는 axiosInstance 가 띄운다)
+    const open = async () => {
+        const {isSuccess} = await refetch();
+        if (isSuccess) setIsOpen(true);
+    };
 
     return (
         <>
-            {/* 받기 전이나 받지 못했으면 동의 여부를 몰라 누를 수 없다 */}
-            <button type="button" aria-haspopup="dialog" disabled={records === undefined} onClick={() => setIsOpen(true)} className={`relative flex-none cursor-pointer pr-[10px] font-bold whitespace-nowrap touch-target disabled:cursor-default disabled:opacity-40 text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)] ${bodySmallClassName}`}>운동 시 주의사항 ›</button>
+            <button type="button" aria-haspopup="dialog" disabled={isFetching} onClick={open} className={`relative flex-none cursor-pointer pr-[10px] font-bold whitespace-nowrap touch-target disabled:cursor-default disabled:opacity-40 text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)] ${bodySmallClassName}`}>운동 시 주의사항 ›</button>
             {records?.length === 0 && <NoConsentSheet {...sheetProps}/>}
             {records?.length > 0 && <HealthRecordSheet {...sheetProps} centerUserId={centerUserId} records={records}/>}
         </>
