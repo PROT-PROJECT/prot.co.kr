@@ -53,6 +53,9 @@ export default function AdminPasswordResetDialog() {
 
     const sendMutation = useMutation({
         mutationFn: () => adminAuthApi.sendPasswordResetCode({email: email.trim()}, {skipAlert: true}),
+        // 연결이 끊겨도 기다리지 않고 바로 실패시켜 안내한다
+        networkMode: 'always',
+        onMutate: () => setIsResent(false),
         onSuccess: () => {
             setIsResent(step === 'code');
             setCode('');
@@ -65,6 +68,7 @@ export default function AdminPasswordResetDialog() {
             {email: email.trim(), code, password, password_confirmation: passwordConfirm},
             {skipAlert: true},
         ),
+        networkMode: 'always',
         onSuccess: () => setStep('done'),
         onError: error => {
             if (error.response?.data?.message !== WRONG_CODE_MESSAGE) return;
@@ -104,6 +108,7 @@ export default function AdminPasswordResetDialog() {
             onSubmit: () => {
                 setIsWrongCode(false);
                 resetMutation.reset();
+                sendMutation.reset();
                 setStep('password');
             },
         },
@@ -131,6 +136,8 @@ export default function AdminPasswordResetDialog() {
                 event.preventDefault();
                 close();
             }}
+            // Chrome 은 Esc 를 연달아 누르면 위의 막기를 건너뛰고 닫는다
+            onClose={() => isLocked && dialogRef.current.showModal()}
             className={`m-auto w-[520px] max-w-[calc(100%-32px)] rounded-[20px] p-[24px] backdrop:bg-black/40 ${surfaceClassName} ${primaryTextClassName}`}
         >
             <div className="flex items-start justify-between gap-[12px]">

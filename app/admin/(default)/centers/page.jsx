@@ -1,6 +1,7 @@
 'use client';
 
 import {Suspense} from "react";
+import {getSaveConfirm} from "@/components/admin/adminSubscription";
 import AdminIndex, {AdminCellText} from "@/components/admin/AdminIndex";
 import {adminDotBadgeClassName} from "@/components/admin/adminClassNames";
 import OwnerDotBadge from "@/components/owner/OwnerDotBadge";
@@ -48,8 +49,6 @@ const subscriptionStatusFilter = {
     options: [...toSelectOptions(Object.values(SubscriptionStatus), FormatSubscriptionStatus), {value: 'exempt', label: '결제 없이 이용 중'}],
 };
 
-// 매달 결제하고 있는 센터인지 (백엔드 CenterSubscription::isPaying)
-const isPaying = subscription => subscription.is_exempt === 0 && [SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE, SubscriptionStatus.CANCEL_RESERVED].includes(subscription.status);
 
 // 해지를 접수할 수 있는 센터인지 (백엔드 CenterSubscription::getCancelRejectedMessage)
 const isCancelable = subscription => subscription.has_confirming_payment === 0 && (subscription.is_exempt === 1 || [SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE].includes(subscription.status));
@@ -80,36 +79,6 @@ const subscriptionRows = [
     {label: '종료 사유', getValue: subscription => FormatSubscriptionEndReason[subscription.end_reason], isHidden: subscription => subscription.end_reason === null},
     {label: '자동결제 키', getValue: () => '이 서버에 등록되지 않아 월 이용요금을 입력하거나 결제 없이 이용을 끌 수 없어요.', isHidden: subscription => subscription.is_billing_enabled === 1},
 ].map(row => ({label: row.label, getValue: center => row.getValue(center.subscription), isHidden: center => row.isHidden !== undefined && row.isHidden(center.subscription)}));
-
-// 저장하기 전에 묻는 확인. 결제 없이 이용을 끄면 이용이 멈추고, 켜면 등록된 카드가 삭제되고 결제하고 있는 센터는 구독도 끝나서 묻는다
-const getSaveConfirm = (center, {is_exempt: isExempt, monthly_price: monthlyPrice}) => {
-    const {subscription} = center;
-
-    if (isExempt === (subscription.is_exempt === 1)) return null;
-
-    if (!isExempt) {
-        return {
-            title: `${center.name} 센터의 결제 없이 이용을 끌까요?`,
-            description: `대표가 이용요금을 결제할 때까지 대표, 트레이너, 회원 모두 이 센터를 이용할 수 없어요.${monthlyPrice === '' ? ' 월 이용요금을 입력하지 않아서 대표가 결제할 수도 없어요.' : ''}`,
-            isDestructive: true,
-        };
-    }
-
-    // 첫 결제가 거절되어 카드만 남은 도입 대기 센터도 카드가 삭제된다
-    if (!isPaying(subscription)) {
-        return subscription.card_number === null ? null : {
-            title: `${center.name} 센터를 결제 없이 이용으로 변경할까요?`,
-            description: '대표가 등록한 카드가 삭제돼요. 나중에 다시 결제를 받으려면 대표가 카드를 새로 등록해야 해요.',
-            isDestructive: true,
-        };
-    }
-
-    return {
-        title: `${center.name} 센터를 결제 없이 이용으로 변경할까요?`,
-        description: `지금 구독이 끝나고 등록된 카드가 삭제돼요. 이미 결제한 이용요금은 환불되지 않고, 나중에 다시 결제를 받으려면 대표가 카드를 새로 등록해야 해요.${subscription.status === SubscriptionStatus.CANCEL_RESERVED ? ' 해지가 취소되고 회원과 트레이너에게 계속 이용한다고 안내돼요.' : ''}`,
-        isDestructive: true,
-    };
-};
 
 const getCancelConfirm = center => ({
     title: `${center.name} 센터의 해지를 접수할까요?`,
