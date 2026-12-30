@@ -3,6 +3,7 @@
 import useLeaveConfirm from "@/hooks/useLeaveConfirm";
 import {showConfirm} from "@/lib/util/dialog";
 import {useState} from "react";
+import {useRouter} from "next/navigation";
 import {useForm} from "react-hook-form";
 import {useMutation} from "@tanstack/react-query";
 import NameField from "@/components/app/NameField";
@@ -40,6 +41,8 @@ const requiredAgreements = agreements.filter(agreement => agreement.isRequired);
 // 가입 뒤 갈 화면
 const nicknamePath = '/sign-up/nickname';
 
+const registeredContactMessage = '이미 가입된 휴대폰 번호입니다.';
+
 // 성함 최대 글자 수 (백엔드 AuthRequest@signUp name max:50)
 const nameMaxLength = 50;
 
@@ -57,12 +60,21 @@ export default function SignUpForm() {
     const code = watch('code');
     const agrees = watch('agrees');
     const {login} = useAuth();
+    const router = useRouter();
     const [isContactLeft, setIsContactLeft] = useState(false);
 
     // 이미 가입된 번호, 탈퇴 뒤 7일, 인증 만료 같은 거절은 서버 문구가 알림으로 뜨고 단계는 그대로다 (useContactVerification)
     // 가입하면 useAuth.login 이 조금 기다린 뒤 이동해서, 성공한 뒤에도(isSuccess) 이동할 때까지 버튼을 막는다
     const signUpMutation = useMutation({
-        mutationFn: (form) => authApi.signUp({name: form.name, contact: form.contact, agrees: form.agrees}, {skipErrorPage: true}),
+        mutationFn: (form) => authApi.signUp({name: form.name, contact: form.contact, agrees: form.agrees}, {skipErrorPage: true, skipAlertMessages: [registeredContactMessage]}),
+        // Figma '계정 확인 / 중복 계정' (1836:24100)
+        onError: (error) => {
+            if (error.response?.data?.message !== registeredContactMessage) return;
+            showConfirm({title: '이미 가입한 번호예요', description: '이 번호로 만든 계정이 있어요.\n기존 계정으로 로그인할까요?', cancelLabel: '번호 변경', confirmLabel: '로그인'}).then(answer => {
+                if (answer) router.replace('/sign-in');
+                if (answer === false) clearField('contact');
+            });
+        },
         onSuccess: (response) => login(response.data.data.user, response.data.data.token, nicknamePath, {replace: true}),
     });
 
@@ -75,7 +87,7 @@ export default function SignUpForm() {
 
     const isFilled = name.trim() !== '' && requiredAgreements.every(agreement => agrees[agreement.key]);
 
-    const verification = useContactVerification({contact, code, submitDialog: 'signUp', onResetCode: () => resetField('code'), submitMutation: signUpMutation, autoAdvance: isFilled, getSubmitVariables: () => structuredClone(getValues()), onHandedOverContact: (handedOverContact) => setValue('contact', handedOverContact)});
+    const verification = useContactVerification({contact, code, submitDialog: 'signUp', onChangeContact: () => clearField('contact'), onResetCode: () => resetField('code'), submitMutation: signUpMutation, autoAdvance: isFilled, getSubmitVariables: () => structuredClone(getValues()), onHandedOverContact: (handedOverContact) => setValue('contact', handedOverContact)});
 
     const isDisabled = !isFilled || !verification.canSubmit || verification.isPending || signUpMutation.isSuccess;
 

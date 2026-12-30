@@ -1,6 +1,8 @@
 'use client';
 
-import {Suspense, useState} from "react";
+import {Suspense, useEffect, useState} from "react";
+import {useRouter} from "next/navigation";
+import {showConfirm} from "@/lib/util/dialog";
 import Link from "next/link";
 import {useInfiniteQuery} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
@@ -128,12 +130,23 @@ function CenterSelectFormContent({variant}) {
     const [nearbyLocation, setNearbyLocation] = useState(null);
     const {isLocating, requestLocation, agreementModalProps} = useDeviceLocationRequest({failedConfirm: locationFailedConfirm});
 
-    const {data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
+    const router = useRouter();
+    const {data, isLoading, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
         queryKey: ['centers', form, nearbyLocation],
-        queryFn: ({pageParam}) => centersApi.index({...form, ...(nearbyLocation === null ? {} : {...nearbyLocation, is_device_location: 1}), page: pageParam}).then(response => response.data),
+        queryFn: ({pageParam}) => centersApi.index({...form, ...(nearbyLocation === null ? {} : {...nearbyLocation, is_device_location: 1}), page: pageParam}, variant === 'user' ? {skipErrorPage: true} : undefined).then(response => response.data),
         initialPageParam: 1,
         getNextPageParam,
     });
+
+    // Figma '센터 찾기 / 목록 불러오기 실패' (1836:24232). 회원앱 가입만. 다른 화면은 앱 오류 화면으로 간다
+    const isListFailed = variant === 'user' && isError && !data;
+    useEffect(() => {
+        if (!isListFailed) return;
+        showConfirm({title: '센터 목록을 불러오지 못했어요', description: '인터넷 연결을 확인한 뒤 다시 시도해 주세요.', cancelLabel: '돌아가기', confirmLabel: '다시 시도'}).then(answer => {
+            if (answer) refetch();
+            if (answer === false) router.back();
+        });
+    }, [isListFailed, refetch, router]);
 
     // 검색하면 새 목록의 첫 센터가 골라진다
     const searchCenters = (event) => {
@@ -150,7 +163,7 @@ function CenterSelectFormContent({variant}) {
         setNearbyLocation(location);
     };
 
-    if (isLoading) {
+    if (isLoading || isListFailed) {
         return (
             <>
                 <SearchBox value={searchTerm} onChange={onWordChange} onSubmit={searchCenters}/>

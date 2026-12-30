@@ -1,10 +1,12 @@
 'use client';
 
+import {useRouter} from "next/navigation";
 import {useState} from "react";
 import {redirect} from "next/navigation";
 import ThemeImg from "@/components/ThemeImg";
 import ContactRequiredModal from "@/components/user/ContactRequiredModal";
 import useAuth from "@/hooks/useAuth";
+import {showConfirm} from "@/lib/util/dialog";
 import CenterAgreementModal from "@/components/app/CenterAgreementModal";
 import CenterDetailSheet from "@/components/app/CenterDetailSheet";
 import Skeleton from "@/components/app/Skeleton";
@@ -90,6 +92,8 @@ export function CenterMapCardView({center, isSheetOpen = false, onOpenSheet, fal
     );
 }
 
+const unusableCenterMessage = '지금 이용할 수 없는 헬스장입니다.';
+
 // fallbackHref: 주소에 center_id 가 없을 때 보낼 센터 고르기 화면 (리스트로 보기가 돌아갈 기록이 없을 때도 이 화면으로 간다)
 // selectHref: 자세히보기 시트의 이 센터 선택하기가 끝나고 가는 화면 (회원앱 가입은 Figma 연결대로 홈 1:5768, 마이 헬스장 변경은 마이)
 // flowPath: 센터를 고르는 흐름 화면들의 공통 주소. 센터를 고르는 흐름의 끝이라 이 아래 기록을 되감아 지워 selectHref 에서 뒤로가기로 흐름 화면에 돌아오지 않게 한다 (useExitFlow)
@@ -101,7 +105,8 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
     const [isContactOpen, setIsContactOpen] = useState(false);
     const {user} = useAuth();
     const exitFlow = useExitFlow(flowPath);
-    const selectMutation = useSelectCenterMutation(() => exitFlow(selectHref));
+    const router = useRouter();
+    const selectMutation = useSelectCenterMutation(() => exitFlow(selectHref), {skipAlertMessages: [unusableCenterMessage]});
 
     if (!centerId) redirect(fallbackHref);
     // 불러오지 못하면(없는 센터 404, 서버 오류, 응답 없음) axios 가 회원앱 오류 화면으로 보내고 여기서는 그리지 않는다
@@ -111,6 +116,20 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
     const center = centerQuery.data;
     // 성공한 뒤에도(isSuccess) 다음 화면(홈, 마이)으로 넘어갈 때까지 막는다
     const isSelectPending = selectMutation.isPending || selectMutation.isSuccess;
+
+    // Figma '센터 등록 / 연결 확인' (1837:44895)
+    const askAgreement = async () => {
+        const isConfirmed = await showConfirm({title: '이 센터에 등록할까요?', description: [center.name, center.address].filter(Boolean).join('\n'), cancelLabel: '취소', confirmLabel: '제공 동의 보기'});
+        if (isConfirmed) setIsAgreementOpen(true);
+    };
+
+    // Figma '센터 선택 / 등록 불가' (1836:24244)
+    const showUnusableCenter = async (error) => {
+        if (error.response?.data?.message !== unusableCenterMessage) return;
+        setIsAgreementOpen(false);
+        await showConfirm({title: '이 센터에 등록할 수 없어요', description: '현재 신규 등록을 받지 않는 센터예요.\n다른 센터를 선택하거나 센터에 문의해 주세요.', cancelLabel: null, confirmLabel: '센터 다시 찾기'});
+        router.replace(fallbackHref);
+    };
 
     // 선택하는 중에는 닫지 않는다. 닫아도 헬스장이 연결되고 다음 화면으로 넘어간다
     const closeAgreementUnlessSelecting = () => {
@@ -125,7 +144,7 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
                 onClose={() => setIsSheetOpen(false)}
                 centerId={center.id}
                 // 번호 없는 회원은 번호 인증부터 한다 (카카오, Apple 로 가입)
-                onSelect={() => (!user?.contact ? setIsContactOpen(true) : setIsAgreementOpen(true))}
+                onSelect={() => (!user?.contact ? setIsContactOpen(true) : askAgreement())}
                 isSelectPending={isSelectPending}
             />
             <ContactRequiredModal
@@ -133,7 +152,7 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
                 onClose={() => setIsContactOpen(false)}
                 onVerified={() => {
                     setIsContactOpen(false);
-                    setIsAgreementOpen(true);
+                    askAgreement();
                 }}
             />
             <CenterAgreementModal
@@ -142,7 +161,7 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
                 centerName={center.name}
                 centerAddress={center.address}
                 centerContact={center.contact}
-                onAgree={() => selectMutation.mutate({center_id: center.id, agrees: {third_party: true}})}
+                onAgree={() => selectMutation.mutate({center_id: center.id, agrees: {third_party: true}}, {onError: showUnusableCenter})}
                 isAgreePending={isSelectPending}
             />
         </>

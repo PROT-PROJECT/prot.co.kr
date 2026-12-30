@@ -11,6 +11,7 @@ import {AccountRestoreModal, NotRegisteredModal} from "@/components/app/SignInRe
 import useAuth from "@/hooks/useAuth";
 import useContactVerification from "@/hooks/useContactVerification";
 import authApi from "@/lib/api/authApi";
+import {showConfirm} from "@/lib/util/dialog";
 import {SIGN_IN_NOT_REGISTERED, SIGN_IN_SIGNED_IN} from "@/lib/util/constants";
 import {LAST_PROVIDER_KEY, SOCIAL_PROVIDERS} from "@/lib/util/socialLogin";
 import {getSignedInPath} from "@/lib/util/utils";
@@ -66,13 +67,29 @@ export default function SignInForm() {
         },
     });
 
-    // 복구할 수 없는 계정, 요청이 많아 거절된 경우는 서버 문구가 알림으로 뜨고 모달에 머문다
+    // 복구할 수 없는 계정, 요청이 많아 거절된 경우는 서버 문구가 알림으로 뜨고 모달에 머문다. 복구 완료, 실패 창은 Figma 1836:24160, 24172
     const restoreMutation = useMutation({
-        mutationFn: () => authApi.restore({contact}),
-        onSuccess: (response) => signIn(response.data.data.user, response.data.data.token),
+        mutationFn: () => authApi.restore({contact}, {skipErrorPage: true}),
+        onSuccess: async (response) => {
+            const {user, token} = response.data.data;
+            setIsLeaving(true);
+            const isHome = getSignedInPath(user, null) === '/home';
+            await showConfirm({
+                title: '계정을 복구했어요',
+                description: isHome ? '기존 계정으로 로그인했어요.\n홈에서 센터 정보를 확인해 주세요.' : '기존 계정으로 로그인했어요.',
+                confirmLabel: isHome ? '홈으로' : '확인',
+                cancelLabel: null,
+            });
+            signIn(user, token);
+        },
+        onError: (error) => {
+            if (error.response && error.response.status < 500) return;
+            showConfirm({title: '계정을 복구하지 못했어요', description: '연결 상태를 확인하고 다시 시도해 주세요.', cancelLabel: '돌아가기', confirmLabel: '다시 시도'})
+                .then(isRetry => isRetry && restoreMutation.mutate());
+        },
     });
 
-    const verification = useContactVerification({contact, code, submitDialog: 'verify', onResetCode: () => resetField('code'), submitMutation: signInMutation, autoAdvance: true});
+    const verification = useContactVerification({contact, code, submitDialog: 'verify', onChangeContact: () => clearContact(), onResetCode: () => resetField('code'), submitMutation: signInMutation, autoAdvance: true});
 
     const clearContact = () => {
         setValue('contact', '');
