@@ -54,8 +54,8 @@ export default function ProductBoard() {
     });
     const hiddenCount = (products ?? []).filter(product => product.is_visible !== 1).length;
     const heading = products === undefined || !hasCenter ? '개별 PT'
-        : products.length === 0 ? '내 수업 0개'
-        : `판매 중 ${products.length - hiddenCount}개${hiddenCount > 0 ? ` · 숨김 ${hiddenCount}개` : ''}`;
+        : hiddenCount === 0 ? `내 수업 ${products.length}개`
+        : `판매 중 ${products.length - hiddenCount}개 · 숨김 ${hiddenCount}개`;
 
     const openCreateModal = () => {
         setEditingProduct(null);

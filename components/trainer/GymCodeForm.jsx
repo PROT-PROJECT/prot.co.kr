@@ -98,14 +98,15 @@ export default function GymCodeForm({centerId}) {
         }
     };
 
-    const agreeAndAdd = () => addMutation.mutate(
-        {code: agreementCode, center_id: centerId, agrees: {third_party: true}},
-        {
-            onSuccess: showAdded,
-            onError: (error) => showFailure(error, agreementCode),
-            onSettled: () => setAgreementCode(null),
-        },
-    );
+    // 동의 창은 바로 닫아 뒤 화면의 '확인 중...' 모습(Figma 1836:40847)이 보이게 한다
+    const agreeAndAdd = () => {
+        const code = agreementCode;
+        setAgreementCode(null);
+        addMutation.mutate(
+            {code, center_id: centerId, agrees: {third_party: true}},
+            {onSuccess: showAdded, onError: (error) => showFailure(error, code)},
+        );
+    };
 
     // 고른 센터를 불러오지 못하면(검색 뒤 지워진 센터 404, 서버 오류, 응답 없음) 오류를 던져 오류 화면(app/error.jsx)을 띄운다
     //   누구나 부르는 센터 API(/api/centers)는 회원 API 로 분류되어, 트레이너앱 화면에서는 axios 가 트레이너앱 오류 화면으로 보내지 않는다

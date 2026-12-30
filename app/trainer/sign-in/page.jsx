@@ -1,5 +1,6 @@
 import PhoneAuthTitle from "@/components/app/PhoneAuthTitle";
 import TrainerSignInForm from "@/components/trainer/TrainerSignInForm";
+import TrainerLoggedOutNotice from "@/components/trainer/TrainerLoggedOutNotice";
 import {TrainerSignInBackButton, TrainerSocialLinkNotice} from "@/components/trainer/TrainerSocialLinkParts";
 
 // 트레이너앱 로그인(휴대폰 번호). 회원앱 로그인(1:4790, /sign-in)과 같은 배치와 문구로 그린다
@@ -23,6 +24,7 @@ export default function Page() {
                 <TrainerSocialLinkNotice/>
 
                 <TrainerSignInForm/>
+                <TrainerLoggedOutNotice/>
             </main>
         </div>
     );
