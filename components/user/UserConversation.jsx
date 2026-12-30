@@ -167,7 +167,7 @@ export default function UserConversation({conversationId}) {
             }} confirmLabel="다시 보내기" onConfirm={() => {
                 setFailedSend(null);
                 messageSender.retryFailed(failedSend);
-            }}>연결 상태를 확인하고 다시 보내거나 대화로 돌아가 내용을 수정할 수 있어요.</StateModal>
+            }}>연결 상태를 확인하고 다시 보내거나<br/>대화로 돌아가 내용을 수정할 수 있어요.</StateModal>
         </div>
     );
 }
@@ -205,7 +205,7 @@ function BlockButton({conversation, conversationId, isBar = false}) {
         if (isBlocked) {
             const isUnblockConfirmed = await showConfirm({
                 title: '차단을 해제할까요?',
-                description: `${formatUserConversationName(conversation)}와 다시 메시지를 주고받을 수 있어요.`,
+                description: `${formatUserConversationName(conversation)}와 다시\n메시지를 주고받을 수 있어요.`,
                 confirmLabel: '차단 해제',
                 cancelLabel: '취소',
             });

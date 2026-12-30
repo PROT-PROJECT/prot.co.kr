@@ -103,7 +103,7 @@ export default function PtBookingRescheduleForm({ptBookingId}) {
     const submit = async () => {
         const slotCancelDeadline = selectedDay.cancel_deadlines.find(cancelDeadline => cancelDeadline.start_time === availableTime);
         const description = getRescheduleConfirmDescription(ptBooking, selectedDay.cancel_policy, slotCancelDeadline);
-        // Figma '일정 변경 / 최종 확인' (1836:26428). 승인 없이 바로 바뀌어 "신청" 대신 "바꾼다" 로 적는다
+        // Figma '일정 변경 / 최종 확인' (1836:26428). 누르면 서버가 시각을 바로 바꾸므로 "신청" 대신 "바꾼다" 로 적는다
         const change = `기존: ${formatMonthDayWeekday(ptBooking.scheduled_started_at)} ${ptBooking.scheduled_started_at.slice(11, 16)}\n변경: ${dateTimeLabel}`;
         const isConfirmed = await showConfirm({title: '일정을 바꿀까요?', description: [change, description].filter(Boolean).join('\n\n'), confirmLabel: '변경하기', cancelLabel: '다시 선택'});
         if (isConfirmed) rescheduleMutation.mutate({date: selectedDay.date, start_time: availableTime}, {onSuccess: goBack});
