@@ -1,5 +1,6 @@
 'use client';
 
+import {confirmRetrySave} from "@/lib/util/dialog";
 import {showToast} from "@/lib/util/toast";
 import {useEffect, useId} from "react";
 import {useForm, useWatch} from "react-hook-form";
@@ -84,7 +85,8 @@ export default function SettingsMembershipModal({mode, isOpen, onClose, membersh
     const hasPartnerField = center?.multi_pause_rule !== undefined && otherCenters.length > 0;
 
     const saveMutation = useMutation({
-        mutationFn: values => (isEdit ? ownerMembershipProductsApi.update(membership.id, toProductParams(values, hasPartnerField)) : ownerMembershipProductsApi.store(toProductParams(values, hasPartnerField))),
+        mutationFn: values => (isEdit ? ownerMembershipProductsApi.update(membership.id, toProductParams(values, hasPartnerField), {skipAlert: true}) : ownerMembershipProductsApi.store(toProductParams(values, hasPartnerField), {skipAlert: true})),
+        onError: (error, values) => confirmRetrySave(error, () => saveMutation.mutate(values)),
         onSuccess: async () => {
             if (isEdit) showToast('변경 사항을 저장했습니다.');
             await queryClient.invalidateQueries({queryKey: ownerMembershipProductsQueryKey});

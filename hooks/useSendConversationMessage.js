@@ -25,7 +25,7 @@ let nextQueuedSendAt = 0;
  *   retry, discard 의 message 는 useConversationMessages 가 메시지 끝에 붙인 보내지 못한 메시지다
  * onSendFailed: 응답이 없거나 서버 오류로 보내지 못했을 때 보내기 값으로 부른다 (안내 창). retryFailed 에 그대로 넘기면 다시 보낸다
  */
-export default function useSendConversationMessage({api, conversationId, conversationQueryKey, conversationListQueryKey, onSendFailed}) {
+export default function useSendConversationMessage({api, conversationId, conversationQueryKey, conversationListQueryKey, onSent, onSendFailed}) {
     const queryClient = useQueryClient();
     const mutationKey = getSendMessageMutationKey(conversationQueryKey);
 
@@ -49,6 +49,7 @@ export default function useSendConversationMessage({api, conversationId, convers
         // 보내지 못한 메시지는 다시 보내거나 지울 때까지 남긴다. 보낸 기록은 그 메시지가 받아 둔 페이지에 들어오면 useConversationMessages 가 지운다
         gcTime: Infinity,
         onSuccess: () => {
+            onSent?.();
             if (getRealtimeReady()) return;
             queryClient.invalidateQueries({queryKey: getLatestMessagesQueryKey(conversationQueryKey), exact: true});
             if (conversationListQueryKey !== null) queryClient.invalidateQueries({queryKey: conversationListQueryKey, exact: true});

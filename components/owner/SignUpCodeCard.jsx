@@ -1,5 +1,6 @@
 'use client';
 
+import {showToast} from "@/lib/util/toast";
 import ThemeImg from "@/components/ThemeImg";
 import {copyToClipboard} from "@/lib/util/utils";
 import {bodySmallClassName} from "@/components/owner/ownerClassNames";
@@ -30,7 +31,9 @@ export default function SignUpCodeCard({code, issuedDate, label = 'HEALTH CLUB J
                 <button
                     type="button"
                     aria-label="헬스장 가입 코드 복사"
-                    onClick={() => copyToClipboard(code)}
+                    onClick={async () => {
+                        if (await copyToClipboard(code)) showToast('초대 코드를 복사했습니다.');
+                    }}
                     className="-mt-[1.15px] flex h-[38px] w-[73.48px] flex-none cursor-pointer items-center justify-center gap-[4px] rounded-[100px] bg-[var(--prot-color-surface-default-alpha-18)] px-[6.48px] py-[9px] backdrop-blur-[4px] dark:bg-[var(--prot-dark-surface-elevated)]"
                 >
                     <ThemeImg className="size-[16px] flex-none" src="/images/owner-nav/icon_copy.svg" darkSrc="/images/owner-nav/icon_copy_dark.svg" width={16} height={16} alt=""/>

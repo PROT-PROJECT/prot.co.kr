@@ -286,11 +286,11 @@ function GymInfoFields({center, operationHours, onRestart, className}) {
             // 좌표를 찾지 않았으면 키를 빼서 저장된 좌표를 그대로 둔다 (서버는 온 키만 고친다)
             await ownerCentersApi.update({...toCenterParams({values, facilities, logo, photos}), ...(shouldLocate ? location : {})});
 
-            return {isLocationMissing: shouldLocate && location.latitude === null};
+            return {isLocationMissing: shouldLocate && location.latitude === null, hasNewPhoto: photos.some(photo => photo.file !== null)};
         },
-        onSuccess: async ({isLocationMissing}) => {
+        onSuccess: async ({isLocationMissing, hasNewPhoto}) => {
             if (isLocationMissing) showAlert(CENTER_LOCATION_MISSING_ALERT);
-            else showToast('변경 사항을 저장했습니다.');
+            else showToast(hasNewPhoto ? '사진을 등록했습니다.' : '변경 사항을 저장했습니다.');
             await Promise.all([
                 queryClient.invalidateQueries({queryKey: ownerCenterQueryKey}),
                 queryClient.invalidateQueries({queryKey: ownerCentersQueryKey}),

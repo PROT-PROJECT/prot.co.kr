@@ -1,5 +1,6 @@
 'use client';
 
+import {confirmRetrySave} from "@/lib/util/dialog";
 import {useEffect, useId} from "react";
 import {useForm, useWatch} from "react-hook-form";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
@@ -88,7 +89,8 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product, 
     const selectedTrainerLabel = trainerOptions.find(option => option.value === values.trainerId)?.label;
 
     const saveMutation = useMutation({
-        mutationFn: formValues => (isEdit ? ownerPtProductsApi.update(product.id, toProductParams(formValues)) : ownerPtProductsApi.store(toProductParams(formValues))),
+        mutationFn: formValues => (isEdit ? ownerPtProductsApi.update(product.id, toProductParams(formValues), {skipAlert: true}) : ownerPtProductsApi.store(toProductParams(formValues), {skipAlert: true})),
+        onError: (error, formValues) => confirmRetrySave(error, () => saveMutation.mutate(formValues)),
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: ownerPtProductsQueryKey});
             onClose();

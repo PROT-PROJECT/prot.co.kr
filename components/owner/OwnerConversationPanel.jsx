@@ -1,5 +1,6 @@
 'use client';
 
+import {showToast} from "@/lib/util/toast";
 import {showConfirm} from "@/lib/util/dialog";
 import {Fragment, useEffect, useRef, useState} from "react";
 import {useInfiniteQuery, useIsMutating, useMutation} from "@tanstack/react-query";
@@ -114,6 +115,7 @@ export default function OwnerConversationPanel({isOpen, onClose, openParams, tit
 
     const messageSender = useSendConversationMessage({
         api: ownerConversationsApi, conversationId, conversationQueryKey, conversationListQueryKey: null,
+        onSent: () => showToast('메시지를 보냈습니다.'),
         onSendFailed: async (variables) => {
             const isRetry = await showConfirm({title: '메시지를 보내지 못했습니다', description: '네트워크 상태를 확인하고 다시 시도해 주세요.', confirmLabel: '다시 보내기'});
             if (isRetry) messageSender.retryFailed(variables);
