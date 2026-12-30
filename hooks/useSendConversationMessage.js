@@ -23,8 +23,9 @@ let nextQueuedSendAt = 0;
  * api: 대화 API (storeMessage), conversationQueryKey: 대화 상세 쿼리 키, conversationListQueryKey: 대화 목록 쿼리 키 (대표 웹은 대화 목록이 없어 null)
  * 돌려주는 값: send(params) 보내기, retry(message) 보내지 못한 메시지를 다시 보내기, discard(message) 보내지 못한 메시지를 지우기
  *   retry, discard 의 message 는 useConversationMessages 가 메시지 끝에 붙인 보내지 못한 메시지다
+ * onSendFailed: 응답이 없거나 서버 오류로 보내지 못했을 때 보내기 값으로 부른다 (안내 창). retryFailed 에 그대로 넘기면 다시 보낸다
  */
-export default function useSendConversationMessage({api, conversationId, conversationQueryKey, conversationListQueryKey}) {
+export default function useSendConversationMessage({api, conversationId, conversationQueryKey, conversationListQueryKey, onSendFailed}) {
     const queryClient = useQueryClient();
     const mutationKey = getSendMessageMutationKey(conversationQueryKey);
 
@@ -41,6 +42,10 @@ export default function useSendConversationMessage({api, conversationId, convers
         },
         // 먼저 보낸 메시지가 먼저 저장되게 한 대화의 보내기는 하나씩 보낸다
         scope: {id: JSON.stringify(mutationKey)},
+        // 서버가 거절한 것(4xx)은 axiosInstance 가 문구를 띄운다. 응답이 없거나 서버 오류면 쓰는 쪽에 알려 안내 창을 띄울 수 있게 한다
+        onError: (error, variables) => {
+            if (!(error.response?.status < 500)) onSendFailed?.(variables);
+        },
         // 보내지 못한 메시지는 다시 보내거나 지울 때까지 남긴다. 보낸 기록은 그 메시지가 받아 둔 페이지에 들어오면 useConversationMessages 가 지운다
         gcTime: Infinity,
         onSuccess: () => {
@@ -60,7 +65,17 @@ export default function useSendConversationMessage({api, conversationId, convers
 
     const discard = (message) => removeSendRecord(queryClient, message.mutationId);
 
-    return {send, retry, discard};
+    // onSendFailed 로 받은 값을 다시 보낸다. 그사이 지웠거나 다시 보냈으면 아무것도 하지 않는다
+    const retryFailed = (variables) => {
+        const mutationCache = queryClient.getMutationCache();
+        const failed = mutationCache.find({predicate: mutation => mutation.state.variables === variables});
+        if (failed === undefined) return;
+
+        mutationCache.remove(failed);
+        send(variables.params);
+    };
+
+    return {send, retry, discard, retryFailed};
 }
 
 /*

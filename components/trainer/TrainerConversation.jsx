@@ -22,6 +22,7 @@ import trainerConversationsApi from "@/lib/api/trainer/trainerConversationsApi";
 import {IMAGE_UPLOAD_ACCEPT, MESSAGE_MAX_LENGTH} from "@/lib/util/constants";
 import {showConfirm} from "@/lib/util/dialog";
 import {formatDate, formatMonthDayWeekday, formatTrainerConversationName, formatTwelveHourTime, getNameInitial} from "@/lib/util/utils";
+import {StateModal} from "@/components/app/FlowScreen";
 
 /*
  * 트레이너앱 메시지 대화 상세. Figma 메시지 · 회원 대화 상세(1:11183), 다크(31:27249) 390x844 기준
@@ -78,12 +79,14 @@ export default function TrainerConversation({conversationId}) {
     const {conversationQuery, messagesQuery} = useConversationQueries({api: trainerConversationsApi, conversationId, conversationQueryKey: getTrainerConversationQueryKey(conversationId)});
     const {data: conversation, isLoading} = conversationQuery;
     const [isReportOpen, setIsReportOpen] = useState(false);
+    const [failedSend, setFailedSend] = useState(null);
     // 입력 줄이 보내고, 메시지 목록이 보내지 못한 메시지를 다시 보내거나 지운다
     const messageSender = useSendConversationMessage({
         api: trainerConversationsApi,
         conversationId,
         conversationQueryKey: getTrainerConversationQueryKey(conversationId),
         conversationListQueryKey: trainerConversationsQueryKey,
+        onSendFailed: setFailedSend,
     });
 
     return (
@@ -135,6 +138,12 @@ export default function TrainerConversation({conversationId}) {
             {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={messageSender.send}/>}
 
             <ConversationReportSheet isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} api={trainerConversationsApi} conversationId={conversationId}/>
+
+            {/* 시안의 전송 실패 창. 닫아도 말풍선 아래의 다시 보내기와 삭제는 남는다 */}
+            <StateModal isOpen={failedSend !== null} onClose={() => setFailedSend(null)} title="메시지를 보내지 못했어요" cancelLabel="대화로 돌아가기" onCancel={() => setFailedSend(null)} confirmLabel="다시 보내기" onConfirm={() => {
+                setFailedSend(null);
+                messageSender.retryFailed(failedSend);
+            }} isStacked>인터넷 연결을 확인한 뒤 다시 시도해 주세요.</StateModal>
         </div>
     );
 }
