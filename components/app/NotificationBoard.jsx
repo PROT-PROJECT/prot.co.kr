@@ -66,7 +66,7 @@ const upcomingSummaryClassName = 'flex min-w-0 flex-1 items-center gap-[var(--pr
 const upcomingDateBoxClassName = 'flex h-[44px] w-[46px] flex-none flex-col items-center justify-center rounded-[var(--prot-shared-cornerradius-12,12px)]';
 
 // Figma 는 153px 칸에서 말줄임한다. 좁은 화면에서는 그보다 줄어든다
-const upcomingTextColumnClassName = `flex max-w-[153px] min-w-0 flex-1 flex-col gap-[var(--prot-shared-itemspacing-3,3px)] ${bodySmallClassName}`;
+const upcomingTextColumnClassName = `flex min-w-0 flex-1 flex-col gap-[var(--prot-shared-itemspacing-3,3px)] ${bodySmallClassName}`;
 
 // 바로가기 (Figma Badge Kind=Primary, Size=Small). Figma 수정본은 글자가 Label small SemiBold(12px), 크기 58x32 다. 고정 문구라 Figma 폭을 그대로 쓴다
 const upcomingBadgeClassName = `flex h-[32px] w-[58px] flex-none items-center justify-center rounded-[var(--prot-shared-cornerradius-100,100px)] bg-[var(--prot-color-brand-primary)] px-[8px] font-semibold whitespace-nowrap text-[color:var(--prot-color-text-inverse)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] ${labelSmallClassName}`;
