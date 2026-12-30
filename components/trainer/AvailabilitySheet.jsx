@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useId, useState} from "react";
+import {LessonStatus} from "@/enums/statuses";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
 import BottomSheet from "@/components/app/BottomSheet";
@@ -133,7 +134,7 @@ export default function AvailabilitySheet({isOpen, onClose, onSubmit, availabili
 
     // 이 칸에 잡힌 수업 시각 ('10시·14시'). 가능시간을 바꾸거나 지워도 그대로 남는다
     const keptHours = !isEdit ? [] : lessons
-        .filter(lesson => formatDate(lesson.scheduled_started_at) === availability.date)
+        .filter(lesson => formatDate(lesson.scheduled_started_at) === availability.date && [LessonStatus.SCHEDULED, LessonStatus.IN_PROGRESS].includes(lesson.status))
         .map(lesson => formatTime(lesson.scheduled_started_at))
         .filter(time => time >= availability.start_time && time < availability.end_time)
         .sort()

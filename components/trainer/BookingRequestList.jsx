@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {useInfiniteQuery} from "@tanstack/react-query";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
@@ -114,6 +114,12 @@ export default function BookingRequestList() {
     // 센터를 확인하는 동안과 목록을 받기 전에는 자리를 그린다. 실패 문구는 axiosInstance 가 알림이나 오류 화면으로 띄운다
     const isPendingListLoading = !isChecked || (hasCenter && pending.data === undefined && !pending.isError);
     const isRespondedListLoading = !isChecked || (hasCenter && responded.data === undefined && !responded.isError);
+    const isListReady = !isPendingListLoading && !isRespondedListLoading;
+
+    // 다른 화면에서 #responded 로 오면 위 목록을 받은 뒤 처리 내역 위치를 다시 맞춘다
+    useEffect(() => {
+        if (isListReady && window.location.hash === '#responded') document.getElementById('responded')?.scrollIntoView();
+    }, [isListReady]);
 
     return (
         <main className="px-[20px]">
@@ -138,7 +144,7 @@ export default function BookingRequestList() {
                 ))}
             </section>
 
-            <section id="responded" className="mt-[31.58px]">
+            <section id="responded" className="mt-[31.58px] scroll-mt-[env(safe-area-inset-top)]">
                 <h2 className={`${sectionTitleClassName} text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>처리 내역</h2>
                 {isRespondedListLoading && <RequestListSkeleton rowCount={1} className={respondedListClassName}/>}
                 {!isRespondedListLoading && hasCenter && responded.data !== undefined && (getTotal(responded.data) === 0 ? (

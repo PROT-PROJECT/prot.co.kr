@@ -14,6 +14,7 @@ import useQueryForm from "@/hooks/useQueryForm";
 import useTrainerLessonsQuery from "@/hooks/useTrainerLessonsQuery";
 import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
 import useTrainerHomeQuery from "@/hooks/useTrainerHomeQuery";
+import useNextLessonRefresh from "@/hooks/useNextLessonRefresh";
 import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
 import {LessonStatus} from "@/enums/statuses";
 import {addDays, formatDate, formatMonthDayWeekday, getMonthDayWeekday, getTotal, isDateText} from "@/lib/util/utils";
@@ -93,15 +94,17 @@ export default function AllScheduleBoard() {
     const {data, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage} = useTrainerLessonsQuery({date: selectedDate, status: selectedStatus.status}, canLoadCenterData);
     // 날짜나 칩을 바꾸면 새 값이 올 때까지 이전 값(keepPreviousData) 대신 받기 전 자리를 그린다
     const isListPending = !isChecked || (hasCenter && (data === undefined || isPlaceholderData) && !isError);
-    // 센터가 없으면 캐시에 남은 그 전 건수를 그리지 않는다
-    const counts = !hasCenter || data === undefined || isPlaceholderData ? null : data.pages[0].counts;
-    const {data: missedCount} = useQuery({
+    // 건수 요약은 시점이 다른 두 응답을 빼지 않게 '확인'(예약 시간이 지났는데 시작하지 않은 수업)까지 한 응답에서 만든다
+    const {data: summary, isError: isSummaryError} = useQuery({
         queryKey: ['trainer', 'lessons', 'missed', selectedDate],
         // 하루 수업은 30분 단위라 100건을 넘지 않는다
-        queryFn: () => trainerLessonsApi.index({date: selectedDate, status: LessonStatus.SCHEDULED, per_page: 100}).then(response => response.data.data.filter(lesson => lesson.is_start_missed === 1).length),
+        queryFn: () => trainerLessonsApi.index({date: selectedDate, status: LessonStatus.SCHEDULED, per_page: 100}).then(response => ({...response.data.counts, missed: response.data.data.filter(lesson => lesson.is_start_missed === 1).length})),
         enabled: canLoadCenterData,
     });
+    // 센터가 없으면 캐시에 남은 그 전 건수를 그리지 않는다
+    const counts = hasCenter ? summary : undefined;
     const {data: home} = useTrainerHomeQuery();
+    useNextLessonRefresh(home?.next_lesson);
     const nextLessonId = home?.next_lesson?.id ?? null;
 
     return (
@@ -124,10 +127,10 @@ export default function AllScheduleBoard() {
             {/* 양 끝 정렬 줄이라 Figma 간격 변수는 쓰지 않는다. 건수 요약은 Figma 에서 화면 오른쪽 12.07px 까지 나와 있다 */}
             <div className="mt-[26.99px] flex items-start justify-between gap-[12px] pr-[12.07px] pl-[22px]">
                 <h2 className="font-extrabold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{formatMonthDayWeekday(selectedDate)}</h2>
-                {counts !== null && missedCount !== undefined && (
-                    <p className={summaryClassName}>{`총 ${counts.total}건 · 완료 ${counts.completed} · 확인 ${missedCount} · 예정 ${counts.scheduled - missedCount}`}</p>
+                {counts !== undefined && (
+                    <p className={summaryClassName}>{`총 ${counts.total}건 · 완료 ${counts.completed} · 확인 ${counts.missed} · 예정 ${counts.scheduled - counts.missed}`}</p>
                 )}
-                {counts === null && isListPending && (
+                {counts === undefined && (!isChecked || (hasCenter && !isSummaryError)) && (
                     // 건수 요약(14px 글자, 20px 줄) 자리
                     <Skeleton className="mt-[7.58px] h-[14px] w-[130px] flex-none rounded-[4px]"/>
                 )}
