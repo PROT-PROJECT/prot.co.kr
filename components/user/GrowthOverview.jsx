@@ -20,7 +20,7 @@ import useCheckInRewardQuery from "@/hooks/useCheckInRewardQuery";
 import useGrowthQuery from "@/hooks/useGrowthQuery";
 import usePointSummaryQuery from "@/hooks/usePointSummaryQuery";
 import {POINT_HISTORY_PATH, WEEKLY_GOAL_DAYS} from "@/lib/util/constants";
-import {formatNumber, formatPoint, formatRewardAmounts} from "@/lib/util/utils";
+import {formatNumber, formatPoint, formatRewardAmounts, getNextXpTitleProgress} from "@/lib/util/utils";
 import {FormatMemberTitle, MemberTitle} from "@/enums/types";
 
 const cardTitleClassName = 'text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)]';
@@ -216,6 +216,7 @@ function PointRow({balance, isExchangeable}) {
 function StreakCard({growth}) {
     const count = growth.this_week_attendance_count;
     const remaining = WEEKLY_GOAL_DAYS - count;
+    const progress = getNextXpTitleProgress(growth);
 
     return (
         <section className={`mt-[12px] rounded-[18px] px-[17px] pt-[14px] pb-[14px] ${growthCardClassName}`}>
@@ -226,6 +227,9 @@ function StreakCard({growth}) {
             <hr className={`mt-[10px] ${dividerClassName}`}/>
             <p className={`mt-[9px] font-medium break-keep ${captionClassName} ${secondaryTextClassName}`}>
                 {`이번 주 ${count}/${WEEKLY_GOAL_DAYS}일, ${remaining > 0 ? `${remaining}일 더 출석하면 목표 달성이에요.` : '목표를 달성했어요.'}`}
+            </p>
+            <p className={`mt-[4px] font-medium break-keep ${captionClassName} ${secondaryTextClassName}`}>
+                {`${growth.xp_title === null ? '칭호 획득 전' : `현재 칭호 ${FormatMemberTitle[growth.xp_title]}`} · ${progress === null ? '모든 칭호를 얻었어요.' : `${FormatMemberTitle[growth.next_xp_title]}까지 ${formatNumber(progress.remainingXp)} XP 남았어요.`}`}
             </p>
         </section>
     );

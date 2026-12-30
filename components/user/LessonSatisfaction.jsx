@@ -97,7 +97,7 @@ function SatisfactionForm({lessonId, satisfactionData}) {
         // 연결 끊김과 서버 오류는 오류 화면 대신 이 화면의 창으로 알린다 (1838:16386)
         mutationFn: (params) => lessonsApi.updateSatisfaction(lessonId, params, {skipErrorPage: true}),
         onError: (error, params) => {
-            if (error.response?.status === 404) {
+            if (error.response?.status === 404 && isMountedRef.current) {
                 showConfirm({title: '수업을 찾을 수 없어요', description: '수업이 없어져 응답을 저장하지 못했어요.', cancelLabel: null, confirmLabel: '메시지로'})
                     .then(isConfirmed => isConfirmed && router.replace('/messages'));
                 return;

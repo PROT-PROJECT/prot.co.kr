@@ -103,11 +103,18 @@ export default function useContactVerification({contact, code, onResetCode, subm
     // 같은 번호로 다시 보내면 서버가 앞서 보낸 인증번호와 확인한 인증을 새 인증번호로 바꾼다
     // 실패 창이 있는 화면은 기기가 끊긴 것을 알아도 멈추지 않고 보낸다
     const networkMode = submitDialog !== null || onSendError ? 'always' : 'online';
+    // 화면을 나간 뒤에 실패하면 창을 띄우지 않는다
+    const isMountedRef = useRef(true);
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => { isMountedRef.current = false; };
+    }, []);
     const sendMutation = useMutation({
         networkMode,
         // 대표 웹은 onSendError 로, 회원앱은 submitDialog 로 실패 창을 띄운다
         mutationFn: (sendingContact) => verificationApi.store({contact: sendingContact}, onSendError ? {skipAlert: true} : requestConfig),
         onError: (error, sendingContact) => {
+            if (!isMountedRef.current) return;
             const retry = () => sendMutation.mutate(sendingContact);
             if (onSendError) onSendError(error, retry);
             else offerRetry(error, 'send', retry);
@@ -124,6 +131,7 @@ export default function useContactVerification({contact, code, onResetCode, subm
         networkMode,
         mutationFn: ({contact: verifyingContact, code: verifyingCode}) => verificationApi.verify({contact: verifyingContact, code: verifyingCode}, onVerifyError ? {skipAlert: true} : requestConfig),
         onError: (error, variables) => {
+            if (!isMountedRef.current) return;
             if (onVerifyError) onVerifyError(error, {resend: () => sendCode(), retry: () => verifyAndSubmit(lastVariablesRef.current)});
             else offerRetry(error, 'verify', () => verifyAndSubmit(lastVariablesRef.current));
         },
