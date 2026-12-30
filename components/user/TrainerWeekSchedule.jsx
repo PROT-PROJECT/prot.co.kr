@@ -139,28 +139,34 @@ const pastAvailabilityClassName = `${grayCellClassName} ${solidBorderClassName}`
 
 // trainerId: 주소의 트레이너 id
 export default function TrainerWeekSchedule({trainerId}) {
-    // 이번 주에서 몇 주 뒤를 보는지
-    const [weekOffset, setWeekOffset] = useState(0);
+    // 보고 있는 주의 월요일 (null 은 이번 주). 몇 주 뒤인지로 기억하면 켜 둔 채 월요일이 지날 때 보던 주가 한 주 밀린다
+    const [selectedMonday, setSelectedMonday] = useState(null);
     const today = formatDate(new Date());
     const lastBookableDate = addDays(today, BOOKING_DAYS - 1);
-    const monday = addDays(getWeekStartDate(today), weekOffset * 7);
+    const thisMonday = getWeekStartDate(today);
+    // 보던 주가 지나갔으면 이번 주
+    const monday = selectedMonday && selectedMonday > thisMonday ? selectedMonday : thisMonday;
+    const canGoPrevious = monday > thisMonday;
     const canGoNext = addDays(monday, 7) <= lastBookableDate;
-    const showPreviousWeek = () => setWeekOffset(Math.max(weekOffset - 1, 0));
+    const showPreviousWeek = () => {
+        if (canGoPrevious) setSelectedMonday(addDays(monday, -7));
+    };
     const showNextWeek = () => {
-        if (canGoNext) setWeekOffset(weekOffset + 1);
+        if (canGoNext) setSelectedMonday(addDays(monday, 7));
     };
     const swipeHandlers = useSwipe(showPreviousWeek, showNextWeek);
-    const {data: schedule, isLoading, isError, error} = useQuery({
+    const {data: schedule, isLoading, isPlaceholderData, isError, error} = useQuery({
         queryKey: ['availabilities', Number(trainerId), monday],
-        queryFn: () => trainersApi.availabilities(trainerId, weekOffset > 0 ? {date: monday} : {}, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG).then(response => response.data.data),
+        queryFn: () => trainersApi.availabilities(trainerId, {date: monday}, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG).then(response => response.data.data),
         staleTime: 0,
     });
 
     const weekNavigation = (
-        <WeekNavigation monday={monday} canGoPrevious={weekOffset > 0} canGoNext={canGoNext} onToday={() => setWeekOffset(0)} onPrevious={showPreviousWeek} onNext={showNextWeek}/>
+        <WeekNavigation monday={monday} canGoPrevious={canGoPrevious} canGoNext={canGoNext} onToday={() => setSelectedMonday(null)} onPrevious={showPreviousWeek} onNext={showNextWeek}/>
     );
 
-    if (isLoading) {
+    // 다른 주를 받는 동안 이전 주 표를 새 주 제목 아래에 두지 않는다
+    if (isLoading || isPlaceholderData) {
         return (
             <>
                 {weekNavigation}
