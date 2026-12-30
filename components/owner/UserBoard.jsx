@@ -34,6 +34,7 @@ import {
     borderColorClassName,
     cardClassName,
     labelSmallClassName,
+    primaryTextClassName,
     rowIconButtonClassName,
     surfaceClassName,
     tableDotBadgeClassName,
@@ -63,7 +64,7 @@ import {
 //   모두 빠지면 서버 거절 문구('연동 요청을 보낼 회원이 없습니다.')가 알림으로 뜬다
 //   명부 행은 바뀌지 않아 다시 받는 목록은 없고, 보내면 고른 회원을 비운다
 // 표 칸 값 (설계 11 프론트 연동 7)
-//   회원: 이름. 이메일: Figma 수정본(986 회원 식별)에 따로 생긴 칸이다. 이메일이 없으면 예전처럼 회원을 알아볼 수 있게 하이픈을 붙인 휴대폰을 둔다
+//   회원: 이름. 연락처: 이메일. 이메일이 없으면 가운데를 가린 휴대폰(010-****-3728)을 둔다. 전체 번호는 회원 수정 모달에서 본다
 //   회원권 / 가입일: PT 이용권이 있으면 그 이름, 없으면 회원권 이름, 둘 다 없으면 '—', 아래 줄 '24.11.02 가입'
 //   담당 트레이너: PT 이용권의 트레이너(수정본은 이름 앞에 이름 첫 글자 원)와 '18/24 진행'(다 쓰면 완료), 없으면 '—'. 방문 수: 체크인 수와 마지막 체크인 때('오늘 18:30', '어제 19:00', '10일 전', 없으면 '—')
 //   상태 뱃지는 회원 상태, 연동필요는 앱 계정과 이어지지 않은 회원(user_id 없음)이다
@@ -252,6 +253,16 @@ export default function UserBoard({className = ''}) {
                     <div className="mt-[16.66px] mb-[12px] flex min-w-0 grow basis-[500px] items-center justify-end gap-[var(--prot-shared-itemspacing-6,6px)]">
                         <OwnerSearchForm label="회원 이름 검색" searchTerm={searchTerm} onWordChange={onWordChange} onSubmit={search} maxLength={NAME_SEARCH_WORD_MAX_LENGTH}/>
                         <OwnerSortLabel>가입일 ↓</OwnerSortLabel>
+                        {/* 회원 엑셀 일괄 등록. 테두리와 글자는 정렬 표시와 같은 색이다 */}
+                        <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            aria-expanded={isImportModalOpen}
+                            onClick={() => setIsImportModalOpen(true)}
+                            className={`flex h-[39px] flex-none cursor-pointer items-center justify-center rounded-[10px] border px-[14.5px] font-semibold whitespace-nowrap ${labelSmallClassName} ${primaryTextClassName} ${borderColorClassName} ${surfaceClassName}`}
+                        >
+                            엑셀 일괄 등록
+                        </button>
                         {/* 일괄 연동 (PROT / Controls Kind=Secondary). 일괄 연동, 회원 추가 글자는 Figma 수정본 대로 Label small SemiBold(12px)이고 글자 양옆이 테두리 포함 16px 다. 보내는 동안은 다시 누를 수 없다
                             대시보드 시작 가이드 코치마크가 회원 등록 단계에서 일괄 연동, 회원 추가 버튼을 함께 짚는다 (data-owner-guide, ownerStartGuide.js) */}
                         <button
@@ -263,16 +274,6 @@ export default function UserBoard({className = ''}) {
                             className={`flex h-[39px] flex-none cursor-pointer items-center justify-center rounded-[10px] border border-[var(--prot-color-brand-primary)] px-[15px] font-semibold whitespace-nowrap ${labelSmallClassName} text-[color:var(--prot-light-brand-cta-accessible)] disabled:cursor-default dark:border-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-primary)] ${surfaceClassName}`}
                         >
                             일괄 연동
-                        </button>
-                        {/* 회원 엑셀 일괄 등록. Figma 에 없는 버튼이라 일괄 연동 모양을 그대로 쓴 예비 시안 */}
-                        <button
-                            type="button"
-                            aria-haspopup="dialog"
-                            aria-expanded={isImportModalOpen}
-                            onClick={() => setIsImportModalOpen(true)}
-                            className={`flex h-[39px] flex-none cursor-pointer items-center justify-center rounded-[10px] border border-[var(--prot-color-brand-primary)] px-[15px] font-semibold whitespace-nowrap ${labelSmallClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:border-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-primary)] ${surfaceClassName}`}
-                        >
-                            엑셀 등록
                         </button>
                         {/* 회원 추가 (PROT / Controls Kind=Add trailing) */}
                         <button
@@ -344,7 +345,7 @@ export default function UserBoard({className = ''}) {
                                 </button>
                             </span>
                             <span role="cell" className="flex min-w-0 pt-[22.335px] pr-[12px]">
-                                <span className={tableSubTextClassName}>{centerUser.email ?? addHyphen(centerUser.contact)}</span>
+                                <span className={tableSubTextClassName}>{centerUser.email ?? addHyphen(centerUser.contact)?.replace(/-\d+-/, '-****-')}</span>
                             </span>
                             <span role="cell" className="flex min-w-0 flex-col gap-[3px] pt-[13.085px] pr-[12px]">
                                 <span className={`font-semibold ${tableMainTextClassName}`}>{getMembershipLabel(centerUser)}</span>
