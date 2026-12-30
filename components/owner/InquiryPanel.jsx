@@ -19,6 +19,7 @@ import {closeEasingClassName, openEasingClassName} from "@/components/app/overla
 import {bodySmallClassName} from "@/components/owner/ownerClassNames";
 import {InquiryStatus} from "@/enums/statuses";
 import {FormatInquiryType} from "@/enums/types";
+import {requestTagClassName} from "@/components/owner/DashboardRequestCard";
 import {OWNER_DASHBOARD_PATH} from "@/lib/util/constants";
 import {formatReceivedTime, getInquiryAuthorName, getNextPageParam, getTotal} from "@/lib/util/utils";
 
@@ -30,9 +31,9 @@ import {formatReceivedTime, getInquiryAuthorName, getNextPageParam, getTotal} fr
 //   1. Figma 연결이 MOVE_IN LEFT 가 아니라 화면 전체 DISSOLVE 0.3초 EASE_OUT 이다 (모든 문의 보기 → 1:1895)
 //   2. 문의를 고르면 목록 칸(317.19px)이 왼쪽으로 밀리고 답변 칸(484.36px)이 붙는 두 칸 패널이다 (1:1895 → 1:2210 전환 없음)
 // 닫을 때는 Figma 에 닫는 연결이 없어서 여는 전환을 거꾸로(0.3초 EASE_IN) 돌린다. 딤을 눌러도 닫히지 않는다 (Figma 딤에 연결 없음)
-// 문의 행끼리 다르게 그린 것: 정태우 행만 Background+Border 레이어(테두리 없음)이고 내용 글자가 SemiBold 검정이다. 1:2210 에서 고른 문의라 고른 행 모습으로 쓰고, 고르지 않은 1:1895 에서는 다른 행과 같게 그린다
+// 고른 행은 옅은 테두리로 표시한다 (시안 20 은 목록과 상세가 따로라 고른 행 표시가 없는데, 여기서는 나란히 띄운다)
 // 목록: GET /api/owner/inquiries (14 화면별 API 99). 최근 문의부터 10개씩 받고 목록 끝까지 내리면 다음 10개를 받는다. 패널을 열 때 받는다
-//   행 이름은 문의한 회원 이름(익명 문의는 '익명'), 둘째 줄은 문의 유형과 들어온 때('청결/위생, 30분 전'), 셋째 줄은 문의 제목, 빨간 점은 미응답 문의다
+//   행 이름은 문의한 회원 이름(익명 문의는 '익명'), 옆에 들어온 때, 둘째 줄은 문의 유형 칩(시안 20), 빨간 점은 미응답 문의다
 //   미응답 칩은 화면 안에서 거르지 않고 status PENDING 으로 다시 부른다. 칩 숫자는 GET /api/owner/inquiries/summary 의 pending_count (대시보드 문의 카드와 같은 쿼리)
 //   받기 전과 칩을 바꿔 새로 받는 동안에는 칩 숫자와 행 자리에 스켈레톤을 두고, 문의가 없으면 행 자리에 안내 한 줄을 둔다. 받지 못하면 그 자리를 비운다
 
@@ -48,7 +49,7 @@ const listClassName = 'mt-[9.72px] flex min-h-0 flex-1 flex-col gap-[6.42px] px-
 
 // 문의 행 버튼 틀 (받기 전 스켈레톤 행도 같은 높이, 모서리)
 // Figma 수정본(986 문의자 · 유형과 신청 시점)은 이름과 유형, 신청 시점을 한 줄로 묶어 행이 두 줄(75.06px)이다
-const inquiryRowClassName = 'flex h-[75.06px] w-full flex-col rounded-[12.387px] border-[1.032px] border-[var(--prot-color-supporting-000000-alpha-0)] pt-[12px] pr-[12.53px] pl-[14px] text-left';
+const inquiryRowClassName = 'flex h-[75.06px] w-full flex-col rounded-[12.387px] border-[1.032px] border-[var(--prot-color-supporting-000000-alpha-0)] pt-[12px] pr-[12.53px] pl-[14px] text-left aria-[current=true]:border-[var(--prot-color-supporting-0f172a-alpha-7)] dark:aria-[current=true]:border-[var(--prot-dark-border-default)]';
 
 const filters = {
     all: 'all',
@@ -138,12 +139,12 @@ export default function InquiryPanel() {
                             <ul aria-busy="true" className={`overflow-hidden ${listClassName}`}>
                                 {Array.from({length: skeletonInquiryCount}, (_, index) => (
                                     <li key={index} className={`flex-none ${inquiryRowClassName}`}>
-                                        {/* 이름과 유형 한 줄, 문의 제목 한 줄 */}
+                                        {/* 이름과 시점 한 줄, 유형 칩 한 줄 */}
                                         <span className="mt-[3px] flex gap-[8px]">
                                             <Skeleton className="h-[14px] w-[40px] rounded-[4px]"/>
-                                            <Skeleton className="h-[14px] w-[100px] rounded-[4px]"/>
+                                            <Skeleton className="h-[14px] w-[40px] rounded-[4px]"/>
                                         </span>
-                                        <Skeleton className="mt-[15px] h-[14px] w-[80%] rounded-[4px]"/>
+                                        <Skeleton className="mt-[10px] h-[22px] w-[80px] rounded-[8px]"/>
                                     </li>
                                 ))}
                             </ul>
@@ -164,22 +165,17 @@ export default function InquiryPanel() {
                                                 className={`cursor-pointer ${inquiryRowClassName}`}
                                             >
                                                 <span className="flex items-center">
-                                                    {/* 이름과 유형, 신청 시점을 8px 간격 한 줄로 둔다. 이름은 짧게 두고 유형 줄이 먼저 말줄임한다 */}
+                                                    {/* 이름과 접수 시점 한 줄, 유형은 아래 칩 (시안 20) */}
                                                     <span className="flex min-w-0 flex-1 items-center gap-[8px] pr-[8px]">
-                                                        <span className={`max-w-[50%] flex-none truncate ${bodySmallClassName} font-semibold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>{getInquiryAuthorName(inquiry)}</span>
-                                                        <span className="min-w-0 truncate text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-normal text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]">
-                                                            {FormatInquiryType[inquiry.type]}, {formatReceivedTime(inquiry.created_at)}
+                                                        <span className={`min-w-0 truncate ${bodySmallClassName} font-semibold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>{getInquiryAuthorName(inquiry)}</span>
+                                                        <span className="flex-none text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-normal whitespace-nowrap text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]">
+                                                            {formatReceivedTime(inquiry.created_at)}
                                                         </span>
                                                     </span>
                                                     {/* 응답 대기 표시 점. 첫 줄 가운데 높이다 */}
                                                     <span className={`size-[7.504px] flex-none rounded-[3.757px] ${inquiry.status === InquiryStatus.PENDING ? 'bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]' : ''}`}/>
                                                 </span>
-                                                {/* 문의 제목은 회원이 쓴 글이라 길면 한 줄로 자른다 */}
-                                                <span className={`mt-[9px] block truncate ${bodySmallClassName} ${isSelected
-                                                    ? 'font-semibold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]'
-                                                    : 'font-normal text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]'}`}>
-                                                    {inquiry.title}
-                                                </span>
+                                                <span className={`mt-[9px] max-w-full self-start ${requestTagClassName}`}>{FormatInquiryType[inquiry.type]}</span>
                                             </button>
                                         </li>
                                     );

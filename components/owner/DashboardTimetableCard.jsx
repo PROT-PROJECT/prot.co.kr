@@ -12,7 +12,7 @@ import {formatMinutesOfDay, getMinutesOfDay} from "@/lib/util/utils";
  * 대시보드(1:88) 트레이너 일일 PT 시간표. Figma 수정본 860:7697 (PROT / 트레이너 일일 PT 시간표 / Light 860:7508), 다크 860:7998
  * 시각을 세로축, 트레이너를 열로 놓은 오늘 하루 표다. 근무 구간(회색)은 오늘 열리는 가능시간이고, 수업은 시작 시각에 완료(✓ 흰 칸)와 예약(분홍 칸)으로 그린다
  * 행: GET /api/owner/dashboard/trainer-timetable (03, Figma 수정본 12-04). 지금 센터에서 오늘 근무하거나 수업(취소 제외)이 있는 트레이너마다 한 열이다
- *   제목 줄 오른쪽은 '소속 N명, PT N건'(소속 트레이너 수, 오늘 수업 수. Figma 가운뎃점은 쉼표), 범례는 완료 수와 나머지(예약) 수다
+ *   제목 줄 오른쪽은 '수업 트레이너 N명 · PT N건'(오늘 수업이 있는 트레이너 수, 오늘 수업 수. 시안 20), 범례는 완료 수와 나머지(예약) 수다
  *   열 아래 시간은 그 트레이너의 첫 근무(근무가 없으면 첫 수업) 시작과 마지막 끝이다
  * 시각 축은 Figma 대로 08:00 ~ 22:00 이고, 그보다 이르거나 늦은 근무, 수업이 있으면 그 시각을 담는 짝수 시까지 늘린다. 2시간마다 글자와 진한 선, 그 사이 시는 옅은 선이다
  * 수업 칸은 글자 한 줄(18px)이라 시작이 50분보다 가까운 수업(30분 수업 등)은 겹친다. 겹치면 뒤 수업 칸을 앞 칸 바로 아래(1px)로 내리고, 축 끝 가까이 시작해 표 아래로 나가는 칸이 있으면 표를 그만큼 늘린다
@@ -79,7 +79,7 @@ export default function DashboardTimetableCard() {
                 <h2 className={`min-w-0 truncate font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>트레이너 일일 PT 시간표</h2>
                 {isLoading && <Skeleton className="mt-[7px] h-[14px] w-[110px] flex-none rounded-[4px]"/>}
                 {data !== undefined && (
-                    <p className={`mt-[4px] flex-none font-semibold whitespace-nowrap ${labelClassName} ${primaryTextClassName}`}>{`소속 ${data.trainer_count}명, PT ${data.lesson_count}건`}</p>
+                    <p className={`mt-[4px] flex-none font-semibold whitespace-nowrap ${labelClassName} ${primaryTextClassName}`}>{`수업 트레이너 ${data.trainers.filter(trainer => trainer.lessons.length > 0).length}명 · PT ${data.lesson_count}건`}</p>
                 )}
             </div>
 

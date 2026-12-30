@@ -33,6 +33,9 @@ const confirmClassName = 'mt-[16.5px] ml-[6px] flex h-[30px] w-[50.08px] flex-no
 // 카드 행 수 (03 화면별 API 97 per_page 5). 받기 전 스켈레톤 행 수도 같다
 const dashboardRequestRowCount = 5;
 
+// 유형 칩 (시안 20 대시보드, 회원 문의 목록)
+export const requestTagClassName = 'min-w-0 truncate rounded-[8px] bg-[var(--prot-color-supporting-f7f7f7)] px-[8px] py-[3px] text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] font-medium text-[color:var(--prot-light-text-secondary)] dark:bg-[var(--prot-dark-border-default)] dark:text-[color:var(--prot-dark-text-secondary)]';
+
 const rowClassName = 'flex h-[63px] items-start border-b-[0.667px] border-[var(--prot-color-supporting-0f172a-alpha-7)] pl-[1px] last:border-b-0 dark:border-[var(--prot-dark-border-default)]';
 
 /*
@@ -42,7 +45,8 @@ const rowClassName = 'flex h-[63px] items-start border-b-[0.667px] border-[var(-
  * source: 칩 숫자와 행을 받는 방법
  *   pendingStatus: 미응답 칩이 보내는 status 값
  *   countsQueryKey, fetchCounts, selectCounts: 칩 숫자 쿼리와 응답을 {total, unanswered} 로 바꾸는 함수
- *   listQueryKey, fetchRows(params), selectRows: 행 쿼리(params 는 status, per_page)와 응답을 [{id, name, message, time, isUnanswered}] 로 바꾸는 함수 (상담 카드는 onConfirm 에 넘길 consultation 도 담는다)
+ *   listQueryKey, fetchRows(params), selectRows: 행 쿼리(params 는 status, per_page)와 응답을 [{id, name, message 또는 tag, time, isUnanswered}] 로 바꾸는 함수 (상담 카드는 onConfirm 에 넘길 consultation 도 담는다)
+ *     tag 가 있는 행(문의)은 이름 옆에 칩 하나, 없으면 이름 아래 message 한 줄이다
  * useQueryForm 이 주소 쿼리 훅(nuqs)을 써서 Suspense 로 감싼다. 기다리는 동안은 받기 전 모습을 그린다
  */
 export default function DashboardRequestCard({source, ...cardProps}) {
@@ -132,9 +136,11 @@ function RequestCardView({header, emptyText, confirmHrefPrefix, onConfirm, viewA
                 <ul className="mt-[5.08px] flex flex-1 flex-col gap-[8px]">
                     {rows.map(row => (
                         <li key={row.id} className={rowClassName}>
-                            <div className="min-w-0 flex-1 pt-[11.92px] pr-[8px]">
-                                <p className="truncate text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-semibold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{row.name}</p>
-                                <p className="mt-[0.67px] truncate text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-normal text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{row.message}</p>
+                            <div className={`min-w-0 flex-1 pr-[8px] ${row.tag === undefined ? 'pt-[11.92px]' : 'flex items-center gap-[12px] self-center'}`}>
+                                <p className={`truncate text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-semibold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)] ${row.tag === undefined ? '' : 'max-w-[50%] flex-none'}`}>{row.name}</p>
+                                {row.tag === undefined
+                                    ? <p className="mt-[0.67px] truncate text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-normal text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{row.message}</p>
+                                    : <p className={requestTagClassName}>{row.tag}</p>}
                             </div>
                             <p className="mt-[22.5px] flex-none text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] font-normal whitespace-nowrap text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]">{row.time}</p>
                             {confirmHrefPrefix ? (
