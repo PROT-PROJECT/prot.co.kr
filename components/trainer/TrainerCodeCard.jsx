@@ -26,7 +26,7 @@ export default function TrainerCodeCard() {
         const isCopied = await copyToClipboard(me.trainer_code);
         if (!isCopied) return showAlert({title: '코드를 복사하지 못했어요. 코드를 직접 알려 주세요'});
 
-        openDialog({title: '내 코드를 복사했어요', description: `${me.trainer_code}을 회원에게 전달해 주세요.\n회원 앱의 트레이너 탭에서 등록할 수 있어요.`, confirmLabel: '확인'});
+        openDialog({title: '내 코드를 복사했어요', description: `${me.trainer_code}${/[LMNR013678]$/i.test(me.trainer_code) ? '을' : '를'} 회원에게 전달해 주세요.\n회원 앱의 트레이너 탭에서 등록할 수 있어요.`, confirmLabel: '확인'});
     };
 
     return (
