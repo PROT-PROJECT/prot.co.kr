@@ -4,11 +4,13 @@ import Link from "next/link";
 import Img from "@/components/Img";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
-import {growthBottomBarClassName, growthBottomButtonClassName, growthScreenClassName} from "@/components/user/GrowthScreenParts";
 import {
     COUPON_TICKET_IMAGE_SRC,
     PointWalletCard,
     RewardScreenHeader,
+    rewardBottomBarClassName,
+    rewardBottomButtonClassName,
+    rewardScreenClassName,
     rewardAccentTextClassName,
     rewardCardClassName,
     rewardMainClassName,
@@ -30,7 +32,7 @@ export default function PointExchangeScreen() {
     const {data, isLoading, isError} = useExchangeCouponsQuery();
 
     return (
-        <div className={growthScreenClassName}>
+        <div className={rewardScreenClassName}>
             <RewardScreenHeader title="리워드 교환" fallbackHref={POINT_HISTORY_PATH}/>
 
             {isError ? null : isLoading ? <PointExchangeSkeleton/> : (
@@ -47,8 +49,8 @@ export default function PointExchangeScreen() {
                 </main>
             )}
 
-            <div className={`${growthBottomBarClassName} pb-[calc(24px+env(safe-area-inset-bottom))]`}>
-                <Link href={USER_COUPONS_PATH} className={`rounded-[16px] ${growthBottomButtonClassName}`}>내 쿠폰 보기</Link>
+            <div className={rewardBottomBarClassName}>
+                <Link href={USER_COUPONS_PATH} className={rewardBottomButtonClassName}>내 쿠폰 보기</Link>
             </div>
         </div>
     );

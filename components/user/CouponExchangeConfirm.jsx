@@ -6,14 +6,18 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import Img from "@/components/Img";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
-import {growthBottomBarClassName, growthBottomButtonClassName, growthScreenClassName} from "@/components/user/GrowthScreenParts";
 import {
     COUPON_TICKET_IMAGE_SRC,
+    CouponConditionCard,
     IssuedCouponCard,
     RewardScreenHeader,
+    rewardBottomBarClassName,
+    rewardBottomButtonClassName,
+    rewardScreenClassName,
     rewardAccentTextClassName,
     rewardCardClassName,
     rewardDividerClassName,
+    rewardListItemClassName,
     rewardMainClassName,
     rewardPrimaryTextClassName,
     rewardSecondaryTextClassName,
@@ -23,14 +27,10 @@ import {pointSummaryQueryKey} from "@/hooks/usePointSummaryQuery";
 import couponsApi from "@/lib/api/couponsApi";
 import {showConfirm} from "@/lib/util/dialog";
 import {COUPON_EXCHANGE_STATES, POINT_EXCHANGE_PATH} from "@/lib/util/constants";
-import {createRequestKey, formatCouponCondition, formatPoint} from "@/lib/util/utils";
+import {createRequestKey, formatPoint} from "@/lib/util/utils";
 
 const rowNameClassName = `min-w-0 font-normal text-[15px] leading-[18px] ${rewardSecondaryTextClassName}`;
 const rowValueClassName = 'flex-none font-bold whitespace-nowrap text-right text-[15px] leading-[18px]';
-
-const listItemClassName = 'flex font-normal text-[15px] leading-[18px]';
-
-const formatUsageCondition = (coupon) => (coupon.min_payment_amount > 0 ? `${formatCouponCondition(coupon)} 적용` : `${coupon.target_label} 결제 시 적용`);
 
 const usageSteps = [
     '트레이너를 골라 PT를 예약하세요.',
@@ -45,7 +45,7 @@ export default function CouponExchangeConfirm({couponId}) {
     if (exchangeResult !== null) return <ExchangeComplete exchangeResult={exchangeResult}/>;
 
     return (
-        <div className={growthScreenClassName}>
+        <div className={rewardScreenClassName}>
             <RewardScreenHeader title="교환 확인" fallbackHref={POINT_EXCHANGE_PATH}/>
 
             {isError ? null : isLoading ? <CouponExchangeSkeleton/> : (
@@ -98,7 +98,7 @@ function ExchangeConfirmContent({coupons, balance, couponId, onExchanged}) {
                 <CouponConditionCard coupon={coupon}/>
             </main>
 
-            <div className={`${growthBottomBarClassName} pb-[calc(24px+env(safe-area-inset-bottom))]`}>
+            <div className={rewardBottomBarClassName}>
                 {exchangeState === COUPON_EXCHANGE_STATES.UNAVAILABLE && (
                     <p className={`mb-[10px] text-center font-bold break-keep text-[14px] leading-[17px] ${rewardAccentTextClassName}`}>
                         {coupon.exchange_rejected_message}
@@ -108,7 +108,7 @@ function ExchangeConfirmContent({coupons, balance, couponId, onExchanged}) {
                     type="button"
                     onClick={confirmExchange}
                     disabled={exchangeState !== COUPON_EXCHANGE_STATES.AVAILABLE || exchangeMutation.isPending}
-                    className={`rounded-[16px] ${growthBottomButtonClassName}`}
+                    className={rewardBottomButtonClassName}
                 >
                     {`${formatPoint(coupon.required_point)}로 교환하기`}
                 </button>
@@ -156,32 +156,9 @@ function ExchangePointCard({coupon, balance, exchangeState}) {
     );
 }
 
-function CouponConditionCard({coupon}) {
-    return (
-        <section className={`mx-[20px] mt-[23px] min-h-[165px] rounded-[20px] px-[17px] pt-[19px] pb-[19px] ${rewardCardClassName}`}>
-            <h2 className={`font-bold text-[18px] leading-[21px] ${rewardPrimaryTextClassName}`}>사용 전 확인해 주세요</h2>
-            <ul className={`mt-[20px] ${rewardSecondaryTextClassName}`}>
-                <ConditionItem>{formatUsageCondition(coupon)}</ConditionItem>
-                <ConditionItem>{`발급일로부터 ${coupon.valid_days}일 동안 사용 가능`}</ConditionItem>
-                <ConditionItem>결제당 1장, 다른 할인과 중복 사용 불가</ConditionItem>
-                {coupon.monthly_limit !== null && <ConditionItem>{`한 달에 ${coupon.monthly_limit}장까지 교환 가능`}</ConditionItem>}
-            </ul>
-        </section>
-    );
-}
-
-function ConditionItem({children}) {
-    return (
-        <li className={listItemClassName}>
-            <span className="flex-none whitespace-pre">{'•  '}</span>
-            <span className="min-w-0 break-keep wrap-anywhere">{children}</span>
-        </li>
-    );
-}
-
 function ExchangeComplete({exchangeResult}) {
     return (
-        <div className={growthScreenClassName}>
+        <div className={rewardScreenClassName}>
             <RewardScreenHeader title="내 쿠폰" fallbackHref={POINT_EXCHANGE_PATH}/>
 
             <main className={rewardMainClassName}>
@@ -192,7 +169,7 @@ function ExchangeComplete({exchangeResult}) {
                     <h3 className={`font-bold text-[18px] leading-[21px] ${rewardPrimaryTextClassName}`}>앱에서 이렇게 사용하세요</h3>
                     <ol className={`mt-[21px] ${rewardSecondaryTextClassName}`}>
                         {usageSteps.map((step, index) => (
-                            <li key={step} className={listItemClassName}>
+                            <li key={step} className={rewardListItemClassName}>
                                 <span className="flex-none whitespace-pre">{`${index + 1}   `}</span>
                                 <span className="min-w-0 break-keep wrap-anywhere">{step}</span>
                             </li>
@@ -201,8 +178,8 @@ function ExchangeComplete({exchangeResult}) {
                 </section>
             </main>
 
-            <div className={`${growthBottomBarClassName} pb-[calc(24px+env(safe-area-inset-bottom))]`}>
-                <Link href="/trainers" replace className={`rounded-[16px] ${growthBottomButtonClassName}`}>쿠폰 사용하기</Link>
+            <div className={rewardBottomBarClassName}>
+                <Link href="/trainers" replace className={rewardBottomButtonClassName}>쿠폰 사용하기</Link>
             </div>
         </div>
     );

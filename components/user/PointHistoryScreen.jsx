@@ -6,10 +6,12 @@ import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
-import {growthBottomBarClassName, growthBottomButtonClassName, growthScreenClassName} from "@/components/user/GrowthScreenParts";
 import {
     PointWalletCard,
     RewardScreenHeader,
+    rewardBottomBarClassName,
+    rewardBottomButtonClassName,
+    rewardScreenClassName,
     rewardAccentTextClassName,
     rewardCardClassName,
     rewardMainClassName,
@@ -31,7 +33,7 @@ const formatExpiringNotice = (summary) => `${formatMonthDayOrFullDate(summary.ex
 
 export default function PointHistoryScreen() {
     return (
-        <div className={growthScreenClassName}>
+        <div className={rewardScreenClassName}>
             <RewardScreenHeader title="포인트 내역" fallbackHref="/mypage"/>
 
             <main className={rewardMainClassName}>
@@ -41,8 +43,8 @@ export default function PointHistoryScreen() {
                 <p className={`mx-[22px] mt-[33px] font-normal break-keep text-[14px] leading-[17px] ${rewardSecondaryTextClassName}`}>포인트는 적립일로부터 12개월 동안 유효해요.</p>
             </main>
 
-            <div className={`${growthBottomBarClassName} pb-[calc(24px+env(safe-area-inset-bottom))]`}>
-                <Link href={POINT_EXCHANGE_PATH} className={`rounded-[16px] ${growthBottomButtonClassName}`}>혜택 교환하기</Link>
+            <div className={rewardBottomBarClassName}>
+                <Link href={POINT_EXCHANGE_PATH} className={rewardBottomButtonClassName}>혜택 교환하기</Link>
             </div>
         </div>
     );

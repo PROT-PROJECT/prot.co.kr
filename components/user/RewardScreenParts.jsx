@@ -1,7 +1,15 @@
 import Img from "@/components/Img";
-import {GrowthScreenHeader} from "@/components/user/GrowthScreenParts";
-import {formatMinPaymentCondition, formatMonthDayOrFullDate, formatNumber, formatPoint} from "@/lib/util/utils";
+import {fixedBottomClassName} from "@/components/app/commonClassNames";
+import {GrowthScreenHeader, growthBottomButtonClassName} from "@/components/user/GrowthScreenParts";
+import {formatCouponCondition, formatMinPaymentCondition, formatMonthDayOrFullDate, formatNumber, formatPoint} from "@/lib/util/utils";
 import {FormatUserCouponStatus, UserCouponStatus} from "@/enums/types";
+
+// 포인트, 쿠폰 화면은 바탕(#fcfcfc)과 아래 버튼(Primary Large: 둥근 끝 + 그림자)이 Figma 2017 시안 값이다
+export const rewardScreenClassName = 'min-h-dvh bg-[var(--prot-color-supporting-fcfcfc)] dark:bg-[var(--prot-dark-background-main)]';
+
+export const rewardBottomBarClassName = `${fixedBottomClassName} bg-[var(--prot-color-supporting-fcfcfc)] px-[20px] pt-[12px] pb-[calc(28px+env(safe-area-inset-bottom))] dark:bg-[var(--prot-dark-background-main)]`;
+
+export const rewardBottomButtonClassName = `rounded-[26px] shadow-[0_6px_16px_rgba(245,67,54,0.2)] ${growthBottomButtonClassName}`;
 
 export const rewardPrimaryTextClassName = 'text-[#201d1c] dark:text-[color:var(--prot-dark-text-primary)]';
 
@@ -56,10 +64,10 @@ export function PointWalletCard({balance, className, amountClassName, coinClassN
 const getCouponStatusLine = (userCoupon) => {
     const statusLabel = FormatUserCouponStatus[userCoupon.status];
 
-    if (userCoupon.status === UserCouponStatus.USED) return `${statusLabel} / ${formatMonthDayOrFullDate(userCoupon.used_at)} 사용`;
-    if (userCoupon.status === UserCouponStatus.REVOKED) return `${statusLabel} / ${formatMonthDayOrFullDate(userCoupon.revoked_at)} 회수`;
+    if (userCoupon.status === UserCouponStatus.USED) return `${statusLabel} · ${formatMonthDayOrFullDate(userCoupon.used_at)} 사용`;
+    if (userCoupon.status === UserCouponStatus.REVOKED) return `${statusLabel} · ${formatMonthDayOrFullDate(userCoupon.revoked_at)} 회수`;
 
-    return `${statusLabel} / ${formatMonthDayOrFullDate(userCoupon.valid_until)}까지`;
+    return `${statusLabel} · ${formatMonthDayOrFullDate(userCoupon.valid_until)}까지`;
 };
 
 export function IssuedCouponCard({userCoupon, as: Tag = 'div', className = '', ...elementProps}) {
@@ -80,5 +88,33 @@ export function IssuedCouponCard({userCoupon, as: Tag = 'div', className = '', .
                 {getCouponStatusLine(userCoupon)}
             </p>
         </Tag>
+    );
+}
+
+export const rewardListItemClassName = 'flex font-normal text-[15px] leading-[18px]';
+
+const formatUsageCondition = (coupon) => (coupon.min_payment_amount > 0 ? `${formatCouponCondition(coupon)} 적용` : `${coupon.target_label} 결제 시 적용`);
+
+// coupon: target_label, min_payment_amount, valid_days, monthly_limit(교환 전 할인권만, 없으면 null)
+export function CouponConditionCard({coupon}) {
+    return (
+        <section className={`mx-[20px] mt-[23px] min-h-[165px] rounded-[20px] px-[17px] pt-[19px] pb-[19px] ${rewardCardClassName}`}>
+            <h2 className={`font-bold text-[18px] leading-[21px] ${rewardPrimaryTextClassName}`}>사용 전 확인해 주세요</h2>
+            <ul className={`mt-[20px] ${rewardSecondaryTextClassName}`}>
+                <ConditionItem>{formatUsageCondition(coupon)}</ConditionItem>
+                <ConditionItem>{`발급일로부터 ${coupon.valid_days}일 동안 사용 가능`}</ConditionItem>
+                <ConditionItem>결제당 1장, 다른 할인과 중복 사용 불가</ConditionItem>
+                {coupon.monthly_limit !== null && <ConditionItem>{`한 달에 ${coupon.monthly_limit}장까지 교환 가능`}</ConditionItem>}
+            </ul>
+        </section>
+    );
+}
+
+function ConditionItem({children}) {
+    return (
+        <li className={rewardListItemClassName}>
+            <span className="flex-none whitespace-pre">{'•  '}</span>
+            <span className="min-w-0 break-keep wrap-anywhere">{children}</span>
+        </li>
     );
 }
