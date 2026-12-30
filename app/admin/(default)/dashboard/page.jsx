@@ -4,6 +4,7 @@ import {useState} from "react";
 import Link from "next/link";
 import {useQuery} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
+import AdminCenterMetrics from "@/components/admin/AdminCenterMetrics";
 import AdminNavIcon from "@/components/admin/AdminNavIcon";
 import {fetchAllAdminPages} from "@/components/admin/AdminIndex";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
@@ -12,6 +13,7 @@ import {adminToolSelectClassName} from "@/components/admin/adminClassNames";
 import {canOpenAdminPath} from "@/components/admin/adminRoles";
 import {getSubscriptionBadge} from "@/components/owner/ownerBilling";
 import {borderColorClassName, cardClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
+import {AccountStatus, ConversationReportStatus, InquiryStatus} from "@/enums/statuses";
 import useAdminMe from "@/hooks/useAdminMe";
 import axiosInstance from "@/lib/util/axiosInstance";
 import {formatKoreanDate, formatNumber} from "@/lib/util/utils";
@@ -24,6 +26,23 @@ const cardTitleClassName = `text-[length:var(--prot-titlesmall-fontsize)] leadin
 const accentTextClassName = 'text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[#ff8075]';
 
 const silentConfig = {skipAlert: true, skipErrorPage: true};
+
+const paymentCounts = [
+    {label: '이용요금 결제 내역', unit: '건', href: '/admin/subscription-payments', url: '/api/admin/subscription-payments'},
+    {label: '센터 결제 내역', unit: '건', href: '/admin/payments', url: '/api/admin/payments'},
+];
+
+// 시안에 없는 건수. 있던 기능이라 아래에 남긴다
+const extraCounts = [
+    {label: '답변 대기 문의', unit: '건', href: '/admin/inquiries', url: `/api/admin/inquiries?status=${InquiryStatus.PENDING}`},
+    {label: '처리 대기 신고', unit: '건', href: '/admin/conversations', url: `/api/admin/conversations?report_status=${ConversationReportStatus.PENDING}`},
+    {label: '인증 대기 자격증', unit: '건', href: '/admin/trainer-certificates', url: '/api/admin/trainer-certificates?is_verified=0'},
+    {label: '회원', unit: '명', href: '/admin/users', url: `/api/admin/users?status=${AccountStatus.ACTIVE}`},
+    {label: '트레이너', unit: '명', href: '/admin/trainers', url: `/api/admin/trainers?status=${AccountStatus.ACTIVE}`},
+    {label: '대표', unit: '명', href: '/admin/owners', url: '/api/admin/owners'},
+    {label: '센터', unit: '곳', href: '/admin/centers', url: '/api/admin/centers'},
+    ...paymentCounts,
+];
 
 // 센터 목록, 지점 지표(Spring 서버에만 있다), 앱 이용 현황. 실패한 것은 값이 비고 화면은 그대로 그린다
 // 지점이 많아도 합계가 어긋나지 않게 끝 쪽까지 받는다
@@ -121,7 +140,7 @@ function CenterTable({rows, isLoading, isError}) {
     );
 }
 
-function OperationDashboard() {
+function OperationDashboard({role}) {
     const [centerId, setCenterId] = useState('');
     const centersQuery = useAdminList('/api/admin/centers');
     const metrics = useAdminList('/api/admin/center-metrics').data;
@@ -204,32 +223,40 @@ function OperationDashboard() {
                     <TodoRow title="위탁계약" description="전자서명 대기 -건" badge="서명 대기"/>
                 </section>
             </div>
+
+            {/* 시안에 없는 지점별 지표와 건수. 있던 기능이라 아래에 남긴다 */}
+            <div className="mt-[32px] flex flex-col gap-[24px]">
+                <AdminCenterMetrics/>
+                <div className="grid grid-cols-4 gap-[19px]">
+                    {extraCounts.filter(item => canOpenAdminPath(role, item.href)).map(item => <CountCard key={item.href} {...item}/>)}
+                </div>
+            </div>
         </>
     );
 }
 
 // 정산 담당자는 지점, 문의, 신고 화면을 열 수 없어 결제 건수만 보여준다
-function SettlementCount({label, href, url}) {
+function CountCard({label, unit, href, url}) {
     const total = useQuery({
-        queryKey: ['admin', 'dashboard', url],
+        // 위 목록 조회(useAdminList)와 주소가 같아도 값 모양이 달라 키를 나눈다
+        queryKey: ['admin', 'dashboard', 'count', url],
         queryFn: async () => (await axiosInstance.get(url, {params: {per_page: 1}, ...silentConfig})).data.meta.total,
     }).data;
 
-    return <SummaryCard label={label} value={formatCount(total)} unit="건" href={href}/>;
+    return <SummaryCard label={label} value={formatCount(total)} unit={unit} href={href}/>;
 }
 
 export default function Page() {
     const {data: admin} = useAdminMe();
     if (admin === undefined) return null;
 
-    if (canOpenAdminPath(admin.role, '/admin/centers')) return <OperationDashboard/>;
+    if (canOpenAdminPath(admin.role, '/admin/centers')) return <OperationDashboard role={admin.role}/>;
 
     return (
         <>
             <AdminPageHeader title="운영 현황" description={formatKoreanDate(new Date())}/>
             <div className="grid grid-cols-4 gap-[19px]">
-                <SettlementCount label="이용요금 결제 내역" href="/admin/subscription-payments" url="/api/admin/subscription-payments"/>
-                <SettlementCount label="센터 결제 내역" href="/admin/payments" url="/api/admin/payments"/>
+                {paymentCounts.map(item => <CountCard key={item.href} {...item}/>)}
             </div>
         </>
     );
