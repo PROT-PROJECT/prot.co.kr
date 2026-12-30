@@ -38,7 +38,19 @@ import {findPreviousSet} from "@/lib/util/utils";
  */
 
 // lessonId: 주소의 수업 id
+// 창은 여기에 둔다. 다시 받아 보니 끝난 수업이거나 받기에 실패해 진행 화면이 내려가도 종료 결과, 확인 창이 남는다
 export default function LessonProgress({lessonId}) {
+    const {openDialog, dialogProps} = useTrainerDialog();
+
+    return (
+        <>
+            <LessonProgressScreen lessonId={lessonId} openDialog={openDialog}/>
+            <TrainerDialog {...dialogProps}/>
+        </>
+    );
+}
+
+function LessonProgressScreen({lessonId, openDialog}) {
     const {data: lesson, isError, dataUpdatedAt} = useTrainerLessonQuery(lessonId);
 
     // 남의 수업처럼 서버가 거절하면 그 문구가 알림으로 뜨고, 닫기로 나갈 수 있게 머리줄만 둔다
@@ -55,7 +67,7 @@ export default function LessonProgress({lessonId}) {
         );
     }
 
-    return <InProgressLesson lesson={lesson} lessonId={lessonId} measuredAt={dataUpdatedAt}/>;
+    return <InProgressLesson lesson={lesson} lessonId={lessonId} measuredAt={dataUpdatedAt} openDialog={openDialog}/>;
 }
 
 // Figma 제목(수업 진행 중)은 화면 가운데보다 2.29px 오른쪽에 있어 다른 화면처럼 가운데에 둔다
@@ -78,10 +90,9 @@ const getSetStatus = (routineSet, recordedSets, currentRoutineSetId) => {
 };
 
 // measuredAt: 수업 상세를 받은 시각(밀리초, 아래 고정 띠의 수업 시간을 센다)
-function InProgressLesson({lesson, lessonId, measuredAt}) {
+function InProgressLesson({lesson, lessonId, measuredAt, openDialog}) {
     const queryClient = useQueryClient();
     const router = useRouter();
-    const {openDialog, dialogProps} = useTrainerDialog();
     const {journal} = lesson;
     // Figma 11 수업 진행 중 / 나가기(1836:36949). 나가도 수업 시간은 서버가 계속 잰다
     const askLeave = () => openDialog({
@@ -170,8 +181,8 @@ function InProgressLesson({lesson, lessonId, measuredAt}) {
                 onBeforeEnd={saveMemo}
                 onTogglePause={(isPaused, options) => pauseMutation.mutate(isPaused, options)}
                 isPauseDisabled={isRequestingLessonChange}
+                openDialog={openDialog}
             />
-            <TrainerDialog {...dialogProps}/>
         </div>
     );
 }

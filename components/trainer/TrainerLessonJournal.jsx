@@ -162,6 +162,8 @@ function JournalSendBar({lesson, lessonId, trainerName, openDialog, onSent}) {
     const isConfirmRequested = lesson.member_confirm_status === 'PENDING';
     const userName = lesson.center_user.name;
     const sendMutation = useMutation({
+        // 오프라인에서도 바로 실패시켜 '일지 전달 대기' 창을 띄운다
+        networkMode: 'always',
         mutationFn: () => trainerLessonsApi.sendJournal(lessonId, {skipErrorPage: true}).then(response => response.data.data),
         // Figma 11 일지 / 전송 실패(1836:36922). 서버가 거절한 요청(4xx)은 그 문구가 알림으로 뜬다
         onError: (error) => {
