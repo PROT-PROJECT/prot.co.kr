@@ -5,6 +5,7 @@ import Link from "next/link";
 import CenterModal from "@/components/app/CenterModal";
 import {secondaryButtonClassName} from "@/components/app/commonClassNames";
 import {DoneCheckBadge, InitialInfoCard, modalButtonClassName, modalPrimaryButtonClassName, StateModalHeading, stateModalButtonRowClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
+import {FormatInquiryType} from "@/enums/types";
 import {getNameInitial} from "@/lib/util/utils";
 
 // 회원앱 문의 완료 모달. Figma 수정본 문의 완료(1:5612), 다크(31:26204) 342x337 기준 (수정본 모달 틀, DoneModalParts)
@@ -16,7 +17,7 @@ import {getNameInitial} from "@/lib/util/utils";
 
 // isOpen: 열림 여부, onClose: 닫기 (확인 버튼이 부른다)
 // center: 문의를 받은 센터 (접수 응답의 center). 처음 접수하기 전에는 null 이라 닫힌 모달에 카드를 그리지 않는다
-export default function InquiryDoneModal({isOpen, onClose, center}) {
+export default function InquiryDoneModal({isOpen, onClose, center, type}) {
     const titleId = useId();
 
     return (
@@ -29,7 +30,7 @@ export default function InquiryDoneModal({isOpen, onClose, center}) {
             panelClassName={stateModalPanelClassName}
         >
             <DoneCheckBadge/>
-            <StateModalHeading titleId={titleId} title="접수 완료!">1~2 영업일 이내로 답변해드릴게요!</StateModalHeading>
+            <StateModalHeading titleId={titleId} title={`${FormatInquiryType[type] ?? ''} 문의를 접수했어요`}>1~2 영업일 이내로 답변해드릴게요!</StateModalHeading>
 
             {/* 문의를 받은 센터 */}
             {center !== null && <InitialInfoCard initial={getNameInitial(center.name)} title={center.name} description={center.address}/>}
