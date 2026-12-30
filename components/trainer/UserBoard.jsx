@@ -197,7 +197,7 @@ export default function UserBoard() {
 
             {/* 불러오기 실패 문구는 axiosInstance 가 알림이나 오류 화면으로 띄운다 */}
             {!isListLoading && hasCenter && data !== undefined && getTotal(data) === 0 && (form.word === '' ? (selectedStatus === ''
-                ? <EmptyNoticeWithLink notice={<>등록된 회원이 없어요<br/>회원에게 초대 코드를 공유해 주세요.</>} href="/trainer/users/add" linkLabel="회원 추가하기" isCentered className="px-[24px] pt-[100px]"/>
+                ? <EmptyNoticeWithLink notice={<>등록된 회원이 없어요<br/>회원에게 초대 코드를 공유해 주세요.</>} href="/trainer/users/add" linkLabel="회원 추가하기" isCentered className="px-[24px] pt-[165px]"/>
                 : <EmptyNotice className="mt-[8px] px-[24px]">회원이 없어요</EmptyNotice>) : (
                 <div className="flex flex-col items-center gap-[12px] px-[24px] pt-[100px]">
                     <EmptyNotice className="text-center">검색 결과가 없어요<br/>다른 이름으로 검색해 주세요.</EmptyNotice>

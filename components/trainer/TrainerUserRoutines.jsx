@@ -19,7 +19,7 @@ export default function TrainerUserRoutines({centerUserId}) {
             centerUserId={centerUserId}
             startLabel="수정하기"
             emptyNotice={<>{memberName ? `${memberName} 회원의 ` : ''}루틴이 없어요.<br/>첫 운동 루틴을 만들어 보세요.</>}
-            emptyLink={{href: `/trainer/users/${centerUserId}/routines/new`, label: '루틴 만들기'}}
+            emptyLink={{href: `/trainer/users/${centerUserId}/routines/new`, label: '루틴 만들기', className: 'pt-[240px]'}}
             renderAction={routine => <Link href={`/trainer/users/${centerUserId}/routines/new?routine=${routine.id}`} className={routineStartButtonClassName}>수정하기</Link>}
         />
     );
