@@ -1,6 +1,7 @@
 'use client';
 
 import {useRef, useState} from "react";
+import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import BackButton from "@/components/app/BackButton";
 import EmptyNotice from "@/components/app/EmptyNotice";
@@ -8,6 +9,7 @@ import Skeleton from "@/components/app/Skeleton";
 import {bottomFadeClassName, fixedBottomClassName, labelClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import {WorkoutSetInputCard, WorkoutSetInputSkeleton} from "@/components/app/WorkoutSetInput";
 import WorkoutSetProgress, {WorkoutSetProgressSkeleton} from "@/components/app/WorkoutSetProgress";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
 import LessonEndBar from "@/components/trainer/LessonEndBar";
 import LessonMemoInput from "@/components/trainer/LessonMemoInput";
 import {headerTitleClassName, primaryTextClassName} from "@/components/trainer/trainerClassNames";
@@ -36,7 +38,19 @@ import {findPreviousSet} from "@/lib/util/utils";
  */
 
 // lessonId: 주소의 수업 id
+// 창은 여기에 둔다. 다시 받아 보니 끝난 수업이거나 받기에 실패해 진행 화면이 내려가도 종료 결과, 확인 창이 남는다
 export default function LessonProgress({lessonId}) {
+    const {openDialog, dialogProps} = useTrainerDialog();
+
+    return (
+        <>
+            <LessonProgressScreen lessonId={lessonId} openDialog={openDialog}/>
+            <TrainerDialog {...dialogProps}/>
+        </>
+    );
+}
+
+function LessonProgressScreen({lessonId, openDialog}) {
     const {data: lesson, isError, dataUpdatedAt} = useTrainerLessonQuery(lessonId);
 
     // 남의 수업처럼 서버가 거절하면 그 문구가 알림으로 뜨고, 닫기로 나갈 수 있게 머리줄만 둔다
@@ -53,14 +67,14 @@ export default function LessonProgress({lessonId}) {
         );
     }
 
-    return <InProgressLesson lesson={lesson} lessonId={lessonId} measuredAt={dataUpdatedAt}/>;
+    return <InProgressLesson lesson={lesson} lessonId={lessonId} measuredAt={dataUpdatedAt} openDialog={openDialog}/>;
 }
 
 // Figma 제목(수업 진행 중)은 화면 가운데보다 2.29px 오른쪽에 있어 다른 화면처럼 가운데에 둔다
-function LessonHeader({fallbackHref}) {
+function LessonHeader({fallbackHref, onBack = null}) {
     return (
         <header className="grid grid-cols-[1fr_auto_1fr] items-start px-[20px] pt-[10.33px]">
-            <BackButton icon="close" fallbackHref={fallbackHref} className="mt-[1.67px]"/>
+            <BackButton icon="close" fallbackHref={fallbackHref} onBack={onBack} className="mt-[1.67px]"/>
             <h1 className={`font-semibold ${headerTitleClassName} ${primaryTextClassName}`}>수업 진행 중</h1>
         </header>
     );
@@ -76,9 +90,18 @@ const getSetStatus = (routineSet, recordedSets, currentRoutineSetId) => {
 };
 
 // measuredAt: 수업 상세를 받은 시각(밀리초, 아래 고정 띠의 수업 시간을 센다)
-function InProgressLesson({lesson, lessonId, measuredAt}) {
+function InProgressLesson({lesson, lessonId, measuredAt, openDialog}) {
     const queryClient = useQueryClient();
+    const router = useRouter();
     const {journal} = lesson;
+    // Figma 11 수업 진행 중 / 나가기(1836:36949). 나가도 수업 시간은 서버가 계속 잰다
+    const askLeave = () => openDialog({
+        title: '홈으로 돌아갈까요?',
+        description: '수업 시간은 계속 기록돼요.\n홈에서 ‘수업 계속’을 눌러 돌아올 수 있어요.',
+        confirmLabel: '홈으로 이동',
+        cancelLabel: '계속 기록하기',
+        onConfirm: () => router.push('/trainer/home'),
+    });
     // 관리자가 진행 중으로 바꾼 수업은 일지(루틴)가 없을 수 있다
     const currentRoutineSetId = journal === null ? null : journal.current_routine_set_id;
     // 지금 세트가 든 운동. 남은 세트가 없으면 없다
@@ -132,7 +155,7 @@ function InProgressLesson({lesson, lessonId, measuredAt}) {
         // 하단 띠(122px)는 화면 아래에 고정된다. Figma 는 수업 메모 카드 아래로 프레임 끝까지 268px 이 비어 있지만,
         // 회원앱 로그인과 같은 기준으로 빈 공간 대신 고정 띠 자리와 24px 만 비운다 (퍼블리싱 결정 트레이너앱.md)
         <div className="pb-[146px]">
-            <LessonHeader fallbackHref={`/trainer/users/${lesson.center_user_id}`}/>
+            <LessonHeader fallbackHref={`/trainer/users/${lesson.center_user_id}`} onBack={askLeave}/>
 
             <main className="px-[20px]">
                 {currentExercise === undefined ? (
@@ -156,8 +179,9 @@ function InProgressLesson({lesson, lessonId, measuredAt}) {
                 lesson={lesson}
                 measuredAt={measuredAt}
                 onBeforeEnd={saveMemo}
-                onTogglePause={() => pauseMutation.mutate(lesson.paused_at !== null)}
+                onTogglePause={(isPaused, options) => pauseMutation.mutate(isPaused, options)}
                 isPauseDisabled={isRequestingLessonChange}
+                openDialog={openDialog}
             />
         </div>
     );

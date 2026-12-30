@@ -1,5 +1,6 @@
 'use client';
 
+import {LessonStatus} from "@/enums/statuses";
 import {useState} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
@@ -17,7 +18,7 @@ import {formatElapsedClock, formatHourMinutes, getMinutesUntil} from "@/lib/util
 // 값은 수업 상세 API 값이다: 회원 이름(center_user.name), '11회차'(round), 수업 시간(서버가 멈춘 시간을 빼고 잰 elapsed_seconds 에서 센다)
 // 일시정지: POST /api/trainer/lessons/{id}/pause, resume (정해야할것 확정된 것 08-D). 수업 시간이 멈추고 [계속하기] 로 바뀐다. 요청은 LessonProgress 가 한다
 //   멈춘 모습은 Figma 에 없어 회원앱 운동 일시정지와 같게 정했다: 버튼은 재생 아이콘과 '계속하기', 수업 시간은 60% 흐리게 서 있다 (회원 홈 운동 타이머 카드와 같다)
-// 수업 종료하기: PATCH /api/trainer/lessons/{id}/end (설계 08 화면별 API 59). Figma 연결이 없어 수업을 끝내면 일지를 쓰는 순서대로 수업일지 작성(1:12240, /trainer/lessons/{id}/journal/new)으로 가고,
+// 수업 종료하기: PATCH /api/trainer/lessons/{id}/end (설계 08 화면별 API 59). 수업을 끝내면 '수업이 끝났어요' 창에서 수업일지 작성(/trainer/lessons/{id}/journal/new)이나 홈으로 간다
 //   끝난 수업 화면으로 뒤로가기로 돌아오지 않게 기록을 바꿔서(replace) 이동한다
 //   끝나면 수업, 회원 상세(오늘의 PT), 홈, 이번달 수업 수(정산), 대화(수업 종료 카드가 생긴다) 쿼리를 무효화한다. 이미 끝난 수업이면 서버 문구가 알림으로 뜬다
 //   이 화면의 수업은 다시 받지 않고 다음에 열 때 받는다 (떠나기 전에 끝난 수업 안내가 잠깐 보이지 않게)
@@ -44,28 +45,67 @@ function EndTimeNotice({scheduledEndedAt}) {
 // lesson: 수업 상세 API 의 수업 (진행 중), measuredAt: 수업 상세를 받은 시각(밀리초, 수업 시간을 센다)
 // onBeforeEnd: 수업종료 모달을 열 때와 종료하기 전에 할 일 (수업 메모 저장). 끝날 때 풀리는 Promise 를 돌려준다
 // onTogglePause: 일시정지, 계속하기를 누를 때, isPauseDisabled: 일시정지 요청이나 세트 완료 요청 중
-export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onTogglePause, isPauseDisabled}) {
+// openDialog: 창은 LessonProgress 가 그린다 (이 띠가 내려가도 남는다)
+export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onTogglePause, isPauseDisabled, openDialog}) {
     const isPaused = lesson.paused_at !== null;
     const [isOpen, setIsOpen] = useState(false);
     const router = useRouter();
     const queryClient = useQueryClient();
 
+    // Figma 11 수업 종료 / 완료(1836:36940). 닫으면 일지는 나중에 쓰는 것으로 보고 홈으로 간다 (끝난 수업의 진행 화면에 남기지 않는다)
+    const openDoneDialog = () => {
+        const writeLater = () => router.replace('/trainer/home');
+        openDialog({
+            title: '수업이 끝났어요',
+            description: `${lesson.center_user.name} 회원 · ${lesson.round}회차 PT\n회원에게 보낼 일지를 작성해 주세요.`,
+            confirmLabel: '일지 작성하기',
+            cancelLabel: '나중에 작성',
+            onConfirm: () => router.replace(`/trainer/lessons/${lesson.id}/journal/new`),
+            onCancel: writeLater,
+            onDismiss: writeLater,
+        });
+    };
+
+    // Figma 11 수업 종료 / 응답 지연(1836:36931). 끝나지 않았으면 종료 확인 창을 다시 연다
+    const openDelayedDialog = () => openDialog({
+        title: '종료 여부를 확인해 주세요',
+        description: '연결이 끊어져 결과를 받지 못했어요.\n종료 여부를 확인한 뒤 다시 시도해 주세요.',
+        confirmLabel: '수업 상태 확인',
+        cancelLabel: '닫기',
+        onConfirm: () => trainerLessonsApi.show(lesson.id, {skipErrorPage: true}).then(response => {
+            if (response.data.data.status !== LessonStatus.COMPLETED) return setIsOpen(true);
+            openDoneDialog();
+            return invalidateEnded();
+        }, openDelayedDialog),
+    });
+
+    const invalidateEnded = () => Promise.all([
+                // 수업 상세 키는 주소의 수업 id(글자)다
+        queryClient.invalidateQueries({queryKey: trainerLessonQueryKey(String(lesson.id)), refetchType: 'none'}),
+        queryClient.invalidateQueries({queryKey: ['trainer', 'lessons'], predicate: query => String(query.queryKey[2]) !== String(lesson.id)}),
+        queryClient.invalidateQueries({queryKey: ['trainer', 'users']}),
+        queryClient.invalidateQueries({queryKey: ['trainer', 'home']}),
+        queryClient.invalidateQueries({queryKey: ['trainer', 'settlement']}),
+        queryClient.invalidateQueries({queryKey: ['trainer', 'conversations']}),
+    ]);
+
     const endMutation = useMutation({
+        // 오프라인에서도 바로 실패시켜 '종료 여부를 확인해 주세요' 창을 띄운다
+        networkMode: 'always',
         mutationFn: async () => {
             await onBeforeEnd();
-            return trainerLessonsApi.end(lesson.id);
+            return trainerLessonsApi.end(lesson.id, {}, {skipErrorPage: true});
         },
         onSuccess: () => {
-            router.replace(`/trainer/lessons/${lesson.id}/journal/new`);
-            return Promise.all([
-                // 수업 상세 키는 주소의 수업 id(글자)다
-                queryClient.invalidateQueries({queryKey: trainerLessonQueryKey(String(lesson.id)), refetchType: 'none'}),
-                queryClient.invalidateQueries({queryKey: ['trainer', 'lessons'], predicate: query => String(query.queryKey[2]) !== String(lesson.id)}),
-                queryClient.invalidateQueries({queryKey: ['trainer', 'users']}),
-                queryClient.invalidateQueries({queryKey: ['trainer', 'home']}),
-                queryClient.invalidateQueries({queryKey: ['trainer', 'settlement']}),
-                queryClient.invalidateQueries({queryKey: ['trainer', 'conversations']}),
-            ]);
+            setIsOpen(false);
+            openDoneDialog();
+            return invalidateEnded();
+        },
+        // 서버가 거절한 요청(4xx)은 그 문구가 알림으로 뜬다
+        onError: (error) => {
+            if (error.response && error.response.status < 500) return;
+            setIsOpen(false);
+            openDelayedDialog();
         },
     });
 
@@ -73,6 +113,22 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
         onBeforeEnd();
         setIsOpen(true);
     };
+
+    // 일시정지하면 다시 시작할지 묻는다 (Figma 11 수업 일시정지 / 재개 1836:36958)
+    const togglePause = () => onTogglePause(isPaused, {
+        onSuccess: (response) => {
+            if (isPaused) return;
+            const seconds = response.data.data.elapsed_seconds;
+            openDialog({
+                title: '수업을 잠시 멈췄어요',
+                description: `${lesson.center_user.name} 회원 · ${lesson.round}회차 PT\n${Math.floor(seconds / 60)}분 ${seconds % 60}초부터 이어서 진행할 수 있어요.`,
+                confirmLabel: '수업 계속하기',
+                cancelLabel: '수업 종료하기',
+                onConfirm: () => onTogglePause(true),
+                onCancel: openEndModal,
+            });
+        },
+    });
 
     return (
         <>
@@ -91,7 +147,7 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
                 {/* Figma 일시정지 버튼은 58px, 수업종료 버튼은 52px 높이로 위를 맞춰 놓았다 */}
                 <div className="mt-[8px] flex items-start gap-[8.141px] pl-[0.14px]">
                     {/* 일시정지. 멈춘 동안은 재생 아이콘과 계속하기로 바뀐다 (회원앱 루틴 진행의 일시정지와 같은 아이콘) */}
-                    <button type="button" onClick={onTogglePause} disabled={isPauseDisabled} className="flex h-[58px] w-[143px] flex-none cursor-pointer items-center justify-center gap-[4px] rounded-[100px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] disabled:cursor-default disabled:opacity-40 dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)]">
+                    <button type="button" onClick={togglePause} disabled={isPauseDisabled} className="flex h-[58px] w-[143px] flex-none cursor-pointer items-center justify-center gap-[4px] rounded-[100px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] disabled:cursor-default disabled:opacity-40 dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)]">
                         {isPaused
                             ? <ThemeImg className="flex-none" src="/images/user-routine/icon_play.svg" darkSrc="/images/user-routine/icon_play_dark.svg" width={20} height={20} alt=""/>
                             : <ThemeImg className="flex-none" src="/images/user-routine/icon_pause.svg" darkSrc="/images/user-routine/icon_pause_dark.svg" width={20} height={20} alt=""/>}
