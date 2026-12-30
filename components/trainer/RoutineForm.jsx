@@ -11,11 +11,15 @@ import SwitchTrack from "@/components/app/SwitchTrack";
 import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassName, labelClassName, secondaryButtonClassName} from "@/components/app/commonClassNames";
 import {bodySmallClassName, captionClassName, cardClassName, headerTitleClassName, libraryButtonClassName, primaryTextClassName, secondaryTextClassName, textareaBorderClassName, textareaFieldClassName} from "@/components/trainer/trainerClassNames";
 import {toRoutineParams, useRoutineDraft} from "@/components/trainer/RoutineDraftProvider";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
 import useGoBack from "@/hooks/useGoBack";
+import useLeaveConfirm from "@/hooks/useLeaveConfirm";
+import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
+import useTrainerUserQuery from "@/hooks/useTrainerUserQuery";
 import {BodyPart, FormatBodyPart, FormatRoutineDifficulty, FormatWeekday, RoutineDifficulty, RoutineSetType, WeekdayDays} from "@/enums/types";
 import trainerRoutinesApi from "@/lib/api/trainer/trainerRoutinesApi";
 import {showAlert} from "@/lib/util/dialog";
-import {extractNumber} from "@/lib/util/utils";
+import {extractNumber, withObjectParticle} from "@/lib/util/utils";
 
 const bodyParts = [BodyPart.LOWER, BodyPart.UPPER, BodyPart.CORE, BodyPart.FULL_BODY, BodyPart.CARDIO].map(key => ({key, label: FormatBodyPart[key]}));
 
@@ -33,7 +37,7 @@ const formatRoutineExerciseDetail = (routineExercise) => {
     const {routineSets, exercise} = routineExercise;
     const representativeSet = routineSets.find(routineSet => routineSet.type === RoutineSetType.MAIN) ?? routineSets[0];
 
-    return [`${routineSets.length}세트`, `${representativeSet.reps}회`, `${representativeSet.weight}kg`, exercise.equipment].filter(Boolean).join(', ');
+    return [`${routineSets.length}세트`, `${representativeSet.reps}회`, `${representativeSet.weight}kg`, exercise.equipment].filter(Boolean).join(' · ');
 };
 
 const fieldLabelClassName = `block font-medium ${captionClassName} ${secondaryTextClassName}`;
@@ -182,19 +186,47 @@ function RoutineFormFields({centerUserId}) {
     const [dragState, setDragState] = useState(null);
     const dragStartRef = useRef(null);
 
+    const {canLoadCenterData} = useTrainerCenterStatus();
+    const {data: trainerUser} = useTrainerUserQuery(centerUserId, canLoadCenterData);
+    const {openDialog, dialogProps} = useTrainerDialog();
+
+    // isDraft: false 저장하기, true 임시저장, 'leave' 나가면서 임시저장
     const saveMutation = useMutation({
+        // 오프라인에서도 요청을 붙잡아 두지 않고 바로 실패시켜 창을 띄운다
+        networkMode: 'always',
         mutationFn: (isDraft) => {
             const params = toRoutineParams(routineInfo, routineExercises, isDraft);
-            return routine === null ? trainerRoutinesApi.store({center_user_id: centerUserId, ...params}) : trainerRoutinesApi.update(routine.id, params);
+            const config = {skipErrorPage: true};
+            return routine === null ? trainerRoutinesApi.store({center_user_id: centerUserId, ...params}, config) : trainerRoutinesApi.update(routine.id, params, config);
+        },
+        // Figma 12 저장 실패(1836:37485). 서버가 거절한 요청(4xx)은 그 문구가 알림으로 뜬다
+        onError: (error, isDraft) => {
+            if (error.response && error.response.status < 500) return;
+            openDialog({
+                title: '변경 사항을 저장하지 못했어요',
+                description: '연결을 확인하고 다시 저장해 주세요.\n작성한 내용은 이 화면에 남아 있어요.',
+                confirmLabel: '다시 저장하기',
+                cancelLabel: '이어서 수정',
+                onConfirm: () => saveMutation.mutate(isDraft === 'leave' ? true : isDraft),
+            });
         },
         onSuccess: async (response, isDraft) => {
             await queryClient.invalidateQueries({queryKey: ['trainer', 'routines']});
-            if (!isDraft) {
-                goBackToRoutines();
+            if (isDraft === 'leave') return;
+            if (isDraft) {
+                loadRoutine(response.data.data);
+                showAlert({title: '임시저장했어요'});
                 return;
             }
-            loadRoutine(response.data.data);
-            showAlert({title: '임시저장했어요'});
+            // Figma 12 루틴 저장 완료
+            const memberName = trainerUser?.center_user.name;
+            openDialog({
+                title: '루틴을 저장했어요',
+                description: `${memberName ? `${memberName} 회원의 ` : ''}루틴에\n${withObjectParticle(`‘${title.trim()}’`)} 추가했어요.`,
+                confirmLabel: '루틴 보기',
+                onConfirm: goBackToRoutines,
+                onDismiss: goBackToRoutines,
+            });
         },
     });
 
@@ -208,6 +240,17 @@ function RoutineFormFields({centerUserId}) {
     const isLeaving = saveMutation.isSuccess && saveMutation.variables === false;
     const canSave = Boolean(title.trim() && bodyPart && difficulty && Number(targetMinutes) > 0) && !saveMutation.isPending && !isLeaving;
     const canSaveDraft = Boolean(title.trim()) && !isSavedRoutine && !saveMutation.isPending && !isLeaving;
+
+    // Figma 12 루틴 나가기. 임시저장할 수 있을 때만 묻는다. 운동 추가, 세트 설정 같은 하위 화면으로 갈 때는 묻지 않는다
+    useLeaveConfirm(canSaveDraft, () => new Promise(resolve => openDialog({
+        title: '루틴을 임시저장할까요?',
+        description: '작성 중인 루틴을 그대로 두고\n나중에 이어서 설정할 수 있어요.',
+        confirmLabel: '임시저장 후 나가기',
+        cancelLabel: '이어서 작성',
+        onConfirm: () => saveMutation.mutateAsync('leave').then(() => resolve(true), () => resolve(false)),
+        onCancel: () => resolve(false),
+        onDismiss: () => resolve(false),
+    })), `/trainer/users/${centerUserId}/routines/new/`);
 
     const startDrag = (event, index) => {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -372,6 +415,7 @@ function RoutineFormFields({centerUserId}) {
                     <button type="button" disabled className={`h-[52px] min-w-0 flex-1 ${disabledPrimaryButtonClassName} ${labelClassName}`}>저장하기</button>
                 )}
             </div>
+            <TrainerDialog {...dialogProps}/>
         </>
     );
 }

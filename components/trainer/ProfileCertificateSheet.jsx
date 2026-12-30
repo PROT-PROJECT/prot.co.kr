@@ -12,7 +12,7 @@ import {bodySmallClassName, primaryTextClassName, secondaryTextClassName} from "
 import {bodyClassName, saveButtonClassName, sheetDimClassName, sheetPanelClassName, tertiaryTextClassName} from "@/components/trainer/profileClassNames";
 import {CERTIFICATE_ISSUER_MAX_LENGTH, CERTIFICATE_NAME_MAX_LENGTH} from "@/lib/util/constants";
 import {showAlert} from "@/lib/util/dialog";
-import {getKstYear} from "@/lib/util/utils";
+import {getKstYear, withObjectParticle} from "@/lib/util/utils";
 
 /*
  * 트레이너 프로필 편집의 자격증 바텀시트. Figma 자격증(1:8908), 다크(31:31180) 390x611 기준
@@ -57,12 +57,6 @@ const INCOMPLETE_INPUT_ALERT = {title: '자격증, 발행처, 취득연도를 �
 export const toKeptCertificate = (certificate) => ({...certificate, key: `kept-${certificate.id}`, savedCertificate: certificate});
 
 // 서버가 돌려주는 순서(취득연도 최신순, 같은 해는 id 순)로 맞춘다. 새 자격증은 저장하면 받은 자격증보다 큰 id 를 받아 같은 해의 뒤로 간다
-// 받침이 있으면 '을', 없으면 '를'
-const withObjectParticle = (word) => {
-    const code = word.charCodeAt(word.length - 1) - 0xAC00;
-    return `${word}${code >= 0 && code <= 11171 && code % 28 !== 0 ? '을' : '를'}`;
-};
-
 const sortCertificates = (certificates) => [...certificates].sort((first, second) => {
     const yearDifference = second.acquired_year - first.acquired_year;
     if (yearDifference !== 0) return yearDifference;
