@@ -1,7 +1,9 @@
 'use client';
 
 import {showToast} from "@/lib/util/toast";
+import {showConfirm} from "@/lib/util/dialog";
 import {useId, useState} from "react";
+import {useRouter} from "next/navigation";
 import CenterModal from "@/components/app/CenterModal";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
@@ -109,6 +111,7 @@ function CancelRuleForm({center, className}) {
     const [isComparing, setIsComparing] = useState(false);
     const selectedOption = policyOptions.find(option => option.value === value);
 
+    const router = useRouter();
     const saveMutation = useMutation({
         mutationFn: () => ownerCentersApi.updateBookingCancelPolicy({
             booking_cancel_policy: selectedOption.cancelPolicy,
@@ -119,7 +122,9 @@ function CancelRuleForm({center, className}) {
             ...(asksExisting && {asks_existing: true, change_reason: changeReason.trim()}),
         }),
         onSuccess: () => {
-            showToast('변경 사항을 저장했습니다.');
+            // Figma 19 취소 규정 / 게시 완료. 서버는 공지를 올리지 않고 이용권을 가진 회원에게 알림만 보내 그만큼만 알린다
+            showConfirm({title: '취소 규정을 게시했습니다', description: '규정이 바뀌면 PT 이용권을 가진 회원에게 알림이 갑니다.', confirmLabel: '센터 관리'})
+                .then(isMove => isMove && router.push('/owner/settings'));
             setIsComparing(false);
             setAsksExisting(false);
             setChangeReason('');
