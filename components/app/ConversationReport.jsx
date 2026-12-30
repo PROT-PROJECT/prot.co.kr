@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect, useId, useState} from "react";
-import {useMutation} from "@tanstack/react-query";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
 import BottomSheet from "@/components/app/BottomSheet";
 import ContentPolicy, {CONTENT_POLICY_TITLE} from "@/components/app/ContentPolicy";
@@ -32,10 +32,12 @@ export function ConversationReportSheet({isOpen, onClose, api, conversationId}) 
     const titleId = useId();
     const [reason, setReason] = useState(null);
     const [isPolicyOpen, setIsPolicyOpen] = useState(false);
+    const queryClient = useQueryClient();
 
     const reportMutation = useMutation({
         mutationFn: () => api.report(conversationId, {reason}),
         onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ['trainer', 'conversation-reports']});
             onClose();
             showAlert({title: '신고를 접수했어요', description: '일반 신고는 영업일 기준 24시간 이내에 먼저 확인해요.'});
         },
