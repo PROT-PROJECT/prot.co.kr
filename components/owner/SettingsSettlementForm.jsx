@@ -170,7 +170,7 @@ function TrainerPanel({trainer}) {
     const cancel = () => setEdits({});
 
     return (
-        <section aria-labelledby={`${fieldId}-title`} className={`p-[24px] ${settingsCardClassName}`}>
+        <section aria-labelledby={`${fieldId}-title`} inert={saveMutation.isPending} className={`p-[24px] ${settingsCardClassName}`}>
             <div className="flex flex-wrap items-center gap-[10px]">
                 <h3 id={`${fieldId}-title`} className={settingsCardTitleClassName}>{trainer.name} 트레이너</h3>
                 <span className={`flex h-[24px] items-center rounded-[8px] bg-[rgba(15,23,42,0.06)] px-[10px] font-semibold dark:bg-[rgba(255,255,255,0.08)] ${captionClassName} ${trainer.pay_rate === null ? brandTextClassName : secondaryTextClassName}`}>
