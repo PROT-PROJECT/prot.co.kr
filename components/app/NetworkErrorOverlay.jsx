@@ -25,7 +25,7 @@ export default function NetworkErrorOverlay({homePath = '/home'}) {
     // 기기 뒤로가기는 이전 화면으로 간다
     const goBack = useGoBack(homePath);
     // [다시 시도] 뒤 같은 화면에서 또 실패하면(연결은 잡히지만 서버에 닿지 않는 경우) 이전 화면으로 갈 길을 준다
-    const hasRetriedRef = useRef(false);
+    const retriedAtRef = useRef(0);
     // 저장하지 않은 수정이 있는 화면은 먼저 묻는다. 묻는 창이 오류 화면 뒤에 가려지지 않게 먼저 닫는다
     const leave = async () => {
         setIsStillOffline(false);
@@ -36,7 +36,7 @@ export default function NetworkErrorOverlay({homePath = '/home'}) {
     const retry = () => {
         if (!navigator.onLine) return setIsStillOffline(true);
         setIsOpen(false);
-        hasRetriedRef.current = true;
+        retriedAtRef.current = Date.now();
         window.dispatchEvent(new Event(APP_NETWORK_RETRY_EVENT));
         queryClient.refetchQueries({type: 'active'});
     };
@@ -46,7 +46,8 @@ export default function NetworkErrorOverlay({homePath = '/home'}) {
     useEffect(() => {
         const open = () => {
             setIsOpen(true);
-            if (hasRetriedRef.current) setIsStillOffline(true);
+            // 한참 뒤에 새로 끊긴 것은 처음처럼 보여 준다
+            if (Date.now() - retriedAtRef.current < 60_000) setIsStillOffline(true);
         };
         window.addEventListener(APP_NETWORK_ERROR_EVENT, open);
         return () => window.removeEventListener(APP_NETWORK_ERROR_EVENT, open);
@@ -55,7 +56,7 @@ export default function NetworkErrorOverlay({homePath = '/home'}) {
     useEffect(() => {
         setIsOpen(false);
         setIsStillOffline(false);
-        hasRetriedRef.current = false;
+        retriedAtRef.current = 0;
     }, [pathname]);
 
     if (!isOpen) return null;

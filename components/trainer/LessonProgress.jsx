@@ -119,7 +119,7 @@ function InProgressLesson({lesson, lessonId, measuredAt, openDialog}) {
         if (memo !== savedMemoRef.current) {
             const previousMemo = savedMemoRef.current;
             savedMemoRef.current = memo;
-            pendingMemoSaveRef.current = trainerLessonsApi.memo(lessonId, {memo}).catch(() => {
+            pendingMemoSaveRef.current = trainerLessonsApi.memo(lessonId, {memo}, {skipErrorPage: true}).catch(() => {
                 savedMemoRef.current = previousMemo;
             });
         }

@@ -85,7 +85,11 @@ const getStartRecord = (exercise, routine) => {
 
 // lessonId: 수업 번호, mode: new(작성), edit(수정)
 export default function LessonJournalForm({lessonId, mode}) {
-    const {data: lesson, isError, isFetchedAfterMount} = useTrainerLessonQuery(lessonId);
+    const queryClient = useQueryClient();
+    // 받아 둔 수업이 있으면 다시 받기에 실패해도 오류 화면으로 옮기지 않는다 (쓰던 일지가 사라진다)
+    const {data: lesson, isError, isFetchedAfterMount} = useTrainerLessonQuery(lessonId, {
+        queryFn: () => trainerLessonsApi.show(lessonId, {skipErrorPage: queryClient.getQueryData(trainerLessonQueryKey(lessonId)) !== undefined}).then(response => response.data.data),
+    });
     const journalHref = `/trainer/lessons/${lessonId}/journal`;
 
     // 남의 수업처럼 서버가 거절하면 그 문구가 알림으로 뜨고, 닫기로 나갈 수 있게 머리줄만 둔다
