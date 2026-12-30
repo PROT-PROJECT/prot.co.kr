@@ -186,7 +186,7 @@ export function HistoryModal({pause, onClose}) {
     const heading = isRejected ? '신청 거절' : isReleased ? `조기 해제 / ${shortDate(pause.released_on)}` : pause.ended_on < todayText() ? '자동 종료' : '휴회';
 
     return (
-        <Modal title="휴회 이력" description={pause.member_name} onClose={onClose} footer={<button type="button" onClick={onClose} className={modalSaveButtonClassName}>확인</button>}>
+        <Modal title="휴회 이력" description={pause.member_name} onClose={onClose} footer={<button type="button" onClick={onClose} className={`${modalSaveButtonClassName} !w-full`}>확인</button>}>
             <PauseBox title={heading}>
                 <PauseRow label="휴회 기간" value={pause.days > 0 ? `${shortDate(pause.started_on)} – ${shortDate(pause.ended_on)} · ${pause.days}일` : '시작한 날 해제'}/>
                 {isReleased && <PauseRow label="반환 일수" value={`${pause.returned_days}일`}/>}
