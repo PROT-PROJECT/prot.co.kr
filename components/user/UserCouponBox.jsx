@@ -7,8 +7,16 @@ import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
-import {growthBottomBarClassName, growthBottomButtonClassName, growthScreenClassName} from "@/components/user/GrowthScreenParts";
-import {IssuedCouponCard, RewardScreenHeader, RewardTabButton, rewardMainClassName} from "@/components/user/RewardScreenParts";
+import {
+    CouponConditionCard,
+    IssuedCouponCard,
+    RewardScreenHeader,
+    RewardTabButton,
+    rewardBottomBarClassName,
+    rewardBottomButtonClassName,
+    rewardMainClassName,
+    rewardScreenClassName,
+} from "@/components/user/RewardScreenParts";
 import useQueryForm from "@/hooks/useQueryForm";
 import userCouponsApi from "@/lib/api/userCouponsApi";
 import {USER_COUPON_TABS} from "@/lib/util/constants";
@@ -17,12 +25,15 @@ import {UserCouponStatus} from "@/enums/types";
 
 const TRAINERS_PATH = '/trainers';
 
+// 발급일부터 유효일까지 며칠인지 (서버 valid_until = 발급일 + 유효 일수 - 1)
+const getValidDays = (userCoupon) => Math.round((Date.parse(userCoupon.valid_until) - Date.parse(userCoupon.issued_at.slice(0, 10))) / 86400000) + 1;
+
 const getValidTab = (tab) => (USER_COUPON_TABS.some(couponTab => couponTab.key === tab) ? tab : USER_COUPON_TABS[0].key);
 
 export default function UserCouponBox({tab}) {
     return (
-        <div className={growthScreenClassName}>
-            <RewardScreenHeader title="내 쿠폰 보관함" fallbackHref="/mypage"/>
+        <div className={rewardScreenClassName}>
+            <RewardScreenHeader title="내 쿠폰" fallbackHref="/mypage"/>
 
             <main className={rewardMainClassName}>
                 <Suspense fallback={<CouponTabSection selectedTab={getValidTab(tab)} isTabPending/>}>
@@ -30,8 +41,8 @@ export default function UserCouponBox({tab}) {
                 </Suspense>
             </main>
 
-            <div className={`${growthBottomBarClassName} pb-[calc(24px+env(safe-area-inset-bottom))]`}>
-                <Link href={TRAINERS_PATH} className={`rounded-[16px] ${growthBottomButtonClassName}`}>쿠폰 사용하기</Link>
+            <div className={rewardBottomBarClassName}>
+                <Link href={TRAINERS_PATH} className={rewardBottomButtonClassName}>쿠폰 사용하기</Link>
             </div>
         </div>
     );
@@ -77,6 +88,9 @@ function UserCouponList({tab}) {
         return <EmptyNotice className="mx-[22px] mt-[16px]">{USER_COUPON_TABS.find(couponTab => couponTab.key === tab).emptyNotice}</EmptyNotice>;
     }
 
+    // 시안의 보관함은 할인권 한 장과 사용 조건이다. 여러 장이면 조건이 어느 것인지 알 수 없어 목록만 보여 준다
+    const onlyCoupon = tab === USER_COUPON_TABS[0].key && getTotal(data) === 1 ? data.pages[0].data[0] : null;
+
     return (
         <>
             <ul className="mx-[28px] mt-[14px] flex flex-col gap-[16px]">
@@ -91,6 +105,7 @@ function UserCouponList({tab}) {
                 )}/>
             </ul>
             <InfinitePagination hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} fetchNextPage={fetchNextPage}/>
+            {onlyCoupon && <CouponConditionCard coupon={{...onlyCoupon, valid_days: getValidDays(onlyCoupon), monthly_limit: null}}/>}
         </>
     );
 }
