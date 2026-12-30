@@ -122,7 +122,7 @@ function UnassignedCount() {
 
 function InquiryIndex() {
     const queryClient = useQueryClient();
-    const {form, setForm, search, onWordChange, searchTerm, listQuery, isPageOutOfRange, rows, selectedIds, setSelectedIds, toggle} = useAdminQuery(url, {
+    const {form, setForm, search, onWordChange, searchTerm, listQuery, isPageOutOfRange, rows, selectedIds, setSelectedIds, isAllSelected, toggleAll, toggle} = useAdminQuery(url, {
         order_by: '', order_direction: '', status: '', center_id: '', type: '', is_anonymous: '', assignee: '',
     });
     const centerNames = useAdminCenterNames();
@@ -154,7 +154,8 @@ function InquiryIndex() {
 
     const columns = [
         {
-            key: 'id', label: '사건번호',
+            key: 'id',
+            label: isSelecting ? <span className="flex items-center justify-center gap-[6px]"><AdminCheckbox label="이 페이지 모두 고르기" checked={isAllSelected} onChange={toggleAll}/>사건번호</span> : '사건번호',
             render: inquiry => (isSelecting
                 ? <span className="flex items-center justify-center gap-[6px]"><AdminCheckbox label={`${caseNumber('INQUIRY', inquiry.id)} 고르기`} checked={selectedIds.includes(inquiry.id)} onChange={() => toggle(inquiry.id)}/>{caseNumber('INQUIRY', inquiry.id)}</span>
                 : caseNumber('INQUIRY', inquiry.id)),

@@ -39,7 +39,7 @@ const getScopeLabel = request => {
     return request.scope;
 };
 
-// 본인이 신청한 건은 승인할 수 없다 (서버도 막는다). 승인, 거절 모두 이유를 남긴다 (I03 3)
+// 다른 관리자의 신청 내용. 대기 중이면 승인, 거절한다 (본인 신청은 서버도 막는다). 승인, 거절 모두 이유를 남긴다 (I03 3)
 function Decision({request}) {
     const queryClient = useQueryClient();
     const [decisionReason, setDecisionReason] = useState('');
@@ -52,11 +52,15 @@ function Decision({request}) {
     return (
         <div className={bodySmallClassName}>
             <p className="break-words whitespace-pre-line">{`${formatAdminName(request.admin)} · ${request.reason}\n${request.scope} · ~ ${formatShortDateTime(request.requested_until)}`}</p>
-            <div className="mt-[10px] flex flex-wrap gap-[8px]">
-                <input aria-label="처리 이유" value={decisionReason} maxLength={200} onChange={event => setDecisionReason(event.target.value)} placeholder="처리 이유" className={`flex-1 ${caseInputClassName}`}/>
-                <button type="button" disabled={isDisabled} onClick={() => mutation.mutate(false)} className={caseCancelButtonClassName}>거절</button>
-                <button type="button" disabled={isDisabled} onClick={() => mutation.mutate(true)} className={casePrimaryButtonClassName}>승인</button>
-            </div>
+            {request.state === 'PENDING' ? (
+                <div className="mt-[10px] flex flex-wrap gap-[8px]">
+                    <input aria-label="처리 이유" value={decisionReason} maxLength={200} onChange={event => setDecisionReason(event.target.value)} placeholder="처리 이유" className={`flex-1 ${caseInputClassName}`}/>
+                    <button type="button" disabled={isDisabled} onClick={() => mutation.mutate(false)} className={caseCancelButtonClassName}>거절</button>
+                    <button type="button" disabled={isDisabled} onClick={() => mutation.mutate(true)} className={casePrimaryButtonClassName}>승인</button>
+                </div>
+            ) : (
+                request.decision_reason && <p className="mt-[10px] break-words">{`처리 이유: ${request.decision_reason}`}</p>
+            )}
         </div>
     );
 }
@@ -70,12 +74,12 @@ function AccessRequestIndex() {
     const renderAction = request => {
         const linkClassName = 'cursor-pointer font-bold';
         if (request.admin.id !== me.id) {
-            if (request.state !== 'PENDING') return '-';
-            return <button type="button" aria-expanded={reviewingId === request.id} onClick={() => setReviewingId(id => (id === request.id ? null : request.id))} className={`${linkClassName} ${accentTextClassName}`}>승인 검토</button>;
+            const isPending = request.state === 'PENDING';
+            return <button type="button" aria-expanded={reviewingId === request.id} onClick={() => setReviewingId(id => (id === request.id ? null : request.id))} className={`${linkClassName} ${isPending ? accentTextClassName : ''}`}>{isPending ? '승인 검토' : '내용 보기'}</button>;
         }
         if (request.state === 'APPROVED') return <Link href={getCasePath(request)} className={`${linkClassName} ${accentTextClassName}`}>열람하기</Link>;
         if (request.state === 'PENDING') return '잠김';
-        if (request.state === 'REJECTED') return <button type="button" onClick={() => showAlert(request.decision_reason)} className={linkClassName}>사유 보기</button>;
+        if (request.state === 'REJECTED') return <button type="button" onClick={() => showAlert({title: '거절 사유', description: request.decision_reason})} className={linkClassName}>사유 보기</button>;
         if (request.state === 'EXPIRED') return <Link href={getCasePath(request)} className={linkClassName}>재요청</Link>;
         return '종료';
     };

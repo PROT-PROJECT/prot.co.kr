@@ -20,6 +20,7 @@ import OwnerListFooter from "@/components/owner/OwnerListFooter";
 import OwnerSearchForm from "@/components/owner/OwnerSearchForm";
 import {ConversationReportStatus} from "@/enums/statuses";
 import {ConversationType, FormatConversationType} from "@/enums/types";
+import useAdminMe from "@/hooks/useAdminMe";
 import useQueryForm from "@/hooks/useQueryForm";
 import axiosInstance from "@/lib/util/axiosInstance";
 import {NAME_SEARCH_WORD_MAX_LENGTH} from "@/lib/util/constants";
@@ -88,8 +89,9 @@ function ConversationIndex() {
     }).filter(query => query.data).map(query => [query.data.id, query.data.reports]));
 
     const requestsQuery = useConversationAccessRequests();
+    const {data: me} = useAdminMe();
 
-    const tableRows = rows.map(row => getConversationRow(row, reportsById.get(row.id), requestsQuery.data));
+    const tableRows = rows.map(row => getConversationRow(row, reportsById.get(row.id), requestsQuery.data, me));
 
     const columns = [
         {key: 'kind', label: '분류', render: row => <span className={row.isUrgent ? accentTextClassName : ''}>{row.kind}</span>},
@@ -107,7 +109,9 @@ function ConversationIndex() {
             <AdminCard title={<span className="sr-only">신고 목록</span>} className="mt-[45px] min-h-[698px] pt-[28px]!">
                 <div role="tablist" aria-label="진행 상태" className="flex gap-[12px]">
                     {tabs.map(tab => {
-                        const isSelected = form.report_status === tab.value;
+                        // 대시보드에서 '처리 전' 으로 들어오면 그 둘을 함께 표시한다
+                        const isSelected = form.report_status === tab.value
+                            || (form.report_status === ConversationReportStatus.PENDING && (tab.value === 'WAITING' || tab.value === 'INVESTIGATING'));
                         return (
                             <button key={tab.label} type="button" role="tab" aria-selected={isSelected} onClick={() => setForm({report_status: tab.value, page: 1})} className={`min-w-[114px] ${isSelected ? casePrimaryButtonClassName : caseCancelButtonClassName} h-[40px]!`}>
                                 {tab.label}
