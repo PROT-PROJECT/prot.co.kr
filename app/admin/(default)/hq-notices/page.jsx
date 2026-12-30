@@ -28,9 +28,8 @@ export default function Page() {
     const [preview, setPreview] = useState(null);
     const [deleting, setDeleting] = useState(null);
     const {data: centers = []} = useQuery({
-        queryKey: ['/api/admin/centers', 'options'],
+        queryKey: ['/api/admin/centers', 'all'],
         queryFn: () => fetchAllAdminPages('/api/admin/centers'),
-        select: list => list.map(center => ({id: center.id, name: center.name})),
     });
     const {data: notices} = useQuery({
         queryKey: ['admin', 'hq-notices'],
@@ -103,7 +102,8 @@ export default function Page() {
                     <p className={`mt-[24px] min-h-[92px] whitespace-pre-wrap wrap-anywhere ${bodySmallClassName} ${secondaryTextClassName}`}>{preview?.body}</p>
                     <div className={`mt-[36px] border-t pt-[19px] ${borderColorClassName}`}>
                         <AdminInfoRow label="발신">프로티 본사 운영팀</AdminInfoRow>
-                        <AdminInfoRow label="대상">{preview ? targetText(preview.center_ids) : '-'}</AdminInfoRow>
+                        {/* 지점이 많아도 잘리지 않고 모두 보여야 확인할 수 있어 줄을 바꾼다 */}
+                        <AdminInfoRow label="대상"><span className="block text-right whitespace-normal">{preview ? targetText(preview.center_ids) : '-'}</span></AdminInfoRow>
                         <AdminInfoRow label="게시 기간">{preview ? periodText(preview.starts_on, preview.ends_on) : '-'}</AdminInfoRow>
                     </div>
                     <div className="mt-auto mb-[8px] grid grid-cols-[170fr_323fr] gap-[16px] pt-[24px]">

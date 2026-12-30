@@ -55,7 +55,7 @@ export default function Page() {
     const [draft, setDraft] = useState(null);
     const [isConfirming, setIsConfirming] = useState(false);
     const {data: centers = [], isError} = useQuery({
-        queryKey: ['/api/admin/centers', 'contracts'],
+        queryKey: ['/api/admin/centers', 'all'],
         queryFn: () => fetchAllAdminPages('/api/admin/centers'),
     });
 
@@ -68,7 +68,7 @@ export default function Page() {
         isExempt: subscription?.is_exempt === 1,
     };
     const form = draft ?? saved;
-    const selected = form.isExempt ? 'free' : form.price !== '' && Number(form.price) < LIST_PRICE ? 'discount' : 'list';
+    const selected = form.isExempt ? 'free' : form.price === '' ? null : Number(form.price) < LIST_PRICE ? 'discount' : 'list';
     const canEditPrice = subscription !== null && subscription.is_billing_enabled !== 0;
 
     // 결제 없이 이용은 여기서 끄지 않는다. 금액만 저장하면 대표가 첫 결제를 마칠 때 꺼진다 (바로 끄면 결제할 때까지 센터를 못 쓴다)
@@ -77,8 +77,12 @@ export default function Page() {
     const isValidPrice = Number(form.price) >= 100 && Number(form.price) % 100 === 0;
     const isSavable = subscription !== null && (isExemptStarted || (isPriceChanged && isValidPrice));
     const exemptConfirm = isExemptStarted ? getSaveConfirm(center, {is_exempt: true, monthly_price: form.price}) : null;
+    // 예약한 금액이 있을 때 지금 금액으로 되돌려 저장하면 서버는 예약을 취소한다
+    const isScheduleCanceled = subscription !== null && subscription.scheduled_price_on !== null && form.price === String(subscription.monthly_price);
     const confirmText = isExemptStarted
         ? `이용 조건을 유료에서 무상으로 바꿔요. ${exemptConfirm?.description ?? ''}`
+        : isScheduleCanceled
+        ? `예약한 금액 변경(${won(saved.price)})을 취소하고 지금 공급가액 ${won(form.price)}을 유지해요.`
         : `계약 공급가액 ${won(saved.price)} → ${won(form.price)}. 저장하면 대표에게 문자로 안내돼요. 결제하고 있는 센터는 30일 뒤부터 처음 오는 결제일에 바뀐 금액으로 결제돼요.${saved.isExempt ? ' 결제 없이 이용은 대표가 첫 결제를 마치면 꺼져요.' : ''}`;
 
     const saveMutation = useMutation({
@@ -118,22 +122,24 @@ export default function Page() {
                     </div>
                     <label htmlFor={`${fieldId}-list`} className={`mt-[17px] ${caseLabelClassName}`}>월 정가</label>
                     <input id={`${fieldId}-list`} readOnly value={won(LIST_PRICE)} className={`mt-[8px] ${caseInputClassName}`}/>
-                    <label htmlFor={`${fieldId}-price`} className={`mt-[17px] ${caseLabelClassName}`}>계약 공급가액</label>
-                    <input
-                        id={`${fieldId}-price`}
-                        inputMode="numeric"
-                        autoComplete="off"
-                        disabled={!canEditPrice}
-                        value={form.price === '' ? '' : won(form.price)}
-                        onChange={event => {
-                            const text = event.target.value;
-                            const digits = extractNumber(text);
-                            // 글자 끝의 '원'만 지운 것은 마지막 숫자를 지운 것으로 본다
-                            const price = !text.endsWith('원') && digits === form.price ? digits.slice(0, -1) : digits;
-                            setDraft({price: limitString(price, 9), isExempt: false});
-                        }}
-                        className={`mt-[8px] ${caseInputClassName}`}
-                    />
+                    <label htmlFor={`${fieldId}-price`} className={`mt-[17px] ${caseLabelClassName}`}>계약 공급가액<span className="sr-only"> (원)</span></label>
+                    <div className="relative mt-[8px]">
+                        <input
+                            id={`${fieldId}-price`}
+                            inputMode="numeric"
+                            autoComplete="off"
+                            disabled={!canEditPrice}
+                            value={form.price === '' ? '' : formatNumber(form.price)}
+                            onChange={event => setDraft({price: limitString(extractNumber(event.target.value), 9), isExempt: false})}
+                            className={caseInputClassName}
+                        />
+                        {/* 숫자 바로 뒤에 붙도록 같은 글자를 안 보이게 깔고 '원'만 보인다 */}
+                        {form.price !== '' && (
+                            <span aria-hidden="true" className={`pointer-events-none absolute inset-y-0 left-[15px] flex items-center ${bodySmallClassName} ${primaryTextClassName} ${canEditPrice ? '' : 'opacity-60'}`}>
+                                <span className="invisible">{formatNumber(form.price)}</span>원
+                            </span>
+                        )}
+                    </div>
                     {isPriceChanged && !isValidPrice && <p className={`mt-[6px] ${bodySmallClassName} text-[#c52f25] dark:text-[#ff8075]`}>100원 이상, 100원 단위로 입력해 주세요.</p>}
                     <div role="group" aria-label="요금 조건" className="mt-[37px] grid grid-cols-3 gap-[13px]">
                         <button type="button" aria-pressed={selected === 'list'} disabled={!canEditPrice} onClick={() => setDraft({price: String(LIST_PRICE), isExempt: false})} className={`${pillClassName} ${selected === 'list' ? selectedPillClassName : idlePillClassName}`}>정가</button>
