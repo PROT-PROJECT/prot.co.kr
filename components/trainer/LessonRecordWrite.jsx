@@ -64,7 +64,7 @@ const ordinalWords = ['첫', '두', '세', '네', '다섯', '여섯', '일곱', 
 const formatOrdinal = (count) => (count <= ordinalWords.length ? `${ordinalWords[count - 1]} 번째` : `${count}번째`);
 
 // 실제 수업 확인 카드. 진행을 확인하지 않은 수업은 예약 시간과 [진행 확인]을, 확인한 수업은 실제 수업 시간과 [수정]을, 앱에서 끝낸 수업은 수업 완료 칩을 그린다
-function LessonStateCard({lesson, onOpenConfirm}) {
+function LessonStateCard({lesson, isBusy, onOpenConfirm}) {
     if (lesson.status === LessonStatus.COMPLETED && lesson.confirmed_at === null) {
         return (
             <section className={`flex flex-col gap-[10px] ${recordCardClassName}`}>
@@ -92,7 +92,7 @@ function LessonStateCard({lesson, onOpenConfirm}) {
                             : `${formatMonthDay(lesson.scheduled_started_at)}  ${formatBookingTimeRange(lesson)}`}
                     </p>
                 </div>
-                <button type="button" aria-haspopup="dialog" onClick={onOpenConfirm} className={quietButtonClassName}>{isConfirmed ? '수정' : '진행 확인'}</button>
+                <button type="button" aria-haspopup="dialog" aria-busy={isBusy} disabled={isBusy} onClick={onOpenConfirm} className={`${quietButtonClassName} disabled:cursor-default disabled:opacity-40`}>{isConfirmed ? '수정' : '진행 확인'}</button>
             </div>
         </section>
     );
@@ -138,8 +138,6 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
     const [sheet, setSheet] = useState(isUnconfirmed ? 'choice' : null);
     const router = useRouter();
     const {openDialog, dialogProps} = useTrainerDialog();
-    // 앱에 연결하지 않은 회원(user_id null)은 알림을 받지 않는다. Spring 응답에는 user_id 가 없다
-    const isMemberNotified = lesson.center_user.user_id !== null;
     const canSave = !isUnconfirmed && review.trim() !== '';
 
     // 저장한 수업 값을 먼저 캐시에 넣고 옮긴다 (기록 완료가 저장 전 값으로 그려지지 않게)
@@ -169,13 +167,16 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
     // 진행 확인을 저장하면 받은 수업으로 화면을 바꾸고, 수업 상태가 끝남으로 바뀌어 수업 목록(홈 오늘의 일정, 전체일정, PT 내역)과 기록 목록도 다시 받는다
     // 끝난 수업은 이번달 PT 수와 예상 정산, 회원 상세(남은 횟수, PT 내역), 홈 요약에도 들어가서 수업 종료(LessonEndBar)처럼 그 값도 다시 받는다
     const noShowMutation = useMutation({
+        // 붙잡아 둔 요청이 나중에 '진행한 수업' 확인과 겹치지 않게 바로 보낸다
+        networkMode: 'always',
         mutationFn: () => trainerLessonConfirmationsApi.noShow(lesson.id).then(response => response.data.data),
         onMutate: () => lesson.pt_ticket?.remaining_count,
         onSuccess: (noShowLesson, variables, remainingBefore) => {
             queryClient.invalidateQueries({queryKey: ['trainer']});
             openDialog({
                 title: '노쇼로 기록했어요',
-                description: `남은 PT ${remainingBefore ?? '-'}회 → ${noShowLesson.pt_ticket?.remaining_count ?? '-'}회${isMemberNotified ? '\n회원에게 차감 내역을 보냈어요.' : ''}`,
+                // 트레이너 응답으로는 앱 연결 여부를 알 수 없어 알림을 보냈다고 단정하지 않는다
+                description: `남은 PT ${remainingBefore ?? '-'}회 → ${noShowLesson.pt_ticket?.remaining_count ?? '-'}회\n앱을 쓰는 회원에게는 차감 알림이 가요.`,
                 confirmLabel: '차감 내역 보기',
                 onConfirm: () => router.replace(`/trainer/mypage/confirmations?lesson_id=${lesson.id}`),
                 cancelLabel: '수업 확인 현황',
@@ -188,7 +189,7 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
         setSheet(null);
         openDialog({
             title: '노쇼로 처리할까요?',
-            description: `${lesson.center_user.name} 회원의 이용권에서 1회를 차감${isMemberNotified ? '하고\n회원에게 알림을 보내요.' : '해요.'}`,
+            description: `${lesson.center_user.name} 회원의 이용권에서 1회를 차감해요.\n앱을 쓰는 회원에게는 알림이 가요.`,
             confirmLabel: '노쇼 처리하기',
             onConfirm: () => noShowMutation.mutate(),
             cancelLabel: '취소',
@@ -225,7 +226,7 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
                     <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{`${formatMonthDay(lesson.scheduled_started_at)} ${formatBookingTimeRange(lesson)} 예약`}</p>
                 </div>
 
-                <LessonStateCard lesson={lesson} onOpenConfirm={() => setSheet(isUnconfirmed ? 'choice' : 'time')}/>
+                <LessonStateCard lesson={lesson} isBusy={noShowMutation.isPending} onOpenConfirm={() => setSheet(isUnconfirmed ? 'choice' : 'time')}/>
 
                 <section className="flex flex-col gap-[8px]">
                     <div className="flex items-center justify-between">
@@ -290,8 +291,6 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
                 onRecord={() => setSheet('time')}
                 onNoShow={confirmNoShow}
             />
-            <TrainerDialog {...dialogProps}/>
-
             <LessonRecordConfirmSheet
                 isOpen={sheet === 'time'}
                 onClose={() => setSheet(null)}
@@ -300,6 +299,8 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
                 onSkip={isUnconfirmed ? onSkip : undefined}
                 onConfirmed={handleConfirmed}
             />
+            {/* 시간 시트가 열려 있어도 결과 창이 위에 오게 마지막에 둔다 */}
+            <TrainerDialog {...dialogProps}/>
         </>
     );
 }
