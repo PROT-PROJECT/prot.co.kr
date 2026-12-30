@@ -7,6 +7,7 @@ import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import UserEmptyState from "@/components/user/UserEmptyState";
+import {EmptyNoticeWithLink} from "@/components/app/EmptyNoticeLink";
 import {NotificationCard, NotificationChipList, NotificationHeader, NotificationListSkeleton, NotificationPastSection, NotificationTodaySection, UpcomingScheduleSection, UpcomingScheduleSkeleton} from "@/components/app/NotificationBoard";
 import notificationTargets from "@/lib/api/notificationTargets";
 import {BACKGROUND_REQUEST_CONFIG} from "@/lib/util/constants";
@@ -70,6 +71,7 @@ const appConfigs = {
         upcomingSeparator: ' · ',
         UpcomingSection: TrainerUpcomingScheduleSection,
         NotificationCard: TrainerNotificationCard,
+        emptyState: <EmptyNoticeWithLink notice={<>아직 받은 알림이 없어요.<br/>예약과 메시지 알림을 설정할 수 있어요.</>} href="/trainer/mypage/notification-settings" linkLabel="알림 설정" isCentered className="mt-[200px] px-[20px]"/>,
     },
 };
 

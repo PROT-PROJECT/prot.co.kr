@@ -6,6 +6,7 @@ import ThemeImg from "@/components/ThemeImg";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import EmptyNotice from "@/components/app/EmptyNotice";
+import {EmptyNoticeWithLink} from "@/components/app/EmptyNoticeLink";
 import NoCenterNotice from "@/components/trainer/NoCenterNotice";
 import UserStatusBadge from "@/components/trainer/UserStatusBadge";
 import Skeleton from "@/components/app/Skeleton";
@@ -195,7 +196,9 @@ export default function UserBoard() {
             {isChecked && !hasCenter && <NoCenterNotice className="mt-[8px] px-[24px]"/>}
 
             {/* 불러오기 실패 문구는 axiosInstance 가 알림이나 오류 화면으로 띄운다 */}
-            {!isListLoading && hasCenter && data !== undefined && getTotal(data) === 0 && (form.word === '' ? <EmptyNotice className="mt-[8px] px-[24px]">회원이 없어요</EmptyNotice> : (
+            {!isListLoading && hasCenter && data !== undefined && getTotal(data) === 0 && (form.word === '' ? (selectedStatus === ''
+                ? <EmptyNoticeWithLink notice={<>등록된 회원이 없어요<br/>회원에게 초대 코드를 공유해 주세요.</>} href="/trainer/users/add" linkLabel="회원 추가하기" isCentered className="px-[24px] pt-[100px]"/>
+                : <EmptyNotice className="mt-[8px] px-[24px]">회원이 없어요</EmptyNotice>) : (
                 <div className="flex flex-col items-center gap-[12px] px-[24px] pt-[100px]">
                     <EmptyNotice className="text-center">검색 결과가 없어요<br/>다른 이름으로 검색해 주세요.</EmptyNotice>
                     <button type="button" onClick={clearSearch} className={`relative cursor-pointer font-bold touch-target text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)] ${bodySmallClassName}`}>검색어 지우기 ›</button>
