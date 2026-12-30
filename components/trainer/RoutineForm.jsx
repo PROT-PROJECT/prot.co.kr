@@ -19,7 +19,7 @@ import useTrainerUserQuery from "@/hooks/useTrainerUserQuery";
 import {BodyPart, FormatBodyPart, FormatRoutineDifficulty, FormatWeekday, RoutineDifficulty, RoutineSetType, WeekdayDays} from "@/enums/types";
 import trainerRoutinesApi from "@/lib/api/trainer/trainerRoutinesApi";
 import {showAlert} from "@/lib/util/dialog";
-import {extractNumber, withObjectParticle} from "@/lib/util/utils";
+import {extractNumber, getObjectParticle} from "@/lib/util/utils";
 
 const bodyParts = [BodyPart.LOWER, BodyPart.UPPER, BodyPart.CORE, BodyPart.FULL_BODY, BodyPart.CARDIO].map(key => ({key, label: FormatBodyPart[key]}));
 
@@ -222,7 +222,7 @@ function RoutineFormFields({centerUserId}) {
             const memberName = trainerUser?.center_user.name;
             openDialog({
                 title: '루틴을 저장했어요',
-                description: `${memberName ? `${memberName} 회원의 ` : ''}루틴에\n${withObjectParticle(`‘${title.trim()}’`)} 추가했어요.`,
+                description: `${memberName ? `${memberName} 회원의 ` : ''}루틴에\n‘${title.trim()}’${getObjectParticle(title.trim())} 추가했어요.`,
                 confirmLabel: '루틴 보기',
                 onConfirm: goBackToRoutines,
                 onDismiss: goBackToRoutines,

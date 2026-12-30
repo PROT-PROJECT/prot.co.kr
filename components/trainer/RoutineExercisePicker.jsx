@@ -2,7 +2,7 @@
 
 import ExercisePicker from "@/components/trainer/ExercisePicker";
 import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
-import {withObjectParticle} from "@/lib/util/utils";
+import {getObjectParticle} from "@/lib/util/utils";
 import {useRoutineDraft} from "@/components/trainer/RoutineDraftProvider";
 
 // 회원 일지 작성의 운동추가 목록. 고른 운동은 일지의 구성 운동이다 (RoutineDraftProvider). 일지에 이미 있는 운동은 고른 모습으로 보이고, 다시 누르면 일지에서 빠진다
@@ -21,7 +21,7 @@ export default function RoutineExercisePicker({centerUserId}) {
         if (!isConfigured) return toggleExercise(exercise);
         openDialog({
             title: '운동을 삭제할까요?',
-            description: `${withObjectParticle(exercise.name)} 삭제하면\n이 운동의 세트 설정도 함께 사라져요.`,
+            description: `${exercise.name}${getObjectParticle(exercise.name)} 삭제하면\n이 운동의 세트 설정도 함께 사라져요.`,
             confirmLabel: '운동 삭제',
             cancelLabel: '취소',
             onConfirm: () => toggleExercise(exercise),

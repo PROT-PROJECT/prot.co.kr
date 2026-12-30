@@ -12,7 +12,7 @@ import {bodySmallClassName, primaryTextClassName, secondaryTextClassName} from "
 import {bodyClassName, saveButtonClassName, sheetDimClassName, sheetPanelClassName, tertiaryTextClassName} from "@/components/trainer/profileClassNames";
 import {CERTIFICATE_ISSUER_MAX_LENGTH, CERTIFICATE_NAME_MAX_LENGTH} from "@/lib/util/constants";
 import {showAlert} from "@/lib/util/dialog";
-import {getKstYear, withObjectParticle} from "@/lib/util/utils";
+import {getKstYear, getObjectParticle} from "@/lib/util/utils";
 
 /*
  * 트레이너 프로필 편집의 자격증 바텀시트. Figma 자격증(1:8908), 다크(31:31180) 390x611 기준
@@ -162,7 +162,7 @@ export default function ProfileCertificateSheet({certificates, isOpen, onClose, 
     // 지우기 전에 묻는다 (Figma 1836:37494)
     const removeCertificate = ({key, name}) => openDialog({
         title: '자격증을 삭제할까요?',
-        description: `프로필에서 ${withObjectParticle(name)}\n삭제합니다.`,
+        description: `프로필에서 ${name}${getObjectParticle(name)}\n삭제합니다.`,
         confirmLabel: '자격증 삭제',
         cancelLabel: '취소',
         onConfirm: () => {
