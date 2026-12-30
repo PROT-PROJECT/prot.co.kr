@@ -49,7 +49,7 @@ const listClassName = 'mt-[9.72px] flex min-h-0 flex-1 flex-col gap-[6.42px] px-
 
 // 문의 행 버튼 틀 (받기 전 스켈레톤 행도 같은 높이, 모서리)
 // Figma 수정본(986 문의자 · 유형과 신청 시점)은 이름과 유형, 신청 시점을 한 줄로 묶어 행이 두 줄(75.06px)이다
-const inquiryRowClassName = 'flex h-[75.06px] w-full flex-col rounded-[12.387px] border-[1.032px] border-[var(--prot-color-supporting-000000-alpha-0)] pt-[12px] pr-[12.53px] pl-[14px] text-left aria-[current=true]:border-[var(--prot-color-supporting-0f172a-alpha-7)] dark:aria-[current=true]:border-[var(--prot-dark-border-default)]';
+const inquiryRowClassName = 'flex h-[75.06px] w-full flex-col rounded-[12.387px] border-[1.032px] border-[var(--prot-color-supporting-000000-alpha-0)] pt-[12px] pr-[12.53px] pl-[14px] text-left aria-[current=true]:bg-[rgba(245,67,54,0.1)] dark:aria-[current=true]:bg-[rgba(245,67,54,0.16)]';
 
 const filters = {
     all: 'all',
@@ -176,7 +176,7 @@ export default function InquiryPanel() {
                                                     {/* 응답 대기 표시 점. 첫 줄 가운데 높이다 */}
                                                     <span className={`size-[7.504px] flex-none rounded-[3.757px] ${inquiry.status === InquiryStatus.PENDING ? 'bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]' : ''}`}/>
                                                 </span>
-                                                <span className={`mt-[9px] max-w-full self-start ${requestTagClassName}`}>{FormatInquiryType[inquiry.type]}</span>
+                                                <span className={`mt-[9px] max-w-full self-start ${requestTagClassName} ${isSelected ? 'bg-transparent! text-[color:var(--prot-light-brand-cta-accessible)]! dark:text-[color:var(--prot-dark-brand-primary)]!' : ''}`}>{FormatInquiryType[inquiry.type]}</span>
                                             </button>
                                         </li>
                                     );

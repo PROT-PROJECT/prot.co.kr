@@ -153,8 +153,8 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
                                 disabled={!replyText.trim() || answerMutation.isPending}
                                 className="mt-[10.72px] mr-[14.69px] flex h-[40.722px] w-[110.399px] flex-none cursor-pointer items-center justify-center gap-[6.123px] self-end rounded-[10.323px] bg-[var(--prot-color-brand-primary)] px-[16px] text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)] font-semibold whitespace-nowrap text-[color:var(--prot-color-text-inverse)] drop-shadow-[0px_4.129px_6.194px_rgba(245,67,54,0.2)] disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none dark:disabled:opacity-45"
                             >
-                                <ThemeImg className="h-[18.218px] w-[17.961px] flex-none" src="/images/owner-dashboard/icon_send.svg" darkSrc="/images/owner-dashboard/icon_send_dark.svg" width={18} height={18} alt=""/>
                                 {answerMutation.isPending ? '전송 중' : answerMutation.isError ? '다시 전송' : '답변 전송'}
+                                <ThemeImg className="h-[18.218px] w-[17.961px] flex-none" src="/images/owner-dashboard/icon_send.svg" darkSrc="/images/owner-dashboard/icon_send_dark.svg" width={18} height={18} alt=""/>
                             </button>
                         </form>
                     </>
