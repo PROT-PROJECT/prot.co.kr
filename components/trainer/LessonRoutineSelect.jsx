@@ -1,5 +1,8 @@
 'use client';
 
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
+import {LessonStatus} from "@/enums/statuses";
+import useTrainerHomeQuery from "@/hooks/useTrainerHomeQuery";
 import {useState} from "react";
 import {useRouter, useSearchParams} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
@@ -29,21 +32,26 @@ export default function LessonRoutineSelect({centerUserId}) {
 
     const [missedLesson, setMissedLesson] = useState(null);
     const [isMissedOpen, setIsMissedOpen] = useState(false);
-    // 예약 시간이 지난 수업이면 시작하지 않고 그 수업을 돌려준다 (시작했으면 null)
+    const {data: home} = useTrainerHomeQuery();
+    const {openDialog, dialogProps} = useTrainerDialog();
+    // 예약 시간이 지났거나 취소된 수업이면 시작하지 않고 그 수업을 돌려준다 (시작했으면 null)
     const startMutation = useMutation({
         mutationFn: async (routineId) => {
             const lesson = await trainerLessonsApi.show(lessonId).then(response => response.data.data);
-            if (lesson.is_start_missed === 1) return lesson;
+            if (lesson.is_start_missed === 1 || lesson.status === LessonStatus.CANCELED) return lesson;
             await trainerLessonsApi.start(lessonId, {routine_id: routineId});
             return null;
         },
         // 시작했으면 수업 진행 중으로 간다. 예약 시간이 지난 수업이면 모달을 띄운다
         // 두 경우 모두 수업 상태가 바뀌었거나(시작) 회원 상세 오늘의 PT 와 홈 다음 수업에서 빠지는 수업이라(예약 시간이 지남), 받아 둔 목록이 그 수업을 [수업 시작]으로 남기지 않게 다시 받는다
-        onSuccess: (startMissedLesson) => {
-            if (startMissedLesson === null) {
+        onSuccess: (blockedLesson) => {
+            if (blockedLesson === null) {
                 router.replace(`/trainer/lessons/${lessonId}`);
+            } else if (blockedLesson.status === LessonStatus.CANCELED) {
+                // Figma 11 수업 시작 / 취소된 일정(1836:36967)
+                openDialog({title: '취소된 수업이에요', description: '일정이 변경되어 수업을 시작할 수 없어요.\n전체 일정에서 다시 확인해 주세요.', confirmLabel: '전체 일정 보기', onConfirm: () => router.push('/trainer/schedule')});
             } else {
-                setMissedLesson(startMissedLesson);
+                setMissedLesson(blockedLesson);
                 setIsMissedOpen(true);
             }
             return Promise.all([
@@ -57,6 +65,21 @@ export default function LessonRoutineSelect({centerUserId}) {
     // 시작한 뒤 화면이 바뀌기 전까지 다시 누르지 않게 성공한 뒤에도 막아 둔다. 시작할 수업이 주소에 없으면 누를 수 없다
     const isStartDisabled = lessonId === null || startMutation.isPending || startMutation.isSuccess;
 
+    // 진행 중인 다른 수업이 있으면 시작을 부르지 않고 그 수업으로 보낸다 (Figma 11 1836:36976). 다른 센터의 진행 중 수업은 서버 문구가 알림으로 뜬다
+    const start = (routineId) => {
+        const current = home?.next_lesson;
+        if (current?.status === LessonStatus.IN_PROGRESS && String(current.id) !== lessonId) {
+            return openDialog({
+                title: '진행 중인 수업이 있어요',
+                description: `${current.center_user.name} 회원의 수업으로 돌아가\n수업을 종료한 뒤 새로 시작해 주세요.`,
+                confirmLabel: '수업으로 돌아가기',
+                cancelLabel: '닫기',
+                onConfirm: () => router.push(`/trainer/lessons/${current.id}`),
+            });
+        }
+        startMutation.mutate(routineId);
+    };
+
     return (
         <>
             <TrainerRoutineList
@@ -66,12 +89,13 @@ export default function LessonRoutineSelect({centerUserId}) {
                 emptyNotice="저장한 루틴이 없어요"
                 emptyLink={{href: `/trainer/users/${centerUserId}/routines/new`, label: '루틴 작성하기'}}
                 renderAction={routine => (
-                    <button type="button" onClick={() => startMutation.mutate(routine.id)} disabled={isStartDisabled} className={`cursor-pointer disabled:cursor-default ${routineStartButtonClassName}`}>
+                    <button type="button" onClick={() => start(routine.id)} disabled={isStartDisabled} className={`cursor-pointer disabled:cursor-default ${routineStartButtonClassName}`}>
                         {startLabel}
                     </button>
                 )}
             />
             {missedLesson !== null && <LessonStartMissedModal isOpen={isMissedOpen} onClose={() => setIsMissedOpen(false)} lesson={missedLesson} userName={missedLesson.center_user.name}/>}
+            <TrainerDialog {...dialogProps}/>
         </>
     );
 }

@@ -1,9 +1,17 @@
 'use client';
 
-import {useEffect} from "react";
+import {useEffect, useRef} from "react";
 import {useRouter} from "next/navigation";
 import {showConfirm} from "@/lib/util/dialog";
 import {pushLeaveConfirm} from "@/lib/util/overlayStack";
+
+const askDiscard = () => showConfirm({
+    title: '저장하지 않고 나갈까요?',
+    description: '편집한 내용은 저장되지 않아요.',
+    confirmLabel: '나가기',
+    cancelLabel: '계속 편집하기',
+    isDestructive: true,
+});
 
 /*
  * 저장하지 않은 수정이 있는 화면을 떠나기 전에 '저장하지 않고 나갈까요?' 를 묻는다 (트레이너앱 프로필 편집, Figma 에 없음. 퍼블리싱 결정 트레이너앱 프로필 편집)
@@ -14,10 +22,16 @@ import {pushLeaveConfirm} from "@/lib/util/overlayStack";
  *   묻는 창이 떠 있는 동안 또 물으면 같은 창의 답을 기다린다
  *   나가기를 눌렀는데 화면이 바뀌지 않았으면(푸시의 센터 고르기 실패, 기록이 없어 종료 안내만 뜬 기기 뒤로가기) 다음에 나갈 때 다시 묻는다
  * 저장한 뒤 돌아가기처럼 화면이 직접 옮기는 이동(router)은 묻지 않는다
+ * ask: 묻는 창을 화면이 따로 그릴 때 넘긴다 (나가면 true 로 끝나는 Promise). 비우면 아래 '저장하지 않고 나갈까요?' 창이다
  * PC 브라우저의 뒤로가기 버튼, 새로고침, 탭 닫기는 묻지 않는다 (브라우저 기본 창으로만 물을 수 있어서다)
  */
-export default function useLeaveConfirm(isLeaveGuarded) {
+export default function useLeaveConfirm(isLeaveGuarded, ask = askDiscard) {
     const router = useRouter();
+    const askRef = useRef(ask);
+
+    useEffect(() => {
+        askRef.current = ask;
+    });
 
     useEffect(() => {
         if (!isLeaveGuarded) return;
@@ -26,13 +40,7 @@ export default function useLeaveConfirm(isLeaveGuarded) {
 
         // 나가기를 누르면 true, 계속 편집하기나 딤, 기기 뒤로가기로 닫으면 false 로 끝난다
         const confirmLeave = () => {
-            pendingConfirm ??= showConfirm({
-                title: '저장하지 않고 나갈까요?',
-                description: '편집한 내용은 저장되지 않아요.',
-                confirmLabel: '나가기',
-                cancelLabel: '계속 편집하기',
-                isDestructive: true,
-            }).then(isConfirmed => {
+            pendingConfirm ??= askRef.current().then(isConfirmed => {
                 pendingConfirm = null;
                 return isConfirmed;
             });

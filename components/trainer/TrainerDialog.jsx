@@ -22,7 +22,8 @@ export function useTrainerDialog() {
     };
 }
 
-// dialog: {title, description, confirmLabel, cancelLabel?, onConfirm?, onCancel?}
+// dialog: {title, description, confirmLabel, cancelLabel?, isCancelDisabled?, onConfirm?, onCancel?, onDismiss?(딤, 기기 뒤로가기로 닫을 때)}
+// isCancelDisabled 는 시안에는 있고 서버에 없는 동작 자리에 쓴다
 export default function TrainerDialog({isOpen, onClose, dialog}) {
     const titleId = useId();
 
@@ -34,7 +35,7 @@ export default function TrainerDialog({isOpen, onClose, dialog}) {
     return (
         <CenterModal
             isOpen={isOpen}
-            onClose={onClose}
+            onClose={() => answer(dialog?.onDismiss)}
             closeOnDimClick
             dimClassName="bg-[rgba(0,0,0,0.65)]"
             labelledBy={titleId}
@@ -49,7 +50,7 @@ export default function TrainerDialog({isOpen, onClose, dialog}) {
                     <div className="flex flex-col">
                         <button type="button" onClick={() => answer(dialog.onConfirm)} className={`${primaryButtonClassName} ${buttonClassName}`}>{dialog.confirmLabel}</button>
                         {dialog.cancelLabel && (
-                            <button type="button" onClick={() => answer(dialog.onCancel)} className={`${buttonClassName} cursor-pointer font-medium text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>{dialog.cancelLabel}</button>
+                            <button type="button" disabled={dialog.isCancelDisabled} onClick={() => answer(dialog.onCancel)} className={`${buttonClassName} cursor-pointer font-medium disabled:cursor-default disabled:opacity-40 text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>{dialog.cancelLabel}</button>
                         )}
                     </div>
                 </>
