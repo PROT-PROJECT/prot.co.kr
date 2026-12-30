@@ -123,7 +123,7 @@ const cellClassName = 'flex min-w-0 flex-col gap-[3px] pr-[12px]';
 // 담당 회원 이번 달 증감 '+2', '+0', '-1'
 const formatUserChange = (count) => (count >= 0 ? `+${count}` : `${count}`);
 
-const TRAINER_HAS_MEMBERS_MESSAGES = ['담당 회원의 PT 가 남아 있어 삭제할 수 없습니다.', '대기 중인 예약 신청이 있어 삭제할 수 없습니다.'];
+const TRAINER_HAS_MEMBERS_MESSAGES = ['담당 회원의 PT 가 남아 있어 삭제할 수 없습니다.'];
 
 export default function TrainerBoard({className = ''}) {
     const {form, setForm, searchTerm, onWordChange, search} = useQueryForm({status: '', page: 1});

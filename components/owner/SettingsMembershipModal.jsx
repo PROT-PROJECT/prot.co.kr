@@ -86,7 +86,10 @@ export default function SettingsMembershipModal({mode, isOpen, onClose, membersh
 
     const saveMutation = useMutation({
         mutationFn: values => (isEdit ? ownerMembershipProductsApi.update(membership.id, toProductParams(values, hasPartnerField), {skipAlert: true}) : ownerMembershipProductsApi.store(toProductParams(values, hasPartnerField), {skipAlert: true})),
-        onError: (error, values) => confirmRetrySave(error, () => saveMutation.mutate(values)),
+        onError: (error, values) => {
+            if (!isEdit) queryClient.invalidateQueries({queryKey: ownerMembershipProductsQueryKey});
+            confirmRetrySave(error, isEdit ? () => saveMutation.mutate(values) : null);
+        },
         onSuccess: async () => {
             if (isEdit) showToast('변경 사항을 저장했습니다.');
             await queryClient.invalidateQueries({queryKey: ownerMembershipProductsQueryKey});

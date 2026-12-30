@@ -166,7 +166,8 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
     const saveMutation = useMutation({
         mutationFn: values => {
             const params = toCenterUserParams(values, initialTrainerId, isPaid, partnerCenterId);
-            const config = {skipAlertMessages: [DUPLICATE_CONTACT_MESSAGE]};
+            // 상품이 든 저장은 보낼 때마다 이용권과 결제가 새로 생겨 [다시 저장하기]를 두지 않는다
+            const config = {skipAlertMessages: [DUPLICATE_CONTACT_MESSAGE], noResend: params.membership_product_id !== null || params.pt_product_id !== null};
             return isEdit ? ownerCenterUsersApi.update(centerUser.id, params, config) : ownerCenterUsersApi.store(params, config);
         },
         onSuccess: async () => {

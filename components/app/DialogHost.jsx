@@ -68,9 +68,10 @@ export default function DialogHost() {
         confirmQueue.close(confirmQueue.items);
     }, [pathname]);
 
-    const closeAlert = () => {
+    // 버튼을 눌러 닫았는지(true) ESC, 바깥 클릭인지 알려 준다
+    const closeAlert = (isPressed = false) => {
         if (!alertQueue.isOpen) return;
-        alertQueue.firstItem.onClose?.();
+        alertQueue.firstItem.onClose?.(isPressed);
         alertQueue.close([alertQueue.firstItem]);
     };
 
@@ -87,9 +88,9 @@ export default function DialogHost() {
     return (
         <>
             {pathname.startsWith('/owner') && !shownAlert.isCentered ? (
-                <ConfirmModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description} confirmLabel={shownAlert.buttonLabel ?? '확인'} onConfirm={closeAlert} cancelLabel={null}>{detailBox(shownAlert.detail)}</ConfirmModal>
+                <ConfirmModal isOpen={alertQueue.isOpen} onClose={() => closeAlert()} title={shownAlert.title} description={shownAlert.description} confirmLabel={shownAlert.buttonLabel ?? '확인'} onConfirm={() => closeAlert(true)} cancelLabel={null}>{detailBox(shownAlert.detail)}</ConfirmModal>
             ) : (
-                <NoticeModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description} buttonLabel={shownAlert.buttonLabel}/>
+                <NoticeModal isOpen={alertQueue.isOpen} onClose={() => closeAlert()} title={shownAlert.title} description={shownAlert.description} buttonLabel={shownAlert.buttonLabel} onConfirm={() => closeAlert(true)}/>
             )}
             {/* 가운데 정렬에 버튼 하나인 창 (대표 웹 Figma 97 저장 실패) */}
             <NoticeModal isOpen={confirmQueue.isOpen && !!shownConfirm.isCentered} onClose={() => answerConfirm(null)} title={shownConfirm.title} description={shownConfirm.description} buttonLabel={shownConfirm.confirmLabel} onConfirm={() => answerConfirm(true)}/>

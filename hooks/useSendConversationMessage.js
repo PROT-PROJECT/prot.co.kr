@@ -1,3 +1,4 @@
+import {useEffect, useRef} from "react";
 import {useMutation, useMutationState, useQueryClient} from "@tanstack/react-query";
 import {getLatestMessagesQueryKey, getSendMessageMutationKey} from "@/hooks/useConversationQueries";
 import {getRealtimeReady} from "@/lib/util/realtime";
@@ -37,7 +38,7 @@ export default function useSendConversationMessage({api, conversationId, convers
                 nextQueuedSendAt = Math.max(nextQueuedSendAt, Date.now()) + QUEUED_SEND_GAP_MS;
                 await new Promise(resolve => setTimeout(resolve, nextQueuedSendAt - Date.now()));
             }
-            const response = await api.storeMessage(conversationId, params, {skipErrorPage: true, ...(onSendFailed && {skipAlert: true})});
+            const response = await api.storeMessage(conversationId, params, {skipErrorPage: true});
             return response.data.data;
         },
         // 먼저 보낸 메시지가 먼저 저장되게 한 대화의 보내기는 하나씩 보낸다
@@ -56,7 +57,7 @@ export default function useSendConversationMessage({api, conversationId, convers
         },
     });
 
-    const send = (params) => mutate({params, sentAt: new Date().toISOString()});
+    const send = (params) => mutate({params, sentAt: new Date().toISOString(), conversationId});
 
     // 다시 보내면 보내지 못한 기록을 지우고 지금 보낸 메시지로 맨 뒤에 다시 붙인다
     const retry = (message) => {
@@ -77,7 +78,14 @@ export default function useSendConversationMessage({api, conversationId, convers
         return true;
     };
 
+    // 실패 창이 떠 있는 동안 다른 대화를 열었으면 그 상대에게 가지 않게 보내지 않는다. 실패 기록은 남는다
+    const conversationIdRef = useRef(conversationId);
+    useEffect(() => {
+        conversationIdRef.current = conversationId;
+    }, [conversationId]);
+
     const retryFailed = (variables) => {
+        if (variables.conversationId !== conversationIdRef.current) return;
         if (discardFailed(variables)) send(variables.params);
     };
 
