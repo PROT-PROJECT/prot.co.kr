@@ -172,7 +172,7 @@ export default function MembershipPauseForm() {
                 footer={<button type="button" onClick={() => releaseMutation.mutate()} disabled={releaseMutation.isPending} className={flowPrimaryClassName}>휴회 해제하고 바로 이용하기</button>}
             >
                 <FlowSection title={`실제로 쉰 ${usedDays}일만 연장해요`}>
-                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={`${shortDate(ticket.ended_on)} → ${shortDate(addDays(ticket.new_ended_on, -Math.min(returnedDays, ticket.pushed_days ?? ticket.days ?? returnedDays)))}`}/>)}
+                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={ticket.partner ? '해제 후 확정' : `${shortDate(ticket.ended_on)} → ${shortDate(addDays(ticket.new_ended_on, -Math.min(returnedDays, ticket.pushed_days ?? ticket.days ?? returnedDays)))}`}/>)}
                 </FlowSection>
                 <FlowSection title="남은 휴회 한도">
                     <PauseRow label="돌려받는 일수" value={`${returnedDays}일`} isAccent/>

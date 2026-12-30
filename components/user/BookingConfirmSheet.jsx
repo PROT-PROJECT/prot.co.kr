@@ -14,7 +14,7 @@ const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading
 
 const buttonClassName = 'flex h-[48px] cursor-pointer items-center justify-center rounded-[100px] px-[8px] text-center font-semibold whitespace-nowrap text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)]';
 
-export default function BookingConfirmSheet({isOpen, onClose, onConfirm, canConfirm, initial, trainerName, centerName, dateLabel, timeLabel, productName, allowsReschedule, cancelPolicyLabel, cancelDeadlineLabel, isCancelDeadlinePassed}) {
+export default function BookingConfirmSheet({isOpen, onClose, onConfirm, canConfirm, initial, trainerName, centerName, dateLabel, timeLabel, productName, periodNotice, allowsReschedule, cancelPolicyLabel, cancelDeadlineLabel, isCancelDeadlinePassed}) {
     const titleId = useId();
 
     return (
@@ -56,7 +56,7 @@ export default function BookingConfirmSheet({isOpen, onClose, onConfirm, canConf
                 </div>
             </div>
 
-            <p className={`mt-[8px] break-keep font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{PT_ENTRY_NOTICE}</p>
+            <p className={`mt-[8px] break-keep font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{periodNotice && <>{periodNotice}<br/></>}{PT_ENTRY_NOTICE}</p>
 
             <div className="mt-[17px] flex gap-[8px]">
                 <button type="button" onClick={onClose} className={`${buttonClassName} w-[132px] flex-none border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] text-[color:var(--prot-color-text-muted-contrast)] dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]`}>다시 선택</button>

@@ -98,7 +98,7 @@ function PauseRuleForm({product, onClose, updatePauseRule, queryKey}) {
                 ))}
 
                 <div className={`rounded-[14px] bg-[var(--prot-color-supporting-fafbfd)] px-[14px] py-[10px] dark:bg-[var(--prot-dark-background-secondary)] ${bodySmallClassName}`}>
-                    <p className={`font-bold ${primaryTextClassName}`}>회원권과 PT는 함께 휴회합니다</p>
+                    <p className={`font-bold ${primaryTextClassName}`}>회원권과 기간형 PT는 함께 휴회합니다</p>
                     <p className={secondaryTextClassName}>휴회 횟수와 일수는 회원권의 조건을 따릅니다. 이미 판 이용권은 살 때의 조건을 따릅니다.</p>
                 </div>
             </div>

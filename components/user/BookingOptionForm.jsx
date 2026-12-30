@@ -8,7 +8,7 @@ import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassNam
 import useBookingOptionsQuery from "@/hooks/useBookingOptionsQuery";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
 import {formatDate, formatPtProductPrice} from "@/lib/util/utils";
-import {PT_ENTRY_NOTICE, hasNoEnd} from "@/lib/util/ptPeriod";
+import {formatPtPeriod, hasNoEnd, PT_ENTRY_NOTICE} from "@/lib/util/ptPeriod";
 
 // 예약(옵션) 화면의 PT 상품 고르기와 화면 아래 다음으로 띠. Figma 예약(옵션)_회원(1:7841), 다크(31:25015) 기준
 // 묶음은 예약 옵션 API 로 그린다: 체험 수업(trial_products), 1회 이용(1회 상품), PT 결제(다회 상품), 보유 이용권(pt_tickets). 빈 묶음은 그리지 않는다 (Figma 1:7841, 사용자 지시 12-23)
@@ -39,7 +39,7 @@ const toProductOption = (product) => ({
     key: `product-${product.id}`,
     query: `pt_product_id=${product.id}`,
     name: product.name,
-    description: product.subtitle === null ? `${product.lesson_minutes}분` : `${product.subtitle} · ${product.lesson_minutes}분`,
+    description: [product.subtitle, `${product.lesson_minutes}분`, formatPtPeriod(product)].filter(Boolean).join(' · '),
     price: formatPtProductPrice(product.price),
     priceClassName: product.price === 0 ? freePriceClassName : brandPriceClassName,
 });

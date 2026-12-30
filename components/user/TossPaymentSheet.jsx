@@ -24,7 +24,7 @@ const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:t
 
 const secondaryTextClassName = 'text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
-export default function TossPaymentSheet({isOpen, onClose, order, productPriceLabel, isOrderPending, successUrl, failUrl, children}) {
+export default function TossPaymentSheet({isOpen, onClose, order, productPriceLabel, periodNotice, isOrderPending, successUrl, failUrl, children}) {
     const titleId = useId();
     const widgetsRef = useRef(null);
     const [widgetAmount, setWidgetAmount] = useState(null);
@@ -136,7 +136,7 @@ export default function TossPaymentSheet({isOpen, onClose, order, productPriceLa
 
             {children}
 
-            <p className={`mt-[12px] font-bold break-keep text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${primaryTextClassName}`}>{PT_ENTRY_NOTICE}</p>
+            <p className={`mt-[12px] font-bold break-keep text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${primaryTextClassName}`}>{periodNotice && <>{periodNotice}<br/></>}{PT_ENTRY_NOTICE}</p>
 
             <p className={`mt-[12px] font-normal break-keep text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>카드, 계좌이체, 간편결제로 결제할 수 있어요</p>
 

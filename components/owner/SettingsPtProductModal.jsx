@@ -7,7 +7,7 @@ import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
 import CenterModal from "@/components/app/CenterModal";
 import PtPeriodChoice from "@/components/app/PtPeriodChoice";
-import {isMonthlyProduct} from "@/lib/util/ptPeriod";
+import {isMonthlyProduct, PT_VALID_DAYS_MAX} from "@/lib/util/ptPeriod";
 import OwnerPriceInput from "@/components/owner/OwnerPriceInput";
 import OwnerSelect, {selectChevronClassName, selectGroupClassName} from "@/components/owner/OwnerSelect";
 import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
@@ -103,7 +103,7 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product})
             onClose();
         },
     });
-    const canSubmit = values.name.trim() !== '' && Number(values.lessonCount) >= 1 && values.price !== '' && (isMonthly ? Number(values.validMonths) >= 1 : !values.hasPeriod || Number(values.validDays) >= 1) && values.trainerId !== '' && !saveMutation.isPending;
+    const canSubmit = values.name.trim() !== '' && Number(values.lessonCount) >= 1 && values.price !== '' && (isMonthly ? Number(values.validMonths) >= 1 : !values.hasPeriod || (Number(values.validDays) >= 1 && Number(values.validDays) <= PT_VALID_DAYS_MAX)) && values.trainerId !== '' && !saveMutation.isPending;
 
     const closeModal = () => {
         if (!saveMutation.isPending) onClose();
@@ -113,7 +113,7 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product})
         if (isOpen) reset(getFormValues(product));
     }, [isOpen, product, reset]);
 
-    const keepCount = fieldName => event => setValue(fieldName, limitString(extractNumber(event.target.value), PT_PRODUCT_COUNT_MAX_LENGTH));
+    const keepCount = fieldName => event => setValue(fieldName, limitString(extractNumber(event.target.value), fieldName === 'validDays' ? String(PT_VALID_DAYS_MAX).length : PT_PRODUCT_COUNT_MAX_LENGTH));
 
     return (
         <CenterModal

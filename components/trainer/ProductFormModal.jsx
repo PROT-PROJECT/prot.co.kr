@@ -10,7 +10,7 @@ import trainerPtProductsApi from "@/lib/api/trainer/trainerPtProductsApi";
 import {extractNumber, formatNumber, limitString} from "@/lib/util/utils";
 import {PT_PRODUCT_COUNT_MAX_LENGTH, PT_PRODUCT_TEXT_MAX_LENGTH} from "@/lib/util/constants";
 import {labelClassName} from "@/components/app/commonClassNames";
-import {isMonthlyProduct} from "@/lib/util/ptPeriod";
+import {isMonthlyProduct, PT_VALID_DAYS_MAX} from "@/lib/util/ptPeriod";
 
 // 개별 PT 등록, 수정 가운데 모달. Figma 상품등록(1:15072, 다크 31:31464), 상품수정(1:15020, 다크 31:31510) 350x512.055 기준
 // 두 모달은 제목과 아래 버튼(상품 등록 / 삭제, 변경사항 저장)만 다르다
@@ -97,7 +97,7 @@ export default function ProductFormModal({isOpen, onClose, product, openDialog, 
     const values = watch();
     // 일수 상품이 생기기 전에 만든 개월 상품은 개월 그대로 고친다. 새 상품은 일수 또는 기간 없음이다
     const isMonthly = isEdit && isMonthlyProduct(product);
-    const hasPeriodInput = isMonthly ? values.validMonths !== '' : !values.hasPeriod || Number(values.validDays) >= 1;
+    const hasPeriodInput = isMonthly ? values.validMonths !== '' : !values.hasPeriod || (Number(values.validDays) >= 1 && Number(values.validDays) <= PT_VALID_DAYS_MAX);
     const canSubmit = requiredFieldNames.every(fieldName => values[fieldName].trim() !== '') && hasPeriodInput;
     const titleId = useId();
     const fieldIdPrefix = useId();
@@ -240,9 +240,9 @@ export default function ProductFormModal({isOpen, onClose, product, openDialog, 
                             <PtPeriodChoice hasPeriod={values.hasPeriod} onChange={hasPeriod => setValue('hasPeriod', hasPeriod)}/>
                             {values.hasPeriod && (
                                 <>
-                                    <label htmlFor={getFieldId('validDays')} className={`mt-[10px] ${fieldLabelClassName}`}>유효 기간 (일, 시작일 포함)</label>
+                                    <label htmlFor={getFieldId('validDays')} className={`mt-[10px] ${fieldLabelClassName}`}>유효 기간 (일, 시작일 포함, 최대 {PT_VALID_DAYS_MAX}일)</label>
                                     <div className={`mt-[7px] ${textInputBoxClassName}`}>
-                                        <NumberInput control={control} name="validDays" id={getFieldId('validDays')} className={textInputClassName}/>
+                                        <NumberInput control={control} name="validDays" id={getFieldId('validDays')} maxLength={String(PT_VALID_DAYS_MAX).length} className={textInputClassName}/>
                                     </div>
                                 </>
                             )}
