@@ -107,7 +107,7 @@ export default function SettingsSettlementForm({className = ''}) {
                             return (
                                 <li key={trainer.trainer_id}>
                                     <button type="button" aria-pressed={isSelected} onClick={() => setSelectedId(trainer.trainer_id)} className={`flex w-full cursor-pointer items-center gap-[10px] rounded-[14px] border px-[12px] py-[10px] text-left ${bodySmallClassName} ${isSelected ? 'border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-brand-primary-alpha-8)] dark:border-[var(--prot-dark-brand-primary)]' : 'border-transparent'}`}>
-                                        <TrainerInitialCircle name={trainer.name} weightClassName="font-extrabold"/>
+                                        <TrainerInitialCircle name={trainer.name} weightClassName="font-extrabold" isSelected={isSelected}/>
                                         <span className="min-w-0 flex-1">
                                             <span className={`block truncate font-bold ${primaryTextClassName}`}>{trainer.name}</span>
                                             <span className={`block truncate ${captionClassName} ${secondaryTextClassName}`}>{getSubLabel(trainer)}</span>

@@ -78,7 +78,7 @@ const restoreOptions = [{value: 1, label: '사유 입력 시 허용'}, {value: 0
 
 const labelClassName = `block font-bold ${bodySmallClassName} ${secondaryTextClassName}`;
 const fieldClassName = `h-[40px] w-full rounded-[10px] border px-[12px] font-semibold ${bodySmallClassName} ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`;
-const accentBadgeClassName = `flex-none rounded-[8px] px-[10px] py-[4px] font-semibold bg-[var(--prot-color-supporting-ef4444-alpha-10)] text-[color:var(--prot-color-text-accent-contrast)] dark:bg-[var(--prot-dark-feedback-errorSurface)] dark:text-[color:var(--prot-dark-text-primary)] ${bodySmallClassName}`;
+const accentBadgeClassName = `flex-none rounded-[8px] px-[10px] py-[4px] font-semibold bg-[var(--prot-color-supporting-ef4444-alpha-10)] text-[color:var(--prot-color-text-accent-contrast)] dark:bg-[var(--prot-dark-feedback-errorSurface)] dark:text-[color:var(--prot-dark-brand-primary)] ${bodySmallClassName}`;
 const noticeBoxClassName = `rounded-[16px] border p-[16px] ${borderColorClassName}`;
 
 export default function SettingsCancelRuleForm({className = ''}) {
@@ -205,7 +205,7 @@ function CancelRuleForm({center, className}) {
                     <div className={`mt-[16px] ${noticeBoxClassName}`}>
                         <p className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>PT 예약 취소 규정이 변경됩니다</p>
                         <p className={`mt-[4px] ${settingsCardDescriptionClassName}`}>{startsLater ? `${formatMonthDayOrFullDate(effectiveOn)} 이후` : '지금부터'} 구매하거나 변경에 동의한 회원에게 적용됩니다.</p>
-                        <p className={`mt-[12px] ${bodySmallClassName} ${primaryTextClassName}`}>{deadlineSentences[selectedOption.cancelPolicy](selectedOption.cancelHours)} 마감되며, 마감 시각 전까지 취소할 수 있어요.<br/>마감 후에는 센터에 직접 문의해 주세요.</p>
+                        <p className={`mt-[12px] border-t pt-[12px] ${borderColorClassName} ${bodySmallClassName} ${primaryTextClassName}`}>{deadlineSentences[selectedOption.cancelPolicy](selectedOption.cancelHours)} 마감되며, 마감 시각 전까지 취소할 수 있어요.<br/>마감 후에는 센터에 직접 문의해 주세요.</p>
                         <p className={`mt-[12px] ${bodySmallClassName} ${primaryTextClassName}`}>마감 뒤에는 앱에서 취소할 수 없고, 노쇼는 1회가 차감됩니다.</p>
                     </div>
                     <h3 className={`mt-[20px] ${labelClassName}`}>안내 방식</h3>

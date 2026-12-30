@@ -58,10 +58,10 @@ export function MemberImportConsent({isOpen}) {
 
 // isOpen, onClose, onImport(body): 서버 호출, onImported: 저장한 뒤
 // scopeKey: 등록할 지점. 바뀌면 앞의 파일과 검사 결과를 버리고, 빈 값이면 파일을 고를 수 없다
-// hasLinkButton: 결과에 [일괄 연동으로 이동] 을 둔다 (일괄 연동이 같은 화면에 있는 대표 회원 관리). 누르면 창이 닫힌다
+// onLink: 있으면 결과에 [일괄 연동으로 이동] 을 둔다 (일괄 연동이 같은 화면에 있는 대표 회원 관리). 누르면 창을 닫고 부른다
 // header: 파일 고르기 위에 두는 것(관리자의 센터 고르기), footer: 결과 아래에 두는 것(대표의 대행 동의)
 // scopeLabel: 등록할 지점의 이름. 있으면 미리보기와 결과에도 보여 준다 (관리자가 어느 센터에 등록하는지 확인하고 확정하도록)
-export default function MemberImportModal({isOpen, onClose, onImport, onImported, scopeKey, scopeLabel = null, header = null, footer = null, hasLinkButton = false}) {
+export default function MemberImportModal({isOpen, onClose, onImport, onImported, scopeKey, scopeLabel = null, header = null, footer = null, onLink = null}) {
     const titleId = useId();
     const [file, setFile] = useState(null);
     const [result, setResult] = useState(null);
@@ -234,7 +234,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
             )}
 
             <div className={`flex flex-wrap items-center justify-between gap-[10px] border-t-[0.571px] px-[24px] py-[14px] ${borderColorClassName}`}>
-                {isSaved && hasLinkButton && <button type="button" onClick={close} className={lineButtonClassName}>닫기</button>}
+                {isSaved && onLink && <button type="button" onClick={close} className={lineButtonClassName}>닫기</button>}
                 <p className={`min-w-0 break-keep font-semibold ${captionClassName} ${shown && !isSaved ? primaryTextClassName : secondaryTextClassName}`}>
                     {shown === null && '미리보기 단계에서는 저장되지 않습니다.'}
                     {shown !== null && !isSaved && `등록 가능 ${counts.new}건 · 회원 ${memberCount}명 · 제외 ${counts.skip + counts.error}건`}
@@ -257,7 +257,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
                         </>
                     )}
                     {isSaved && counts.error > 0 && <button type="button" onClick={reset} className={lineButtonClassName}>수정 파일 다시 올리기</button>}
-                    {isSaved && <button type="button" onClick={close} className={primaryButtonClassName}>{hasLinkButton ? '일괄 연동으로 이동' : '닫기'}</button>}
+                    {isSaved && <button type="button" onClick={() => { close(); onLink?.(); }} className={primaryButtonClassName}>{onLink ? '일괄 연동으로 이동' : '닫기'}</button>}
                 </div>
             </div>
 

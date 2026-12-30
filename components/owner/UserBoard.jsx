@@ -1,7 +1,7 @@
 'use client';
 
 import OwnerEmptyState from "@/components/owner/OwnerEmptyState";
-import {useCallback, useState} from "react";
+import {useCallback, useRef, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import Img from "@/components/Img";
 import ThemeImg from "@/components/ThemeImg";
@@ -156,6 +156,8 @@ export default function UserBoard({className = ''}) {
     // 고른 회원. 표에 행이 보일 때만 고를 수 있고, 탭, 검색어, 페이지가 바뀌면 비운다
     const selection = useTableRowSelection(isListLoading ? null : centerUsers, JSON.stringify(listParams));
 
+    const linkButtonRef = useRef(null);
+
     // 일괄 연동 요청 문자 발송. 실패 문구(연동 요청을 보낼 회원이 없습니다 등)는 axiosInstance 가 알림으로 띄운다
     const linkMutation = useMutation({
         mutationFn: ({ids}) => ownerCenterUsersApi.requestLink({ids}).then(response => response.data.data),
@@ -268,6 +270,7 @@ export default function UserBoard({className = ''}) {
                         {/* 일괄 연동 (PROT / Controls Kind=Secondary). 일괄 연동, 회원 추가 글자는 Figma 수정본 대로 Label small SemiBold(12px)이고 글자 양옆이 테두리 포함 16px 다. 보내는 동안은 다시 누를 수 없다
                             대시보드 시작 가이드 코치마크가 회원 등록 단계에서 일괄 연동, 회원 추가 버튼을 함께 짚는다 (data-owner-guide, ownerStartGuide.js) */}
                         <button
+                            ref={linkButtonRef}
                             type="button"
                             data-owner-guide="user-add"
                             aria-haspopup="dialog"
@@ -434,7 +437,8 @@ export default function UserBoard({className = ''}) {
                 onImport={body => ownerCenterUsersApi.importRows(body)}
                 onImported={() => invalidateOwnerCenterUsers(queryClient)}
                 scopeKey="current"
-                hasLinkButton
+                // 창이 닫힌 뒤 일괄 연동 버튼을 짚는다
+                onLink={() => setTimeout(() => linkButtonRef.current?.focus({focusVisible: true}), 100)}
                 footer={<MemberImportConsent isOpen={isImportModalOpen}/>}
             />
             <UserDetailPanel isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} centerUser={detailUser} onOpenMessage={openMessagePanel}/>
