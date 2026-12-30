@@ -43,12 +43,12 @@ export const getAdminCenterColumn = width => ({
 
 const filterOptionsStaleTime = 5 * 60 * 1000;
 
-export const fetchAllAdminPages = async url => {
+export const fetchAllAdminPages = async (url, config) => {
     const items = [];
     let page = 1;
     let lastPage = 1;
     do {
-        const response = await axiosInstance.get(url, {params: {per_page: 1000, page}});
+        const response = await axiosInstance.get(url, {...config, params: {per_page: 1000, ...config?.params, page}});
         items.push(...response.data.data);
         lastPage = response.data.meta.last_page;
         page += 1;
