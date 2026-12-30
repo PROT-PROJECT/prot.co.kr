@@ -27,7 +27,7 @@ const formatLessonDetail = (lesson) => [
     getLessonBodyPartLabel(lesson),
     `${getMinutesBetween(lesson.scheduled_started_at, lesson.scheduled_ended_at)}분`,
     `${lesson.round}회차`,
-].filter(Boolean).join(', ');
+].filter(Boolean).join(' · ');
 
 // lesson: 회원 상세 API 의 today_lesson (LessonResource, journal 포함), userName: 회원 이름, centerUserId: 회원(CenterUser) id
 export default function TodayLessonCard({lesson, userName, centerUserId}) {
@@ -39,7 +39,7 @@ export default function TodayLessonCard({lesson, userName, centerUserId}) {
             <section className={cardClassName}>
                 <div className="flex flex-col gap-[var(--prot-shared-itemspacing-2,2px)]">
                     <h2 className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>
-                        {isInProgress ? '오늘의 PT 진행 중' : `오늘의 PT ${formatTime(lesson.scheduled_started_at)} 시작 예정`}
+                        {isInProgress ? '오늘의 PT · 진행 중' : `오늘의 PT · ${formatTime(lesson.scheduled_started_at)} 시작 예정`}
                     </h2>
                     <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{formatLessonDetail(lesson)}</p>
                 </div>
