@@ -9,7 +9,7 @@ import SwitchTrack from "@/components/app/SwitchTrack";
 import OwnerPriceInput from "@/components/owner/OwnerPriceInput";
 import ownerCenterPtProductsApi from "@/lib/api/owner/ownerCenterPtProductsApi";
 import {confirmRetrySave, showAlert, showConfirm} from "@/lib/util/dialog";
-import {extractNumber, formatNumber, limitString} from "@/lib/util/utils";
+import {extractNumber, formatDate, formatNumber, limitString} from "@/lib/util/utils";
 import {PT_PRODUCT_TEXT_MAX_LENGTH} from "@/lib/util/constants";
 import {
     bodySmallClassName,
@@ -88,10 +88,19 @@ export default function SettingsCenterPtProductModal({isOpen, onClose, product})
         mutationFn: async formValues => {
             if (!isEdit) return ownerCenterPtProductsApi.store(toParams(formValues, null), {skipAlert: true});
             await ownerCenterPtProductsApi.update(product.id, toParams(formValues, product), {skipAlert: true});
-            if (!formValues.eventEnabled && product.event?.status === 'ACTIVE') await ownerCenterPtProductsApi.endEvent(product.id, {skipAlert: true});
+            if (!formValues.eventEnabled && product.event?.status === 'ACTIVE') {
+                await ownerCenterPtProductsApi.endEvent(product.id, {skipAlert: true}).catch(error => {
+                    throw Object.assign(error, {isEndEventFailed: true});
+                });
+            }
         },
         onError: (error, formValues) => {
             queryClient.invalidateQueries({queryKey: centerPtProductsQueryKey});
+            if (error.isEndEventFailed) {
+                onClose();
+                showAlert({title: '이벤트를 종료하지 못했습니다', description: '상품 정보는 저장했어요. 목록에서 이벤트 상태를 확인한 뒤 다시 시도해 주세요.'});
+                return;
+            }
             confirmRetrySave(error, isEdit ? () => saveMutation.mutate(formValues) : null);
         },
         onSuccess: async () => {
@@ -211,6 +220,8 @@ export default function SettingsCenterPtProductModal({isOpen, onClose, product})
                         </button>
                     </div>
 
+                    {/* 오늘 시작한 이벤트는 어제까지 남길 기간이 없어 서버가 기록을 지운다 */}
+                    {!values.eventEnabled && event?.status === 'ACTIVE' && event.started_on === formatDate(new Date()) && <p className={`mt-[10px] ${modalDescriptionClassName}`}>오늘 시작한 이벤트는 끄고 저장하면 기록이 남지 않아요.</p>}
                     {!showsEventFields && <p className={`mt-[10px] ${modalDescriptionClassName}`}>이벤트 기간과 추가 횟수를 설정할 수 있습니다.</p>}
                     {showsEventFields && (
                         <>

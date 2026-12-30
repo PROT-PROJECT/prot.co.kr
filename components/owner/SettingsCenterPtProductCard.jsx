@@ -82,7 +82,7 @@ export default function SettingsCenterPtProductCard({className = ''}) {
         const isHiding = Boolean(isVisible);
         if (isHiding && !await showConfirm({
             title: `‘${name}’${objectParticle(name)} 숨길까요?`,
-            description: '회원 앱의 상품 목록에서 사라집니다.\n공개 스위치를 켜면 다시 표시할 수 있습니다.',
+            description: '상품이 숨김 상태가 됩니다.\n공개 스위치를 켜면 다시 공개할 수 있습니다.',
             confirmLabel: '숨기기',
             cancelLabel: '취소',
         })) return;
@@ -92,7 +92,7 @@ export default function SettingsCenterPtProductCard({className = ''}) {
     const confirmDelete = async ({id: productId, name}) => {
         const isConfirmed = await showConfirm({
             title: `‘${name}’${objectParticle(name)} 삭제할까요?`,
-            description: '삭제한 상품은 목록에서 사라집니다.\n잠시 판매를 멈추려면 숨기기를 이용해 주세요.',
+            description: '삭제한 상품은 목록에서 사라집니다.\n잠시 내려 두려면 숨기기를 이용해 주세요.',
             confirmLabel: '상품 삭제',
             cancelLabel: '취소',
             isDestructive: true,
