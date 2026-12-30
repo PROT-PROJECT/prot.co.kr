@@ -46,6 +46,7 @@ function AdminMenuCount({countUrl}) {
 
 // 맨 아래 계정 상자. 누르면 이름, 역할, 로그아웃이 위로 열린다
 function AdminAccountBox({admin}) {
+    // 관리자 정보를 못 받아도 로그아웃할 수 있어야 한다
     const {logout} = useAuth('admin');
     const [isOpen, setIsOpen] = useState(false);
 
@@ -53,7 +54,7 @@ function AdminAccountBox({admin}) {
         <div className="relative flex-none px-[16px] pb-[28px]">
             {isOpen && (
                 <div className={`absolute right-[16px] bottom-full left-[16px] mb-[6px] rounded-[12px] border p-[6px] shadow-[0px_8px_24px_rgba(23,23,23,0.12)] ${borderColorClassName} ${surfaceClassName}`}>
-                    <p className={`truncate px-[10px] py-[8px] ${captionClassName} ${secondaryTextClassName}`}>{admin.name} ({FormatAdminRole[admin.role]})</p>
+                    {admin && <p className={`truncate px-[10px] py-[8px] ${captionClassName} ${secondaryTextClassName}`}>{admin.name} ({FormatAdminRole[admin.role]})</p>}
                     <button type="button" onClick={() => logout()} className={`${menuRowClassName} h-[36px] cursor-pointer px-[10px] font-semibold ${primaryTextClassName}`}>
                         <AdminNavIcon name="logout" className="size-[16px]"/>
                         로그아웃
@@ -75,7 +76,7 @@ function AdminAccountBox({admin}) {
 
 export default function AdminSideNav() {
     const pathname = usePathname();
-    const {data: admin} = useAdminMe();
+    const {data: admin, isError: isAdminError} = useAdminMe();
     const [isDataOpen, setIsDataOpen] = useState(() => isInGroups(pathname));
 
     useEffect(() => {
@@ -94,7 +95,7 @@ export default function AdminSideNav() {
             </div>
 
             <nav aria-label="관리자 메뉴" className="mt-[82px] flex min-h-0 flex-1 flex-col gap-[4px] overflow-y-auto px-[16px] pb-[16px]">
-                {admin === undefined && Array.from({length: 6}, (_, index) => <Skeleton key={index} className="h-[40px] flex-none rounded-[12px]"/>)}
+                {admin === undefined && !isAdminError && Array.from({length: 6}, (_, index) => <Skeleton key={index} className="h-[40px] flex-none rounded-[12px]"/>)}
                 {admin !== undefined && getAdminMainMenu(admin.role).map(item => {
                     const isSelected = isPathUnder(pathname, item.href);
                     return (
@@ -140,7 +141,7 @@ export default function AdminSideNav() {
                 )}
             </nav>
 
-            {admin !== undefined && <AdminAccountBox admin={admin}/>}
+            <AdminAccountBox admin={admin}/>
         </aside>
     );
 }

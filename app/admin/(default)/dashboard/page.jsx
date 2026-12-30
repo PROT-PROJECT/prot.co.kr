@@ -5,6 +5,7 @@ import Link from "next/link";
 import {useQuery} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
 import AdminNavIcon from "@/components/admin/AdminNavIcon";
+import {fetchAllAdminPages} from "@/components/admin/AdminIndex";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminToolSelect from "@/components/admin/AdminToolSelect";
 import {adminToolSelectClassName} from "@/components/admin/adminClassNames";
@@ -16,18 +17,19 @@ import axiosInstance from "@/lib/util/axiosInstance";
 import {formatKoreanDate, formatNumber} from "@/lib/util/utils";
 
 // 관리자 대시보드 (Figma 본사 대시보드 2186:52372). 서버에 없는 값(첫 실행, 가입, 대표자 변경, 위탁계약)은 '-' 로 둔다
-// ponytail: 지점 100곳까지만 받는다. 넘으면 서버 페이지 이동으로 바꾼다
 const PAGE_SIZE = 5;
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 const cardTitleClassName = `text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] font-bold tracking-[-0.015em] ${primaryTextClassName}`;
 const accentTextClassName = 'text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]';
 
+const silentConfig = {skipAlert: true, skipErrorPage: true};
+
 // 센터 목록, 지점 지표(Spring 서버에만 있다), 앱 이용 현황. 실패한 것은 값이 비고 화면은 그대로 그린다
-const useAdminList = (key, url, params, isEnabled) => useQuery({
-    queryKey: ['admin', 'dashboard', key],
-    queryFn: () => axiosInstance.get(url, {params: {per_page: 100, ...params}, skipAlert: true, skipErrorPage: true}).then(response => response.data),
-    enabled: isEnabled,
+// 지점이 많아도 합계가 어긋나지 않게 끝 쪽까지 받는다
+const useAdminList = (url, params) => useQuery({
+    queryKey: ['admin', 'dashboard', url],
+    queryFn: () => fetchAllAdminPages(url, {params, ...silentConfig}),
 });
 
 const formatCount = value => (value === undefined ? '-' : formatNumber(value));
@@ -67,7 +69,7 @@ function TodoRow({title, description, badge, href, isUrgent = false}) {
     return href ? <Link href={href} className={className}>{content}</Link> : <div aria-disabled="true" className={`opacity-50 ${className}`}>{content}</div>;
 }
 
-function CenterTable({rows, isLoading}) {
+function CenterTable({rows, isLoading, isError}) {
     const [page, setPage] = useState(1);
     const lastPage = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
     const currentPage = Math.min(page, lastPage);
@@ -93,7 +95,7 @@ function CenterTable({rows, isLoading}) {
                     {pageRows.map(row => (
                         <tr key={row.id} className={`h-[57px] border-b ${borderColorClassName}`}>
                             <th scope="row" className="truncate px-[4px] font-bold">
-                                <Link href={`/admin/center-app-stats?word=${encodeURIComponent(row.name)}`}>{row.name}</Link>
+                                <Link href={`/admin/center-app-stats?word=${encodeURIComponent(row.code)}`}>{row.name}</Link>
                             </th>
                             <td>-</td>
                             <td>-</td>
@@ -103,7 +105,7 @@ function CenterTable({rows, isLoading}) {
                     ))}
                 </tbody>
             </table>
-            {!isLoading && rows.length === 0 && <p className={`py-[40px] text-center ${bodySmallClassName} ${secondaryTextClassName}`}>지점이 없어요.</p>}
+            {!isLoading && rows.length === 0 && <p className={`py-[40px] text-center ${bodySmallClassName} ${secondaryTextClassName}`}>{isError ? '목록을 불러오지 못했어요.' : '지점이 없어요.'}</p>}
             {rows.length > 0 && (
                 <div className={`mt-[30px] flex items-center justify-center gap-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>
                     <button type="button" aria-label="이전 지점 쪽" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className={pageButtonClassName}>
@@ -121,21 +123,22 @@ function CenterTable({rows, isLoading}) {
 
 function OperationDashboard() {
     const [centerId, setCenterId] = useState('');
-    const centersQuery = useAdminList('centers', '/api/admin/centers', {}, true);
-    const metrics = useAdminList('center-metrics', '/api/admin/center-metrics', {}, true).data?.data;
-    const stats = useAdminList('center-app-stats', '/api/admin/center-app-stats', {period: 30}, true).data?.data;
+    const centersQuery = useAdminList('/api/admin/centers');
+    const metrics = useAdminList('/api/admin/center-metrics').data;
+    const stats = useAdminList('/api/admin/center-app-stats', {period: 30}).data;
 
-    const centers = centersQuery.data?.data ?? [];
+    const centers = centersQuery.data ?? [];
     const metricById = new Map(metrics?.map(metric => [metric.center_id, metric]));
     const linkedById = new Map(stats?.map(stat => [stat.id, stat.linked_member_count]));
     const isAll = centerId === '';
 
     // 긴급 신고가 있는 지점을 먼저 보여준다
-    const rows = centers
-        .filter(center => isAll || String(center.id) === centerId)
+    const shownCenters = centers.filter(center => isAll || String(center.id) === centerId);
+    const rows = shownCenters
         .map(center => ({
             id: center.id,
             name: center.name,
+            code: center.code,
             linkedCount: linkedById.get(center.id),
             status: center.subscription.is_exempt === 1 ? '무상 이용' : getSubscriptionBadge(center.subscription).label,
             urgentCount: metricById.get(center.id)?.urgent_report_count ?? 0,
@@ -144,8 +147,15 @@ function OperationDashboard() {
 
     const sumMetric = key => metrics?.filter(metric => isAll || String(metric.center_id) === centerId).reduce((sum, metric) => sum + metric[key], 0);
     const urgentCount = sumMetric('urgent_report_count');
+    const unhandledCount = sumMetric('unhandled_report_count');
     const unassignedCount = sumMetric('unassigned_inquiry_count');
-    const centerCount = isAll ? centersQuery.data?.meta.total : rows.length;
+    // 이용이 끝났거나 도입 대기인 지점은 운영 지점으로 세지 않는다
+    const centerCount = centersQuery.data && shownCenters.filter(center => center.is_usable === 1).length;
+
+    // 고른 지점이 이동한 화면에도 이어지게 주소에 싣는다
+    const withFilters = (path, filters) => `${path}?${new URLSearchParams({...filters, ...(isAll ? {} : {center_id: centerId})})}`;
+    const reportsHref = withFilters('/admin/conversations', {report_status: 'PENDING'});
+    const inquiriesHref = withFilters('/admin/inquiries', {status: 'PENDING', assignee: 'unassigned'});
 
     return (
         <>
@@ -162,21 +172,21 @@ function OperationDashboard() {
             <div className="grid grid-cols-4 gap-[19px]">
                 <SummaryCard label="운영 지점" value={formatCount(centerCount)} unit="곳" href="/admin/centers"/>
                 <SummaryCard label="오늘 첫 실행" value="-" unit="건"/>
-                <SummaryCard label="미배정 문의" value={formatCount(unassignedCount)} unit="건" href="/admin/inquiries"/>
-                <SummaryCard label="긴급 신고" value={formatCount(urgentCount)} unit="건" href="/admin/conversations" isAccent/>
+                <SummaryCard label="미배정 문의" value={formatCount(unassignedCount)} unit="건" href={inquiriesHref}/>
+                <SummaryCard label="긴급 신고" value={formatCount(urgentCount)} unit="건" href={reportsHref} isAccent/>
             </div>
 
             <div className="mt-[28px] grid gap-[24px] min-[1200px]:grid-cols-[minmax(0,656fr)_minmax(0,465fr)]">
                 <section className={`min-h-[540px] min-w-0 p-[24px] ${cardClassName}`}>
                     <h2 className={cardTitleClassName}>지점별 현황</h2>
                     <p className={`mt-[8px] ${bodySmallClassName} ${secondaryTextClassName}`}>지점을 선택하면 해당 센터의 유입 통계를 볼 수 있어요.</p>
-                    <CenterTable key={centerId} rows={rows} isLoading={centersQuery.isLoading}/>
+                    <CenterTable key={centerId} rows={rows} isLoading={centersQuery.isLoading} isError={centersQuery.isError}/>
                 </section>
                 <section className={`min-w-0 p-[24px] ${cardClassName}`}>
                     <h2 className={cardTitleClassName}>처리할 일</h2>
                     <p className={`mt-[8px] mb-[14px] ${bodySmallClassName} ${secondaryTextClassName}`}>긴급 신고부터 확인하세요.</p>
-                    <TodoRow title="긴급 신고" description={`대화 신고 ${formatCount(urgentCount)}건`} badge="긴급" href="/admin/conversations" isUrgent/>
-                    <TodoRow title="문의 배정" description={`담당자 미지정 ${formatCount(unassignedCount)}건`} badge="배정 전" href="/admin/inquiries"/>
+                    <TodoRow title="긴급 신고" description={`미처리 신고 ${formatCount(unhandledCount)}건 (긴급 ${formatCount(urgentCount)}건)`} badge="긴급" href={reportsHref} isUrgent/>
+                    <TodoRow title="문의 배정" description={`담당자 미지정 ${formatCount(unassignedCount)}건`} badge="배정 전" href={inquiriesHref}/>
                     <TodoRow title="대표자 변경" description="사업자 변경 -건" badge="승인 대기"/>
                     <TodoRow title="위탁계약" description="전자서명 대기 -건" badge="서명 대기"/>
                 </section>
@@ -187,7 +197,10 @@ function OperationDashboard() {
 
 // 정산 담당자는 지점, 문의, 신고 화면을 열 수 없어 결제 건수만 보여준다
 function SettlementCount({label, href, url}) {
-    const total = useAdminList(url, url, {per_page: 1}, true).data?.meta.total;
+    const total = useQuery({
+        queryKey: ['admin', 'dashboard', url],
+        queryFn: async () => (await axiosInstance.get(url, {params: {per_page: 1}, ...silentConfig})).data.meta.total,
+    }).data;
 
     return <SummaryCard label={label} value={formatCount(total)} unit="건" href={href}/>;
 }
