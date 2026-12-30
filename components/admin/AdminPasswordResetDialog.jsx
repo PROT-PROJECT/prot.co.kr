@@ -8,6 +8,7 @@ import {borderColorClassName, primaryTextClassName, secondaryTextClassName, surf
 import adminAuthApi from "@/lib/api/admin/adminAuthApi";
 import Regex from "@/lib/util/regex";
 import {extractNumber, limitString} from "@/lib/util/utils";
+import PasswordInput from "@/components/app/PasswordInput";
 
 // 서버(AdminPasswordResetController)의 틀린 인증번호 문구. 이 문구면 인증번호 단계로 돌아간다
 const WRONG_CODE_MESSAGE = '인증번호가 맞지 않거나 만료됐습니다.';
@@ -174,10 +175,10 @@ export default function AdminPasswordResetDialog() {
                 {step === 'password' && (
                     <>
                         <label htmlFor={`${fieldId}-password`} className={`mt-[32px] ${adminAuthLabelClassName}`}>새 비밀번호</label>
-                        <input id={`${fieldId}-password`} type="password" autoComplete="new-password" autoFocus aria-invalid={isPasswordInvalid} value={password} onChange={event => setPassword(event.target.value)} className={`mt-[8px] ${adminAuthInputClassName}`}/>
+                        <PasswordInput id={`${fieldId}-password`} autoComplete="new-password" autoFocus aria-invalid={isPasswordInvalid} value={password} onChange={event => setPassword(event.target.value)} wrapperClassName="mt-[8px]" className={adminAuthInputClassName}/>
                         <p className={`mt-[4px] min-h-[20px] ${isPasswordInvalid ? errorClassName : `${smallTextClassName} ${secondaryTextClassName}`}`}>영문 대소문자, 숫자, 특수문자 중 3가지, 8~16자</p>
                         <label htmlFor={`${fieldId}-confirm`} className={`mt-[10px] ${adminAuthLabelClassName}`}>새 비밀번호 확인</label>
-                        <input id={`${fieldId}-confirm`} type="password" autoComplete="new-password" aria-invalid={isMismatched} value={passwordConfirm} onChange={event => setPasswordConfirm(event.target.value)} className={`mt-[8px] ${adminAuthInputClassName}`}/>
+                        <PasswordInput id={`${fieldId}-confirm`} autoComplete="new-password" aria-invalid={isMismatched} value={passwordConfirm} onChange={event => setPasswordConfirm(event.target.value)} wrapperClassName="mt-[8px]" className={adminAuthInputClassName}/>
                         <p aria-live="polite" className={`mt-[4px] min-h-[20px] ${errorClassName}`}>{isMismatched && '비밀번호가 일치하지 않아요.'}</p>
                     </>
                 )}

@@ -8,6 +8,7 @@ import Img from "@/components/Img";
 import {borderColorClassName, primaryTextClassName, secondaryTextClassName, surfaceClassName} from "@/components/owner/ownerClassNames";
 import useAuth from "@/hooks/useAuth";
 import adminAuthApi from "@/lib/api/admin/adminAuthApi";
+import PasswordInput from "@/components/app/PasswordInput";
 
 export const adminAuthInputClassName = `block h-[46px] w-full rounded-[12px] border px-[16px] text-[length:var(--prot-bodysmall-fontsize)] outline-none read-only:opacity-70 ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`;
 export const adminAuthLabelClassName = `block text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-bold ${primaryTextClassName}`;
@@ -59,7 +60,7 @@ export default function AdminLoginScreen() {
                         <input id={`${fieldId}-email`} type="email" autoComplete="username" placeholder="admin@example.com" {...register('email')} className={`mt-[8px] ${adminAuthInputClassName}`}/>
 
                         <label htmlFor={`${fieldId}-password`} className={`mt-[30px] ${adminAuthLabelClassName}`}>비밀번호</label>
-                        <input id={`${fieldId}-password`} type="password" autoComplete="current-password" {...register('password')} className={`mt-[8px] ${adminAuthInputClassName}`}/>
+                        <PasswordInput id={`${fieldId}-password`} autoComplete="current-password" {...register('password')} wrapperClassName="mt-[8px]" className={adminAuthInputClassName}/>
 
                         <button type="submit" disabled={email.trim() === '' || password === '' || loginMutation.isPending || isLeaving} className={`mt-[54px] h-[50px] w-full ${adminAuthPrimaryButtonClassName}`}>로그인</button>
                     </form>
