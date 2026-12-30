@@ -1,7 +1,7 @@
 /* Tailwind CSS v4
    Tailwind 로 만든 화면의 레이아웃에서만 import 한다 (app/(user)/layout.jsx, app/trainer/layout.jsx, app/owner/layout.jsx, app/admin/layout.jsx)
    기존 화면 레이아웃에 넣으면 preflight(브라우저 기본값 초기화)가 그 화면들의 제목 크기, 목록 점, 이미지 배치를 바꾼다
-   클래스는 app, components 에서만 찾는다. public 아래 파일의 클래스까지 만들지 않게 자동 탐색을 끈다 */
+   클래스는 app, components, lib 에서만 찾는다. public 아래 파일의 클래스까지 만들지 않게 자동 탐색을 끈다 */
 @import "tailwindcss" source(none);
 @source "../../app";
 @source "../../components";
