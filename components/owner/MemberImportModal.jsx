@@ -217,10 +217,16 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
 
             {isSaved && (
                 <div className="flex flex-col gap-[16px] px-[24px] py-[20px]">
+                    <span aria-hidden="true" className={`mx-auto flex size-[40px] items-center justify-center rounded-full bg-[rgba(245,67,54,0.08)] text-[20px] ${brandTextClassName}`}>✓</span>
                     <p className={`text-center font-extrabold ${labelClassName} ${primaryTextClassName}`}>{counts.new}건 등록을 마쳤어요</p>
+                    <p className={`text-center break-keep ${captionClassName} ${secondaryTextClassName}`}>결제 정보와 잔여 횟수를 유지하고 이번 달 매출에서 제외했습니다.</p>
                     {scopeLabel && <ScopeLabel label={scopeLabel}/>}
                     <CountCards counts={counts} total={shown.data.rows.length} savedLabels/>
                     {noticeRows.length > 0 && <ResultTable rows={noticeRows} file={shown.file} isSaved/>}
+                    <div className="rounded-[12px] bg-[rgba(15,23,42,0.03)] px-[14px] py-[12px] dark:bg-[rgba(255,255,255,0.04)]">
+                        <p className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>앱 설치 안내 문자</p>
+                        <p className={`mt-[4px] break-keep ${captionClassName} ${secondaryTextClassName}`}>일괄 연동에서 문자를 받을 회원을 선택할 수 있습니다. 아직 문자는 발송되지 않았습니다.</p>
+                    </div>
                 </div>
             )}
 
@@ -246,6 +252,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
                             </button>
                         </>
                     )}
+                    {isSaved && counts.error > 0 && <button type="button" onClick={reset} className={lineButtonClassName}>수정 파일 다시 올리기</button>}
                     {isSaved && <button type="button" onClick={close} className={primaryButtonClassName}>닫기</button>}
                 </div>
             </div>
