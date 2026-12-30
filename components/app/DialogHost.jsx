@@ -91,8 +91,8 @@ export default function DialogHost() {
                 onConfirm={() => answerConfirm(true)}
                 cancelLabel={shownConfirm.cancelLabel}
                 onCancel={() => answerConfirm(false)}
-                // 회원앱 확인창 시안은 아이콘 없이 가운데 정렬이고, 지우기·취소도 확인 버튼이 오른쪽이다. 트레이너앱, 대표, 관리자는 그대로 둔다
-                isDestructive={!isMemberApp && shownConfirm.isDestructive}
+                // 회원앱 확인창 시안은 아이콘 없이 가운데 정렬이다. 회원앱과 대표 웹 시안은 지우기·취소도 확인 버튼이 오른쪽이고, 트레이너앱, 관리자는 그대로 둔다
+                isDestructive={!isMemberApp && !pathname.startsWith('/owner') && shownConfirm.isDestructive}
                 isPlain={isMemberApp}
             >
                 {shownConfirm.policy !== null && (
