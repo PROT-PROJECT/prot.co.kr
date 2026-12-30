@@ -50,12 +50,12 @@ export default function TitleVault() {
             {isError ? null : isLoading ? <TitleVaultSkeleton/> : (
                 <>
                     <main className={mainClassName}>
-                        <div className="mt-[18px] flex items-center justify-between gap-[12px] pr-[3px] pl-[2px]">
+                        <div className="mt-[18px] flex items-center justify-between gap-[12px] pr-[3px] pl-[5px]">
                             <h2 className={`font-bold whitespace-nowrap text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] ${primaryTextClassName}`}>모은 칭호</h2>
                             <p className={`whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${accentTextClassName}`}>{`${growth.earned_title_count} / ${growth.title_count}개`}</p>
                         </div>
                         {growth.representative_title !== null && (
-                            <p className={`mt-[6px] ml-[2px] flex gap-[8px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>
+                            <p className={`mt-[6px] ml-[5px] flex gap-[8px] font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>
                                 <span>대표 칭호</span>
                                 <span className={`font-semibold ${primaryTextClassName}`}>{FormatMemberTitle[growth.representative_title]}</span>
                             </p>
@@ -65,8 +65,8 @@ export default function TitleVault() {
                             const titles = growth.xp_titles.filter(title => title.is_earned === section.isEarned);
 
                             return titles.length === 0 ? null : (
-                                <section key={section.label} className="mt-[18px]">
-                                    <h3 className={`ml-[2px] font-bold text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${primaryTextClassName}`}>{section.label}</h3>
+                                <section key={section.label} className="mt-[22px] first-of-type:mt-[13px]">
+                                    <h3 className={`ml-[5px] font-semibold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] ${primaryTextClassName}`}>{section.label}</h3>
                                     <TitleList titles={titles} representativeTitle={growth.representative_title} selectedTitle={selectedTitle} onSelect={setSelectedTitle}/>
                                 </section>
                             );
@@ -108,7 +108,7 @@ function TitleList({titles, representativeTitle, selectedTitle, onSelect}) {
         );
     });
 
-    return <ul className="mt-[9px] flex flex-col gap-[6px]">{rows}</ul>;
+    return <ul className="mt-[6px] flex flex-col gap-[6px]">{rows}</ul>;
 }
 
 function TitleStatus({isEarned, isSelected}) {
