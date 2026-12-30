@@ -21,7 +21,8 @@ import {
 import useGoBack from "@/hooks/useGoBack";
 import usePtBookingQuery from "@/hooks/usePtBookingQuery";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
-import {formatCancelDeadline, invalidatePtBookingSchedules} from "@/lib/util/utils";
+import {formatCancelDeadline, invalidatePtBookingSchedules, formatMonthDayTime} from "@/lib/util/utils";
+import {useRouter} from "next/navigation";
 import {showConfirm} from "@/lib/util/dialog";
 
 const penaltyNotice = '수업 시작 24시간 이내라 취소하면 이 수업은 이용한 것으로 처리돼요.';
@@ -41,13 +42,25 @@ const getCancelNotice = (ptBooking) => {
 
 export default function PtBookingCancel({ptBookingId}) {
     const queryClient = useQueryClient();
+    const router = useRouter();
     const goBack = useGoBack(`/pt/requests/${ptBookingId}`);
     const {data: ptBooking, isLoading, isError, refetch} = usePtBookingQuery(ptBookingId);
 
     const cancelMutation = useMutation({
-        mutationFn: () => ptBookingsApi.cancel(ptBookingId),
+        mutationFn: () => ptBookingsApi.cancel(ptBookingId, {}, {skipErrorPage: true}),
         onSuccess: () => invalidatePtBookingSchedules(queryClient),
-        onError: () => refetch(),
+        onError: async (error) => {
+            refetch();
+            if (error.response && error.response.status < 500) return;
+            // Figma '예약 취소 / 신청 처리 중' (1836:26494)
+            const isConfirmed = await showConfirm({
+                title: '취소 결과를 확인해 주세요',
+                description: '취소 요청에 대한 응답이 늦어지고 있어요.\n예약 상태를 확인한 후 다시 시도해 주세요.',
+                confirmLabel: '예약 확인',
+                cancelLabel: '닫기',
+            });
+            if (isConfirmed) goBack();
+        },
     });
 
     const latestBookingMutation = useMutation({
@@ -60,7 +73,19 @@ export default function PtBookingCancel({ptBookingId}) {
             const isConfirmed = await showConfirm({title: 'PT 예약을 취소할까요?', description: penaltyNotice, confirmLabel: '취소하기', cancelLabel: '닫기', isDestructive: true});
             if (!isConfirmed) return;
         }
-        cancelMutation.mutate(undefined, {onSuccess: goBack});
+        cancelMutation.mutate(undefined, {
+            onSuccess: async () => {
+                // Figma '예약 취소 / 완료' (1836:26505). 화면을 옮기면 확인 창이 닫혀서 답을 받은 뒤 옮긴다
+                const isHistory = await showConfirm({
+                    title: '수업 예약을 취소했어요',
+                    description: `${formatMonthDayTime(ptBooking.scheduled_started_at)}\n${ptBooking.trainer.name} 트레이너와의 수업이 취소됐어요.`,
+                    confirmLabel: '취소 내역',
+                    cancelLabel: '닫기',
+                });
+                if (isHistory) router.push('/pt/requests');
+                else goBack();
+            },
+        });
     };
 
     if (isLoading) return <PtBookingCancelSkeleton/>;
