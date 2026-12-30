@@ -311,7 +311,7 @@ export default function Page() {
         if (opened === null || closesAt === null) return undefined;
         // 브라우저 시계가 빨라 이미 지난 시각이면 서버가 승인으로 주는 쪽을 믿는다
         const delay = new Date(`${closesAt.replace(' ', 'T')}+09:00`).getTime() - Date.now();
-        if (delay <= 0) return undefined;
+        if (!(delay > 0)) return undefined;
         const timer = setTimeout(() => {
             setOpened(null);
             queryClient.invalidateQueries({queryKey: [requestsUrl]});
@@ -336,7 +336,7 @@ export default function Page() {
                     ) : (
                         <>
                             <RequestCard conversation={conversation} approved={approved} isUnknown={isUnknown} onOpen={setOpened}/>
-                            <HistoryCard conversation={conversation} latest={requests[0]} isUnknown={requestsQuery.data === undefined}/>
+                            <HistoryCard conversation={conversation} latest={requests[0]} isUnknown={requestsQuery.data === undefined || (me.role !== AdminRole.SUPER && conversation.assigned_admin?.id !== me.id)}/>
                         </>
                     )}
                 </div>
