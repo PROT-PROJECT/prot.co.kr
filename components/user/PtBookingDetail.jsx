@@ -108,13 +108,15 @@ export default function PtBookingDetail({ptBookingId}) {
     }
 
     const view = getPtBookingView(ptBooking);
+    // 승인 없이 끝난 신청이 보유 이용권이면 잡아 둔 회차가 풀린다 (Figma 2186:47190)
+    const isReturned = view.kind === 'expired' && Boolean(ptBooking.pt_ticket_id);
 
     return (
         <div className={bookingBottomSpaceClassName}>
             <BookingPageHeader title={view.pageTitle} fallbackHref="/pt/requests"/>
 
             <main className={bookingContentClassName}>
-                <BookingStatusIntro chip={view.chip} title={view.title} description={view.description}/>
+                <BookingStatusIntro chip={view.chip} title={isReturned ? 'PT 1회가 돌아왔어요' : view.title} description={view.description}/>
 
                 <BookingSection title={view.sectionTitle}>
                     <PtBookingLessonCard ptBooking={ptBooking}/>
@@ -133,7 +135,12 @@ export default function PtBookingDetail({ptBookingId}) {
                         <BookingInfoRows rows={getPendingCancelRows(ptBooking)}/>
                     </BookingSection>
                 )}
-                {progressViewKinds.includes(view.kind) && (
+                {isReturned && (
+                    <BookingSection title="보유 PT 이용권">
+                        <p className={`${bookingInfoBoxClassName} break-keep text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]`}>수업을 진행하지 않아 차감된 회차가 없어요.</p>
+                    </BookingSection>
+                )}
+                {progressViewKinds.includes(view.kind) && !isReturned && (
                     <BookingSection title="예약 진행 상황">
                         <BookingInfoRows rows={getProgressRows(view)}/>
                     </BookingSection>
@@ -219,8 +226,8 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
     if (viewKind === 'expired') {
         return (
             <>
-                <Link href={`/trainers/${ptBooking.trainer_id}/booking`} className={bookingSecondaryButtonClassName}>다시 예약</Link>
-                {requestsLink}
+                <Link href="/pt/requests" className={bookingSecondaryButtonClassName}>신청 내역</Link>
+                <Link href={`/trainers/${ptBooking.trainer_id}/booking`} className={bookingPrimaryButtonClassName}>다시 예약</Link>
             </>
         );
     }
