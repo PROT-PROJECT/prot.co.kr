@@ -4,7 +4,7 @@ import {useId, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
 import {OwnerFormModalHeader} from "@/components/owner/OwnerFormModalParts";
-import {borderColorClassName, bodySmallClassName, brandTextClassName, captionClassName, labelClassName, labelSmallClassName, primaryTextClassName, secondaryTextClassName, surfaceClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
+import {borderColorClassName, bodySmallClassName, captionClassName, labelClassName, labelSmallClassName, primaryTextClassName, secondaryTextClassName, surfaceClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
 import ownerCenterUsersApi from "@/lib/api/owner/ownerCenterUsersApi";
 import {downloadMemberImportTemplate, readMemberImportFile} from "@/lib/util/memberImportFile";
 
@@ -12,6 +12,8 @@ import {downloadMemberImportTemplate, readMemberImportFile} from "@/lib/util/mem
 // 파일을 고르고 미리보기를 누르면 서버가 저장하지 않고 검사한 결과(dry_run)를 보여 주고, 등록을 누르면 같은 행을 저장한다
 // 시안의 "새 회원 등록"(결제 금액과 매출 확인 단계)은 서버가 지원하지 않아 그리지 않았다. 미리보기 표의 트레이너 이름, 원래 결제일, 결제 금액 칸도 서버가 받는 값이 아니라 뺐다
 
+// 다크의 강조 글자도 시안(2060-19934)처럼 빨강
+const brandTextClassName = 'text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]';
 const buttonClassName = `flex h-[33.41px] flex-none cursor-pointer items-center justify-center rounded-[var(--prot-shared-cornerradius-10,10px)] border px-[12px] font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-50 ${labelSmallClassName}`;
 const lineButtonClassName = `${buttonClassName} ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`;
 const primaryButtonClassName = `${buttonClassName} border-transparent bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]`;
@@ -157,7 +159,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
                     <section>
                         <div className="flex items-center justify-between gap-[12px]">
                             <h3 className={sectionLabelClassName}>회원 정보 파일</h3>
-                            <button type="button" onClick={downloadMemberImportTemplate} className={`flex cursor-pointer items-center gap-[4px] font-semibold ${captionClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]`}>
+                            <button type="button" onClick={downloadMemberImportTemplate} className={`flex cursor-pointer items-center gap-[4px] font-semibold ${captionClassName} ${brandTextClassName}`}>
                                 <DownloadIcon/>
                                 엑셀 양식 다운로드
                             </button>
