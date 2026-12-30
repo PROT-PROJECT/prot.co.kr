@@ -19,7 +19,7 @@ import {formatNumber, isPathUnder} from "@/lib/util/utils";
 export const adminMenuCountQueryKey = 'adminMenuCount';
 
 const menuRowClassName = 'flex w-full items-center gap-[11px] rounded-[12px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] whitespace-nowrap';
-const selectedRowClassName = 'bg-[var(--prot-color-surface-brand-subtle)] font-bold text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)]';
+const selectedRowClassName = 'bg-[var(--prot-color-surface-brand-subtle)] font-bold text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[#ff8075]';
 
 const countBadgeClassName = 'ml-auto flex h-[17.33px] flex-none items-center rounded-[6px]';
 
@@ -38,7 +38,7 @@ function AdminMenuCount({countUrl}) {
     if (countQuery.isError) return null;
 
     return (
-        <span className={`${countBadgeClassName} bg-[var(--prot-color-surface-canvas)] px-[7.295px] font-bold dark:bg-[var(--prot-dark-background-secondary)] ${captionClassName} ${secondaryTextClassName}`}>
+        <span className={`${countBadgeClassName} bg-[var(--prot-color-surface-canvas)] px-[7.295px] font-bold dark:bg-[var(--prot-dark-admin-fill)] ${captionClassName} ${secondaryTextClassName}`}>
             {formatNumber(countQuery.data)}
         </span>
     );
@@ -65,7 +65,7 @@ function AdminAccountBox({admin}) {
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => setIsOpen(open => !open)}
-                className={`${menuRowClassName} h-[52px] cursor-pointer justify-between bg-[var(--prot-color-supporting-f7f7f7)] px-[16px] font-bold dark:bg-[var(--prot-dark-background-secondary)] ${primaryTextClassName}`}
+                className={`${menuRowClassName} h-[52px] cursor-pointer justify-between bg-[var(--prot-color-supporting-f7f7f7)] px-[16px] font-bold dark:bg-[var(--prot-dark-admin-fill)] ${primaryTextClassName}`}
             >
                 본사 관리자
                 <AdminNavIcon name={isOpen ? 'chevronUp' : 'chevronDown'} className="size-[16px]"/>
@@ -90,7 +90,7 @@ export default function AdminSideNav() {
             <div className="flex flex-none items-center gap-[8px] pt-[21px] pl-[16px]">
                 <Img className="h-[41px] w-[40px] flex-none" src="/images/owner-nav/logo.svg" width={40} height={41} alt=""/>
                 <p className={`text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] whitespace-nowrap ${primaryTextClassName}`}>
-                    <span className="font-extrabold">PROT</span> <span className="font-semibold">본사</span>
+                    <span className="font-extrabold">PROT</span> <span className={`font-semibold ${secondaryTextClassName}`}>본사</span>
                 </p>
             </div>
 

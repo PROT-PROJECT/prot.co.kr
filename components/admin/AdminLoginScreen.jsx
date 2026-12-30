@@ -40,18 +40,18 @@ export default function AdminLoginScreen() {
             <div className="flex flex-none items-center gap-[10px] pt-[55px]">
                 <Img className="h-[41px] w-[40px] flex-none" src="/images/owner-nav/logo.svg" width={40} height={41} alt="" priority/>
                 <p className={`text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>
-                    <span className="font-extrabold">PROT</span> <span className="font-semibold">본사</span>
+                    <span className="font-extrabold">PROT</span> <span className={`font-semibold ${secondaryTextClassName}`}>본사</span>
                 </p>
             </div>
 
             <div className="flex flex-1 flex-wrap items-center justify-between gap-[48px] py-[48px] min-[1200px]:pr-[175px]">
                 <div className="min-[900px]:mb-[69px]">
-                    <p className={`text-[36px] leading-[48px] font-bold tracking-[-0.015em] ${primaryTextClassName}`}>본사 운영을<br/>한 곳에서 관리하세요.</p>
+                    <p className={`text-[40px] leading-[48px] font-bold tracking-[-0.015em] ${primaryTextClassName}`}>본사 운영을<br/>한 곳에서 관리하세요.</p>
                     <p className={`mt-[40px] text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] ${secondaryTextClassName}`}>프로티 본사 담당자 전용입니다.<br/>지점 대표는 헬스장 코드로 로그인해 주세요.</p>
                 </div>
 
-                <div className="w-full max-w-[420px] min-[900px]:mt-[26px]">
-                    <h1 className={`text-[28px] leading-[36px] font-bold tracking-[-0.015em] ${primaryTextClassName}`}>본사 로그인</h1>
+                <div className="w-full max-w-[420px] min-[900px]:mt-[22px]">
+                    <h1 className={`text-[32px] leading-[40px] font-bold tracking-[-0.015em] ${primaryTextClassName}`}>본사 로그인</h1>
                     <p className={`mt-[14px] ${smallTextClassName}`}>본사에서 발급한 업무 계정으로 로그인하세요.</p>
 
                     <form onSubmit={handleSubmit(() => loginMutation.mutate())} className="mt-[46px]">
@@ -64,8 +64,8 @@ export default function AdminLoginScreen() {
                         <button type="submit" disabled={email.trim() === '' || password === '' || loginMutation.isPending || isLeaving} className={`mt-[54px] h-[50px] w-full ${adminAuthPrimaryButtonClassName}`}>로그인</button>
                     </form>
 
-                    <Link href="/admin/login/password-reset" className={`mt-[34px] block text-center font-semibold ${smallTextClassName}`}>비밀번호 재설정</Link>
-                    <div className={`mt-[36px] border-t pt-[26px] text-center ${borderColorClassName}`}>
+                    <Link href="/admin/login/password-reset" className={`mt-[37px] block text-center font-semibold ${smallTextClassName}`}>비밀번호 재설정</Link>
+                    <div className={`mt-[36px] border-t pt-[29px] text-center ${borderColorClassName}`}>
                         <Link href="/owner/login" className="text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-semibold text-[#c52f25] dark:text-[#ff8075]">헬스장 대표 로그인</Link>
                     </div>
                 </div>
