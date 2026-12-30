@@ -108,7 +108,7 @@ export default function ConsultationDetail({consultationId}) {
             {isCurrentCenter && <BookingBottomBar>
                 <Link href="/mypage/inquiry" className={bookingSecondaryButtonClassName}>센터 문의</Link>
                 {consultation.status === ConsultationStatus.REJECTED || isPassed
-                    ? <Link href="/pt/consult" className={bookingPrimaryButtonClassName}>다시 신청</Link>
+                    ? <Link href="/pt/consult" className={bookingPrimaryButtonClassName}>다른 시간으로 신청</Link>
                     : <Link href="/pt/requests" className={bookingPrimaryButtonClassName}>신청 내역</Link>}
             </BookingBottomBar>}
         </div>
