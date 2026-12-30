@@ -13,6 +13,7 @@ import CenterExportCard from "@/components/owner/CenterExportCard";
 import BillingTermsModal from "@/components/owner/BillingTermsModal";
 import OwnerDotBadge from "@/components/owner/OwnerDotBadge";
 import {getCardText, getChargeAmountOn, getLastUsedOn, getNextBillingOn, getRetryGuide, getSubscriptionBadge, hasNoBilling, isPaymentDue, needsCard} from "@/components/owner/ownerBilling";
+import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 import useOwnerSubscriptionQuery, {invalidateOwnerSubscription} from "@/hooks/useOwnerSubscriptionQuery";
 import ownerSubscriptionApi from "@/lib/api/owner/ownerSubscriptionApi";
 import {SubscriptionStatus} from "@/enums/statuses";
@@ -23,6 +24,8 @@ import {formatDate, formatDateRange, formatMonthDayOrFullDate, formatNumber, get
 import {
     bodySmallClassName,
     borderColorClassName,
+    captionClassName,
+    modalInfoRowClassName,
     primaryTextClassName,
     secondaryTextClassName,
     settingsCardClassName,
@@ -33,8 +36,8 @@ import {
 } from "@/components/owner/ownerClassNames";
 
 /*
- * 설정 요금 결제의 이용요금 카드와 결제 내역 (고객 답 12-14, 설계서 17 이용요금.md). 센터가 프로티에 내는 월 이용요금을 토스페이먼츠 자동결제로 낸다. 회원이 센터에 내는 PT 결제와는 다른 돈이다
- * Figma 에 시안이 없어 기존 대표 웹 부품(설정 카드, 상태 뱃지, 가운데 모달, 결제 표)으로 새로 만든 화면이다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면")
+ * 설정 요금 결제의 센터 이용 요금 카드와 청구 내역 (고객 답 12-14, 설계서 17 이용요금.md). 센터가 프로티에 내는 월 이용요금을 토스페이먼츠 자동결제로 낸다. 회원이 센터에 내는 PT 결제와는 다른 돈이다
+ * 배치는 Figma 센터 설정 및 계정 / 센터 관리 / 요금 결제다 (왼쪽 센터 이용 요금 카드, 오른쪽 청구 내역). 시안의 청구서 보기, 월 정가, 부가세 금액은 서버에 없어 두지 않았다
  * 카드: GET /api/owner/subscription. 상태마다 안내 문구(getNotice), 값(getRows), 버튼이 다르다
  *   이용요금이 등록되지 않은 센터는 프로티의 이메일과 전화번호를 보여준다. 요금제를 골라 신청하는 기능은 없다 (고객 답 12-14)
  *   등록한 카드는 지울 수 없고 변경만 한다. 이용이 끝나면 서버가 카드를 지워 다시 등록한다
@@ -60,8 +63,8 @@ const noticeClassName = `mt-[16px] flex flex-col gap-[4px] rounded-[12px] px-[14
 const defaultNoticeToneClassName = 'bg-[var(--prot-color-surface-canvas)] dark:bg-[var(--prot-dark-background-secondary)]';
 const failedNoticeToneClassName = 'bg-[var(--prot-color-supporting-fff8f7)] dark:bg-[var(--prot-dark-brand-tint)]';
 
-// 이름과 값 줄. 값은 결제 실패 사유처럼 길 수 있어 줄을 바꾼다
-const rowsClassName = `mt-[16px] grid grid-cols-[auto_minmax(0,1fr)] gap-x-[24px] gap-y-[8px] ${bodySmallClassName}`;
+// 센터 이용 요금 카드(왼쪽)와 청구 내역(오른쪽)
+const columnsClassName = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-[20px]';
 
 // 카드 등록창이 돌려보낼 주소. 토스가 성공이면 customerKey, authKey 를, 실패면 code, message 를 뒤에 붙인다 (page.jsx 의 getCardReturn 이 읽는다)
 const getCardReturnUrl = (params) => `${location.origin}${getHrefWithSearchParams(OWNER_BILLING_PATH, params)}`;
@@ -122,15 +125,16 @@ const getRows = (subscription) => {
     const formatRowDate = date => formatDate(date, '.');
 
     return [
+        {label: '구독 주기', value: status === SubscriptionStatus.ACTIVE || status === SubscriptionStatus.PAST_DUE ? '지점별 매월' : null},
+        {label: '결제 수단', value: subscription.card_number === null ? null : getCardText(subscription)},
+        {label: '다음 결제 예정일', value: status === SubscriptionStatus.ACTIVE ? formatRowDate(subscription.next_charge_on) : null},
         {label: '이용 기간', value: subscription.period_started_on === null ? null : formatDateRange(subscription.period_started_on, subscription.period_ended_on, '.')},
-        {label: '다음 결제일', value: status === SubscriptionStatus.ACTIVE ? formatRowDate(subscription.next_charge_on) : null},
         // 카드가 없을 때의 실패 사유는 지워진 카드(지점을 넘긴 이전 대표의 카드)의 것이라 보여주지 않는다. 이용이 끝난 센터는 서버가 늘 카드를 지우므로 그대로 보여준다
         {label: '결제 실패 사유', value: isPaymentDue(subscription) && (subscription.card_number !== null || isEnded) ? subscription.failure_message : null},
         {label: '다음 재시도일', value: status === SubscriptionStatus.PAST_DUE ? formatRowDate(subscription.next_charge_on) : null},
         {label: '이용 종료일', value: status === SubscriptionStatus.CANCEL_RESERVED ? formatRowDate(subscription.period_ended_on) : null},
         {label: '이용 종료일', value: isEnded ? formatRowDate(getLastUsedOn(subscription)) : null},
         {label: '종료 사유', value: isEnded ? FormatSubscriptionEndReason[subscription.end_reason] : null},
-        {label: '결제 카드', value: subscription.card_number === null ? null : getCardText(subscription)},
     ].filter(row => row.value !== null);
 };
 
@@ -145,6 +149,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
     const router = useRouter();
     const queryClient = useQueryClient();
     const titleId = useId();
+    const {data: center} = useOwnerCenterQuery();
     const {data: subscription, isLoading, refetch} = useOwnerSubscriptionQuery();
     const [termsModal, setTermsModal] = useState({isOpen: false, isPayNow: false});
     const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
@@ -185,7 +190,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
         mutationFn: () => ownerSubscriptionApi.undoCancel().then(response => response.data.data),
         onSuccess: async (nextSubscription) => {
             await refreshSubscription();
-            showAlert({title: '해지를 취소했어요', description: `다음 결제일은 ${formatMonthDayOrFullDate(nextSubscription.next_charge_on)}이에요. 회원과 트레이너에게 계속 이용한다고 안내했어요.`});
+            showAlert({title: '구독을 계속 이용할 수 있어요', description: `다음 결제일은 ${formatMonthDayOrFullDate(nextSubscription.next_charge_on)}이에요. 회원과 트레이너에게 계속 이용한다고 안내했어요.`});
         },
         onError: refreshSubscription,
     });
@@ -237,12 +242,12 @@ export default function BillingPanel({cardReturn, className = ''}) {
     // 결제 내역은 구독과 따로 받으므로 구독을 기다리지 않고 같이 그린다
     if (subscription === undefined) {
         return (
-            <>
+            <div className={`${columnsClassName} ${className}`}>
                 {isLoading
-                    ? <BillingCardSkeleton titleId={titleId} className={className}/>
-                    : <EmptyNotice className={className}>이용요금을 불러오지 못했어요. 화면을 새로고침해주세요.</EmptyNotice>}
-                <BillingPaymentBoard className="mt-[32px]"/>
-            </>
+                    ? <BillingCardSkeleton titleId={titleId}/>
+                    : <EmptyNotice>이용요금을 불러오지 못했어요. 화면을 새로고침해주세요.</EmptyNotice>}
+                <BillingPaymentBoard/>
+            </div>
         );
     }
 
@@ -258,6 +263,7 @@ export default function BillingPanel({cardReturn, className = ''}) {
     const isCanceled = status === SubscriptionStatus.CANCEL_RESERVED;
     const isCancelable = subscription.is_exempt === 0 && (status === SubscriptionStatus.ACTIVE || status === SubscriptionStatus.PAST_DUE);
     const badge = getSubscriptionBadge(subscription);
+    const canChangeCard = hasPrice && (hasCard || needsCard(subscription)) && !isCanceled;
     const notice = getNotice(subscription);
     const rows = getRows(subscription);
     const isBusy = isChargeRequesting || cardWindowMutation.isPending || undoCancelMutation.isPending || isConfirming;
@@ -293,11 +299,12 @@ export default function BillingPanel({cardReturn, className = ''}) {
         payMutation.mutate(agreedTerms);
     };
 
-    const undoCancel = async () => {
-        const nextBillingOn = getNextBillingOn(subscription);
+    // target: 지금 구독. 해지를 신청한 직후의 철회는 신청 응답을 넘겨받는다
+    const undoCancel = async (target) => {
+        const nextBillingOn = getNextBillingOn(target);
         const isConfirmed = await showConfirm({
             title: '해지를 취소할까요?',
-            description: `취소하시면 ${formatMonthDayOrFullDate(nextBillingOn)}에 이용요금 ${formatNumber(getChargeAmountOn(subscription, nextBillingOn))}원이 결제되고, 회원과 트레이너에게 계속 이용한다고 바로 안내돼요.${subscription.card_number === null ? ' 등록된 카드가 없어 취소한 뒤 카드를 등록해야 해요.' : ''}`,
+            description: `취소하시면 ${formatMonthDayOrFullDate(nextBillingOn)}에 이용요금 ${formatNumber(getChargeAmountOn(target, nextBillingOn))}원이 결제되고, 회원과 트레이너에게 계속 이용한다고 바로 안내돼요.${target.card_number === null ? ' 등록된 카드가 없어 취소한 뒤 카드를 등록해야 해요.' : ''}`,
             confirmLabel: '해지 취소',
         });
 
@@ -307,83 +314,101 @@ export default function BillingPanel({cardReturn, className = ''}) {
     // 모달은 카드 밖에 그린다. 카드 모양(settingsCardClassName)의 drop-shadow 는 CSS filter 라서 안에 그리면 화면에 고정해야 할 모달이 카드 기준으로 놓인다
     return (
         <>
-            <section aria-labelledby={titleId} aria-busy={isChargeRequesting || isConfirming} className={`p-[24px] ${settingsCardClassName} ${className}`}>
-                <div className="flex items-center justify-between gap-[12px]">
-                    <div className="flex items-center gap-[6px]">
-                        <h2 id={titleId} className={settingsCardTitleClassName}>이용요금</h2>
-                        <InfoTip label="이용요금 안내" maxWidthClassName="max-w-[360px]">
-                            PROT를 이용하는 대가로 헬스장이 프로티에 내는 월 이용료예요. 회원이 헬스장에 결제하는 PT와 회원권 금액은 결제 내역 메뉴에서 조회하실 수 있어요.
-                        </InfoTip>
+            <div className={`${columnsClassName} ${className}`}>
+                <section aria-labelledby={titleId} aria-busy={isChargeRequesting || isConfirming} className={`p-[24px] ${settingsCardClassName}`}>
+                    <div className="flex items-start justify-between gap-[12px]">
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-[6px]">
+                                <h2 id={titleId} className={settingsCardTitleClassName}>센터 이용 요금</h2>
+                                <InfoTip label="이용요금 안내" maxWidthClassName="max-w-[360px]">
+                                    PROT를 이용하는 대가로 헬스장이 프로티에 내는 월 이용료예요. 회원이 헬스장에 결제하는 PT와 회원권 금액은 결제 내역 메뉴에서 조회하실 수 있어요.
+                                </InfoTip>
+                            </div>
+                            {center !== undefined && <p className={`mt-[4px] truncate ${bodySmallClassName} ${secondaryTextClassName}`}>{center.name}의 구독 정보입니다.</p>}
+                        </div>
+                        <OwnerDotBadge label={badge.label} tone={badge.tone} className={`flex-none ${tableDotBadgeClassName}`} dotClassName={tableDotBadgeDotClassName}/>
                     </div>
-                    <OwnerDotBadge label={badge.label} tone={badge.tone} className={`flex-none ${tableDotBadgeClassName}`} dotClassName={tableDotBadgeDotClassName}/>
-                </div>
 
-                {hasPrice && (
-                    <>
-                        <p className={`mt-[12px] ${priceClassName}`}>
-                            월 {formatNumber(subscription.monthly_price)}원 <span className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>(부가세 별도)</span>
-                        </p>
-                        {/* 해지를 신청한 센터는 더 결제되지 않아 매월 결제 금액과 금액 변경 예정을 보여주지 않는다 */}
-                        {!isCanceled && <p className={`mt-[2px] font-semibold ${bodySmallClassName} ${secondaryTextClassName}`}>매월 {formatNumber(subscription.charge_amount)}원 결제</p>}
-                        {/* 프로티가 이용 중에 금액을 바꾸면 30일 전에 문자로 알리고 여기에도 보여준다 (이용약관 제8조 5항) */}
-                        {subscription.scheduled_price_on !== null && !isCanceled && (
-                            <p className={`mt-[8px] font-semibold break-keep ${bodySmallClassName} ${primaryTextClassName}`}>
-                                {formatMonthDayOrFullDate(subscription.scheduled_price_on)} 결제부터 월 {formatNumber(subscription.scheduled_monthly_price)}원(부가세 별도), 매월 {formatNumber(subscription.scheduled_charge_amount)}원 결제로 변경돼요.
+                    {hasPrice && (
+                        <div className={`mt-[16px] rounded-[12px] px-[16px] py-[14px] ${defaultNoticeToneClassName}`}>
+                            {/* 해지를 신청한 센터는 더 결제되지 않아 매월 결제 금액과 금액 변경 예정을 보여주지 않는다 */}
+                            {!isCanceled && (
+                                <>
+                                    <p className={`font-semibold ${captionClassName} ${secondaryTextClassName}`}>매월 결제 금액</p>
+                                    <p className={`mt-[2px] tabular-nums ${priceClassName}`}>{formatNumber(subscription.charge_amount)}원</p>
+                                </>
+                            )}
+                            <p className={isCanceled ? priceClassName : `mt-[2px] ${captionClassName} ${secondaryTextClassName}`}>
+                                월 {formatNumber(subscription.monthly_price)}원 (부가세 별도)
                             </p>
-                        )}
-                    </>
-                )}
+                            {/* 프로티가 이용 중에 금액을 바꾸면 30일 전에 문자로 알리고 여기에도 보여준다 (이용약관 제8조 5항) */}
+                            {subscription.scheduled_price_on !== null && !isCanceled && (
+                                <p className={`mt-[8px] font-semibold break-keep ${bodySmallClassName} ${primaryTextClassName}`}>
+                                    {formatMonthDayOrFullDate(subscription.scheduled_price_on)} 결제부터 월 {formatNumber(subscription.scheduled_monthly_price)}원(부가세 별도), 매월 {formatNumber(subscription.scheduled_charge_amount)}원 결제로 변경돼요.
+                                </p>
+                            )}
+                        </div>
+                    )}
 
-                {/* 결제를 요청하는 동안에는 토스페이먼츠의 답을 기다린다고 알린다 (길면 1분 안팎 걸린다) */}
-                {isChargeRequesting ? (
-                    <div role="status" className={`${noticeClassName} ${defaultNoticeToneClassName}`}>
-                        <p>{registerCardMutation.isPending ? '카드를 등록하고 있어요.' : '이용요금을 결제하고 있어요.'} 끝날 때까지 화면을 닫지 말아주세요.</p>
-                    </div>
-                ) : notice !== null && (
-                    <div className={`${noticeClassName} ${notice.isFailed ? failedNoticeToneClassName : defaultNoticeToneClassName}`}>
-                        {notice.lines.map(line => <p key={line}>{line}</p>)}
-                    </div>
-                )}
+                    {/* 결제를 요청하는 동안에는 토스페이먼츠의 답을 기다린다고 알린다 (길면 1분 안팎 걸린다) */}
+                    {isChargeRequesting ? (
+                        <div role="status" className={`${noticeClassName} ${defaultNoticeToneClassName}`}>
+                            <p>{registerCardMutation.isPending ? '카드를 등록하고 있어요.' : '이용요금을 결제하고 있어요.'} 끝날 때까지 화면을 닫지 말아주세요.</p>
+                        </div>
+                    ) : notice !== null && (
+                        <div className={`${noticeClassName} ${notice.isFailed ? failedNoticeToneClassName : defaultNoticeToneClassName}`}>
+                            {notice.lines.map(line => <p key={line}>{line}</p>)}
+                        </div>
+                    )}
 
-                {rows.length > 0 && (
-                    <dl className={rowsClassName}>
-                        {rows.map(row => <BillingRow key={row.label} label={row.label}>{row.value}</BillingRow>)}
-                    </dl>
-                )}
+                    {rows.length > 0 && (
+                        <dl className="mt-[8px]">
+                            {rows.map(row => <BillingRow key={row.label} label={row.label}>{row.value}</BillingRow>)}
+                        </dl>
+                    )}
 
-                {(!hasPrice || !isEnabled) && (
-                    <dl className={rowsClassName}>
-                        <BillingRow label="이메일"><a href={`mailto:${PROT_EMAIL}`} className="underline underline-offset-2">{PROT_EMAIL}</a></BillingRow>
-                        <BillingRow label="전화번호"><a href={`tel:${PROT_PHONE}`} className="underline underline-offset-2">{PROT_PHONE}</a></BillingRow>
-                    </dl>
-                )}
+                    {(!hasPrice || !isEnabled) && (
+                        <dl className="mt-[8px]">
+                            <BillingRow label="이메일"><a href={`mailto:${PROT_EMAIL}`} className="underline underline-offset-2">{PROT_EMAIL}</a></BillingRow>
+                            <BillingRow label="전화번호"><a href={`tel:${PROT_PHONE}`} className="underline underline-offset-2">{PROT_PHONE}</a></BillingRow>
+                        </dl>
+                    )}
 
-                {(hasPrice || isCancelable || isCanceled) && (
-                    <div className="mt-[20px] flex flex-wrap gap-[8px]">
-                        {hasPrice && isDue && hasCard && (
-                            <button type="button" onClick={payNow} disabled={isBusy || !isEnabled} aria-haspopup={needsAgreement ? 'dialog' : undefined} className={primaryButtonClassName}>지금 결제</button>
-                        )}
-                        {hasPrice && isDue && !hasCard && (
-                            <button type="button" onClick={openCardRegistration} disabled={isBusy || !isEnabled} aria-haspopup="dialog" className={primaryButtonClassName}>
-                                {status === SubscriptionStatus.ENDED ? '카드 등록하고 다시 이용하기' : '카드 등록하고 결제하기'}
-                            </button>
-                        )}
-                        {hasPrice && (hasCard || needsCard(subscription)) && !isCanceled && (
-                            <button type="button" onClick={openCardRegistration} disabled={isBusy || !isEnabled} aria-haspopup={needsAgreement ? 'dialog' : undefined} className={secondaryButtonClassName}>{hasCard ? '카드 변경' : '카드 등록'}</button>
-                        )}
-                        {isCanceled && subscription.is_period_ended === 0 && (
-                            <button type="button" onClick={undoCancel} disabled={isBusy} className={primaryButtonClassName}>해지 취소</button>
-                        )}
-                        {isCancelable && (
-                            <button type="button" onClick={() => setIsCancelModalOpen(true)} disabled={isBusy} aria-haspopup="dialog" className={`ml-auto ${secondaryButtonClassName}`}>해지 신청</button>
-                        )}
-                    </div>
-                )}
-            </section>
+                    {(hasPrice || isCancelable || isCanceled) && (
+                        <div className={`mt-[20px] border-t pt-[16px] ${borderColorClassName}`}>
+                            {canChangeCard && hasCard && (
+                                <div className="mb-[12px]">
+                                    <h3 className={`font-extrabold ${bodySmallClassName} ${primaryTextClassName}`}>정기 결제 카드</h3>
+                                    <p className={`mt-[2px] break-keep ${captionClassName} ${secondaryTextClassName}`}>다른 카드로 변경하거나 결제 정보를 확인할 수 있습니다.</p>
+                                </div>
+                            )}
+                            <div className="flex flex-wrap gap-[8px]">
+                                {hasPrice && isDue && hasCard && (
+                                    <button type="button" onClick={payNow} disabled={isBusy || !isEnabled} aria-haspopup={needsAgreement ? 'dialog' : undefined} className={primaryButtonClassName}>지금 결제</button>
+                                )}
+                                {hasPrice && isDue && !hasCard && (
+                                    <button type="button" onClick={openCardRegistration} disabled={isBusy || !isEnabled} aria-haspopup="dialog" className={primaryButtonClassName}>
+                                        {status === SubscriptionStatus.ENDED ? '카드 등록하고 다시 이용하기' : '카드 등록하고 결제하기'}
+                                    </button>
+                                )}
+                                {canChangeCard && (
+                                    <button type="button" onClick={openCardRegistration} disabled={isBusy || !isEnabled} aria-haspopup={needsAgreement ? 'dialog' : undefined} className={secondaryButtonClassName}>{hasCard ? '결제 수단 변경' : '카드 등록'}</button>
+                                )}
+                                {isCanceled && subscription.is_period_ended === 0 && (
+                                    <button type="button" onClick={() => undoCancel(subscription)} disabled={isBusy} className={primaryButtonClassName}>해지 취소</button>
+                                )}
+                                {isCancelable && (
+                                    <button type="button" onClick={() => setIsCancelModalOpen(true)} disabled={isBusy} aria-haspopup="dialog" className={secondaryButtonClassName}>해지 신청</button>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </section>
+
+                <BillingPaymentBoard/>
+            </div>
 
             <CenterExportCard subscription={subscription} className="mt-[32px]"/>
-
-            <BillingPaymentBoard className="mt-[32px]"/>
 
             {hasPrice && needsAgreement && (
                 <BillingTermsModal
@@ -395,34 +420,33 @@ export default function BillingPanel({cardReturn, className = ''}) {
                     isSubmitting={cardWindowMutation.isPending}
                 />
             )}
-            <BillingCancelModal isOpen={isCancelModalOpen} onClose={() => setIsCancelModalOpen(false)} subscription={subscription}/>
+            <BillingCancelModal isOpen={isCancelModalOpen} onClose={() => setIsCancelModalOpen(false)} subscription={subscription} centerName={center?.name} onUndo={undoCancel}/>
         </>
     );
 }
 
-// 이름과 값 한 줄
+// 이름과 값 한 줄. 값은 결제 실패 사유처럼 길 수 있어 줄을 바꾼다
 function BillingRow({label, children}) {
     return (
-        <>
-            <dt className={`whitespace-nowrap ${secondaryTextClassName}`}>{label}</dt>
-            <dd className={`min-w-0 font-semibold wrap-anywhere tabular-nums ${primaryTextClassName}`}>{children}</dd>
-        </>
+        <div className={modalInfoRowClassName}>
+            <dt className={`flex-none ${secondaryTextClassName}`}>{label}</dt>
+            <dd className={`min-w-0 text-right font-semibold wrap-anywhere tabular-nums ${primaryTextClassName}`}>{children}</dd>
+        </div>
     );
 }
 
-// 받기 전 카드. 이용 중인 센터의 배치(금액 두 줄, 값 세 줄, 버튼 한 줄)와 같은 크기다
-function BillingCardSkeleton({titleId, className}) {
+// 받기 전 카드. 이용 중인 센터의 배치(금액 상자, 값 세 줄, 버튼 한 줄)와 같은 크기다
+function BillingCardSkeleton({titleId}) {
     return (
-        <section aria-labelledby={titleId} aria-busy className={`p-[24px] ${settingsCardClassName} ${className}`}>
+        <section aria-labelledby={titleId} aria-busy className={`p-[24px] ${settingsCardClassName}`}>
             <div className="flex items-center justify-between gap-[12px]">
-                <h2 id={titleId} className={settingsCardTitleClassName}>이용요금</h2>
+                <h2 id={titleId} className={settingsCardTitleClassName}>센터 이용 요금</h2>
                 <Skeleton className="h-[19.33px] w-[52px] flex-none rounded-[6px]"/>
             </div>
-            <div className="mt-[12px] flex h-[var(--prot-titlesmall-lineheight)] items-center"><Skeleton className="h-[70%] w-[200px] rounded-[4px]"/></div>
-            <div className="mt-[2px] flex h-[var(--prot-bodysmall-lineheight)] items-center"><Skeleton className="h-[70%] w-[140px] rounded-[4px]"/></div>
-            <div className="mt-[16px] flex flex-col gap-[8px]">
+            <Skeleton className="mt-[16px] h-[88px] w-full rounded-[12px]"/>
+            <div className="mt-[8px] flex flex-col">
                 {Array.from({length: 3}, (_, index) => (
-                    <div key={index} className="flex h-[var(--prot-bodysmall-lineheight)] items-center"><Skeleton className="h-[70%] w-[260px] rounded-[4px]"/></div>
+                    <div key={index} className="flex h-[40px] items-center"><Skeleton className="h-[14px] w-full rounded-[4px]"/></div>
                 ))}
             </div>
             <Skeleton className="mt-[20px] h-[40px] w-[88px] rounded-[10px]"/>

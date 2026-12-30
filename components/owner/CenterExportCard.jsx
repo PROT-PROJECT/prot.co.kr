@@ -13,7 +13,7 @@ import {bodySmallClassName, borderColorClassName, brandTextClassName, primaryTex
  * Figma 대표 계정 / 지점 이관·자료실 (2186-49235)의 자료실(안내 카드 + 자료 표) 틀이고, 요금 결제 화면의 이용요금 카드 아래에 둔다
  * 시안과 다른 것: 서버는 지금 자료를 CSV 로 만들어 기준일 칸이 없고, 서명한 계약서 PDF 는 없다
  */
-const AFTER_END_DAYS = 30;
+export const AFTER_END_DAYS = 30;
 
 // 종류, 파일 이름, 표의 자료 이름
 const types = [
@@ -58,7 +58,7 @@ export default function CenterExportCard({subscription, className = ''}) {
         <div className={`flex flex-col gap-[20px] ${className}`}>
             <section aria-labelledby={titleId} className={`p-[24px] ${settingsCardClassName}`}>
                 <h2 id={titleId} className={settingsCardTitleClassName}>
-                    {isExpired ? '자료를 받을 수 있는 기간이 끝났어요' : `${formatMonthDayOrFullDate(deadline)}까지 내려받을 수 있어요`}
+                    {isExpired ? '자료 열람 기간이 끝났어요' : `${formatMonthDayOrFullDate(deadline)}까지 내려받을 수 있어요`}
                 </h2>
                 <p className={`mt-[8px] break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>
                     {isExpired

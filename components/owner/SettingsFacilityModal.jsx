@@ -13,9 +13,10 @@ import {
     modalInvalidInputClassName,
     modalSaveButtonClassName,
     primaryTextClassName,
+    secondaryTextClassName,
 } from "@/components/owner/ownerClassNames";
 
-// 편의시설 추가 모달. 센터 설정 헬스장 정보(SettingsGymInfoForm)의 시설 추가 + 로 띄운다
+// 편의시설 추가 모달. 센터 설정 헬스장 정보(SettingsGymInfoForm)의 시설 추가 + 로 띄운다. 제목, 설명, 버튼 글자는 Figma 15 · 게시·결제·센터 설정의 시설 추가 창이다
 // 틀(모서리, 테두리, 그림자), 제목만 있는 제목 줄, 아래 버튼 띠는 상담 시간 설정 모달(ConsultationTimeModal)과 같고 폭만 칸 하나에 맞게 줄였다 (360px)
 //   칸 이름, 입력칸, 취소와 추가 버튼은 회원권 추가 모달(SettingsMembershipModal)과 같다 (ownerClassNames 의 modal 클래스). 딤, 전환도 같다 (검정 45%, 딤을 눌러도 닫히지 않음)
 // 시설 이름은 20자까지 받는다. 추가는 이름을 쓰기 전(공백만 쓴 경우 포함)과 이미 있는 시설과 이름이 같을 때 누를 수 없다
@@ -30,7 +31,6 @@ const facilityNameMaxLength = 20;
 
 // isOpen: 열림, onClose: 취소 (모달 닫기)
 // facilities: 지금 편의시설 이름 목록 (같은 이름 확인), onAdd: 추가 (더할 시설 이름을 넘긴다. 모달 닫기는 쓰는 쪽이 한다)
-// Figma 에 시안이 없어 기존 대표 웹 부품으로 새로 만든 화면이다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면")
 export default function SettingsFacilityModal({isOpen, onClose, facilities, onAdd}) {
     const fieldId = useId();
     const titleId = `${fieldId}-title`;
@@ -54,9 +54,10 @@ export default function SettingsFacilityModal({isOpen, onClose, facilities, onAd
             labelledBy={titleId}
             panelClassName="max-w-[360px] rounded-[var(--prot-shared-cornerradius-30-90218734741211,30.902px)] border-[1.717px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] shadow-[0px_1.717px_3.434px_0px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-background-main)] dark:shadow-none"
         >
-            <h2 id={titleId} className={`h-[72.27px] truncate border-b-[0.981px] pt-[23.28px] pr-[21.28px] pl-[21.28px] text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] font-extrabold ${borderColorClassName} ${primaryTextClassName}`}>
-                편의시설 추가
-            </h2>
+            <div className={`border-b-[0.981px] px-[21.28px] pt-[23.28px] pb-[16px] ${borderColorClassName}`}>
+                <h2 id={titleId} className={`text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] font-extrabold ${primaryTextClassName}`}>시설을 추가해 주세요</h2>
+                <p className={`mt-[4px] font-normal break-keep ${captionClassName} ${secondaryTextClassName}`}>회원 앱의 센터 정보에 시설 이름이 표시됩니다.</p>
+            </div>
 
             <form
                 onSubmit={event => {
@@ -90,7 +91,7 @@ export default function SettingsFacilityModal({isOpen, onClose, facilities, onAd
                     {/* PROT / Controls (Kind=Save). 칩 목록에만 더하고, 저장은 헬스장 정보의 변경사항 저장이 맡는다 */}
                     <button type="submit" disabled={!canAdd} className={modalSaveButtonClassName}>
                         <ThemeImg className="size-[16px] flex-none" src="/images/trainer-products/icon_check.svg" darkSrc="/images/trainer-products/icon_check_dark.svg" width={16} height={16} alt=""/>
-                        추가
+                        추가하기
                     </button>
                 </div>
             </form>
