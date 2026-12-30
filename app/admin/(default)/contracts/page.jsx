@@ -6,15 +6,29 @@ import ConfirmModal from "@/components/app/ConfirmModal";
 import {AdminCard, AdminInfoRow, AdminNote, bodySmallClassName, caseCancelButtonClassName, caseInputClassName, caseLabelClassName, casePrimaryButtonClassName} from "@/components/admin/AdminCaseParts";
 import {fetchAllAdminPages} from "@/components/admin/AdminIndex";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
-import {getSaveConfirm} from "@/components/admin/adminSubscription";
+import {getSaveConfirm, isPaying} from "@/components/admin/adminSubscription";
 import {borderColorClassName, primaryTextClassName, secondaryTextClassName, surfaceClassName} from "@/components/owner/ownerClassNames";
 import axiosInstance from "@/lib/util/axiosInstance";
+import {contractPhaseLabels, getContractPhase, getPhaseStatusText, getPhaseText} from "@/components/owner/ownerContract";
+import {showConfirm} from "@/lib/util/dialog";
 import {extractNumber, formatDate, formatNumber, limitString} from "@/lib/util/utils";
 
 // 월 정가(공급가액). 파트너 이용약관(lib/policies/O01)의 금액
 const LIST_PRICE = 159000;
 
 const won = value => (value === null || value === undefined || value === '' ? '-' : `${formatNumber(value)}원`);
+
+const isValidAmount = value => Number(value) >= 100 && Number(value) % 100 === 0;
+
+// 새 계약 조건 입력의 처음 값
+const NEW_TERMS = {startedOn: '', freeMonths: '1', discountMonths: '3', discountPrice: ''};
+
+const toTerms = contract => ({
+    startedOn: contract.usage_started_on,
+    freeMonths: String(contract.free_months),
+    discountMonths: String(contract.discount_months),
+    discountPrice: String(contract.discount_supply_amount ?? ''),
+});
 
 // 다음 결제에 청구될 금액. 결제가 없는 상태는 금액을 만들지 않는다
 const getNextCharge = subscription => {
@@ -53,6 +67,8 @@ export default function Page() {
     const [gymValue, setGymValue] = useState(null);
     const [centerId, setCenterId] = useState(null);
     const [draft, setDraft] = useState(null);
+    // 지점별 계약 조건(할인) 입력. 저장한 조건이 없고 할인을 누르지 않았으면 null
+    const [terms, setTerms] = useState(null);
     const [isConfirming, setIsConfirming] = useState(false);
     const [isChecking, setIsChecking] = useState(false);
     const {data: centers = [], isError} = useQuery({
@@ -64,24 +80,47 @@ export default function Page() {
     const gym = gyms.find(item => item.value === gymValue) ?? gyms[0];
     const center = gym?.centers.find(item => String(item.id) === centerId) ?? gym?.centers[0];
     const subscription = center?.subscription ?? null;
+    // 계약 조건을 모르는 예전 서버에서는 조건이 없는 것으로 둔다
+    const {data: contract = null} = useQuery({
+        queryKey: ['/api/admin/centers', center?.id, 'contract'],
+        queryFn: () => axiosInstance.get(`/api/admin/centers/${center.id}/contract`, {skipErrorPage: true, skipAlert: true}).then(response => response.data.data),
+        enabled: center !== undefined,
+        retry: false,
+    });
+    const savedTerms = contract === null ? null : toTerms(contract);
+    const termsForm = terms ?? savedTerms;
+    const isContractMode = termsForm !== null;
+    const regularPrice = contract?.regular_supply_amount ?? LIST_PRICE;
+    const isTermsChanged = terms !== null && JSON.stringify(terms) !== JSON.stringify(savedTerms);
+    const isValidTerms = isContractMode && termsForm.startedOn !== '' && termsForm.freeMonths !== '' && Number(termsForm.freeMonths) <= 12
+        && termsForm.discountMonths !== '' && Number(termsForm.discountMonths) <= 60
+        && (Number(termsForm.discountMonths) === 0 || isValidAmount(termsForm.discountPrice));
+    // 저장하지 않은 입력의 날짜는 서버가 계산하기 전이라 보여주지 않는다
+    const discountPhase = isTermsChanged ? null : contract?.phases.find(phase => phase.type === 'discount') ?? null;
+    const currentPhase = contract === null ? null : getContractPhase(contract);
+    const shownPhase = currentPhase ?? contract?.phases[0] ?? null;
+    const updateTerms = values => setTerms({...termsForm, ...values});
+    const resetForm = () => { setDraft(null); setTerms(null); };
     const saved = {
         price: String(subscription?.scheduled_monthly_price ?? subscription?.monthly_price ?? ''),
         isExempt: subscription?.is_exempt === 1,
     };
     const form = draft ?? saved;
-    const selected = form.isExempt ? 'free' : form.price === '' ? null : Number(form.price) < LIST_PRICE ? 'discount' : 'list';
+    const selected = isContractMode ? 'discount' : form.isExempt ? 'free' : form.price === '' ? null : Number(form.price) < LIST_PRICE ? 'discount' : 'list';
     const canEditPrice = subscription !== null && subscription.is_billing_enabled !== 0;
 
     // 결제 없이 이용은 여기서 끄지 않는다. 금액만 저장하면 대표가 첫 결제를 마칠 때 꺼진다 (바로 끄면 결제할 때까지 센터를 못 쓴다)
     const isPriceChanged = !form.isExempt && form.price !== saved.price;
     const isExemptStarted = form.isExempt && !saved.isExempt;
-    const isValidPrice = Number(form.price) >= 100 && Number(form.price) % 100 === 0;
-    const isSavable = subscription !== null && (isExemptStarted || (isPriceChanged && isValidPrice));
+    const isValidPrice = isValidAmount(form.price);
+    const isSavable = subscription !== null && (isContractMode ? isTermsChanged && isValidTerms : isExemptStarted || (isPriceChanged && isValidPrice));
     const exemptConfirm = isExemptStarted ? getSaveConfirm(center, {is_exempt: true, monthly_price: form.price}) : null;
     // 예약한 금액이 있을 때 지금 금액으로 되돌려 저장하면 서버는 예약을 취소한다
     const isScheduleCanceled = subscription !== null && subscription.scheduled_price_on !== null && form.price === String(subscription.monthly_price);
     const isCancelReserved = subscription?.status === 'CANCEL_RESERVED';
-    const confirmText = isExemptStarted
+    const confirmText = isContractMode
+        ? `무상 ${termsForm.freeMonths}개월${Number(termsForm.discountMonths) === 0 ? '' : `, 다음 ${termsForm.discountMonths}개월 월 ${won(termsForm.discountPrice)}`}, 그 뒤 월 ${won(regularPrice)}(부가세 별도). 지점 대표에게 문자로 안내되고, 대표가 동의하기 전에는 청구하지 않아요.${contract === null ? ' 결제 없이 이용으로 바뀌어요.' : ' 대표의 동의를 다시 받아요.'}`
+        : isExemptStarted
         ? `이용 조건을 유료에서 무상으로 바꿔요. ${exemptConfirm?.description ?? ''}`
         : isScheduleCanceled
         ? `예약한 금액 변경(${won(saved.price)})을 취소하고 지금 공급가액 ${won(form.price)}을 유지해요.`
@@ -90,21 +129,39 @@ export default function Page() {
     const saveMutation = useMutation({
         // 누른 순간의 지점과 값으로 바로 보낸다 (붙잡아 뒀다가 다른 지점을 고른 뒤 나가지 않게)
         networkMode: 'always',
-        mutationFn: ({id, body}) => axiosInstance.patch(`/api/admin/centers/${id}`, body),
+        mutationFn: ({method, url, body}) => axiosInstance[method](url, body),
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: ['/api/admin/centers']});
-            setDraft(null);
+            resetForm();
         },
         onSettled: () => setIsConfirming(false),
     });
 
     // 서버가 이름, 사업자 번호, 주소를 항상 요구해 그대로 다시 보낸다
-    const save = () => saveMutation.mutate({id: center.id, body: {
-        name: center.name,
-        business_number: center.business_number,
-        address: center.address,
-        ...(isExemptStarted ? {is_exempt: 1} : {monthly_price: form.price}),
-    }});
+    const save = () => saveMutation.mutate(isContractMode
+        ? {method: 'put', url: `/api/admin/centers/${center.id}/contract`, body: {
+            usage_started_on: termsForm.startedOn,
+            free_months: Number(termsForm.freeMonths),
+            discount_months: Number(termsForm.discountMonths),
+            discount_supply_amount: Number(termsForm.discountMonths) === 0 ? null : Number(termsForm.discountPrice),
+            regular_supply_amount: regularPrice,
+        }}
+        : {method: 'patch', url: `/api/admin/centers/${center.id}`, body: {
+            name: center.name,
+            business_number: center.business_number,
+            address: center.address,
+            ...(isExemptStarted ? {is_exempt: 1} : {monthly_price: form.price}),
+        }});
+    const cancelContract = async () => {
+        const isConfirmed = await showConfirm({
+            title: `${center.name} 센터의 계약 조건을 취소할까요?`,
+            description: '결제 없이 이용은 그대로예요. 요금을 받으려면 취소한 뒤 정가로 저장해 주세요.',
+            confirmLabel: '조건 취소',
+            isDestructive: true,
+        });
+
+        if (isConfirmed) saveMutation.mutate({method: 'delete', url: `/api/admin/centers/${center.id}/contract`});
+    };
     // 화면을 열어 둔 사이 대표가 고친 이름, 주소나 바뀐 결제 상태를 옛 값으로 덮지 않게 새로 받아 확인 문구와 보낼 값에 쓴다
     const openConfirm = async () => {
         setIsChecking(true);
@@ -119,6 +176,7 @@ export default function Page() {
     };
 
     const next = getNextCharge(subscription);
+    const shownPrice = isContractMode ? termsForm.discountPrice : form.price;
 
     return (
         <>
@@ -128,70 +186,98 @@ export default function Page() {
                     {isError && <p role="alert" className={`mt-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>지점 목록을 불러오지 못했어요.</p>}
                     <div className="mt-[32px] grid grid-cols-2 gap-[16px]">
                         <label className={`min-w-0 ${caseLabelClassName}`}>헬스장
-                            <select value={gym?.value ?? ''} onChange={event => { setGymValue(event.target.value); setCenterId(null); setDraft(null); }} className={`mt-[8px] font-normal ${caseInputClassName}`}>
+                            <select value={gym?.value ?? ''} onChange={event => { setGymValue(event.target.value); setCenterId(null); resetForm(); }} className={`mt-[8px] font-normal ${caseInputClassName}`}>
                                 {gyms.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
                             </select>
                         </label>
                         <label className={`min-w-0 ${caseLabelClassName}`}>계약 지점
-                            <select value={center ? String(center.id) : ''} onChange={event => { setCenterId(event.target.value); setDraft(null); }} className={`mt-[8px] font-normal ${caseInputClassName}`}>
+                            <select value={center ? String(center.id) : ''} onChange={event => { setCenterId(event.target.value); resetForm(); }} className={`mt-[8px] font-normal ${caseInputClassName}`}>
                                 {(gym?.centers ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                             </select>
                         </label>
                     </div>
                     <label htmlFor={`${fieldId}-list`} className={`mt-[17px] ${caseLabelClassName}`}>월 정가</label>
-                    <input id={`${fieldId}-list`} readOnly value={won(LIST_PRICE)} className={`mt-[8px] ${caseInputClassName}`}/>
-                    <label htmlFor={`${fieldId}-price`} className={`mt-[17px] ${caseLabelClassName}`}>계약 공급가액<span className="sr-only"> (원)</span></label>
+                    <input id={`${fieldId}-list`} readOnly value={won(regularPrice)} className={`mt-[8px] ${caseInputClassName}`}/>
+                    <label htmlFor={`${fieldId}-price`} className={`mt-[17px] ${caseLabelClassName}`}>{isContractMode ? '할인 공급가액' : '계약 공급가액'}<span className="sr-only"> (원)</span></label>
                     <div className="relative mt-[8px]">
                         <input
                             id={`${fieldId}-price`}
                             inputMode="numeric"
                             autoComplete="off"
-                            disabled={!canEditPrice}
-                            value={form.price === '' ? '' : formatNumber(form.price)}
-                            onChange={event => setDraft({price: limitString(extractNumber(event.target.value), 9), isExempt: false})}
+                            disabled={!isContractMode && !canEditPrice}
+                            value={shownPrice === '' ? '' : formatNumber(shownPrice)}
+                            onChange={event => {
+                                const price = limitString(extractNumber(event.target.value), 9);
+                                if (isContractMode) updateTerms({discountPrice: price});
+                                else setDraft({price, isExempt: false});
+                            }}
                             className={caseInputClassName}
                         />
                         {/* 숫자 바로 뒤에 붙도록 같은 글자를 안 보이게 깔고 '원'만 보인다 */}
-                        {form.price !== '' && (
-                            <span aria-hidden="true" className={`pointer-events-none absolute inset-y-0 left-[15px] flex items-center ${bodySmallClassName} ${primaryTextClassName} ${canEditPrice ? '' : 'opacity-60'}`}>
-                                <span className="invisible">{formatNumber(form.price)}</span>원
+                        {shownPrice !== '' && (
+                            <span aria-hidden="true" className={`pointer-events-none absolute inset-y-0 left-[15px] flex items-center ${bodySmallClassName} ${primaryTextClassName} ${isContractMode || canEditPrice ? '' : 'opacity-60'}`}>
+                                <span className="invisible">{formatNumber(shownPrice)}</span>원
                             </span>
                         )}
                     </div>
-                    {isPriceChanged && !isValidPrice && <p className={`mt-[6px] ${bodySmallClassName} text-[#c52f25] dark:text-[#ff8075]`}>100원 이상, 100원 단위로 입력해 주세요.</p>}
+                    {(isContractMode ? shownPrice !== '' && !isValidAmount(shownPrice) : isPriceChanged && !isValidPrice) && <p className={`mt-[6px] ${bodySmallClassName} text-[#c52f25] dark:text-[#ff8075]`}>100원 이상, 100원 단위로 입력해 주세요.</p>}
                     <div role="group" aria-label="요금 조건" className="mt-[37px] grid grid-cols-3 gap-[13px]">
-                        <button type="button" aria-pressed={selected === 'list'} disabled={!canEditPrice} onClick={() => setDraft({price: String(LIST_PRICE), isExempt: false})} className={`${pillClassName} ${selected === 'list' ? selectedPillClassName : idlePillClassName}`}>정가</button>
-                        {/* 할인 기간을 저장할 곳이 서버에 없다. 공급가액을 정가보다 낮게 넣으면 여기가 칠해진다 */}
-                        <button type="button" aria-pressed={selected === 'discount'} disabled className={`${pillClassName} ${selected === 'discount' ? selectedPillClassName : idlePillClassName}`}>할인</button>
-                        <button type="button" aria-pressed={selected === 'free'} disabled={subscription === null} onClick={() => setDraft({price: saved.price, isExempt: true})} className={`${pillClassName} ${selected === 'free' ? selectedPillClassName : idlePillClassName}`}>무상</button>
+                        <button type="button" aria-pressed={selected === 'list'} disabled={!canEditPrice || contract !== null} onClick={() => { setTerms(null); setDraft({price: String(LIST_PRICE), isExempt: false}); }} className={`${pillClassName} ${selected === 'list' ? selectedPillClassName : idlePillClassName}`}>정가</button>
+                        {/* 결제하고 있는 센터에는 계약 조건을 등록하지 않는다 */}
+                        <button type="button" aria-pressed={selected === 'discount'} disabled={subscription === null || (contract === null && isPaying(subscription))} onClick={() => { setDraft(null); setTerms(savedTerms ?? NEW_TERMS); }} className={`${pillClassName} ${selected === 'discount' ? selectedPillClassName : idlePillClassName}`}>할인</button>
+                        <button type="button" aria-pressed={selected === 'free'} disabled={subscription === null || contract !== null} onClick={() => { setTerms(null); setDraft({price: saved.price, isExempt: true}); }} className={`${pillClassName} ${selected === 'free' ? selectedPillClassName : idlePillClassName}`}>무상</button>
                     </div>
-                    {saved.isExempt && !form.isExempt && <p className={`mt-[8px] ${bodySmallClassName} ${secondaryTextClassName}`}>결제 없이 이용은 대표가 첫 결제를 마치면 자동으로 꺼져요.</p>}
-                    <div className="mt-[43px] grid grid-cols-2 gap-[16px]">
-                        {['할인 시작일', '종료일'].map(label => (
+                    {!isContractMode && saved.isExempt && !form.isExempt && <p className={`mt-[8px] ${bodySmallClassName} ${secondaryTextClassName}`}>결제 없이 이용은 대표가 첫 결제를 마치면 자동으로 꺼져요.</p>}
+                    {isContractMode && (
+                        <div className="mt-[17px] grid grid-cols-[2fr_1fr_1fr] gap-[16px]">
+                            <label className={`min-w-0 ${caseLabelClassName}`}>이용 시작일
+                                <input type="date" value={termsForm.startedOn} onChange={event => updateTerms({startedOn: event.target.value})} className={`mt-[8px] font-normal ${caseInputClassName}`}/>
+                            </label>
+                            {[['freeMonths', '무상 개월'], ['discountMonths', '할인 개월']].map(([name, label]) => (
+                                <label key={name} className={`min-w-0 ${caseLabelClassName}`}>{label}
+                                    <input inputMode="numeric" autoComplete="off" value={termsForm[name]} onChange={event => updateTerms({[name]: limitString(extractNumber(event.target.value), 2)})} className={`mt-[8px] font-normal ${caseInputClassName}`}/>
+                                </label>
+                            ))}
+                        </div>
+                    )}
+                    <div className={`grid grid-cols-2 gap-[16px] ${isContractMode ? 'mt-[17px]' : 'mt-[43px]'}`}>
+                        {[['할인 시작일', discountPhase?.started_on], ['종료일', discountPhase?.ended_on]].map(([label, date]) => (
                             <label key={label} className={`min-w-0 ${caseLabelClassName}`}>{label}
-                                <input disabled value="-" readOnly className={`mt-[8px] font-normal ${caseInputClassName}`}/>
+                                <input disabled value={date ? formatDate(date, '.') : '-'} readOnly className={`mt-[8px] font-normal ${caseInputClassName}`}/>
                             </label>
                         ))}
                     </div>
+                    {isTermsChanged && <p className={`mt-[8px] ${bodySmallClassName} ${secondaryTextClassName}`}>저장하면 이용 시작일을 기준으로 날짜를 계산해요.</p>}
                     <div className="mt-auto mb-[5px] grid grid-cols-[170fr_323fr] gap-[16px] pt-[24px]">
-                        <button type="button" disabled={draft === null} onClick={() => setDraft(null)} className={caseCancelButtonClassName}>취소</button>
+                        <button type="button" disabled={draft === null && terms === null} onClick={resetForm} className={caseCancelButtonClassName}>취소</button>
                         <button type="button" disabled={!isSavable || saveMutation.isPending || isChecking} onClick={openConfirm} className={casePrimaryButtonClassName}>변경 내역 확인</button>
                     </div>
                 </AdminCard>
 
-                <AdminCard title="다음 청구 내역" description={`${center?.name ?? '-'} / 결제일 ${next.date ? formatDate(next.date, '.') : '-'}`} className="flex min-h-[697px] flex-col p-[28px]! pt-[22px]!">
+                <AdminCard title="다음 청구 내역" description={`${center?.name ?? '-'} / ${contract === null ? `결제일 ${next.date ? formatDate(next.date, '.') : '-'}` : contract.next_charge ? `청구 예정일 ${formatDate(contract.next_charge.on, '.')}` : '지점 대표 동의 대기'}`} className="flex min-h-[697px] flex-col p-[28px]! pt-[22px]!">
                     <div className="mt-[30px] [&>div]:min-h-[50px]">
-                        <AdminInfoRow label="월 정가">{won(LIST_PRICE)}</AdminInfoRow>
-                        <AdminInfoRow label="계약 공급가액">{won(next.supply)}</AdminInfoRow>
-                        <AdminInfoRow label="부가세">{won(next.tax)}</AdminInfoRow>
+                        <AdminInfoRow label="월 정가">{won(regularPrice)}</AdminInfoRow>
+                        <AdminInfoRow label="계약 공급가액">{won(contract === null ? next.supply : shownPhase.supply_amount)}</AdminInfoRow>
+                        <AdminInfoRow label="부가세">{won(contract === null ? next.tax : shownPhase.tax_amount)}</AdminInfoRow>
                     </div>
                     <div className={`mt-[11px] flex items-center justify-between gap-[16px] border-t pt-[24px] ${borderColorClassName}`}>
-                        <span className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>이번 달 실결제액</span>
-                        <span className="text-[28px] leading-[36px] font-bold text-[#c52f25] dark:text-[#ff8075]">{subscription?.is_exempt === 1 || next.date ? won(next.total) : '-'}</span>
+                        {/* 계약 조건이 있는 센터는 아직 청구하지 않아 '실결제액'이라고 하지 않는다 */}
+                        <span className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>{contract === null ? '이번 달 실결제액' : `이번 달 계약 금액 · ${getPhaseStatusText(currentPhase)}`}</span>
+                        <span className="text-[28px] leading-[36px] font-bold text-[#c52f25] dark:text-[#ff8075]">{contract === null ? (subscription?.is_exempt === 1 || next.date ? won(next.total) : '-') : currentPhase === null ? '-' : won(currentPhase.amount)}</span>
                     </div>
                     <AdminNote className="mt-[44px] min-h-[83px]">
-                        {isCancelReserved ? '해지 예정이라 해지를 취소하지 않는 한 청구되지 않아요. ' : subscription?.scheduled_price_on ? `${formatDate(subscription.scheduled_price_on, '.')} 결제부터 월 ${won(subscription.scheduled_charge_amount)}이 청구돼요. ` : ''}
-                        금액을 바꾸면 지점 대표에게 문자로 안내돼요.
+                        {contract === null ? (
+                            <>
+                                {isCancelReserved ? '해지 예정이라 해지를 취소하지 않는 한 청구되지 않아요. ' : subscription?.scheduled_price_on ? `${formatDate(subscription.scheduled_price_on, '.')} 결제부터 월 ${won(subscription.scheduled_charge_amount)}이 청구돼요. ` : ''}
+                                금액을 바꾸면 지점 대표에게 문자로 안내돼요.
+                            </>
+                        ) : (
+                            <>
+                                {contract.phases.map(phase => <span key={phase.type} className="block">{contractPhaseLabels[phase.type]} {getPhaseText(phase)}</span>)}
+                                <span className="mt-[8px] block">{contract.agreed_at ? `${formatDate(contract.agreed_at, '.')} 지점 대표 동의` : '지점 대표가 동의하기 전에는 청구하지 않아요.'} 자동 청구는 아직 연결되지 않았어요.</span>
+                                <button type="button" onClick={cancelContract} disabled={saveMutation.isPending} className="mt-[8px] cursor-pointer underline underline-offset-2 disabled:cursor-default">계약 조건 취소</button>
+                            </>
+                        )}
                     </AdminNote>
                     <h3 className={`mt-[56px] font-bold ${bodySmallClassName} ${primaryTextClassName}`}>개인정보 처리위탁 부속합의서</h3>
                     <p className={`mt-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>- / - 체결</p>
@@ -205,7 +291,7 @@ export default function Page() {
             <ConfirmModal
                 isOpen={isConfirming}
                 onClose={() => setIsConfirming(false)}
-                title={exemptConfirm?.title ?? `${center?.name} 센터의 계약 조건을 바꿀까요?`}
+                title={exemptConfirm?.title ?? `${center?.name} 센터의 계약 조건을 ${isContractMode && contract === null ? '등록할까요' : '바꿀까요'}?`}
                 description={confirmText}
                 confirmLabel="저장"
                 onConfirm={save}
