@@ -34,7 +34,7 @@ export default function TrainerConversationList() {
     if (isError) return null;
     if (data === undefined) return <MessageListSkeleton hasAvatar={false}/>;
 
-    if (getTotal(data) === 0) return <EmptyNoticeWithLink notice="아직 주고받은 메시지가 없어요" href="/trainer/users" linkLabel="회원 목록 바로가기" isCentered/>;
+    if (getTotal(data) === 0) return <EmptyNoticeWithLink notice={<>아직 대화가 없어요.<br/>회원 목록에서 대화할 회원을 선택하세요.</>} href="/trainer/users" linkLabel="회원 목록 보기" isCentered className="pt-[260px]"/>;
 
     return (
         <>

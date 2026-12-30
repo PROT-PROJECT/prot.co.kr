@@ -39,7 +39,7 @@ export default function TrainerRoutineList({centerUserId, onlySaved = false, sta
     if (getTotal(data) === 0) {
         return emptyLink === null
             ? <EmptyNotice className="text-center">{emptyNotice}</EmptyNotice>
-            : <EmptyNoticeWithLink notice={emptyNotice} href={emptyLink.href} linkLabel={emptyLink.label} isCentered/>;
+            : <EmptyNoticeWithLink notice={emptyNotice} href={emptyLink.href} linkLabel={emptyLink.label} className={emptyLink.className} isCentered/>;
     }
 
     return (
