@@ -434,6 +434,7 @@ export default function UserBoard({className = ''}) {
                 onImport={body => ownerCenterUsersApi.importRows(body)}
                 onImported={() => invalidateOwnerCenterUsers(queryClient)}
                 scopeKey="current"
+                hasLinkButton
                 footer={<MemberImportConsent isOpen={isImportModalOpen}/>}
             />
             <UserDetailPanel isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} centerUser={detailUser} onOpenMessage={openMessagePanel}/>

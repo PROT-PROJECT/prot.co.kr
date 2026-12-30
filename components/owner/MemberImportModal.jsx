@@ -58,9 +58,10 @@ export function MemberImportConsent({isOpen}) {
 
 // isOpen, onClose, onImport(body): 서버 호출, onImported: 저장한 뒤
 // scopeKey: 등록할 지점. 바뀌면 앞의 파일과 검사 결과를 버리고, 빈 값이면 파일을 고를 수 없다
+// hasLinkButton: 결과에 [일괄 연동으로 이동] 을 둔다 (일괄 연동이 같은 화면에 있는 대표 회원 관리). 누르면 창이 닫힌다
 // header: 파일 고르기 위에 두는 것(관리자의 센터 고르기), footer: 결과 아래에 두는 것(대표의 대행 동의)
 // scopeLabel: 등록할 지점의 이름. 있으면 미리보기와 결과에도 보여 준다 (관리자가 어느 센터에 등록하는지 확인하고 확정하도록)
-export default function MemberImportModal({isOpen, onClose, onImport, onImported, scopeKey, scopeLabel = null, header = null, footer = null}) {
+export default function MemberImportModal({isOpen, onClose, onImport, onImported, scopeKey, scopeLabel = null, header = null, footer = null, hasLinkButton = false}) {
     const titleId = useId();
     const [file, setFile] = useState(null);
     const [result, setResult] = useState(null);
@@ -212,7 +213,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
                     </div>
                     {scopeLabel && <ScopeLabel label={scopeLabel}/>}
                     <CountCards counts={counts} total={shown.data.rows.length}/>
-                    <ResultTable rows={rows} file={shown.file} isSaved={false}/>
+                    <ResultTable rows={rows} file={shown.file}/>
                     <p className={`break-keep ${captionClassName} ${secondaryTextClassName}`}>번호, 상품, 시작일이 모두 같은 행은 건너뜁니다. 오류가 난 행은 파일을 고쳐 다시 올려 주세요.</p>
                 </div>
             )}
@@ -224,7 +225,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
                     <p className={`text-center break-keep ${captionClassName} ${secondaryTextClassName}`}>남은 이용 기간과 PT 횟수를 등록했습니다. 기존 결제 내역은 옮기지 않으며 매출에 포함되지 않습니다.</p>
                     {scopeLabel && <ScopeLabel label={scopeLabel}/>}
                     <CountCards counts={counts} total={shown.data.rows.length} savedLabels/>
-                    {noticeRows.length > 0 && <ResultTable rows={noticeRows} file={shown.file} isSaved/>}
+                    {noticeRows.length > 0 && <NoticeList rows={noticeRows} file={shown.file}/>}
                     <div className="rounded-[12px] bg-[rgba(15,23,42,0.03)] px-[14px] py-[12px] dark:bg-[rgba(255,255,255,0.04)]">
                         <p className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>앱 설치 안내 문자</p>
                         <p className={`mt-[4px] break-keep ${captionClassName} ${secondaryTextClassName}`}>{header === null ? '일괄 연동에서 문자를 받을 회원을 선택할 수 있습니다.' : '대표가 회원 관리의 일괄 연동에서 보낼 수 있습니다.'} 아직 문자는 발송되지 않았습니다.</p>
@@ -233,6 +234,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
             )}
 
             <div className={`flex flex-wrap items-center justify-between gap-[10px] border-t-[0.571px] px-[24px] py-[14px] ${borderColorClassName}`}>
+                {isSaved && hasLinkButton && <button type="button" onClick={close} className={lineButtonClassName}>닫기</button>}
                 <p className={`min-w-0 break-keep font-semibold ${captionClassName} ${shown && !isSaved ? primaryTextClassName : secondaryTextClassName}`}>
                     {shown === null && '미리보기 단계에서는 저장되지 않습니다.'}
                     {shown !== null && !isSaved && `등록 가능 ${counts.new}건 · 회원 ${memberCount}명 · 제외 ${counts.skip + counts.error}건`}
@@ -255,7 +257,7 @@ export default function MemberImportModal({isOpen, onClose, onImport, onImported
                         </>
                     )}
                     {isSaved && counts.error > 0 && <button type="button" onClick={reset} className={lineButtonClassName}>수정 파일 다시 올리기</button>}
-                    {isSaved && <button type="button" onClick={close} className={primaryButtonClassName}>닫기</button>}
+                    {isSaved && <button type="button" onClick={close} className={primaryButtonClassName}>{hasLinkButton ? '일괄 연동으로 이동' : '닫기'}</button>}
                 </div>
             </div>
 
@@ -282,8 +284,29 @@ function CountCards({counts, total, savedLabels = false}) {
     );
 }
 
+// 결과에서 건너뛰었거나 안내가 있는 줄 (Figma 2060-21235)
+function NoticeList({rows, file}) {
+    return (
+        <div className={`rounded-[12px] border px-[14px] py-[12px] ${borderColorClassName}`}>
+            <p className="flex justify-between gap-[10px]">
+                <strong className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>{rows.some(row => row.status === 'NEW') ? '확인할 항목' : '등록되지 않은 항목'}</strong>
+                <span className={`truncate ${captionClassName} ${secondaryTextClassName}`}>{file.fileName}</span>
+            </p>
+            <ul className={`mt-[6px] max-h-[240px] overflow-auto ${captionClassName}`}>
+                {rows.map(row => (
+                    <li key={row.row} className="flex gap-[12px] py-[4px]">
+                        <span className={`w-[32px] flex-none font-bold ${row.status === 'ERROR' ? brandTextClassName : secondaryTextClassName}`}>{file.lineNumbers[row.row - 1]}행</span>
+                        <span className={`w-[56px] flex-none truncate font-bold ${primaryTextClassName}`}>{row.name}</span>
+                        <span className={`min-w-0 break-keep ${secondaryTextClassName}`}>{row.message || statusTexts[row.status].saved}</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
 // 검사한 줄 표. 휴대폰 번호는 가운데를 가리고, 상품과 남은 기간은 올린 파일의 값이다 (서버 응답에는 이름과 결과만 있다)
-function ResultTable({rows, file, isSaved}) {
+function ResultTable({rows, file}) {
     return (
         <div className={`max-h-[320px] overflow-auto rounded-[12px] border ${borderColorClassName}`}>
             <table className={`w-full min-w-[560px] text-left ${captionClassName} ${primaryTextClassName}`}>
@@ -305,7 +328,7 @@ function ResultTable({rows, file, isSaved}) {
                                 <td className="px-[10px] py-[8px] whitespace-nowrap">{source.started_on || '-'}</td>
                                 <td className="px-[10px] py-[8px] whitespace-nowrap">{getRemaining(source)}</td>
                                 <td className="px-[10px] py-[8px]">
-                                    <span className={`inline-block rounded-full px-[8px] py-[2px] font-semibold whitespace-nowrap ${status.badgeClassName}`}>{status[isSaved ? 'saved' : 'preview']}</span>
+                                    <span className={`inline-block rounded-full px-[8px] py-[2px] font-semibold whitespace-nowrap ${status.badgeClassName}`}>{status.preview}</span>
                                     {row.message && <span className={`mt-[4px] block break-keep ${secondaryTextClassName}`}>{row.message}</span>}
                                 </td>
                             </tr>
