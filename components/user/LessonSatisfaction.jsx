@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useId, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import lessonsApi from "@/lib/api/lessonsApi";
 import {FormatLessonSatisfaction, FormatSatisfactionKeyword, LessonSatisfaction as Satisfaction, SatisfactionKeyword} from "@/enums/types";
 import {REVIEW_MAX_LENGTH} from "@/lib/util/constants";
 import {showConfirm} from "@/lib/util/dialog";
+import useGoBack from "@/hooks/useGoBack";
 import useLeaveConfirm from "@/hooks/useLeaveConfirm";
 import {toggleEnumValue} from "@/lib/util/utils";
 
@@ -82,11 +83,30 @@ function SatisfactionForm({lessonId, satisfactionData}) {
     const opinionInputId = useId();
     const isDisliked = satisfaction === Satisfaction.DISLIKE;
 
+    const router = useRouter();
+    // 보내는 중에 화면을 나가면 '선택한 응답은 그대로예요'가 맞지 않는다
+    const isMountedRef = useRef(true);
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => { isMountedRef.current = false; };
+    }, []);
+
     const saveMutation = useMutation({
+        // 기기가 끊긴 것을 알아도 멈추지 않고 보내 실패 창을 띄운다
+        networkMode: 'always',
         // 연결 끊김과 서버 오류는 오류 화면 대신 이 화면의 창으로 알린다 (1838:16386)
         mutationFn: (params) => lessonsApi.updateSatisfaction(lessonId, params, {skipErrorPage: true}),
         onError: (error, params) => {
+            if (error.response?.status === 404) {
+                showConfirm({title: '수업을 찾을 수 없어요', description: '수업이 없어져 응답을 저장하지 못했어요.', cancelLabel: null, confirmLabel: '메시지로'})
+                    .then(isConfirmed => isConfirmed && router.replace('/messages'));
+                return;
+            }
             if (error.response && error.response.status < 500) return;
+            if (!isMountedRef.current) {
+                showConfirm({title: '응답을 저장하지 못했어요', description: '수업 메시지에서 다시 남겨 주세요.', cancelLabel: null, confirmLabel: '확인'});
+                return;
+            }
             showConfirm({
                 title: '응답을 저장하지 못했어요',
                 description: '선택한 응답은 그대로예요.\n연결을 확인한 뒤 다시 보내 주세요.',
@@ -137,8 +157,9 @@ function SatisfactionForm({lessonId, satisfactionData}) {
 
     const canSubmit = satisfaction !== null && !saveMutation.isPending;
 
+    // fieldset: 보내는 동안 고친 글이 저장된 것으로 처리되지 않게 입력을 잠근다
     return (
-        <div className={formBottomPaddingClassName}>
+        <fieldset disabled={saveMutation.isPending} className={`min-w-0 ${formBottomPaddingClassName}`}>
             <div className={`${lessonCardClassName} font-bold`}>
                 <p className={`whitespace-pre text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] ${secondaryTextClassName}`}>{`PT ${lesson.round}회차 수업 완료`}</p>
                 <p className={`mt-[9px] wrap-anywhere text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>{`${lesson.trainer.name} 트레이너`}</p>
@@ -218,7 +239,7 @@ function SatisfactionForm({lessonId, satisfactionData}) {
                 isDisliked={isDisliked}
                 hasOpinion={opinion.trim() !== ''}
             />
-        </div>
+        </fieldset>
     );
 }
 
@@ -287,6 +308,7 @@ function LessonSatisfactionSkeleton() {
 
 function SatisfactionDoneModal({isOpen, onClose, trainerId, isTrainerViewable, isDisliked, hasOpinion}) {
     const titleId = useId();
+    const goBack = useGoBack('/messages');
     const buttonClassName = `${modalButtonClassName} w-full ${modalPrimaryButtonClassName}`;
 
     return (
@@ -304,7 +326,7 @@ function SatisfactionDoneModal({isOpen, onClose, trainerId, isTrainerViewable, i
                 <p className={`font-normal whitespace-pre-line ${bodySmallClassName} ${primaryTextClassName}`}>{hasOpinion ? '수업 당시 헬스장 대표만 의견을 볼 수 있어요.\n트레이너 프로필에는 공개되지 않아요.' : '선택한 응답을 저장했어요.'}</p>
             </div>
             {hasOpinion ? (
-                <Link href="/messages" replace className={`flex items-center justify-center ${buttonClassName}`}>메시지로 돌아가기</Link>
+                <button type="button" onClick={goBack} className={buttonClassName}>메시지로 돌아가기</button>
             ) : isTrainerViewable && !isDisliked ? (
                 <Link href={`/trainers/${trainerId}`} replace className={buttonClassName}>트레이너 프로필 보기</Link>
             ) : (

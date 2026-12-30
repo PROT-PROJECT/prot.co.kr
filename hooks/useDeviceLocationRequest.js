@@ -30,6 +30,11 @@ export default function useDeviceLocationRequest({onDenied, failedConfirm = null
     const requestLocation = async () => {
         if (!isLocationAgreed && !await askAgreement()) return null;
 
+        return await locate();
+    };
+
+    // '다시 시도' 는 위치만 다시 받는다 (동의는 한 번만 묻는다)
+    const locate = async () => {
         setIsLocating(true);
         try {
             return await getDeviceLocation();
@@ -38,7 +43,7 @@ export default function useDeviceLocationRequest({onDenied, failedConfirm = null
             // 권한 거절: 브라우저는 code 1, Capacitor 는 OS-PLUG-GLOC-0003. 위치 서비스 켜기 거절은 여기 들지 않는다
             if (onDenied && (error?.code === 1 || error?.code === 'OS-PLUG-GLOC-0003')) onDenied();
             else if (failedConfirm === null) showAlert(DEVICE_LOCATION_FAILED_ALERT);
-            else if (await showConfirm(failedConfirm)) return await requestLocation();
+            else if (await showConfirm(failedConfirm)) return await locate();
             return null;
         } finally {
             setIsLocating(false);

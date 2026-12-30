@@ -13,7 +13,7 @@ const panelClassName = 'flex flex-col gap-[16px] rounded-[var(--prot-shared-corn
 
 const titleClassName = 'text-center font-bold break-keep text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
-const descriptionClassName = 'text-center font-normal break-keep text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
+const descriptionClassName = 'text-center font-normal break-keep whitespace-pre-line text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
 // Figma Button (Label/SemiBold, 모서리 14px). 다른 모달의 알약 버튼과 모서리가 다르다
 const buttonClassName = 'flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[var(--prot-shared-cornerradius-14,14px)] bg-[var(--prot-color-brand-primary)] px-[8px] text-center font-semibold whitespace-nowrap text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] text-[color:var(--prot-color-text-inverse)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]';

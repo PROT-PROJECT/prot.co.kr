@@ -19,7 +19,7 @@ import TitleNameplate from "@/components/user/TitleNameplate";
 import useCheckInRewardQuery from "@/hooks/useCheckInRewardQuery";
 import useGrowthQuery from "@/hooks/useGrowthQuery";
 import usePointSummaryQuery from "@/hooks/usePointSummaryQuery";
-import {POINT_HISTORY_PATH} from "@/lib/util/constants";
+import {POINT_HISTORY_PATH, WEEKLY_GOAL_DAYS} from "@/lib/util/constants";
 import {formatNumber, formatPoint, formatRewardAmounts} from "@/lib/util/utils";
 import {FormatMemberTitle, MemberTitle} from "@/enums/types";
 
@@ -72,6 +72,7 @@ export default function GrowthOverview() {
                         <BestTitleCard growth={growth} isFirstVisit={isFirstVisit} isPointEnabled={isPointEnabled}/>
                         {reward?.today_reward && <TodayRewardCard todayReward={reward.today_reward}/>}
                         {!isFirstVisit && pointSummary?.is_menu_visible === 1 && <PointRow balance={pointSummary.balance} isExchangeable={pointSummary.is_point_enabled !== 0}/>}
+                        <StreakCard growth={growth}/>
                     </main>
                     <div className={`${growthBottomBarClassName} pb-[calc(28px+env(safe-area-inset-bottom))]`}>
                         {isFirstVisit ? (
@@ -208,6 +209,25 @@ function PointRow({balance, isExchangeable}) {
             </span>
             <ThemeImg className="flex-none" src="/images/app-common/icon_chevron_right.svg" darkSrc="/images/app-common/icon_chevron_right_dark.svg" width={18} height={18} alt=""/>
         </Link>
+    );
+}
+
+// 피그마에 없는 예비 시안: 시안에 맞추기 전부터 있던 연속 주 수와 이번 주 출석을 아래에 남긴다
+function StreakCard({growth}) {
+    const count = growth.this_week_attendance_count;
+    const remaining = WEEKLY_GOAL_DAYS - count;
+
+    return (
+        <section className={`mt-[12px] rounded-[18px] px-[17px] pt-[14px] pb-[14px] ${growthCardClassName}`}>
+            <div className="flex items-center justify-between gap-[12px]">
+                <h2 className={`font-semibold whitespace-nowrap ${bodySmallClassName} ${primaryTextClassName}`}>이번 회차</h2>
+                <p className={`text-right font-bold whitespace-nowrap ${cardTitleClassName} ${primaryTextClassName}`}>{growth.streak_weeks}주 연속</p>
+            </div>
+            <hr className={`mt-[10px] ${dividerClassName}`}/>
+            <p className={`mt-[9px] font-medium break-keep ${captionClassName} ${secondaryTextClassName}`}>
+                {`이번 주 ${count}/${WEEKLY_GOAL_DAYS}일, ${remaining > 0 ? `${remaining}일 더 출석하면 목표 달성이에요.` : '목표를 달성했어요.'}`}
+            </p>
+        </section>
     );
 }
 

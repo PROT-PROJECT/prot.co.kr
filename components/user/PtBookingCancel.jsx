@@ -1,6 +1,6 @@
 'use client';
 
-import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {onlineManager, useMutation, useQueryClient} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
 import {BookingLessonCardSkeleton, PtBookingLessonCard} from "@/components/user/BookingLessonCard";
 import {
@@ -48,47 +48,52 @@ export default function PtBookingCancel({ptBookingId}) {
 
     const cancelMutation = useMutation({
         mutationFn: () => ptBookingsApi.cancel(ptBookingId, {}, {skipErrorPage: true}),
+        networkMode: 'always',
         onSuccess: () => invalidatePtBookingSchedules(queryClient),
-        onError: async (error) => {
-            // 연결이 끊긴 때 다시 받으면 오류 화면으로 넘어가 창이 닫힌다. 다시 누를 때 cancel() 이 새로 받는다
-            if (error.response && error.response.status < 500) {
-                refetch();
-                return;
-            }
-            // Figma '예약 취소 / 신청 처리 중' (1836:26494)
-            const isConfirmed = await showConfirm({
-                title: '취소 결과를 확인해 주세요',
-                description: '취소 요청에 대한 응답이 늦어지고 있어요.\n예약 상태를 확인한 후 다시 시도해 주세요.',
-                confirmLabel: '예약 확인',
-                cancelLabel: '닫기',
-            });
-            if (!isConfirmed) return;
-            invalidatePtBookingSchedules(queryClient);
-            goBack();
-        },
     });
+    // 화면을 나간 뒤에는 창을 띄우지 않게 mutate 에 넘긴다
+    const showCancelFailure = async (error) => {
+        // 연결이 끊긴 때 다시 받으면 오류 화면으로 넘어가 창이 닫힌다. 다시 누를 때 cancel() 이 새로 받는다
+        if (error.response && error.response.status < 500) {
+            refetch();
+            return;
+        }
+        // Figma '예약 취소 / 신청 처리 중' (1836:26494)
+        const isConfirmed = await showConfirm({
+            title: '취소 결과를 확인해 주세요',
+            description: '취소 요청에 대한 응답이 늦어지고 있어요.\n예약 상태를 확인한 후 다시 시도해 주세요.',
+            confirmLabel: '예약 확인',
+            cancelLabel: '닫기',
+        });
+        if (!isConfirmed) return;
+        invalidatePtBookingSchedules(queryClient);
+        goBack();
+    };
 
     const latestBookingMutation = useMutation({
         mutationFn: () => refetch().then(result => (result.isError ? undefined : result.data)),
     });
     const cancel = async () => {
-        const latestBooking = await latestBookingMutation.mutateAsync();
+        // 끊긴 때는 다시 받기가 멈추므로 건너뛰고 취소 요청의 실패 창으로 알린다
+        const latestBooking = onlineManager.isOnline() ? await latestBookingMutation.mutateAsync() : ptBooking;
         if (latestBooking === undefined || latestBooking.is_cancelable !== 1) return;
         if (latestBooking.is_cancel_penalized === 1 && ptBooking.is_cancel_penalized !== 1) {
             const isConfirmed = await showConfirm({title: 'PT 예약을 취소할까요?', description: penaltyNotice, confirmLabel: '취소하기', cancelLabel: '닫기', isDestructive: true});
             if (!isConfirmed) return;
         }
         cancelMutation.mutate(undefined, {
+            onError: showCancelFailure,
             onSuccess: async () => {
                 // Figma '예약 취소 / 완료' (1836:26505). 화면을 옮기면 확인 창이 닫혀서 답을 받은 뒤 옮긴다
                 const isHistory = await showConfirm({
                     title: '수업 예약을 취소했어요',
-                    description: `${formatMonthDayTime(ptBooking.scheduled_started_at)}\n${ptBooking.trainer.name} 트레이너와의 수업이 취소됐어요.`,
+                    description: `${formatMonthDayTime(latestBooking.scheduled_started_at)}\n${latestBooking.trainer.name} 트레이너와의 수업이 취소됐어요.`,
                     confirmLabel: '취소 내역',
                     cancelLabel: '닫기',
                 });
-                if (isHistory) router.push('/pt/requests');
-                else goBack();
+                if (isHistory) router.replace('/pt/requests');
+                // 푸시로 다른 화면에 간 때는 그 화면에 둔다
+                else if (window.location.pathname.endsWith('/cancel')) goBack();
             },
         });
     };

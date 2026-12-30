@@ -193,9 +193,11 @@ function BlockButton({conversation, conversationId, isBar = false}) {
 
     const unblockMutation = useMutation({
         mutationFn: () => blocksApi.destroy(conversation.block_id, {}, {skipErrorPage: true}),
+        networkMode: 'always',
         onSuccess: invalidateBlockState,
         onError: (error) => {
             if (!error.response || error.response.status >= 500) askUnblockRetry().then(isRetry => isRetry && unblockMutation.mutate());
+            else invalidateBlockState();
         },
     });
 

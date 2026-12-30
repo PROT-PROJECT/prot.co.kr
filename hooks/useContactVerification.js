@@ -101,7 +101,10 @@ export default function useContactVerification({contact, code, onResetCode, subm
     };
 
     // 같은 번호로 다시 보내면 서버가 앞서 보낸 인증번호와 확인한 인증을 새 인증번호로 바꾼다
+    // 실패 창이 있는 화면은 기기가 끊긴 것을 알아도 멈추지 않고 보낸다
+    const networkMode = submitDialog !== null || onSendError ? 'always' : 'online';
     const sendMutation = useMutation({
+        networkMode,
         // 대표 웹은 onSendError 로, 회원앱은 submitDialog 로 실패 창을 띄운다
         mutationFn: (sendingContact) => verificationApi.store({contact: sendingContact}, onSendError ? {skipAlert: true} : requestConfig),
         onError: (error, sendingContact) => {
@@ -118,6 +121,7 @@ export default function useContactVerification({contact, code, onResetCode, subm
 
     // 틀린 번호, 만료, 입력 횟수 초과는 서버 문구가 알림으로 뜨고 인증번호 칸에 머문다
     const verifyMutation = useMutation({
+        networkMode,
         mutationFn: ({contact: verifyingContact, code: verifyingCode}) => verificationApi.verify({contact: verifyingContact, code: verifyingCode}, onVerifyError ? {skipAlert: true} : requestConfig),
         onError: (error, variables) => {
             if (onVerifyError) onVerifyError(error, {resend: () => sendCode(), retry: () => verifyAndSubmit(lastVariablesRef.current)});

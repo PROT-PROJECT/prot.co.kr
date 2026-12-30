@@ -197,8 +197,11 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
 
     // Figma '예약 / 가능 시간 없음' (1838:16362). 예약할 수 있는 날이 하나도 없을 때 한 번만 알린다
     const isAllClosed = bookableDays.length > 0 && bookableDays.every(day => day.slots.length === 0);
+    const hasNoticedAllClosedRef = useRef(false);
     useEffect(() => {
-        if (!isAllClosed) return;
+        // 다시 받는 중인 예전 값이나 신청 중, 완료 창 위로는 띄우지 않는다
+        if (!isAllClosed || isSlotsFetching || isSubmitting || hasNoticedAllClosedRef.current) return;
+        hasNoticedAllClosedRef.current = true;
 
         showConfirm({
             title: '예약 가능한 시간이 없어요',
@@ -206,7 +209,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
             cancelLabel: '다른 날짜',
             confirmLabel: '메시지 보내기',
         }).then(isConfirmed => isConfirmed && openConversationRef.current(Number(trainerId)));
-    }, [isAllClosed, trainerId]);
+    }, [isAllClosed, isSlotsFetching, isSubmitting, trainerId]);
 
     if (isFirstLoadFailed) return null;
 

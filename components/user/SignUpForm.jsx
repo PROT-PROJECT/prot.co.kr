@@ -2,7 +2,7 @@
 
 import useLeaveConfirm from "@/hooks/useLeaveConfirm";
 import {showConfirm} from "@/lib/util/dialog";
-import {useState} from "react";
+import {useState, useRef} from "react";
 import {useRouter} from "next/navigation";
 import {useForm} from "react-hook-form";
 import {useMutation} from "@tanstack/react-query";
@@ -65,7 +65,10 @@ export default function SignUpForm() {
 
     // 이미 가입된 번호, 탈퇴 뒤 7일, 인증 만료 같은 거절은 서버 문구가 알림으로 뜨고 단계는 그대로다 (useContactVerification)
     // 가입하면 useAuth.login 이 조금 기다린 뒤 이동해서, 성공한 뒤에도(isSuccess) 이동할 때까지 버튼을 막는다
+    // 안내가 끼어들며 누르던 약관 줄이 밀리지 않게 조금 뒤에 띄운다
+    const contactLeaveTimerRef = useRef(null);
     const signUpMutation = useMutation({
+        networkMode: 'always',
         mutationFn: (form) => authApi.signUp({name: form.name, contact: form.contact, agrees: form.agrees}, {skipErrorPage: true, skipAlertMessages: [registeredContactMessage]}),
         // Figma '계정 확인 / 중복 계정' (1836:24100)
         onError: (error) => {
@@ -101,7 +104,10 @@ export default function SignUpForm() {
             <NameField id="sign-up-name" label="성함" autoComplete="name" maxLength={nameMaxLength} registration={register('name')} onClear={() => clearField('name')} className="mt-[32px]"/>
             {!name.trim() && Regex.MOBILE.test(contact) && <InfoCard variant="signIn" className="mt-[8px]">이름을 입력해 주세요.</InfoCard>}
 
-            <div onBlur={() => setIsContactLeft(true)}>
+            <div
+                onBlur={() => { contactLeaveTimerRef.current = setTimeout(() => setIsContactLeft(true), 300); }}
+                onFocus={() => { clearTimeout(contactLeaveTimerRef.current); setIsContactLeft(false); }}
+            >
                 <ContactField id="sign-up-contact" control={control} name="contact" onClear={() => clearField('contact')} className="mt-[14px]"/>
             </div>
             {isContactLeft && contact !== '' && !Regex.MOBILE.test(contact) && <InfoCard variant="signIn" className="mt-[8px]">휴대폰 번호를 끝까지 입력해 주세요.</InfoCard>}

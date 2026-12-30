@@ -51,6 +51,7 @@ export default function SignInForm() {
 
     const signInMutation = useMutation({
         mutationFn: () => authApi.signIn({contact}, {skipErrorPage: true}),
+        networkMode: 'always',
         onSuccess: (response) => {
             const signInData = response.data.data;
 
@@ -70,6 +71,7 @@ export default function SignInForm() {
     // 복구할 수 없는 계정, 요청이 많아 거절된 경우는 서버 문구가 알림으로 뜨고 모달에 머문다. 복구 완료, 실패 창은 Figma 1836:24160, 24172
     const restoreMutation = useMutation({
         mutationFn: () => authApi.restore({contact}, {skipErrorPage: true}),
+        networkMode: 'always',
         onSuccess: async (response) => {
             const {user, token} = response.data.data;
             setIsLeaving(true);
