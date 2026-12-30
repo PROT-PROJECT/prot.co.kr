@@ -66,8 +66,9 @@ export default function ConsultationTimeModal({isOpen, onClose}) {
     const isSubmitDisabled = !isReady || !isOwnerHoursFilled([...weekHours, holidayHours]) || saveMutation.isPending;
 
     const save = () => {
-        if ([...weekHours, holidayHours].some(day => !day.isClosed && day.end <= day.start)) {
-            showAlert({title: '상담 종료 시각을 확인해 주세요', description: '종료 시각은 시작 시각보다 늦어야 합니다.', buttonLabel: '시간 수정'});
+        const wrongDay = [...weekHours, holidayHours].find(day => !day.isClosed && day.end <= day.start);
+        if (wrongDay) {
+            showAlert({title: '상담 종료 시각을 확인해 주세요', description: '종료 시각은 시작 시각보다 늦어야 합니다.', detail: `${wrongDay.label} · ${wrongDay.start} – ${wrongDay.end}`, buttonLabel: '시간 수정'});
             return;
         }
         saveMutation.mutate();

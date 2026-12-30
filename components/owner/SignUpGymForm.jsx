@@ -63,7 +63,7 @@ export default function SignUpGymForm() {
             ? {title: '사업자 정보를 확인해 주세요', description: error.response.data.message, buttonLabel: '정보 수정'}
             : {title: '연결이 끊겼습니다', description: '네트워크 연결을 확인해 주세요. 입력한 정보는 유지됩니다.'}),
         onSuccess: async (response, gymValues) => {
-            await showAlert({title: '휴대폰 인증이 완료됐습니다', description: '인증한 번호로 대표 계정을 만들 수 있습니다.', buttonLabel: '가입 계속하기'});
+            await showAlert({title: '휴대폰 인증이 완료됐습니다', description: '인증한 번호로 대표 계정을 만들 수 있습니다.', detail: `${gymValues.contact} · 인증 완료`, buttonLabel: '가입 계속하기'});
             setGymInfo(gymValues);
             setVerifiedContact(gymValues.contact);
             router.push('/owner/sign-up/account');

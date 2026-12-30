@@ -31,6 +31,11 @@ function useModalQueue() {
     return {items, firstItem, isOpen: firstItem !== null && !closingItems.includes(firstItem), add, close};
 }
 
+// 대표 웹 시안의 창 안 회색 요약 칸
+const detailBox = detail => detail && (
+    <p className="w-full rounded-[14px] bg-[var(--prot-color-supporting-fafbfd)] px-[14px] py-[10px] break-keep whitespace-pre-line text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:bg-[var(--prot-dark-background-secondary)] dark:text-[color:var(--prot-dark-text-primary)]">{detail}</p>
+);
+
 export default function DialogHost() {
     const alertQueue = useModalQueue();
     const confirmQueue = useModalQueue();
@@ -41,8 +46,8 @@ export default function DialogHost() {
     useEffect(() => {
         const receiveAlert = (event) => {
             event.preventDefault();
-            const {title, description, buttonLabel, onClose} = event.detail;
-            alertQueue.add({title, description, buttonLabel, onClose}, queuedAlert => queuedAlert.title === title && queuedAlert.description === description);
+            const {title, description, buttonLabel, detail, onClose} = event.detail;
+            alertQueue.add({title, description, buttonLabel, detail, onClose}, queuedAlert => queuedAlert.title === title && queuedAlert.description === description);
         };
         const receiveConfirm = (event) => {
             event.preventDefault();
@@ -82,7 +87,7 @@ export default function DialogHost() {
     return (
         <>
             {pathname.startsWith('/owner') ? (
-                <ConfirmModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description} confirmLabel={shownAlert.buttonLabel ?? '확인'} onConfirm={closeAlert} cancelLabel={null}/>
+                <ConfirmModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description} confirmLabel={shownAlert.buttonLabel ?? '확인'} onConfirm={closeAlert} cancelLabel={null}>{detailBox(shownAlert.detail)}</ConfirmModal>
             ) : (
                 <NoticeModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description} buttonLabel={shownAlert.buttonLabel}/>
             )}
@@ -99,6 +104,7 @@ export default function DialogHost() {
                 isDestructive={!isMemberApp && !pathname.startsWith('/owner') && shownConfirm.isDestructive}
                 isPlain={isMemberApp}
             >
+                {detailBox(shownConfirm.detail)}
                 {shownConfirm.policy !== null && (
                     <button type="button" aria-haspopup="dialog" onClick={() => setPolicyOpenedConfirm(confirmQueue.firstItem)} className={policyLinkButtonClassName}>{shownConfirm.policy.label} 보기</button>
                 )}

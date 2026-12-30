@@ -181,6 +181,7 @@ export default function UserBoard({className = ''}) {
         const isConfirmed = await showConfirm({
             title: '연동 요청 문자를 발송할까요?',
             description: `선택하신 회원 중 연동이 필요한 ${linkNeededCount}명에게 PROT 앱 연동 요청 문자가 발송돼요. 같은 회원에게는 24시간에 한 번만 발송돼요.`,
+            detail: `선택 ${linkNeededCount}명 · ${selection.selectedRows.filter(centerUser => centerUser.user_id === null).map(centerUser => centerUser.name).join(', ')}`,
             confirmLabel: '발송하기',
         });
 

@@ -254,12 +254,13 @@ function NoticeFields({notice}) {
         if (values.status === NoticeStatus.SCHEDULED) {
             const scheduledText = `${formatDate(values.publishDate, '.')} ${values.publishTime}`;
             if (new Date(`${values.publishDate}T${values.publishTime}`) <= new Date()) {
-                showAlert({title: '예약 시각을 확인해 주세요', description: `현재 시각보다 이후로 예약해 주세요. 선택한 일시 · ${scheduledText}`, buttonLabel: '시각 수정'});
+                showAlert({title: '예약 시각을 확인해 주세요', description: '현재 시각보다 이후로 예약해 주세요.', detail: `선택한 일시 · ${scheduledText}`, buttonLabel: '시각 수정'});
                 return;
             }
             const isConfirmed = await showConfirm({
                 title: '공지 발행을 예약할까요?',
-                description: `정해진 시각에 게시${values.isPush ? '하고 푸시 알림을 보냅니다' : '됩니다'}. ${values.title.trim()} · ${scheduledText}`,
+                description: `정해진 시각에 게시${values.isPush ? '하고 푸시 알림을 보냅니다' : '됩니다'}.`,
+                detail: `${values.title.trim()}\n${scheduledText}`,
                 confirmLabel: '예약하기',
                 cancelLabel: '취소',
             });

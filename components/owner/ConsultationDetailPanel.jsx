@@ -105,9 +105,11 @@ export default function ConsultationDetailPanel({consultation, isOpen, onClose})
 
     // Figma 14 상담 / 수락
     const confirmAccept = async () => {
+        const [date, time, purpose] = getDetails(consultation).map(({value}) => value);
         const isConfirmed = await showConfirm({
             title: '상담 일정을 확정할까요?',
             description: `${consultation.center_user.name} 회원에게 확정 일정을 안내합니다.`,
+            detail: `${date} ${time} · ${purpose}`,
             confirmLabel: '수락하기',
             cancelLabel: '취소',
         });
