@@ -7,7 +7,10 @@ import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
 import Toast, {useToast} from "@/components/app/Toast";
 import ExerciseRecordValue from "@/components/trainer/ExerciseRecordValue";
+import LessonRecordChoiceSheet from "@/components/trainer/LessonRecordChoiceSheet";
 import LessonRecordConfirmSheet from "@/components/trainer/LessonRecordConfirmSheet";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
+import trainerLessonConfirmationsApi from "@/lib/api/trainer/trainerLessonConfirmationsApi";
 import {useLessonRecordDraft} from "@/components/trainer/LessonRecordDraftProvider";
 import {
     LessonRecordBottomBar,
@@ -39,7 +42,7 @@ import {formatActualEndTime, formatBookingTimeRange, formatMonthDay, formatTime,
  * 트레이너앱 지난 수업 일지 작성. Figma 수정본 지난 수업 일지 · 실제 수업 확인 및 작성(1005:7936, 다크 1005:8028), 다음 회원 및 기존 완료 기록(1005:8120, 다크 1005:8195)
  * 작성할 수업 선택에서 고른 수업(주소 lesson_ids)을 순서대로 한 수업씩 쓴다. 지금 몇 번째인지는 주소 step, 저장한 수업은 주소 saved_ids 에 둔다 (새로고침해도 이어서 쓴다)
  * 수업 값은 GET /api/trainer/lessons/{id} (useTrainerLessonQuery)
- *   예약 시간이 끝나도록 시작하지 않은 수업(SCHEDULED)은 들어오자마자 진행 확인 시트(LessonRecordConfirmSheet)를 띄운다. 확인하면 '이 수업을 실제로 진행했어요' 카드와 실제 수업 시간 [수정]이 보인다
+ *   예약 시간이 끝나도록 시작하지 않은 수업(SCHEDULED)은 들어오자마자 진행 여부를 고르는 시트(LessonRecordChoiceSheet)를 띄우고, 진행한 수업을 고르면 진행 확인 시트(LessonRecordConfirmSheet)를 띄운다. 확인하면 '이 수업을 실제로 진행했어요' 카드와 실제 수업 시간 [수정]이 보인다
  *   앱에서 시작하고 끝낸 수업은 '수업 완료' 칩과 기록된 수업 시간, '이미 완료한 수업이라 일지만 작성해요.' 카드다
  * 운동 기록은 일지 운동 행(journal.exercises)이고 오른쪽 수치는 대표 기록(best_set: 수업일지에서 고친 값, 없으면 가장 무거운 세트)의 무게와 횟수다. 운동이 없으면 '이 수업에서 진행한 운동을 추가하세요.' 다
  *   [운동 추가]는 Figma 에 지난 수업에 운동을 더하는 화면이 없어 회원 일지 작성의 운동추가, 세트 설정 화면을 그대로 쓴다 (사용자 지시 12-08, 정해야할것 트레이너-18)
@@ -131,8 +134,12 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
         setDraftExercises(latestDraft.content.exercises ?? null);
     }, [latestDraft, isDraftLoaded]);
     const journalParams = draftExercises === null ? {review} : {review, exercises: draftExercises};
-    // 진행을 확인하지 않은 수업은 들어오자마자 확인 시트를 띄운다
-    const [isConfirmOpen, setIsConfirmOpen] = useState(isUnconfirmed);
+    // 진행을 확인하지 않은 수업은 들어오자마자 진행 여부를 고르는 시트를 띄운다 ('choice' 진행 여부, 'time' 실제 수업 시간)
+    const [sheet, setSheet] = useState(isUnconfirmed ? 'choice' : null);
+    const router = useRouter();
+    const {openDialog, dialogProps} = useTrainerDialog();
+    // 앱에 연결하지 않은 회원(user_id null)은 알림을 받지 않는다. Spring 응답에는 user_id 가 없다
+    const isMemberNotified = lesson.center_user.user_id !== null;
     const canSave = !isUnconfirmed && review.trim() !== '';
 
     // 저장한 수업 값을 먼저 캐시에 넣고 옮긴다 (기록 완료가 저장 전 값으로 그려지지 않게)
@@ -161,8 +168,36 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
 
     // 진행 확인을 저장하면 받은 수업으로 화면을 바꾸고, 수업 상태가 끝남으로 바뀌어 수업 목록(홈 오늘의 일정, 전체일정, PT 내역)과 기록 목록도 다시 받는다
     // 끝난 수업은 이번달 PT 수와 예상 정산, 회원 상세(남은 횟수, PT 내역), 홈 요약에도 들어가서 수업 종료(LessonEndBar)처럼 그 값도 다시 받는다
+    const noShowMutation = useMutation({
+        mutationFn: () => trainerLessonConfirmationsApi.noShow(lesson.id).then(response => response.data.data),
+        onMutate: () => lesson.pt_ticket?.remaining_count,
+        onSuccess: (noShowLesson, variables, remainingBefore) => {
+            queryClient.invalidateQueries({queryKey: ['trainer']});
+            openDialog({
+                title: '노쇼로 기록했어요',
+                description: `남은 PT ${remainingBefore ?? '-'}회 → ${noShowLesson.pt_ticket?.remaining_count ?? '-'}회${isMemberNotified ? '\n회원에게 차감 내역을 보냈어요.' : ''}`,
+                confirmLabel: '차감 내역 보기',
+                onConfirm: () => router.replace(`/trainer/mypage/confirmations?lesson_id=${lesson.id}`),
+                cancelLabel: '수업 확인 현황',
+                onCancel: () => router.replace('/trainer/mypage/confirmations'),
+                onDismiss: onSkip,
+            });
+        },
+    });
+    const confirmNoShow = () => {
+        setSheet(null);
+        openDialog({
+            title: '노쇼로 처리할까요?',
+            description: `${lesson.center_user.name} 회원의 이용권에서 1회를 차감${isMemberNotified ? '하고\n회원에게 알림을 보내요.' : '해요.'}`,
+            confirmLabel: '노쇼 처리하기',
+            onConfirm: () => noShowMutation.mutate(),
+            cancelLabel: '취소',
+            onCancel: () => setSheet('choice'),
+            onDismiss: () => setSheet('choice'),
+        });
+    };
     const handleConfirmed = (confirmedLesson) => {
-        setIsConfirmOpen(false);
+        setSheet(null);
         queryClient.setQueryData(trainerLessonQueryKey(lesson.id), confirmedLesson);
         queryClient.invalidateQueries({queryKey: ['trainer', 'lessons'], predicate: query => query.queryKey[2] !== lesson.id});
         queryClient.invalidateQueries({queryKey: lessonRecordsQueryKey});
@@ -190,7 +225,7 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
                     <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{`${formatMonthDay(lesson.scheduled_started_at)} ${formatBookingTimeRange(lesson)} 예약`}</p>
                 </div>
 
-                <LessonStateCard lesson={lesson} onOpenConfirm={() => setIsConfirmOpen(true)}/>
+                <LessonStateCard lesson={lesson} onOpenConfirm={() => setSheet(isUnconfirmed ? 'choice' : 'time')}/>
 
                 <section className="flex flex-col gap-[8px]">
                     <div className="flex items-center justify-between">
@@ -248,9 +283,18 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
 
             <Toast toast={toast} className="bottom-[calc(136px+env(safe-area-inset-bottom))]"/>
 
+            <LessonRecordChoiceSheet
+                isOpen={sheet === 'choice'}
+                onClose={() => setSheet(null)}
+                lesson={lesson}
+                onRecord={() => setSheet('time')}
+                onNoShow={confirmNoShow}
+            />
+            <TrainerDialog {...dialogProps}/>
+
             <LessonRecordConfirmSheet
-                isOpen={isConfirmOpen}
-                onClose={() => setIsConfirmOpen(false)}
+                isOpen={sheet === 'time'}
+                onClose={() => setSheet(null)}
                 lesson={lesson}
                 userName={lesson.center_user.name}
                 onSkip={isUnconfirmed ? onSkip : undefined}

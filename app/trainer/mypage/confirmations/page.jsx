@@ -1,3 +1,4 @@
+import {Suspense} from "react";
 import BackButton from "@/components/app/BackButton";
 import LessonConfirmationBoard from "@/components/trainer/LessonConfirmationBoard";
 
@@ -11,7 +12,10 @@ export default function Page() {
             </header>
 
             <main>
-                <LessonConfirmationBoard/>
+                {/* ?lesson_id= 를 읽어(useSearchParams) Suspense 로 감싼다 */}
+                <Suspense>
+                    <LessonConfirmationBoard/>
+                </Suspense>
             </main>
         </div>
     );
