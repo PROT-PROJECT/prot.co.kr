@@ -215,7 +215,7 @@ function BlockButton({conversation, conversationId, isBar = false}) {
 
         const isConfirmed = await showConfirm({
             title: `${formatUserConversationName(conversation)}를 차단할까요?`,
-            description: '차단하면 메시지를 주고받을 수 없어요. 마이의 채팅 설정에서 해제할 수 있어요.',
+            description: '차단하면 메시지를 주고받을 수 없어요.\n마이의 채팅 설정에서 해제할 수 있어요.',
             confirmLabel: '차단하기',
             cancelLabel: '취소',
         });
@@ -375,7 +375,19 @@ function MessageInputBar({isHidden, onSend, onBodyErased, handleRef}) {
         const photo = event.target.files[0];
         event.target.value = '';
 
-        if (photo) sendPhoto(photo);
+        if (photo) checkAndSendPhoto(photo);
+    };
+
+    // 읽지 못하는 사진은 보내기 전에 알린다 (Figma '메시지 / 첨부 실패' 1836:28411). createImageBitmap 이 없는 웹뷰는 그대로 보낸다
+    const checkAndSendPhoto = async (photo) => {
+        try {
+            if (typeof createImageBitmap === 'function') (await createImageBitmap(photo)).close();
+        } catch {
+            const isReselecting = await showConfirm({title: '사진을 첨부하지 못했어요', description: '사진을 불러올 수 없어요.\n다른 사진을 선택하거나 다시 시도해 주세요.', cancelLabel: '닫기', confirmLabel: '다시 선택'});
+            if (isReselecting) photoInputRef.current.click();
+            return;
+        }
+        sendPhoto(photo);
     };
 
     return (

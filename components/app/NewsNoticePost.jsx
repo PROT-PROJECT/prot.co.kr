@@ -55,7 +55,7 @@ export default function NewsNoticePost({noticeId, variant, enabled = true}) {
             {variant === 'trainer' ? (
                 <StateModal isOpen={isDeleted} onClose={goBack} title="게시글을 볼 수 없어요" confirmLabel="소식 목록으로" onConfirm={goNews} isStacked>삭제되었거나 공개가 끝난 글이에요. 다른 소식을 확인해 주세요.</StateModal>
             ) : (
-                <StateModal isOpen={isDeleted} onClose={goBack} title="지금은 볼 수 없는 소식이에요" cancelLabel="닫기" onCancel={goBack} confirmLabel="소식 보기" onConfirm={goNews}>게시물이 삭제됐거나 기간이 지났어요. 새로 올라온 센터 소식을 확인해 보세요.</StateModal>
+                <StateModal isOpen={isDeleted} onClose={goBack} title="지금은 볼 수 없는 소식이에요" cancelLabel="닫기" onCancel={goBack} confirmLabel="소식 보기" onConfirm={goNews}>게시물이 삭제됐거나 기간이 지났어요.<br/>새로 올라온 센터 소식을 확인해 보세요.</StateModal>
             )}
 
             {/* 다른 실패 문구는 axiosInstance 가 알림으로 띄운다 */}
