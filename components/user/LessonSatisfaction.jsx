@@ -289,9 +289,11 @@ function SatisfactionDoneModal({isOpen, onClose, trainerId, isTrainerViewable, i
         >
             <div className="flex flex-col gap-[6px]">
                 <h2 id={titleId} className="font-semibold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]">{hasOpinion ? '의견을 전달했어요' : '응답을 저장했어요'}</h2>
-                <p className={`font-normal ${bodySmallClassName} ${primaryTextClassName}`}>{hasOpinion ? '작성하신 내용은 센터 대표님만 볼 수 있어요. 트레이너 프로필에는 공개되지 않아요.' : '선택한 응답을 저장했어요.'}</p>
+                <p className={`font-normal whitespace-pre-line ${bodySmallClassName} ${primaryTextClassName}`}>{hasOpinion ? '수업 당시 헬스장 대표만 의견을 볼 수 있어요.\n트레이너 프로필에는 공개되지 않아요.' : '선택한 응답을 저장했어요.'}</p>
             </div>
-            {isTrainerViewable && !isDisliked ? (
+            {hasOpinion ? (
+                <Link href="/messages" replace className={`flex items-center justify-center ${buttonClassName}`}>메시지로 돌아가기</Link>
+            ) : isTrainerViewable && !isDisliked ? (
                 <Link href={`/trainers/${trainerId}`} replace className={buttonClassName}>트레이너 프로필 보기</Link>
             ) : (
                 <button type="button" onClick={onClose} className={buttonClassName}>확인</button>

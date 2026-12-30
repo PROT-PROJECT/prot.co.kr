@@ -114,6 +114,9 @@ function CenterSelectFormSkeleton() {
     );
 }
 
+// Figma '내 주변 / 위치 확인 불가' (1837:44883)
+const locationFailedConfirm = {title: '현재 위치를 찾을 수 없어요', description: '위치 서비스를 켜거나 센터 이름을 검색해 주세요.', cancelLabel: '직접 검색', confirmLabel: '다시 시도'};
+
 function CenterSelectFormContent({variant}) {
     const variantOption = variants[variant];
     // 검색하면 결과 목록이 키보드에 가리지 않게 키보드를 내린다
@@ -123,7 +126,7 @@ function CenterSelectFormContent({variant}) {
     // 내 주변보기로 받은 기기 위치 {latitude, longitude}. 받으면 목록에 위치를 넣어 가까운 순으로 받고 카드에 거리가 나온다 (검색어와 같이 쓴다)
     //   검색어와 달리 주소에 두지 않는다. 사람의 위치가 주소와 방문 기록에 남지 않게 한다
     const [nearbyLocation, setNearbyLocation] = useState(null);
-    const {isLocating, requestLocation, agreementModalProps} = useDeviceLocationRequest();
+    const {isLocating, requestLocation, agreementModalProps} = useDeviceLocationRequest({failedConfirm: locationFailedConfirm});
 
     const {data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
         queryKey: ['centers', form, nearbyLocation],
@@ -176,7 +179,11 @@ function CenterSelectFormContent({variant}) {
                         <EmptyNotice className="mt-[12px]">센터 이름을 확인하거나 주변 센터를 찾아보세요.</EmptyNotice>
                     </div>
                 ) : (
-                    <EmptyNotice className="mt-[10px] py-[20px] text-center">검색된 헬스장이 없어요</EmptyNotice>
+                    // Figma '센터 찾기 / 검색 결과 없음' (1836:27420)
+                    <div className="mt-[90px] text-center">
+                        <p className={`font-bold ${labelLargeClassName} ${primaryTextClassName}`}>일치하는 헬스장이 없어요</p>
+                        <EmptyNotice className="mt-[12px] whitespace-pre-line">{'이름이나 지점명을 다시 확인해 주세요.\n내 주변의 센터를 찾아볼 수도 있어요.'}</EmptyNotice>
+                    </div>
                 )
             ) : (
                 <>
@@ -201,6 +208,12 @@ function CenterSelectFormContent({variant}) {
                             {variantOption.getSubmitLabel(currentCenter)}
                         </span>
                     </Link>
+                ) : variant !== 'trainer' ? (
+                    <button type="button" onClick={() => {
+                        const input = document.querySelector('form[role="search"] input');
+                        input.focus();
+                        input.select();
+                    }} className={`h-[52px] w-full ${variantOption.buttonClassName} ${variantOption.textSizeClassName}`}>다시 검색하기</button>
                 ) : (
                     // 고를 센터가 없으면 누를 수 없다. 회원앱은 고르지 않은 상태의 문구가 Figma 에 없어 계속으로 둔다
                     <button type="button" disabled className={`h-[52px] w-full ${disabledPrimaryButtonClassName} ${variantOption.textSizeClassName}`}>{variantOption.emptyLabel}</button>
