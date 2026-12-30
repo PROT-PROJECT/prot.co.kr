@@ -20,14 +20,22 @@ const cardClassName = 'flex flex-col gap-[10px] rounded-[16px] border border-[va
 // 10일 단위 출석 목표('70일 출석까지 2일')는 서버에 규칙이 없어 '-' 로 둔다
 const MILESTONE_PLACEHOLDER = '-일 출석까지 -일 남았어요';
 
+// 서버 MemberGrowth::CHECK_IN_XP. 칭호까지 일수는 경험치로 센다 (출석 일수는 지점별이고 경험치와 칭호는 계정 단위라 섞지 않는다)
+const CHECK_IN_XP = 10;
+
 const formatTitleCount = (growth, earnedTitleCount) => `${earnedTitleCount} / ${growth.title_count}개 획득`;
 
 // 헬린이 탈출(goal_title 이 헬스 초보자) 전의 둘째 줄, 게이지 글자
-const getEscapeLabels = (attendanceCount, remainingCheckIns) => ({
-    statusLabel: `다음 칭호 · ${FormatMemberTitle[MemberTitle.NOVICE]}`,
-    goalLabel: formatRemainingCheckIns(MemberTitle.NOVICE, remainingCheckIns),
-    amountLabel: `${formatNumber(attendanceCount)} / ${formatNumber(attendanceCount + remainingCheckIns)}일`,
-});
+const getEscapeLabels = (xp, noviceThreshold) => {
+    const totalCheckIns = noviceThreshold / CHECK_IN_XP;
+    const remainingCheckIns = Math.ceil((noviceThreshold - xp) / CHECK_IN_XP);
+
+    return {
+        statusLabel: `다음 칭호 · ${FormatMemberTitle[MemberTitle.NOVICE]}`,
+        goalLabel: formatRemainingCheckIns(MemberTitle.NOVICE, remainingCheckIns),
+        amountLabel: `${totalCheckIns - remainingCheckIns} / ${totalCheckIns}일`,
+    };
+};
 
 const findXpTitleAt = (xpTitles, xp) => xpTitles.filter(xpTitle => xpTitle.threshold <= xp).at(-1)?.title ?? null;
 
@@ -38,10 +46,10 @@ const getGauge = (growth, phase) => {
     if (phase === 'before') {
         const beforeXp = growth.xp - growth.today_xp;
         const earnedTitleCount = growth.xp_titles.filter(xpTitle => xpTitle.threshold <= beforeXp).length;
-        // 오늘 체크인 한 번으로 새 칭호를 얻었으니 그 전은 그 칭호까지 한 번 남은 모습이다. 헬린이 탈출 전이면 헬스 초보자까지 남은 횟수에 오늘 몫을 더한다
+        // 헬린이 탈출 전이 아니면, 오늘 체크인 한 번으로 새 칭호를 얻었으니 그 전은 그 칭호까지 한 번 남은 모습이다
         const isBeforeEscape = newTitle.threshold <= novice.threshold;
         const labels = isBeforeEscape
-            ? getEscapeLabels(growth.attendance_count - 1, newTitle.title === MemberTitle.NOVICE ? 1 : growth.remaining_check_ins + 1)
+            ? getEscapeLabels(beforeXp, novice.threshold)
             : {statusLabel: formatTitleCount(growth, earnedTitleCount), goalLabel: MILESTONE_PLACEHOLDER, amountLabel: `${FormatMemberTitle[newTitle.title]}까지 1일`};
 
         return {
@@ -63,7 +71,7 @@ const getGauge = (growth, phase) => {
     if (progress === null) return {...current, statusLabel, goalLabel: '모든 칭호 획득', amountLabel: '', percent: 100};
 
     if (growth.goal_title === MemberTitle.NOVICE) {
-        return {...current, ...getEscapeLabels(growth.attendance_count, growth.remaining_check_ins), percent: growth.xp / novice.threshold * 100};
+        return {...current, ...getEscapeLabels(growth.xp, novice.threshold), percent: growth.xp / novice.threshold * 100};
     }
 
     return {

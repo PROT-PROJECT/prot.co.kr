@@ -7,6 +7,7 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
 import CodeInputGroup, {codeDefaultValues, isCodeComplete} from "@/components/app/CodeInputGroup";
 import InfoCard from "@/components/app/InfoCard";
+import {ResultBadge} from "@/components/app/SignInResultModals";
 import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassName, labelClassName, secondaryButtonClassName} from "@/components/app/commonClassNames";
 import {modalButtonClassName, modalPrimaryButtonClassName, StateModalHeading, stateModalButtonRowClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
 import trainerUsersApi from "@/lib/api/trainerUsersApi";
@@ -15,7 +16,7 @@ import {pushLeaveConfirm} from "@/lib/util/overlayStack";
 // 트레이너 추가의 코드 입력칸(5칸)과 트레이너 등록하기 버튼. Figma 트레이너 등록_회원(1:4343, 다크 31:22614)과 13 휴대폰 인증과 트레이너 연결 기준
 // 코드 입력칸은 트레이너앱 헬스장 추가 · 코드 입력과 같은 Figma 묶음이라 CodeInputGroup 이 그린다
 // 트레이너 등록하기는 5칸을 이어 붙여 트레이너 코드(trainer_code)로 등록한다 (POST /api/trainer-users). 소문자로 넣어도 서버가 대문자로 바꿔 찾는다
-// 결과마다 Figma 상태 창을 띄운다. 서버는 403 문구로만 알려 주어 문구로 고른다 (ERROR_DIALOGS)
+// 결과마다 Figma 상태 창을 띄운다. 서버는 403 문구로만 알려 주어 문구로 고른다
 //   Figma 의 등록 전 상대 확인, 센터 초대 코드, 다른 센터 코드 창은 서버가 구분해 주지 않아 만들지 않았다
 // 5칸을 다 채우기 전에는 누를 수 없다 (퍼블리싱 결정 제출 버튼)
 // 5칸을 다 채우면 누르지 않아도 등록한다 (CodeInputGroup 의 onComplete, 사용자 지시 12-07)
@@ -33,7 +34,7 @@ function TrainerCodeDialog({isOpen, onClose, title, hasQuestionBadge = false, se
 
     return (
         <CenterModal isOpen={isOpen} onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={stateModalPanelClassName}>
-            {hasQuestionBadge && <span aria-hidden="true" className="flex size-[72px] flex-none items-center justify-center rounded-full bg-[linear-gradient(135deg,rgb(245,67,54)_0%,rgb(214,44,32)_100%)] text-[36px] leading-none font-extrabold text-white">?</span>}
+            {hasQuestionBadge && <ResultBadge src="/images/app-sign-in/icon_question.svg" darkSrc="/images/app-sign-in/icon_question_dark.svg" iconSize={68}/>}
             <StateModalHeading titleId={titleId} title={title}>{children}</StateModalHeading>
             <div className={secondary ? stateModalButtonRowClassName : 'flex w-full'}>
                 {secondary && <button type="button" onClick={secondary.onClick} className={`${modalButtonClassName} ${secondaryButtonClassName}`}>{secondary.label}</button>}
@@ -63,7 +64,13 @@ export default function TrainerCodeForm() {
             queryClient.invalidateQueries({queryKey: ['trainers']});
             setDialog({kind: 'done', isOpen: true});
         },
-        onError: (error) => {
+        onError: (error, submittedCode) => {
+            // 보내는 동안 칸을 고쳤으면(틀린 코드의 글자를 하나씩 바꾸면 첫 글자에서 이미 보냈다) 지금 코드로 다시 보낸다
+            const latestCodes = form.getValues('codes');
+            if (isCodeComplete(latestCodes) && latestCodes.join('') !== submittedCode) {
+                registerMutation.mutate(latestCodes.join(''));
+                return;
+            }
             const message = error.response?.data?.message;
             // 응답이 없거나 서버 오류면 등록됐는지 알 수 없다
             if (!error.response || error.response.status >= 500) setDialog({kind: 'unknown', isOpen: true});

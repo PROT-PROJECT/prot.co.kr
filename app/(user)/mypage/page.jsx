@@ -63,10 +63,10 @@ export default function Page() {
                             {menu.key === 'membership' && <MypageRewardMenus/>}
                             {menu.key === 'notification' && (
                                 <>
+                                    <ThemeModeMenuButton/>
                                     <Link href="/mypage/consents" className={menuRowClassName}>
                                         <MenuRowContent label="내 약관·동의 관리"/>
                                     </Link>
-                                    <ThemeModeMenuButton/>
                                 </>
                             )}
                         </Fragment>

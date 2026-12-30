@@ -10,9 +10,10 @@ const titleClassName = 'font-extrabold whitespace-nowrap text-[length:var(--prot
 
 const linkClassName = 'relative cursor-pointer font-semibold whitespace-nowrap before:absolute before:inset-x-0 before:-top-[8px] text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
-function AddTrainerLink() {
+// className: 제목 글자 가운데에 맞추는 위 위치 (두 화면의 머리줄 위 여백이 달라 다르다)
+function AddTrainerLink({className}) {
     return (
-        <Link href="/sign-up/trainer" aria-label="트레이너 등록" className="absolute top-[8px] right-[12px] flex size-[44px] cursor-pointer items-center justify-center">
+        <Link href="/sign-up/trainer" aria-label="트레이너 등록" className={`absolute right-[12px] flex size-[44px] cursor-pointer items-center justify-center ${className}`}>
             <ThemeImg src="/images/user-trainers/icon_person_add.svg" darkSrc="/images/user-trainers/icon_person_add_dark.svg" width={24} height={24} alt=""/>
         </Link>
     );
@@ -25,7 +26,7 @@ export default function TrainerTabHeader({selectedTab}) {
             <header className="relative flex items-end gap-[10px] px-[20px] pt-[12px]">
                 <Link href="/trainers" className={`${linkClassName} before:-bottom-[4px]`}>트레이너</Link>
                 <h1 className={titleClassName}>마이 트레이너</h1>
-                <AddTrainerLink/>
+                <AddTrainerLink className="top-[6px]"/>
             </header>
         );
     }
@@ -34,7 +35,7 @@ export default function TrainerTabHeader({selectedTab}) {
         <header className="relative flex items-start gap-[21px] px-[20px] pt-[9px]">
             <h1 className={titleClassName}>트레이너</h1>
             <Link href="/trainers/mine" className={`${linkClassName} mt-[3px] before:-bottom-[6px]`}>마이 트레이너</Link>
-            <AddTrainerLink/>
+            <AddTrainerLink className="top-[3px]"/>
         </header>
     );
 }

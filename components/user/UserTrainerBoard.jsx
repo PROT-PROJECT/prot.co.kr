@@ -58,7 +58,7 @@ const SKELETON_CARD_COUNT = 4;
 const listClassName = 'mt-[3px] flex flex-col gap-[8px]';
 
 // 검색창, 분야 칩, 목록 제목과 필터. children 은 제목 아래 목록 자리다
-// hasSectionTitle 이 false 면 목록 제목과 필터를 숨긴다 (Figma 빈 화면에는 제목이 없다. 검색필터 시트가 열려 있을 수 있어 지우지 않고 감춘다)
+// hasSectionTitle 이 false 면 목록 제목과 필터 버튼을 숨긴다 (Figma 빈 화면에는 제목이 없다. 검색필터 시트가 열려 있을 수 있어 TrainerFilter 는 남긴다)
 function TrainerBoardFrame({layout, form, setForm, hasSectionTitle = true, children}) {
     const selectedCategoryKeys = form.specialties.length === 0 ? [ALL_CATEGORY_KEY] : form.specialties;
 
@@ -78,9 +78,9 @@ function TrainerBoardFrame({layout, form, setForm, hasSectionTitle = true, child
             )}
 
             <section className={`${layout.sectionClassName} px-[20px]`}>
-                <div className={`flex items-center justify-between pr-[4px] pl-[10px] ${hasSectionTitle ? '' : 'hidden'}`}>
-                    <h2 className="font-extrabold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{layout.title}</h2>
-                    <TrainerFilter form={form} setForm={setForm}/>
+                <div className={`flex items-center justify-between ${hasSectionTitle ? 'pr-[4px] pl-[10px]' : ''}`}>
+                    {hasSectionTitle && <h2 className="font-extrabold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{layout.title}</h2>}
+                    <TrainerFilter form={form} setForm={setForm} isButtonHidden={!hasSectionTitle}/>
                 </div>
                 {children}
             </section>
