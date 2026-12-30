@@ -169,7 +169,7 @@ export default function SettlementBoard() {
         heldAmount: data.held_amount,
         totalAmount: data.ready_amount + data.confirmed_amount + data.held_amount,
         confirmedSheetCount: hasSheets ? data.trainers.filter(trainer => trainer.sheet_confirmed).length : null,
-        unconfirmedNames: hasSheets ? data.trainers.filter(trainer => !trainer.sheet_confirmed).map(trainer => trainer.name) : [],
+        unconfirmedNames: hasSheets ? data.trainers.filter(trainer => trainer.ready_count > 0 && !trainer.sheet_confirmed).map(trainer => trainer.name) : [],
         pending: {count: lessons.filter(isPending).length, amount: sumAmount('pending_amount')},
         disputes: lessons.filter(isDisputed).map(lesson => ({...lesson, isObjected: isObjected(lesson)})),
         disputedAmount: sumAmount('disputed_amount', 'objected_amount'),

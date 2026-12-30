@@ -51,7 +51,10 @@ export default function TrainerSettlementSheet() {
     const queryClient = useQueryClient();
     const [selectedId, setSelectedId] = useState(null);
     const [isObjectionOpen, setIsObjectionOpen] = useState(false);
-    const [reason, setReason] = useState('');
+    // 시트를 딤, 뒤로가기로 닫아도 수업별로 쓰던 사유는 남긴다. 취소나 전송 성공 때 지운다
+    const [drafts, setDrafts] = useState({});
+    const reason = drafts[selectedId] ?? '';
+    const setReason = (lessonId, value) => setDrafts(previous => ({...previous, [lessonId]: value}));
 
     const {data, isLoading} = useQuery({
         queryKey,
@@ -59,16 +62,16 @@ export default function TrainerSettlementSheet() {
     });
 
     // 실패 문구는 axiosInstance 가 알림으로 띄운다. 그사이 바뀐 경우가 있어 실패해도 다시 받는다
-    const refresh = () => {
-        queryClient.invalidateQueries({queryKey: ['trainer', 'settlement']});
-    };
+    // 다시 받기가 끝날 때까지 전송 버튼이 잠기게 Promise 를 돌려준다
+    const refresh = () => queryClient.invalidateQueries({queryKey: ['trainer', 'settlement']});
     const confirmMutation = useMutation({
         mutationFn: values => trainerSettlementApi.confirmSheet(values),
         onSettled: refresh,
     });
     const objectionMutation = useMutation({
         mutationFn: ({lessonId, reason}) => trainerSettlementApi.objectLesson(lessonId, {reason}),
-        onSuccess: () => {
+        onSuccess: (_, {lessonId}) => {
+            setReason(lessonId, '');
             setIsObjectionOpen(false);
             setSelectedId(null);
         },
@@ -86,11 +89,6 @@ export default function TrainerSettlementSheet() {
     // 아직 확정하지 않은 마감 대상 수업만 이의를 낼 수 있다
     const selected = data.lessons.find(lesson => lesson.id === selectedId && lesson.state === 'READY') ?? null;
     const canObject = data.lessons.some(lesson => lesson.state === 'READY');
-
-    const openObjection = () => {
-        setReason('');
-        setIsObjectionOpen(true);
-    };
 
     return (
         <>
@@ -126,7 +124,7 @@ export default function TrainerSettlementSheet() {
                 <div className="fixed inset-x-0 bottom-0 mx-auto max-w-[var(--app-max-width)] bg-[var(--prot-color-supporting-fcfcfc)] px-[20px] pt-[10px] pb-[calc(20px+env(safe-area-inset-bottom))] dark:bg-[var(--prot-dark-background-main)]">
                     {canObject && selected === null && <p className={`mb-[8px] text-center ${bodySmallClassName} ${secondaryTextClassName}`}>이의가 있는 수업은 눌러서 고른 뒤 이의제기를 눌러 주세요</p>}
                     <div className="flex gap-[8px]">
-                        <button type="button" disabled={selected === null} onClick={openObjection} className={`${recordSecondaryButtonClassName} w-[120px] disabled:opacity-40`}>이의제기</button>
+                        <button type="button" disabled={selected === null} onClick={() => setIsObjectionOpen(true)} className={`${recordSecondaryButtonClassName} w-[120px] disabled:opacity-40`}>이의제기</button>
                         {data.confirmed ? (
                             <button type="button" disabled className={recordDisabledButtonClassName}>확인 완료</button>
                         ) : (
@@ -147,10 +145,10 @@ export default function TrainerSettlementSheet() {
                             <p className={secondaryTextClassName}>{rate(selected)}</p>
                         </div>
                         <label htmlFor="settlement-objection" className={`mt-[6px] font-bold ${bodySmallClassName} ${primaryTextClassName}`}>이의제기 사유</label>
-                        <textarea id="settlement-objection" maxLength={200} value={reason} onChange={event => setReason(event.target.value)} className={`${textareaFieldClassName} ${textareaBorderClassName}`}/>
+                        <textarea id="settlement-objection" maxLength={200} value={reason} onChange={event => setReason(selected.id, event.target.value)} className={`${textareaFieldClassName} ${textareaBorderClassName}`}/>
                         <p className={`break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>확인 전까지 이 수업료만 보류돼요. 다른 수업은 마감할 수 있어요.</p>
                         <div className="mt-[6px] flex gap-[8px]">
-                            <button type="button" onClick={() => setIsObjectionOpen(false)} className={`${recordSecondaryButtonClassName} w-[120px]`}>취소</button>
+                            <button type="button" onClick={() => { setReason(selected.id, ''); setIsObjectionOpen(false); }} className={`${recordSecondaryButtonClassName} w-[120px]`}>취소</button>
                             <button type="button" disabled={reason.trim() === '' || objectionMutation.isPending} onClick={() => objectionMutation.mutate({lessonId: selected.id, reason: reason.trim()})} className={`${recordPrimaryButtonClassName} disabled:opacity-40`}>이의제기 보내기</button>
                         </div>
                     </div>
