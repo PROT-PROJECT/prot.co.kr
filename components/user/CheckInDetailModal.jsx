@@ -4,20 +4,15 @@ import {useId} from "react";
 import CenterModal from "@/components/app/CenterModal";
 import {modalButtonClassName, modalPrimaryButtonClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
 import {rewardAccentTextClassName, rewardPrimaryTextClassName, rewardSecondaryTextClassName} from "@/components/user/RewardScreenParts";
-import {formatMonthDayOrFullDate, formatNumber, getMonthDayWeekday} from "@/lib/util/utils";
+import {formatMonthDayOrFullDate, formatWorkoutWeight, getMonthDayWeekday} from "@/lib/util/utils";
 import {FormatWorkoutType} from "@/enums/types";
 
-// 세트마다 횟수가 같으면 '40kg × 10회 × 3세트', 다르면 '40kg · 32회 · 3세트'. 무게나 횟수가 없는 운동(유산소)은 있는 것만 쓴다
-const formatExercise = ({max_weight: weight, total_reps: reps, set_count: sets}) => {
-    const isEven = reps > 0 && sets > 0 && reps % sets === 0;
-    const parts = [
-        Number(weight) > 0 ? `${formatNumber(Number(weight))}kg` : null,
-        reps > 0 ? `${isEven ? reps / sets : reps}회` : null,
-        `${sets}세트`,
-    ];
-
-    return parts.filter(part => part !== null).join(isEven ? ' × ' : ' · ');
-};
+// 서버는 최고 무게와 반복 합만 줘서 세트마다의 값처럼 쓰지 않는다. 무게나 횟수가 없는 운동(유산소)은 있는 것만 쓴다
+const formatExercise = ({max_weight: weight, total_reps: reps, set_count: sets}) => [
+    Number(weight) > 0 ? `최고 ${formatWorkoutWeight(Number(weight))}kg` : null,
+    reps > 0 ? `총 ${reps}회` : null,
+    `${sets}세트`,
+].filter(part => part !== null).join(' · ');
 
 // 출석 한 건의 운동 (Figma '최근 출석 / 루틴과 운동 상세' 1876:28119)
 export default function CheckInDetailModal({checkIn, timeLabel, durationLabel, onClose}) {

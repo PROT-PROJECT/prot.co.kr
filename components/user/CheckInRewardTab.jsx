@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import Img from "@/components/Img";
-import Skeleton from "@/components/app/Skeleton";
 import {
     POINT_COIN_IMAGE_SRC,
     rewardAccentTextClassName,
@@ -28,15 +27,6 @@ const getCopy = (reward) => {
 
 // 체크인의 리워드 탭 (Figma 신규 페이지 '체크인' 471:1902): 이번 주 목표 카드와 내 포인트
 export default function CheckInRewardTab({reward}) {
-    if (reward === undefined) {
-        return (
-            <div aria-busy="true" className="mx-[20px] mt-[16px] flex flex-col gap-[12px]">
-                <Skeleton className="h-[140px] w-full rounded-[20px]"/>
-                <Skeleton className="h-[76px] w-full rounded-[20px]"/>
-            </div>
-        );
-    }
-
     const {title, sub, amounts} = getCopy(reward);
 
     return (

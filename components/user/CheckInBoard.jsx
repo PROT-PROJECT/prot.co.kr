@@ -138,7 +138,7 @@ function CheckInRecords({selectedDate, onClearDate}) {
     const [tab, setTab] = useState('reward');
     const recent = useRecentCheckInsQuery();
     const reward = useCheckInRewardQuery({skipErrorPage: true, skipAlert: true});
-    const hasTabs = !reward.isError && recent.data?.data.length !== 0;
+    const hasTabs = reward.data !== undefined && recent.data?.data.length > 0;
     const selectedTab = !hasTabs || selectedDate !== null ? 'records' : tab;
     const records = selectedDate === null ? <RecentCheckIns/> : <DateCheckIns date={selectedDate}/>;
 
