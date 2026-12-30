@@ -46,8 +46,8 @@ export default function DialogHost() {
     useEffect(() => {
         const receiveAlert = (event) => {
             event.preventDefault();
-            const {title, description, buttonLabel, detail, onClose} = event.detail;
-            alertQueue.add({title, description, buttonLabel, detail, onClose}, queuedAlert => queuedAlert.title === title && queuedAlert.description === description);
+            const {title, description, buttonLabel, detail, isCentered, onClose} = event.detail;
+            alertQueue.add({title, description, buttonLabel, detail, isCentered, onClose}, queuedAlert => queuedAlert.title === title && queuedAlert.description === description);
         };
         const receiveConfirm = (event) => {
             event.preventDefault();
@@ -86,13 +86,15 @@ export default function DialogHost() {
 
     return (
         <>
-            {pathname.startsWith('/owner') ? (
+            {pathname.startsWith('/owner') && !shownAlert.isCentered ? (
                 <ConfirmModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description} confirmLabel={shownAlert.buttonLabel ?? '확인'} onConfirm={closeAlert} cancelLabel={null}>{detailBox(shownAlert.detail)}</ConfirmModal>
             ) : (
                 <NoticeModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description} buttonLabel={shownAlert.buttonLabel}/>
             )}
+            {/* 가운데 정렬에 버튼 하나인 창 (대표 웹 Figma 97 저장 실패) */}
+            <NoticeModal isOpen={confirmQueue.isOpen && !!shownConfirm.isCentered} onClose={() => answerConfirm(null)} title={shownConfirm.title} description={shownConfirm.description} buttonLabel={shownConfirm.confirmLabel} onConfirm={() => answerConfirm(true)}/>
             <ConfirmModal
-                isOpen={confirmQueue.isOpen}
+                isOpen={confirmQueue.isOpen && !shownConfirm.isCentered}
                 onClose={() => answerConfirm(null)}
                 title={shownConfirm.title}
                 description={shownConfirm.description}
