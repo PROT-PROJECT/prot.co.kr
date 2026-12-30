@@ -9,7 +9,7 @@ import adminAuthApi from "@/lib/api/admin/adminAuthApi";
 import Regex from "@/lib/util/regex";
 import {extractNumber, limitString} from "@/lib/util/utils";
 
-// 서버(AdminPasswordResetController)의 틀린 인증번호 문구. 이 문구면 알림 대신 인증번호 단계로 돌아간다
+// 서버(AdminPasswordResetController)의 틀린 인증번호 문구. 이 문구면 인증번호 단계로 돌아간다
 const WRONG_CODE_MESSAGE = '인증번호가 맞지 않거나 만료됐습니다.';
 
 const smallTextClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
@@ -18,6 +18,16 @@ const errorClassName = `font-semibold ${smallTextClassName} text-[#c52f25] dark:
 const maskEmail = email => {
     const [name, domain] = email.split('@');
     return `${name.slice(0, 2)}•••@${domain}`;
+};
+
+// 창이 맨 위 층에 떠서 공용 알림은 뒤에 가려진다. 알림을 끄고 오류를 창 안에 적는다
+const getErrorText = error => {
+    if (!error) return null;
+    if (!error.response) return '인터넷 연결이 끊겼어요. 연결을 확인한 뒤 다시 시도해 주세요.';
+    const {status, data} = error.response;
+    if (status === 429) return '요청이 많아요. 잠시 뒤 다시 시도해 주세요.';
+    if ((status === 403 || status === 422) && data?.message) return data.message;
+    return '예상치 못한 오류가 발생했어요. 다시 시도해 주세요.';
 };
 
 // 본사 비밀번호 재설정 창 (Figma 본사 / 계정 확인, 인증 실패, 새 비밀번호 입력, 재설정 완료)
@@ -32,16 +42,19 @@ export default function AdminPasswordResetDialog() {
     const [password, setPassword] = useState('');
     const [passwordConfirm, setPasswordConfirm] = useState('');
     const [isWrongCode, setIsWrongCode] = useState(false);
+    const [isResent, setIsResent] = useState(false);
 
     useEffect(() => {
-        if (!dialogRef.current.open) dialogRef.current.showModal();
+        if (dialogRef.current.open) return;
+        dialogRef.current.showModal();
+        // 닫힌 창에서는 autoFocus 가 안 먹어 연 뒤에 옮긴다
+        dialogRef.current.querySelector('input')?.focus();
     }, []);
 
-    const close = () => router.replace('/admin/login');
-
     const sendMutation = useMutation({
-        mutationFn: () => adminAuthApi.sendPasswordResetCode({email: email.trim()}),
+        mutationFn: () => adminAuthApi.sendPasswordResetCode({email: email.trim()}, {skipAlert: true}),
         onSuccess: () => {
+            setIsResent(step === 'code');
             setCode('');
             setIsWrongCode(false);
             setStep('code');
@@ -50,15 +63,25 @@ export default function AdminPasswordResetDialog() {
     const resetMutation = useMutation({
         mutationFn: () => adminAuthApi.resetPassword(
             {email: email.trim(), code, password, password_confirmation: passwordConfirm},
-            {skipAlertMessages: [WRONG_CODE_MESSAGE]},
+            {skipAlert: true},
         ),
         onSuccess: () => setStep('done'),
         onError: error => {
             if (error.response?.data?.message !== WRONG_CODE_MESSAGE) return;
             setIsWrongCode(true);
+            setIsResent(false);
             setStep('code');
         },
     });
+
+    // 비밀번호를 바꾸는 중에 닫으면 결과를 알 수 없다
+    const isLocked = resetMutation.isPending;
+    const close = () => {
+        if (!isLocked) router.replace('/admin/login');
+    };
+    let errorText = null;
+    if (step === 'password') errorText = getErrorText(resetMutation.error);
+    else if (step !== 'done') errorText = getErrorText(sendMutation.error);
 
     const isPasswordInvalid = password !== '' && !Regex.PASSWORD.test(password);
     const isMismatched = passwordConfirm !== '' && passwordConfirm !== password;
@@ -80,6 +103,7 @@ export default function AdminPasswordResetDialog() {
             isDisabled: code.length !== 6 || sendMutation.isPending,
             onSubmit: () => {
                 setIsWrongCode(false);
+                resetMutation.reset();
                 setStep('password');
             },
         },
@@ -111,7 +135,7 @@ export default function AdminPasswordResetDialog() {
         >
             <div className="flex items-start justify-between gap-[12px]">
                 <h2 id={`${fieldId}-title`} className="text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] font-bold">{current.title}</h2>
-                <button type="button" aria-label="닫기" onClick={close} className={`flex size-[26px] flex-none cursor-pointer items-center justify-center text-[22px] leading-none ${secondaryTextClassName}`}>×</button>
+                <button type="button" aria-label="닫기" onClick={close} disabled={isLocked} className={`flex size-[26px] flex-none cursor-pointer disabled:cursor-default disabled:opacity-40 items-center justify-center text-[22px] leading-none ${secondaryTextClassName}`}>×</button>
             </div>
             <p className={`mt-[20px] ${smallTextClassName} ${secondaryTextClassName}`}>{current.description}</p>
 
@@ -136,7 +160,7 @@ export default function AdminPasswordResetDialog() {
                         <label htmlFor={`${fieldId}-code`} className={`mt-[32px] ${adminAuthLabelClassName}`}>인증번호</label>
                         <input id={`${fieldId}-code`} inputMode="numeric" autoComplete="one-time-code" autoFocus aria-invalid={isWrongCode} value={code} onChange={event => setCode(limitString(extractNumber(event.target.value), 6))} className={`mt-[8px] ${adminAuthInputClassName}`}/>
                         <p aria-live="polite" className={`mt-[16px] min-h-[40px] ${isWrongCode ? errorClassName : `${smallTextClassName} ${secondaryTextClassName}`}`}>
-                            {isWrongCode ? '인증번호가 일치하지 않아요. 다시 입력해 주세요.' : '등록된 관리자 이메일이면 인증번호를 보냈어요. 10분 안에 입력해 주세요.'}
+                            {isWrongCode ? '인증번호가 일치하지 않아요. 다시 입력해 주세요.' : `등록된 관리자 이메일이면 인증번호를 ${isResent ? '다시 ' : ''}보냈어요. 10분 안에 입력해 주세요.`}
                         </p>
                     </>
                 )}
@@ -151,9 +175,11 @@ export default function AdminPasswordResetDialog() {
                     </>
                 )}
 
+                {errorText && <p role="alert" className={`mt-[16px] ${errorClassName}`}>{errorText}</p>}
+
                 <div className={`flex gap-[10px] ${step === 'done' ? 'mt-[60px]' : 'mt-[50px]'}`}>
                     {step !== 'done' && (
-                        <button type="button" onClick={current.onCancel ?? close} className={`h-[46px] w-[162px] flex-none ${adminAuthButtonClassName} ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`}>
+                        <button type="button" onClick={current.onCancel ?? close} disabled={isLocked || (step === 'code' && sendMutation.isPending)} className={`h-[46px] w-[162px] flex-none disabled:cursor-default disabled:opacity-40 ${adminAuthButtonClassName} ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`}>
                             {current.cancelLabel ?? '취소'}
                         </button>
                     )}
