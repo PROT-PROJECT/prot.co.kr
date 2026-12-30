@@ -9,6 +9,7 @@ import ThemeImg from "@/components/ThemeImg";
 import OwnerSelect, {selectChevronClassName, selectGroupClassName} from "@/components/owner/OwnerSelect";
 import SettlementCloseModal from "@/components/owner/SettlementCloseModal";
 import SettlementHoldModal from "@/components/owner/SettlementHoldModal";
+import SettlementRecordModal from "@/components/owner/SettlementRecordModal";
 import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 import useQueryForm from "@/hooks/useQueryForm";
 import ownerSettlementsApi from "@/lib/api/owner/ownerSettlementsApi";
@@ -97,6 +98,7 @@ export default function SettlementBoard() {
     const queryClient = useQueryClient();
     const [holdLesson, setHoldLesson] = useState(null);
     const [isCloseOpen, setIsCloseOpen] = useState(false);
+    const [recordLesson, setRecordLesson] = useState(null);
     const [tab, setTab] = useState('sheet');
 
     const query = useQuery({
@@ -170,7 +172,7 @@ export default function SettlementBoard() {
     const confirmClose = () => closeMutation.mutate({month, expected_amount: data.ready_amount, expected_count: readyCount});
 
     const lessonAction = lesson => (
-        <button type="button" disabled={lesson.state === 'CONFIRMED' || releaseMutation.isPending} onClick={() => (lesson.state === 'HELD' ? releaseMutation.mutate(lesson.id) : setHoldLesson(lesson))} className={rowButtonClassName}>
+        <button type="button" disabled={releaseMutation.isPending} onClick={() => (lesson.state === 'CONFIRMED' ? setRecordLesson(lesson) : lesson.state === 'HELD' ? releaseMutation.mutate(lesson.id) : setHoldLesson(lesson))} className={rowButtonClassName}>
             {lesson.state === 'CONFIRMED' ? '내역' : lesson.state === 'HELD' ? '보류 해제' : '보류'}
         </button>
     );
@@ -356,6 +358,7 @@ export default function SettlementBoard() {
             )}
 
             <SettlementCloseModal isOpen={isCloseOpen && summary !== null} monthLabel={monthLabel} isClosed={isClosed} summary={summary} blockedReason={blockedReason} isPending={closeMutation.isPending} onConfirm={confirmClose} onClose={() => setIsCloseOpen(false)}/>
+            <SettlementRecordModal lesson={recordLesson} status={recordLesson && lessonStatus(recordLesson)[0]} onClose={() => setRecordLesson(null)}/>
             <SettlementHoldModal lesson={holdLesson} isPending={holdMutation.isPending} onHold={(reason, onSuccess) => holdMutation.mutate({lessonId: holdLesson.id, reason}, {onSuccess})} onClose={() => setHoldLesson(null)}/>
         </>
     );

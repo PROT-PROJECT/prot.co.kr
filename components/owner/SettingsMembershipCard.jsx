@@ -1,5 +1,6 @@
 'use client';
 
+import OwnerEmptyState from "@/components/owner/OwnerEmptyState";
 import {useState} from "react";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
@@ -108,7 +109,7 @@ export default function SettingsMembershipCard({className = ''}) {
                         </li>
                     ))}
                     {memberships !== undefined && memberships.length === 0 && (
-                        <li className="px-[9.63px] py-[20px]"><EmptyNotice>아직 등록한 회원권이 없어요</EmptyNotice></li>
+                        <li><OwnerEmptyState title="아직 등록한 상품이 없습니다" description="회원에게 판매할 첫 상품을 추가해 주세요." actionLabel="상품 추가" onAction={openAddModal}/></li>
                     )}
                     {memberships !== undefined && memberships.map(membership => (
                         <li key={membership.id} className={rowClassName}>

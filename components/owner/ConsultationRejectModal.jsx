@@ -53,8 +53,8 @@ export default function ConsultationRejectModal({userName, isOpen, isPending, on
         >
             {/* 회원권 모달 제목 줄(77.324px). 안내 문구가 줄을 바꾸면 늘어나도록 높이 대신 아래 여백을 둔다 */}
             <div className={`min-h-[77.324px] pb-[16.903px] ${modalTitleBarClassName}`}>
-                <h2 id={titleId} className={`truncate ${dialogTitleClassName}`}>상담 반려</h2>
-                <p className={modalDescriptionClassName}>{userName}님께 반려 사유를 알려 드려요.</p>
+                <h2 id={titleId} className={`truncate ${dialogTitleClassName}`}>상담이 어려운 이유를 알려 주세요</h2>
+                <p className={modalDescriptionClassName}>입력한 사유가 {userName} 회원에게 전달됩니다.</p>
             </div>
 
             <div className="pr-[23.81px] pl-[24.02px]">

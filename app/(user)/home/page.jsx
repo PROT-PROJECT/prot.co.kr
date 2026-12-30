@@ -16,8 +16,8 @@ import {fetchWithToken} from "@/lib/util/fetchApi";
 // 회원앱 홈. Figma 수정본 홈_회원(1:5768), 다크 홈_회원(31:22660) 390x844 기준
 // 좌표는 상태바(44px) 아래 본문 컨테이너(y 47, x -1) 기준이다. 본문 컨테이너가 x -1 에 있어서 본문 좌우 여백이 19px, 21px 이다
 // 수정본은 인사말 줄이 없어지고 센터명이 운동 카드 안으로 들어갔다. 출석과 칭호 홈 요약(1030:3715, HomeGrowthCard, GET /api/growth)이 생겼다
-// 순서는 운동 카드, 바로가기, 출석과 칭호 요약, 공지사항이다. 1:5768 은 요약이 바로가기 위지만 나중 시안(홈 / 체크인 후 칭호 획득 1030:4067, 444px 31:23410)을 따른다
-// 세로 간격은 운동 카드 아래 20px, 바로가기 아래 16px, 공지사항 제목 19.415px 이다
+// 순서는 1:5768 대로 운동 카드, 출석과 칭호 요약, 바로가기, 공지사항이다
+// 세로 간격은 운동 카드 아래 20px, 요약 아래 16px, 공지사항 제목 19.415px 이다
 // 공지사항 2행은 HomeNotices(GET /api/notices), 메시지 아이콘 점은 HomeMessageDot(GET /api/conversations/unread-count), 종 아이콘 점은 HomeNotificationDot(GET /api/notifications/summary)이 그린다 (03 화면별 API)
 // 운동 카드는 HomeWorkoutCard(GET /api/workouts/today, 센터명은 내 정보)가 오늘 운동 상태로 그리고, 운동 중이면 운동 타이머 카드(운동 시간, 일시정지, 운동 종료)로 바꾼다 (정해야할것 03-C, 09-G)
 // 처음 로그인해 홈에 오면 출석 광고 배너(1085:7516)를 한 번 띄운다 (AttendanceAdModal)
@@ -87,7 +87,10 @@ function HomeContent({serverMe = null, serverNotices = null, serverTodayWorkout 
                 {/* 운동 카드. 오늘 운동 상태로 그리고, 운동 중이면 운동 타이머 카드로 바뀐다. Figma 카드는 머리줄 아래 18px 에 있다 */}
                 <HomeWorkoutCard className="mt-[8px]" serverTodayWorkout={serverTodayWorkout} serverMe={serverMe}/>
 
-                <nav className="mt-[20px] grid grid-cols-2 gap-x-[10px] gap-y-[8px]">
+                {/* 출석과 칭호 요약. 누적 출석, 출석 진행, XP 칭호 명패와 다음 칭호 게이지다 */}
+                <HomeGrowthCard className="mt-[20px]"/>
+
+                <nav className="mt-[16px] grid grid-cols-2 gap-x-[10px] gap-y-[8px]">
                     {shortcuts.map(shortcut => {
                         const content = (
                             <>
@@ -104,9 +107,6 @@ function HomeContent({serverMe = null, serverNotices = null, serverTodayWorkout 
                         return <Link key={shortcut.key} href={shortcut.href} className={`${shortcutClassName} ${shortcut.paddingClassName}`}>{content}</Link>;
                     })}
                 </nav>
-
-                {/* 출석과 칭호 요약. 누적 출석, 출석 진행, XP 칭호 명패와 다음 칭호 게이지다 */}
-                <HomeGrowthCard className="mt-[16px]"/>
 
                 <section className="mt-[19.415px]">
                     <div className="flex items-center justify-between pr-[10.34px] pl-[10px]">

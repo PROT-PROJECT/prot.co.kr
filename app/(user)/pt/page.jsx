@@ -1,4 +1,5 @@
 import BackButton from "@/components/app/BackButton";
+import ThemeImg from "@/components/ThemeImg";
 import PtFabMenu from "@/components/user/PtFabMenu";
 import MyPtLessons from "@/components/user/MyPtLessons";
 
@@ -15,6 +16,10 @@ export default function Page() {
             <header className="grid grid-cols-[1fr_auto_1fr] items-start px-[18.96px] pt-[10px]">
                 <BackButton fallbackHref="/home" className="mt-[5px]"/>
                 <h1 className="relative left-[0.26px] font-bold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">PT</h1>
+                {/* 시안 머리줄 오른쪽의 달력 아이콘(PT 캘린더 1431:5326). 그 화면이 없어 자리만 둔다 */}
+                <span className="mt-[4px] justify-self-end opacity-40">
+                    <ThemeImg src="/images/trainer-schedule/icon_calendar.svg" darkSrc="/images/trainer-schedule/icon_calendar_dark.svg" width={22} height={22} alt=""/>
+                </span>
             </header>
 
             <MyPtLessons/>

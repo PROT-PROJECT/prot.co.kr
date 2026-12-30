@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from "react";
+import {useState, useRef} from "react";
 import {useQuery} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
@@ -11,6 +11,7 @@ import PaymentReceiptModal from "@/components/owner/PaymentReceiptModal";
 import PaymentRegisterModal from "@/components/owner/PaymentRegisterModal";
 import PaymentRefundModal from "@/components/owner/PaymentRefundModal";
 import PaymentRefundRecordModal from "@/components/owner/PaymentRefundRecordModal";
+import OwnerEmptyState from "@/components/owner/OwnerEmptyState";
 import PaymentStatementModal from "@/components/owner/PaymentStatementModal";
 import {PeriodPicker, customPeriodKey, formatShortPeriodRange, getInitialPeriodForm, getSelectedPeriod} from "@/components/owner/PeriodRangeFilter";
 import useQueryForm from "@/hooks/useQueryForm";
@@ -115,6 +116,7 @@ export default function PaymentBoard({className = ''}) {
         queryKey: ['owner', 'payments', 'list', listParams],
         queryFn: () => ownerPaymentsApi.index(listParams).then(response => response.data),
     });
+    const periodRef = useRef(null);
     const isPageOutOfRange = useListPageClamp({listQuery, page, setForm});
     // 페이지를 바꿔 새 목록을 받는 동안(isPlaceholderData)에는 이전 행 대신 스켈레톤을 둔다
     const isListLoading = listQuery.isLoading || listQuery.isPlaceholderData || isPageOutOfRange;
@@ -152,14 +154,16 @@ export default function PaymentBoard({className = ''}) {
                     현장 결제 등록
                 </button>
                 {/* 기간 목록 버튼. 기간을 바꾸면 첫 페이지로 간다 */}
-                <PeriodPicker
-                    presetKeys={periodPresetKeys}
-                    selectedPeriod={selectedPeriod}
-                    today={today}
-                    onChange={period => setForm({...period, page: 1})}
-                    listButton={{label: `기간 목록 ${periodButtonLabel}`, className: periodButtonClassName, content: `${periodButtonLabel} ↓`}}
-                    className="flex-none"
-                />
+                <div ref={periodRef} className="contents">
+                    <PeriodPicker
+                        presetKeys={periodPresetKeys}
+                        selectedPeriod={selectedPeriod}
+                        today={today}
+                        onChange={period => setForm({...period, page: 1})}
+                        listButton={{label: `기간 목록 ${periodButtonLabel}`, className: periodButtonClassName, content: `${periodButtonLabel} ↓`}}
+                        className="flex-none"
+                    />
+                </div>
                 </div>
             </div>
 
@@ -195,7 +199,7 @@ export default function PaymentBoard({className = ''}) {
                     ))}
 
                     {!isListLoading && payments !== null && payments.length === 0 && (
-                        <EmptyNotice className="px-[19.69px] py-[20px]">{selectedPeriod.key === customPeriodKey ? '이 기간' : selectedPeriod.label} 동안 받은 결제가 없어요</EmptyNotice>
+                        <OwnerEmptyState title="해당 기간에 내역이 없습니다" description="조회 기간을 넓혀 다시 확인해 보세요." actionLabel="기간 변경" onAction={() => periodRef.current.querySelector('button').click()}/>
                     )}
 
                     {!isListLoading && payments !== null && payments.map(payment => {
