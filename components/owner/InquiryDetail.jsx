@@ -70,8 +70,8 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
             queryClient.invalidateQueries({queryKey: ['owner', 'inquiries']});
             if (isRejectedWith(error, INQUIRY_ALREADY_ANSWERED_MESSAGE)) {
                 const written = replyText.trim();
-                const isCopy = await showConfirm({title: '다른 관리자가 먼저 답변했습니다', description: '새 답변을 확인한 뒤 추가 안내가 필요한지 살펴보세요.', confirmLabel: '작성 내용 복사', cancelLabel: '답변 확인'});
-                if (isCopy) navigator.clipboard.writeText(written);
+                const isShow = await showConfirm({title: '다른 관리자가 먼저 답변했습니다', description: '새 답변을 확인한 뒤 추가 안내가 필요한지 살펴보세요.', confirmLabel: '답변 확인', cancelLabel: '작성 내용 복사'});
+                if (isShow === false) navigator.clipboard.writeText(written);
             } else if (!(error.response?.status < 500)) {
                 const isRetry = await showConfirm({title: '답변을 보내지 못했습니다', description: '작성한 답변은 유지됩니다. 연결 상태를 확인해 주세요.', confirmLabel: '다시 보내기', cancelLabel: '답변 수정'});
                 if (isRetry) answerMutation.mutate();
