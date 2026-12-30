@@ -75,9 +75,9 @@ export default function CenterExportCard({subscription, className = ''}) {
 
             {!isExpired && (
                 <section aria-labelledby={`${titleId}-files`} className={`p-[24px] ${settingsCardClassName}`}>
-                    <h2 id={`${titleId}-files`} className={settingsCardTitleClassName}>지점 자료</h2>
+                    <h2 id={`${titleId}-files`} className={settingsCardTitleClassName}>센터 자료</h2>
                     <p className={`mt-[8px] break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>필요한 항목을 골라 보관하세요. 건강정보는 들어 있지 않아요.</p>
-                    <div role="table" aria-label="지점 자료" className="mt-[16px]">
+                    <div role="table" aria-label="센터 자료" className="mt-[16px]">
                         <div role="row" className={`${columnsClassName} h-[44px] rounded-[10px] bg-[rgba(15,23,42,0.03)] dark:bg-[rgba(255,255,255,0.04)]`}>
                             {['자료', '형식', '파일'].map(label => <span key={label} role="columnheader" className={tableHeaderLabelClassName}>{label}</span>)}
                         </div>
