@@ -13,7 +13,7 @@ import {monthDay} from "@/lib/util/pause";
 // 내 약관·동의 관리 (법적문서 S13 '기존 선택 확인').
 // 회원: Figma '동의 관리 / 적용 중과 개정 예정', '동의 관리 / 지점별 연결' (2186:42341). 트레이너: '내 약관·동의 관리 / 현재와 예정', '헬스장별 동의' (2186:54554)
 // 시안의 시행 예정, 재동의, 철회 요청·접수는 서버에 없어 두지 않는다
-// 지난 버전의 동의를 지금 본문에 연결하지 않는다. 버전과 날짜만 보여 준다
+// 지난 버전의 동의를 지금 본문에 연결하지 않는다. 원문을 이을 수 없는 기록은 버전을 글로 남긴다
 const sources = {
     user: {
         queryFn: consentRecordsApi.index,
@@ -69,17 +69,25 @@ function Card({title, action, children}) {
     );
 }
 
+const stateText = (record) => record.withdrawn_at ? `${formatDate(record.withdrawn_at)} 철회` : `${formatDate(record.agreed_at)} 동의`;
+
 // 회원 시안의 상자 안 한 건
 function Record({record, variant}) {
-    const path = getOriginalPath(record, variant);
+    const detail = [record.withdrawn_at && `${formatDate(record.agreed_at)} 동의`, !getOriginalPath(record, variant) && versionText(record)].filter(Boolean).join(' · ');
 
     return (
-        <div className="py-[3px]">
-            <FlowRow label={record.label} value={record.withdrawn_at ? `${formatDate(record.withdrawn_at)} 철회` : `${formatDate(record.agreed_at)} 동의`}/>
-            <p className={flowSubClassName}>{[record.withdrawn_at && `${formatDate(record.agreed_at)} 동의`, versionText(record)].filter(Boolean).join(' · ')}</p>
-            {path && <Link href={path} className={flowAccentClassName}>동의한 원문 보기</Link>}
-        </div>
+        <>
+            <FlowRow label={record.label} value={stateText(record)}/>
+            {detail && <p className={flowSubClassName}>{detail}</p>}
+        </>
     );
+}
+
+// 시안은 원문 링크를 상자 아래에 하나 둔다
+function OriginalLink({records, variant, children}) {
+    const path = records.map(record => getOriginalPath(record, variant)).find(Boolean);
+
+    return path ? <div className="py-[3px]"><Link href={path} className={flowAccentClassName}>{children}</Link></div> : null;
 }
 
 export default function ConsentRecordsScreen({fallbackHref, variant}) {
@@ -114,17 +122,27 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
     // ponytail: 서버가 지점 번호를 주지 않아 이름으로 묶는다. 이름이 같은 지점은 한 묶음이 된다
     const centers = [...new Set(centerRecords.map(record => record.center_name))];
     const addGym = <Link href={source.addGymHref} className={flowPrimaryClassName}>다른 헬스장 추가하기</Link>;
+    const isDisconnected = (centerName) => {
+        const links = centerRecords.filter(record => record.center_name === centerName && record.document === 'CENTER_THIRD_PARTY');
+        return links.length > 0 && links.every(record => record.withdrawn_at);
+    };
 
     if (view === 'centers') {
         return isTrainer ? (
             <FlowScreen title="헬스장별 동의" onBack={() => setView('main')} heading="개인정보 제공 동의" description="등록한 헬스장별로 동의한 문서를 확인하세요." footer={addGym}>
-                {centerRecords.map((record, index) => (
-                    <Card key={index} title={record.center_name} action={record.withdrawn_at ? '철회 완료' : '동의 중'}>
-                        <p>{koreanDate(record.agreed_at)} · {record.document === 'CENTER_THIRD_PARTY' ? '소속 등록' : record.label}</p>
-                        {record.withdrawn_at && <p>{koreanDate(record.withdrawn_at)} 철회</p>}
-                        <p>{versionText(record)}</p>
-                    </Card>
-                ))}
+                {centerRecords.map((record, index) => {
+                    const isLink = record.document === 'CENTER_THIRD_PARTY';
+
+                    return (
+                        <Card key={index} title={record.center_name} action={record.withdrawn_at ? '철회 완료' : '동의 중'}>
+                            <p>{koreanDate(record.withdrawn_at ?? record.agreed_at)} · {isLink ? (record.withdrawn_at ? '정보 제공 종료' : '소속 등록') : `${record.label}${record.withdrawn_at ? ' 철회' : ''}`}</p>
+                            <p>{versionText(record)}</p>
+                            {isLink && record.withdrawn_at && isDisconnected(record.center_name) && (
+                                <p className="text-right"><Link href={source.addGymHref} className={flowAccentClassName}>다시 연결</Link></p>
+                            )}
+                        </Card>
+                    );
+                })}
                 <Note/>
             </FlowScreen>
         ) : (
@@ -134,11 +152,13 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
                         {centerRecords.filter(record => record.center_name === centerName).map((record, index) => (
                             <div key={index} className="border-t border-[var(--prot-color-supporting-0f172a-alpha-7)] py-[6px] first:border-t-0 first:pt-0 last:pb-0 dark:border-[var(--prot-dark-border-default)]">
                                 <FlowRow label={record.document === 'CENTER_THIRD_PARTY' ? '개인정보 제공' : record.label} value={record.withdrawn_at ? '철회 완료' : '동의 중'} isAccent={!record.withdrawn_at}/>
-                                <FlowRow label="동의일" value={formatDate(record.agreed_at)}/>
-                                {record.withdrawn_at && <FlowRow label="처리일" value={formatDate(record.withdrawn_at)}/>}
+                                {record.withdrawn_at
+                                    ? <FlowRow label="처리일" value={formatDate(record.withdrawn_at)}/>
+                                    : <FlowRow label="동의일" value={formatDate(record.agreed_at)}/>}
                                 <p className={flowSubClassName}>{versionText(record)}</p>
                             </div>
                         ))}
+                        {isDisconnected(centerName) && <Link href={source.addGymHref} className={flowAccentClassName}>다시 연결하기</Link>}
                     </FlowSection>
                 ))}
                 <Note/>
@@ -159,13 +179,13 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
 
                     return (
                         <Card key={index} title={record.label} action={path && <Link href={path} className="relative touch-target">원문 보기 ›</Link>}>
-                            <p>{koreanDate(record.agreed_at)} 동의{record.withdrawn_at && ` · ${koreanDate(record.withdrawn_at)} 철회`}</p>
-                            <p>{versionText(record)}</p>
+                            <p>{koreanDate(record.agreed_at)} 동의{record.withdrawn_at ? ` · ${koreanDate(record.withdrawn_at)} 철회` : path && ' · 현재 적용 중'}</p>
+                            {!path && <p>{versionText(record)}</p>}
                         </Card>
                     );
                 })}
                 <Card title="선택 동의" action={<Link href={source.marketingHref} className="relative touch-target">설정 변경 ›</Link>}>
-                    {[isAgreed('LOCATION_TERMS') && '위치서비스 동의', isAgreed('MARKETING') && '마케팅 수신 동의'].filter(Boolean).join(' · ') || '저장된 선택 동의 내역이 없어요'}
+                    위치서비스 {isAgreed('LOCATION_TERMS') ? '동의' : '미동의'} · 마케팅 수신 {isAgreed('MARKETING') ? '동의' : '거절'}
                 </Card>
                 {centers.length > 0 && (
                     <button type="button" onClick={() => setView('centers')} className={`${flowBoxClassName} flex cursor-pointer justify-between gap-[12px] text-left font-bold`}>
@@ -178,7 +198,9 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
     }
 
     const required = terms.filter(record => requiredDocuments.includes(record.document));
-    const optional = terms.filter(record => !requiredDocuments.includes(record.document));
+    // 광고 수신 동의는 '광고성 정보 수신' 줄 아래에 날짜만 둔다
+    const marketing = terms.filter(record => record.document === 'MARKETING');
+    const optional = terms.filter(record => !requiredDocuments.includes(record.document) && record.document !== 'MARKETING');
 
     return (
         <FlowScreen title={title} fallbackHref={fallbackHref} badge="이용약관" heading="약관과 동의 내역" description="동의한 문서와 날짜를 확인할 수 있어요.">
@@ -186,12 +208,15 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
             <FlowSection title="현재 적용 중">
                 {required.map((record, index) => <Record key={index} record={record} variant={variant}/>)}
                 <FlowRow label="개인정보 처리방침" value={<Link href="/policy/privacy" className={flowAccentClassName}>전문 보기</Link>}/>
+                <OriginalLink records={required} variant={variant}>내가 동의한 원문 보기</OriginalLink>
             </FlowSection>
             <FlowSection title="선택 동의">
                 {optional.map((record, index) => <Record key={index} record={record} variant={variant}/>)}
                 <FlowRow label="광고성 정보 수신" value={<Link href={source.marketingHref} className={flowAccentClassName}>수신 설정</Link>}/>
+                {marketing.map((record, index) => <p key={index} className={flowSubClassName}>{stateText(record)}</p>)}
                 {centerRecords.some(record => record.document === 'PT_HEALTH') && <FlowRow label="PT 건강정보" value={<Link href="/mypage/health" className={flowAccentClassName}>동의 관리</Link>}/>}
                 {centers.length > 0 && <FlowRow label="헬스장별 개인정보 제공" value={<button type="button" onClick={() => setView('centers')} className={flowAccentClassName}>지점별로 보기</button>}/>}
+                <OriginalLink records={optional} variant={variant}>위치기반서비스 약관 원문 보기</OriginalLink>
             </FlowSection>
             <Note/>
         </FlowScreen>
