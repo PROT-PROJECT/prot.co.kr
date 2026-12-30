@@ -17,8 +17,9 @@ import useAuth from "@/hooks/useAuth";
 import socialAuthApi from "@/lib/api/socialAuthApi";
 import trainerAuthApi from "@/lib/api/trainer/trainerAuthApi";
 import {AUTH_GUARDS, SIGN_IN_SIGNED_IN} from "@/lib/util/constants";
+import {showAlert} from "@/lib/util/dialog";
 import {clearPendingLink, savePendingLink} from "@/lib/util/socialLink";
-import {LAST_PROVIDER_KEY, getRedirectUri, isTrainerState, startSocialLogin, takeSocialRequest} from "@/lib/util/socialLogin";
+import {LAST_PROVIDER_KEY, SOCIAL_PROVIDERS, getRedirectUri, isTrainerState, startSocialLogin, takeSocialRequest} from "@/lib/util/socialLogin";
 import {getLoginPath, getSignedInPath} from "@/lib/util/utils";
 
 // 카카오, Apple 에서 돌아온 화면. 서버가 로그인시키거나, 처음이면 약관 동의를 받고 계정을 만든다. 트레이너앱의 요청도 이 주소로 돌아온다
@@ -71,9 +72,14 @@ export default function SocialSignInResult({provider}) {
 
     const finish = (user, token, isNew) => login(user, token, isNew ? '/sign-up/nickname' : getSignedInPath(user, null), {replace: true, provider});
 
-    const enter = (data, isNew = false) => {
+    const enter = async (data, isNew = false) => {
         setIsLeaving(true);
         localStorage.setItem(LAST_PROVIDER_KEY, provider);
+        // 서버가 같은 이메일(번호)의 기존 계정에 이은 경우
+        if (data.auto_linked) {
+            const {name} = SOCIAL_PROVIDERS[provider];
+            await showAlert({title: `쓰던 계정에 ${name} 로그인을 연결했어요`, description: `다음부터 ${name}로도 이 계정에 로그인돼요. 마이 > 로그인 연결에서 해제할 수 있어요.`});
+        }
         const contact = contactRef.current;
         contactRef.current = null;
         if (contact && !data.user.contact) return setSaving({contact, data, isNew});
