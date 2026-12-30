@@ -20,11 +20,7 @@ const keywordListClassName = 'mt-[16px] flex flex-col gap-[14px]';
 
 const keywordRowClassName = 'flex items-center justify-between gap-[12px]';
 
-const keywordBarTrackClassName = 'mt-[6px] h-[6px] overflow-hidden rounded-[100px] bg-[var(--prot-color-supporting-efefef)] dark:bg-[#383838]';
-
 const SKELETON_KEYWORD_COUNT = Object.keys(SatisfactionKeyword).length;
-
-const getKeywordPercent = (count, satisfiedUserCount) => (satisfiedUserCount === 0 ? 0 : count / satisfiedUserCount * 100);
 
 export default function TrainerSatisfactionSummary() {
     const queryClient = useQueryClient();
@@ -57,11 +53,6 @@ export default function TrainerSatisfactionSummary() {
                         )}
                         <p className={`mt-[28px] font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{`회원 프로필에는 이 숫자와 많이 고른 키워드 최대 ${TOP_KEYWORD_COUNT}개(고른 회원 수 포함)가 표시돼요.`}</p>
                     </section>
-
-                    <section aria-busy={isLoading || undefined} className={`mt-[12px] ${cardClassName}`}>
-                        <h2 className={cardTitleClassName}>회원이 고른 키워드</h2>
-                        {isLoading ? <KeywordCountListSkeleton/> : <KeywordCountList keywordCounts={satisfaction.keyword_counts} satisfiedUserCount={satisfaction.satisfied_user_count}/>}
-                    </section>
                 </>
             )}
 
@@ -74,23 +65,27 @@ export default function TrainerSatisfactionSummary() {
                 좋아요를 선택한 회원이 고른 키워드도 회원 수로 집계해요.
                 <br/>
                 같은 회원이 같은 키워드를 여러 번 골라도 한 명으로 계산해요.
+                <br/>
+                아쉬운 점은 센터 대표에게만 전달돼요.
             </p>
+
+            {!isError && (
+                <section aria-busy={isLoading || undefined} className={`mt-[28px] ${cardClassName}`}>
+                    <h2 className={`font-bold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>회원이 고른 키워드</h2>
+                    {isLoading ? <KeywordCountListSkeleton/> : <KeywordCountList keywordCounts={satisfaction.keyword_counts}/>}
+                </section>
+            )}
         </>
     );
 }
 
-function KeywordCountList({keywordCounts, satisfiedUserCount}) {
+function KeywordCountList({keywordCounts}) {
     return (
         <ul className={keywordListClassName}>
             {keywordCounts.map(keywordCount => (
-                <li key={keywordCount.keyword}>
-                    <div className={keywordRowClassName}>
-                        <span className={`min-w-0 font-semibold ${bodySmallClassName} ${primaryTextClassName}`}>{FormatSatisfactionKeyword[keywordCount.keyword]}</span>
-                        <span className={`flex-none font-bold whitespace-nowrap ${bodySmallClassName} ${primaryTextClassName}`}>{`${formatNumber(keywordCount.count)}명`}</span>
-                    </div>
-                    <div aria-hidden="true" className={keywordBarTrackClassName}>
-                        <div className="h-full rounded-[100px] bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]" style={{width: `${getKeywordPercent(keywordCount.count, satisfiedUserCount)}%`}}/>
-                    </div>
+                <li key={keywordCount.keyword} className={keywordRowClassName}>
+                    <span className={`min-w-0 font-normal ${bodySmallClassName} ${primaryTextClassName}`}>{FormatSatisfactionKeyword[keywordCount.keyword]}</span>
+                    <span className={`flex-none font-bold whitespace-nowrap ${bodySmallClassName} ${primaryTextClassName}`}>{`${formatNumber(keywordCount.count)}명`}</span>
                 </li>
             ))}
         </ul>
@@ -101,16 +96,13 @@ function KeywordCountListSkeleton() {
     return (
         <ul className={keywordListClassName}>
             {Array.from({length: SKELETON_KEYWORD_COUNT}, (_, index) => (
-                <li key={index}>
-                    <div className={keywordRowClassName}>
-                        <div className="py-[3px]">
-                            <Skeleton className="h-[14px] w-[120px] rounded-[4px]"/>
-                        </div>
-                        <div className="py-[3px]">
-                            <Skeleton className="h-[14px] w-[32px] rounded-[4px]"/>
-                        </div>
+                <li key={index} className={keywordRowClassName}>
+                    <div className="py-[3px]">
+                        <Skeleton className="h-[14px] w-[120px] rounded-[4px]"/>
                     </div>
-                    <div className={keywordBarTrackClassName}/>
+                    <div className="py-[3px]">
+                        <Skeleton className="h-[14px] w-[32px] rounded-[4px]"/>
+                    </div>
                 </li>
             ))}
         </ul>

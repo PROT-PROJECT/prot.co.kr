@@ -44,7 +44,7 @@ function TrainerProfileSummary() {
     // 불러오기 실패 문구는 axiosInstance 가 알림으로 띄운다
     if (isError) return null;
 
-    return <TrainerProfileDetail trainer={profile}/>;
+    return <TrainerProfileDetail trainer={profile} isTrainer/>;
 }
 
 function TrainerRecentReviews() {
