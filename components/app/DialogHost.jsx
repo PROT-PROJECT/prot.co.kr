@@ -81,7 +81,11 @@ export default function DialogHost() {
 
     return (
         <>
-            <NoticeModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description} buttonLabel={shownAlert.buttonLabel}/>
+            {pathname.startsWith('/owner') ? (
+                <ConfirmModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description} confirmLabel={shownAlert.buttonLabel ?? '확인'} onConfirm={closeAlert} cancelLabel={null}/>
+            ) : (
+                <NoticeModal isOpen={alertQueue.isOpen} onClose={closeAlert} title={shownAlert.title} description={shownAlert.description} buttonLabel={shownAlert.buttonLabel}/>
+            )}
             <ConfirmModal
                 isOpen={confirmQueue.isOpen}
                 onClose={() => answerConfirm(null)}
