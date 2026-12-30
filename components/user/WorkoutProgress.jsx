@@ -281,7 +281,10 @@ function InProgressWorkout({workout, currentExercise, measuredAt, restTimer, onC
     });
 
     // 휴식 시간은 운동마다 트레이너가 정한다. 비어 있거나 0초면 휴식 문구 없이 그린다 (세트를 마쳐도 휴식 시간을 세지 않는다)
-    const completeLabel = hasRestTime(currentExercise.rest_seconds) ? `세트 완료 (휴식 ${currentExercise.rest_seconds}초)` : '세트 완료';
+    // 루틴의 마지막 남은 세트를 마치면 운동 기록으로 넘어간다 (Figma 루틴 / 마지막 세트)
+    const isLastSet = workout.routine.routine_exercises.flatMap(routineExercise => routineExercise.routine_sets).filter(routineSet => !completedRoutineSetIds.has(routineSet.id)).length === 1;
+    const restLabel = hasRestTime(currentExercise.rest_seconds) ? `세트 완료 (휴식 ${currentExercise.rest_seconds}초)` : '세트 완료';
+    const completeLabel = isLastSet ? '세트 완료 · 운동 기록' : restLabel;
 
     // [세트 완료] 가 나타난 시각. 나타난 직후(0.5초)의 누르기는 받지 않는다
     // 휴식 막대를 빠르게 두 번 누르거나 휴식이 끝나는 순간 막대를 누르면, 같은 자리에 나타난 [세트 완료] 가 눌려 하지 않은 세트가 기록되기 때문이다 (세트를 남긴 직후 다음 세트 화면도 같다)
