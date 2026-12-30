@@ -4,16 +4,22 @@ import {useId, useState} from "react";
 import {useInfiniteQuery} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
 import Skeleton from "@/components/app/Skeleton";
-import {OwnerFormModalHeader} from "@/components/owner/OwnerFormModalParts";
-import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
+import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName, dialogTitleClassName} from "@/components/owner/ownerClassNames";
 import ownerNotificationsApi from "@/lib/api/owner/ownerNotificationsApi";
 import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
-import {showAlert} from "@/lib/util/dialog";
 import {formatKoreanDate, formatReceivedTime, getNextPageParam} from "@/lib/util/utils";
 
 // 대표 알림 내역 표 (Figma '통합 알림 / 전체 내역' 2186:64057)
 const rowClassName = `grid min-w-[760px] grid-cols-[0.8fr_0.8fr_3fr_0.8fr_0.7fr_0.9fr] items-center gap-[8px] px-[12px] text-center ${borderColorClassName}`;
 const buttonClassName = `cursor-pointer rounded-[10px] border font-bold disabled:cursor-default disabled:opacity-40 ${borderColorClassName} ${captionClassName}`;
+// 시안은 '이름 / 내용' 순이다. 내용(message)에 이름이 오는 종류는 앞에 두고, 센터 이름이 오는 종류는 제목만 둔다
+const getContent = ({type, title, message}) => {
+    if (['OWNER_INQUIRY_RECEIVED', 'OWNER_CONSULTATION_REQUESTED', 'OWNER_LESSON_DISPUTED', 'OWNER_COUPON_USED'].includes(type)) return `${message} / ${title}`;
+    if (['OWNER_NOTICE_PUBLISHED', 'OWNER_SUBSCRIPTION_PAID'].includes(type)) return title;
+
+    return `${title} / ${message}`;
+};
+const primaryButtonClassName = 'flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-[var(--prot-color-brand-primary)] font-bold text-white dark:bg-[var(--prot-dark-brand-primary)]';
 const openLabels = {OWNER_INQUIRY_RECEIVED: '답변하기', OWNER_CONSULTATION_REQUESTED: '상담 상세', OWNER_LESSON_DISPUTED: '수업 확인', OWNER_NOTICE_PUBLISHED: '공지 보기'};
 
 function getStatusLabel(notification) {
@@ -36,9 +42,8 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
     });
     const notifications = listQuery.data?.pages.flatMap(page => page.data);
     // 삭제된 내역은 이동하지 않고 안내한 뒤 목록에 남는다
-    const open = (notification) => notification.handle_status === 'DELETED'
-        ? showAlert({title: '이미 삭제된 내역입니다', description: '이 알림에 연결된 내용을 더 이상 볼 수 없습니다.'})
-        : onOpen(notification);
+    const [isDeletedOpen, setIsDeletedOpen] = useState(false);
+    const open = (notification) => notification.handle_status === 'DELETED' ? setIsDeletedOpen(true) : onOpen(notification);
     const tabs = [
         ['all', '전체', summary?.total_count],
         ['unread', '읽지 않음', summary?.unread_count],
@@ -47,9 +52,9 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
 
     return (
         <CenterModal isOpen onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName="flex max-h-[calc(100dvh-48px)] max-w-[1120px] flex-col rounded-[var(--prot-shared-cornerradius-18,18px)] bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-background-main)]">
-            <OwnerFormModalHeader titleId={titleId} title="알림 내역" onClose={onClose}/>
+            <h2 id={titleId} className={`px-[24px] pt-[24px] ${dialogTitleClassName}`}>알림 내역</h2>
 
-            <div className={`min-h-0 overflow-y-auto px-[24px] pt-[12px] pb-[24px] ${bodySmallClassName} ${primaryTextClassName}`}>
+            <div className={`min-h-0 overflow-y-auto px-[24px] pt-[8px] pb-[24px] ${bodySmallClassName} ${primaryTextClassName}`}>
                 {center?.name && <p className={`mb-[12px] ${secondaryTextClassName}`}>{`${center.name} · ${formatKoreanDate(new Date())}`}</p>}
                 <div className="flex flex-wrap items-center gap-[8px]">
                     {tabs.map(([key, label, count]) => (
@@ -66,11 +71,11 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
                         <div role="row" key={notification.id} className={`${rowClassName} min-h-[56px] border-t py-[10px]`}>
                             <span role="cell" className={secondaryTextClassName}>{notification.read_at === null ? '읽지 않음' : '읽음'}</span>
                             <span role="cell" className={secondaryTextClassName}>{typeLabels[notification.type]}</span>
-                            <span role="cell" className="font-bold wrap-anywhere">{`${notification.title} / ${notification.message}`}</span>
+                            <span role="cell" className="font-bold wrap-anywhere">{getContent(notification)}</span>
                             <span role="cell" className={notification.handle_status === 'TODO' ? 'font-bold text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]' : secondaryTextClassName}>{getStatusLabel(notification)}</span>
                             <span role="cell" className={secondaryTextClassName}>{formatReceivedTime(notification.created_at)}</span>
                             <span role="cell">
-                                <button type="button" onClick={() => open(notification)} disabled={isBusy} className={`h-[32px] px-[14px] ${buttonClassName}`}>{notification.type === 'OWNER_INQUIRY_RECEIVED' && notification.handle_status === 'DONE' ? '답변 보기' : openLabels[notification.type] ?? '상세 보기'}</button>
+                                <button type="button" onClick={() => open(notification)} disabled={isBusy} className={`h-[32px] px-[14px] ${buttonClassName}`}>{notification.handle_status === 'DELETED' ? '상세 보기' : notification.type === 'OWNER_INQUIRY_RECEIVED' && notification.handle_status === 'DONE' ? '답변 보기' : openLabels[notification.type] ?? '상세 보기'}</button>
                             </span>
                         </div>
                     ))}
@@ -80,10 +85,15 @@ export default function NotificationHistoryModal({onClose, onOpen, onReadAll, su
                 {notifications?.length === 0 && <p className={`mt-[16px] text-center ${secondaryTextClassName}`}>알림이 없어요</p>}
                 {listQuery.hasNextPage && <button type="button" onClick={() => listQuery.fetchNextPage()} disabled={listQuery.isFetchingNextPage} className={`mt-[12px] h-[40px] w-full ${buttonClassName}`}>더 보기</button>}
                 <p className={`mt-[14px] ${captionClassName} ${secondaryTextClassName}`}>모두 읽음으로 바꿔도 답변이 필요한 문의와 상담은 미처리로 남습니다.</p>
-                <div className="mt-[14px] flex justify-end">
-                    <button type="button" onClick={onClose} className={`h-[40px] px-[24px] ${buttonClassName}`}>닫기</button>
-                </div>
+                <button type="button" onClick={onClose} className={`mt-[14px] ${primaryButtonClassName}`}>닫기</button>
             </div>
+            {isDeletedOpen && (
+                <CenterModal isOpen onClose={() => setIsDeletedOpen(false)} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={`${titleId}-deleted`} panelClassName="max-w-[420px] rounded-[var(--prot-shared-cornerradius-18,18px)] bg-[var(--prot-color-surface-default)] p-[24px] dark:bg-[var(--prot-dark-background-main)]">
+                    <p id={`${titleId}-deleted`} className={`font-extrabold ${primaryTextClassName}`}>이미 삭제된 내역입니다</p>
+                    <p className={`mt-[6px] ${bodySmallClassName} ${secondaryTextClassName}`}>이 알림에 연결된 내용을 더 이상 볼 수 없습니다.</p>
+                    <button type="button" onClick={() => setIsDeletedOpen(false)} className={`mt-[16px] ${primaryButtonClassName} ${bodySmallClassName}`}>알림 목록으로</button>
+                </CenterModal>
+            )}
         </CenterModal>
     );
 }

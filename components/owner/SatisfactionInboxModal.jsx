@@ -4,8 +4,7 @@ import {useId, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
 import Skeleton from "@/components/app/Skeleton";
-import {OwnerFormModalHeader} from "@/components/owner/OwnerFormModalParts";
-import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
+import {bodySmallClassName, borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName, dialogTitleClassName} from "@/components/owner/ownerClassNames";
 import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
 import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 
@@ -40,15 +39,18 @@ export default function SatisfactionInboxModal({isOpen, onClose, trainers, initi
             labelledBy={titleId}
             panelClassName="flex max-h-[calc(100dvh-48px)] max-w-[560px] flex-col rounded-[var(--prot-shared-cornerradius-18,18px)] bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-background-main)]"
         >
-            <OwnerFormModalHeader titleId={titleId} title="대표 전용 의견함" onClose={onClose}/>
+            <h2 id={titleId} className={`px-[24px] pt-[24px] ${dialogTitleClassName}`}>대표 전용 의견함</h2>
 
-            <div className={`min-h-0 overflow-y-auto px-[24px] pt-[12px] pb-[24px] ${bodySmallClassName} ${primaryTextClassName}`}>
+            <div className={`min-h-0 overflow-y-auto px-[24px] pt-[8px] pb-[24px] ${bodySmallClassName} ${primaryTextClassName}`}>
                 <p className={secondaryTextClassName}>{`${center?.name ?? '지금 센터'}에서 진행한 수업의 의견만 볼 수 있습니다.`}</p>
 
                 <label className="mt-[14px] block font-bold">트레이너
-                    <select value={selectedId ?? ''} onChange={event => setTrainerId(Number(event.target.value))} className={`mt-[6px] h-[44px] w-full rounded-[12px] border bg-transparent px-[12px] ${borderColorClassName}`}>
-                        {trainers.map(trainer => <option key={trainer.id} value={trainer.id}>{trainer.name}</option>)}
-                    </select>
+                    <span className="relative mt-[6px] block">
+                        <select value={selectedId ?? ''} onChange={event => setTrainerId(Number(event.target.value))} className={`h-[44px] w-full cursor-pointer appearance-none rounded-[12px] border bg-transparent pr-[56px] pl-[12px] ${borderColorClassName}`}>
+                            {trainers.map(trainer => <option key={trainer.id} value={trainer.id}>{trainer.name}</option>)}
+                        </select>
+                        <span aria-hidden="true" className={`pointer-events-none absolute top-1/2 right-[14px] -translate-y-1/2 font-normal ${secondaryTextClassName}`}>변경</span>
+                    </span>
                 </label>
 
                 <div role="radiogroup" aria-label="조회 범위" className="mt-[12px] grid grid-cols-3 gap-[8px]">

@@ -430,8 +430,9 @@ export default function UserBoard({className = ''}) {
                 scopeKey="current"
                 footer={<MemberImportConsent isOpen={isImportModalOpen}/>}
             />
+            <UserDetailPanel isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} centerUser={detailUser} onOpenMessage={openMessagePanel}/>
+            {/* 회원 상세에서 연 메시지 패널이 그 위에 떠야 해서 뒤에 둔다 */}
             <UserMessagePanel isOpen={isMessagePanelOpen} onClose={closeMessagePanel} centerUser={messageUser}/>
-            <UserDetailPanel isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} centerUser={detailUser}/>
         </>
     );
 }

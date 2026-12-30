@@ -15,10 +15,10 @@ import {FormatTrainerSpecialty} from "@/enums/types";
 import {addHyphen} from "@/lib/util/utils";
 
 // 트레이너 상세 (Figma '트레이너 상세 / 우측 패널'). 트레이너 표의 이름을 눌러 연다
-const badgeClassName = `flex-none rounded-[8px] bg-[rgba(245,67,54,0.1)] px-[8px] py-[4px] font-bold whitespace-nowrap ${captionClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]`;
-const cardClassName = `mt-[12px] p-[18px] ${panelCardClassName}`;
-const cardTitleClassName = `font-extrabold ${bodySmallClassName} ${primaryTextClassName}`;
-const secondaryButtonClassName = `mt-[16px] flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] border font-bold ${borderColorClassName} ${bodySmallClassName} ${primaryTextClassName}`;
+export const badgeClassName = `flex-none rounded-[8px] bg-[rgba(245,67,54,0.1)] px-[8px] py-[4px] font-bold whitespace-nowrap ${captionClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]`;
+export const cardClassName = `mt-[12px] p-[18px] ${panelCardClassName}`;
+export const cardTitleClassName = `font-extrabold ${bodySmallClassName} ${primaryTextClassName}`;
+export const secondaryButtonClassName = `mt-[16px] flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] border font-bold ${borderColorClassName} ${bodySmallClassName} ${primaryTextClassName}`;
 
 // 연락처 '010-••••-2740'
 const maskContact = (contact) => (contact === null ? '-' : addHyphen(contact).replace(/-\d+-/, '-••••-'));
