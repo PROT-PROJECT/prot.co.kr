@@ -6,6 +6,7 @@ import useQueryForm from "@/hooks/useQueryForm";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import EmptyNotice from "@/components/app/EmptyNotice";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import {NotificationCard, NotificationChipList, NotificationHeader, NotificationListSkeleton, NotificationPastSection, NotificationTodaySection, UpcomingScheduleSection, UpcomingScheduleSkeleton} from "@/components/app/NotificationBoard";
 import notificationTargets from "@/lib/api/notificationTargets";
 import {BACKGROUND_REQUEST_CONFIG} from "@/lib/util/constants";
@@ -56,6 +57,7 @@ export const trainerNotificationSummaryQueryKey = notificationTargets.trainer.su
 const appConfigs = {
     user: {
         ...notificationTargets.user,
+        emptyState: <UserEmptyState className="mt-[150px]" title="아직 받은 알림이 없어요" description={'수업 일정과 센터의 새 소식을\n알림으로 받아보세요.'} actionLabel="알림 설정" href="/mypage/notification-settings"/>,
         getUpcomingName: (lesson) => `${lesson.trainer.name} 트레이너`,
         UpcomingSection: UserUpcomingScheduleSection,
         NotificationCard,
@@ -167,7 +169,7 @@ function NotificationContent({appConfig}) {
         <>
             {isSummaryLoading ? (
                 <NotificationChipList categories={loadingChipCategories} selectedKey={category} onSelectCategory={selectCategory} isCountLoading/>
-            ) : !isSummaryError && (
+            ) : !isSummaryError && !(appConfig.emptyState && summary.total_count === 0) && (
                 <NotificationChipList categories={getChipCategories(summary)} selectedKey={category} onSelectCategory={selectCategory}/>
             )}
 
@@ -194,7 +196,7 @@ function NotificationContent({appConfig}) {
 // appConfig: appConfigs 의 그 앱 설정 (알림 카드를 누르면 그 알림을 읽음으로 바꾼다)
 function NotificationList({data, todayUnreadCount, hasNextPage, isFetchingNextPage, fetchNextPage, appConfig}) {
     if (getTotal(data) === 0) {
-        return <EmptyNotice className="mt-[27px] px-[20px] text-center">아직 받은 알림이 없어요</EmptyNotice>;
+        return appConfig.emptyState ?? <EmptyNotice className="mt-[27px] px-[20px] text-center">아직 받은 알림이 없어요</EmptyNotice>;
     }
 
     const hasTodayNotification = hasNotification(data, notification => isToday(notification.created_at));

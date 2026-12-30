@@ -20,6 +20,7 @@ import TodayWorkoutTabs from "@/components/user/TodayWorkoutTabs";
 import useWorkoutPauseMutation from "@/hooks/useWorkoutPauseMutation";
 import useWorkoutQuery, {workoutQueryKey} from "@/hooks/useWorkoutQuery";
 import workoutsApi from "@/lib/api/workoutsApi";
+import {showConfirm} from "@/lib/util/dialog";
 import {findPreviousSet, formatClockTime, formatWorkoutWeight} from "@/lib/util/utils";
 import {FormatBodyPart} from "@/enums/types";
 
@@ -110,12 +111,21 @@ const getFocusPoints = (comment) => {
 // children: 제목 자리 (로딩 중에는 회색 상자), endHref: [운동 종료] 가 갈 운동 기록 주소 (진행 중인 운동만, 없으면 버튼을 그리지 않는다)
 // [운동 종료] 는 Figma 대로 바탕 없는 글자 버튼(78x32)이고 머리줄 위에 붙는다. 누르는 영역은 44px 로 넓힌다
 function WorkoutHeader({children, endHref}) {
+    const router = useRouter();
+
+    // 남은 세트가 있는 채로 끝내는 것이라 한 번 묻는다
+    const confirmEnd = async (event) => {
+        event.preventDefault();
+        const isConfirmed = await showConfirm({title: '운동을 마칠까요?', description: '아직 완료하지 않은 세트가 있어요.\n완료한 세트만 운동 기록에 반영해요.', cancelLabel: '계속 운동', confirmLabel: '운동 종료'});
+        if (isConfirmed) router.push(endHref);
+    };
+
     return (
         <header className="grid grid-cols-[78px_minmax(0,1fr)_78px] items-center gap-x-[12px] px-[20px] pt-[12px] pb-[12px]">
             <BackButton icon="close" fallbackHref="/routine"/>
             {children}
             {endHref !== undefined && (
-                <Link href={endHref} className="relative flex h-[32px] items-center justify-center self-start rounded-[100px] px-[8px] font-bold whitespace-nowrap touch-target text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]">운동 종료</Link>
+                <Link href={endHref} onClick={confirmEnd} className="relative flex h-[32px] items-center justify-center self-start rounded-[100px] px-[8px] font-bold whitespace-nowrap touch-target text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]">운동 종료</Link>
             )}
         </header>
     );

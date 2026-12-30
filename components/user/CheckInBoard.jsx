@@ -4,11 +4,11 @@ import {Suspense} from "react";
 import {useQuery} from "@tanstack/react-query";
 import Img from "@/components/Img";
 import ThemeImg from "@/components/ThemeImg";
-import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import BeaconCheckInHelp from "@/components/user/BeaconCheckInHelp";
 import GrowthShortcutCard from "@/components/user/GrowthShortcutCard";
 import QrCheckIn from "@/components/user/QrCheckIn";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import {rewardCardClassName, rewardPrimaryTextClassName, rewardSecondaryTextClassName} from "@/components/user/RewardScreenParts";
 import useAppPlatform from "@/hooks/useAppPlatform";
 import useAuth from "@/hooks/useAuth";
@@ -245,6 +245,11 @@ function RecentCheckIns() {
 
     if (isError) return null;
 
+    // 첫 출석 전 (1837:41933)
+    if (!isLoading && data.data.length === 0) {
+        return <UserEmptyState className="mt-[24px]" title="아직 출석 기록이 없어요" description={'센터에 도착하면 운동을 시작해 보세요.\n출석일과 운동 시간이 여기에 쌓여요.'} actionLabel="운동 시작" href="/home"/>;
+    }
+
     return (
         <section aria-busy={isLoading} className="mt-[24px]">
             <h2 className={`px-[20px] font-bold text-[18px] leading-[21px] ${rewardPrimaryTextClassName}`}>최근 출석</h2>
@@ -257,10 +262,6 @@ function RecentCheckIns() {
 
 function RecentCheckInList({data, isLoading}) {
     if (isLoading) return <RecentCheckInListSkeleton/>;
-
-    if (data.data.length === 0) {
-        return <EmptyNotice className="p-[16px]">아직 출석 기록이 없어요</EmptyNotice>;
-    }
 
     return (
         <ul>

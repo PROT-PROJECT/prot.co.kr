@@ -4,6 +4,7 @@ import Link from "next/link";
 import {useQuery} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import useCurrentMembershipQuery from "@/hooks/useCurrentMembershipQuery";
 import ptTicketsApi from "@/lib/api/ptTicketsApi";
 import {countDaysBetween, formatDate} from "@/lib/util/utils";
@@ -13,7 +14,7 @@ import {countDaysBetween, formatDate} from "@/lib/util/utils";
 //   이름 name, 큰 숫자 remaining_count, 뒤 글자 / {lesson_count}회, 진행 막대 remaining_count / lesson_count, 기간 started_on ~ expired_on
 // 이용 중인 회원권: GET /api/memberships/current. 시작한 회원권 가운데 종료일이 가장 늦은 하나라 모두 끝났으면 끝난 회원권이 온다 (is_active 0)
 //   설명 center.name 과 months, 이름 name, 뱃지 is_active 로 이용중 또는 만료, 진행 막대 지난 일수 / 전체 일수, 기간 started_on ~ ended_on, remaining_days 일 남음
-// 회원권, PT 이용권이 없으면 응답이 null 이다. 없을 때 모습이 Figma 에 없어 카드 자리에 안내 한 줄을 둔다
+// 회원권, PT 이용권이 없으면 응답이 null 이다. 둘 다 없으면 빈 화면(1837:44324), 하나만 없으면 카드 자리에 안내 한 줄을 둔다
 // 두 API 모두 지금 센터가 없으면 같은 문구('선택한 헬스장이 없습니다.')로 실패해서, 알림이 두 번 뜨지 않게 회원권 쪽은 알림을 띄우지 않는다
 
 // 회원권 상태 뱃지 색. 이용중은 Figma 대로 브랜드 빨강이고, 만료는 Figma 에 없어 같은 모양에 회색으로 그린다 (사용자 지시 11-25, 정해야할것 확정된 것 연동-26 일부)
@@ -42,7 +43,19 @@ const getElapsedPercent = (membership) => {
     return Math.min(100, (totalDays - membership.remaining_days) / totalDays * 100);
 };
 
+const usePtTicketQuery = () => useQuery({
+    queryKey: ['pt-tickets', 'current'],
+    queryFn: () => ptTicketsApi.current().then(res => res.data.data),
+});
+
 export default function MembershipInfo() {
+    const {data: ptTicket} = usePtTicketQuery();
+    const {data: membership} = useCurrentMembershipQuery({skipAlert: true});
+
+    if (ptTicket === null && membership === null) {
+        return <UserEmptyState className="mt-[150px]" title="이용 중인 회원권이 없어요" description={'이미 등록한 회원권이 보이지 않는다면\n센터에 문의해 주세요.'} actionLabel="센터에 문의" href="/mypage/inquiry"/>;
+    }
+
     return (
         <main className="px-[20px]">
             <section className="mt-[16.67px]">
@@ -60,10 +73,7 @@ export default function MembershipInfo() {
 }
 
 function PtTicketCard() {
-    const {data: ptTicket, isLoading, isError} = useQuery({
-        queryKey: ['pt-tickets', 'current'],
-        queryFn: () => ptTicketsApi.current().then(res => res.data.data),
-    });
+    const {data: ptTicket, isLoading, isError} = usePtTicketQuery();
 
     if (isLoading) return <PtTicketCardSkeleton/>;
 

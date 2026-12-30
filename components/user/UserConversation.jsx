@@ -7,7 +7,7 @@ import ThemeImg from "@/components/ThemeImg";
 import BackButton from "@/components/app/BackButton";
 import ConversationMessageContent, {UnsentMessageContent} from "@/components/app/ConversationMessageContent";
 import {ConversationReportButton, ConversationReportSheet} from "@/components/app/ConversationReport";
-import {mediumButtonClassName, mediumPrimaryButtonColorClassName, mediumSecondaryButtonColorClassName} from "@/components/app/commonClassNames";
+import {mediumButtonClassName, mediumPrimaryButtonColorClassName, mediumSecondaryButtonColorClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import {unreadConversationCountQueryKey} from "@/components/user/HomeMessageDot";
 import Skeleton from "@/components/app/Skeleton";
@@ -75,6 +75,7 @@ const secondaryTextClassName = 'text-[color:var(--prot-color-text-secondary)] da
 export default function UserConversation({conversationId}) {
     const {conversationQuery, messagesQuery} = useConversationQueries({api: conversationsApi, conversationId, conversationQueryKey: getUserConversationQueryKey(conversationId)});
     const {data: conversation, isLoading} = conversationQuery;
+    const isTrainerBlocked = Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null;
     const [isReportOpen, setIsReportOpen] = useState(false);
     const [failedSend, setFailedSend] = useState(null);
     const restoreBodyRef = useRef(null);
@@ -98,7 +99,7 @@ export default function UserConversation({conversationId}) {
 
     return (
         // Figma 대화 영역 아래 끝에서 화면 아래까지 108.65px (입력 줄 78.57px 포함) 을 비운다
-        <div className="min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] pb-[108.65px]">
+        <div className={`min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] ${isTrainerBlocked ? 'pb-[170px]' : 'pb-[108.65px]'}`}>
             {/* 제목 줄은 Figma 대화 영역이 시작하는 y 68.35 까지다. 제목은 화면 가운데보다 2.09px 오른쪽에 있다 */}
             {/* 상대 이름은 길면 말줄임한다 */}
             <header className={`sticky top-[calc(env(safe-area-inset-top)+var(--vv-top,0px))] z-10 grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-start gap-x-[8px] px-[12px] pt-[12.13px] pb-[30.22px] ${barBackgroundClassName}`}>
@@ -142,7 +143,9 @@ export default function UserConversation({conversationId}) {
             </main>
 
             {/* 처음 불러오기에 실패해 대화가 없으면(참여하지 않은 대화) 보낼 곳이 없어 입력 줄을 그리지 않는다. 받는 동안은 고정 요소라 그대로 그린다 */}
-            {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={send} restoreRef={restoreBodyRef}/>}
+            {(isLoading || conversation) && <MessageInputBar isHidden={isTrainerBlocked} onSend={send} restoreRef={restoreBodyRef}/>}
+            {/* 차단한 대화는 입력 줄 자리에 차단 안내와 [차단 해제] 를 둔다 (1837:44352). 입력 줄은 숨겨 두어 쓰던 글이 남는다 */}
+            {isTrainerBlocked && <BlockButton conversation={conversation} conversationId={conversationId} isBar/>}
 
             <ConversationReportSheet isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} api={conversationsApi} conversationId={conversationId}/>
 
@@ -164,7 +167,7 @@ export default function UserConversation({conversationId}) {
 // 차단한 동안은 두 쪽 모두 이 대화에 보낼 수 없다 (정해야할것 12-D). 회원 쪽 입력 줄은 막아둔다 (MessageInputBar)
 // 차단과 해제는 시안(회원 · 메시지·알림·검색)의 확인 창으로 한 번 묻는다
 // 성공하면 대화 상세를 다시 받을 때까지 누를 수 없게 무효화를 기다린다
-function BlockButton({conversation, conversationId}) {
+function BlockButton({conversation, conversationId, isBar = false}) {
     const queryClient = useQueryClient();
     const isBlocked = conversation.block_id !== null;
 
@@ -206,6 +209,16 @@ function BlockButton({conversation, conversationId}) {
 
         if (isConfirmed) blockMutation.mutate();
     };
+
+    if (isBar) {
+        return (
+            <div className={`fixed inset-x-0 bottom-0 z-10 mx-auto max-w-[var(--app-max-width)] px-[20px] pt-[24px] pb-[calc(16px+env(safe-area-inset-bottom))] text-center ${barBackgroundClassName}`}>
+                <p className={`font-bold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>차단한 트레이너예요</p>
+                <p className={`mt-[6px] font-normal ${bodySmallClassName} ${tertiaryTextClassName}`}>차단을 해제하면 다시 대화할 수 있어요.</p>
+                <button type="button" onClick={handleClick} disabled={isPending} className={`${primaryButtonClassName} mt-[16px] h-[48px] w-full text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)]`}>차단 해제</button>
+            </div>
+        );
+    }
 
     return (
         <button
@@ -316,11 +329,9 @@ function LessonNoticeCard({message, trainerName, spacingClassName}) {
 // 메시지 입력 줄. 화면에 고정되는 요소라 회원앱 폭 안에 둔다
 // 보내기는 POST /api/conversations/{id}/messages 에 글(TEXT, body), 사진은 고른 사진 파일(PHOTO, photo_img)을 보낸다
 // 보내기는 트레이너앱 대화와 같은 useSendConversationMessage 다. 보낸 메시지가 대화에 바로 생겨서 입력칸을 바로 비우고, 보내는 동안에도 이어서 보낼 수 있다 (낙관적 UI)
-// 트레이너를 차단한 대화는 입력칸, 보내기를 막고 입력칸에 보낼 수 없다는 안내를 쓴다. 쓰던 글은 가려서 안내가 보이게 하고, 차단을 풀면 다시 보인다. Figma 에 없는 모습이다 (사용자 지시 11-30)
-//   사진, 카메라 버튼은 숨겨서 입력칸을 넓힌다. 두 버튼을 두면 입력칸이 좁아 안내 문구(14px 207.7px)가 360px 폭에서 잘린다 (12-11)
 // 사진은 기기의 사진 고르기(갤러리), 카메라는 찍어서 바로 보낸다. Figma 입력 줄에는 사진 버튼만 있어 트레이너앱 대화의 카메라 버튼을 사진 버튼 오른쪽에 더했다 (사용자 지시 12-11, 정해야할것 확정된 것 회원-29)
-// isBlocked: 상대 트레이너를 차단한 대화인지 (대화를 받기 전에는 false), onSend(params): 보내기
-function MessageInputBar({isBlocked, onSend, restoreRef}) {
+// isHidden: 상대 트레이너를 차단해 숨길지, onSend(params): 보내기
+function MessageInputBar({isHidden, onSend, restoreRef}) {
     const [body, setBody] = useState('');
     useEffect(() => {
         // 입력칸이 비어 있을 때만 되돌린다. 새로 쓰던 글은 덮지 않는다
@@ -352,39 +363,34 @@ function MessageInputBar({isBlocked, onSend, restoreRef}) {
     };
 
     return (
-        <form onSubmit={handleSubmit} className={`fixed inset-x-0 bottom-[var(--vv-bottom,0px)] z-10 mx-auto flex h-[calc(78.574px+var(--vv-safe-bottom,env(safe-area-inset-bottom)))] max-w-[var(--app-max-width)] items-start gap-[10px] pt-[12.58px] pr-[15.99px] pb-[var(--vv-safe-bottom,env(safe-area-inset-bottom))] pl-[16px] ${barBackgroundClassName}`}>
+        <form onSubmit={handleSubmit} className={`fixed inset-x-0 bottom-[var(--vv-bottom,0px)] z-10 mx-auto ${isHidden ? 'hidden' : 'flex'} h-[calc(78.574px+var(--vv-safe-bottom,env(safe-area-inset-bottom)))] max-w-[var(--app-max-width)] items-start gap-[10px] pt-[12.58px] pr-[15.99px] pb-[var(--vv-safe-bottom,env(safe-area-inset-bottom))] pl-[16px] ${barBackgroundClassName}`}>
             {/* 사진은 기기 사진 선택(파일 입력)으로 고르고, 백엔드가 받는 형식(jpg, jpeg, png, gif, webp)만 고를 수 있게 한다 */}
             <input ref={photoInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} onChange={handlePhotoChange} className="hidden"/>
             {/* 카메라: 앱은 기기 카메라, 웹 브라우저와 플러그인이 없는 예전 앱 빌드는 사진 촬영 입력 (휴대폰 브라우저는 카메라, PC 는 사진 고르기가 열린다) */}
             <input ref={camera.captureInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} capture="environment" onChange={handlePhotoChange} className="hidden"/>
-            {/* 차단한 동안은 사진, 카메라 버튼을 숨긴다. 누르는 영역은 위아래로 44px 까지 넓히고, 옆은 이웃과 겹치지 않게 간격(10px)의 반만 넓힌다 */}
-            {!isBlocked && (
-                <>
-                    <button type="button" aria-label="사진" onClick={() => photoInputRef.current.click()} className="relative mt-[10px] block size-[24px] flex-none cursor-pointer before:absolute before:-inset-y-[10px] before:-left-[10px] before:-right-[5px]">
-                        <ThemeImg src="/images/user-messages/icon_picture.svg" darkSrc="/images/user-messages/icon_picture_dark.svg" width={24} height={24} alt=""/>
-                    </button>
-                    {/* 카메라 그림은 트레이너앱 대화 입력 줄의 카메라 그림이다. 기기 카메라를 여는 동안은 누를 수 없다 (카메라가 두 번 뜨지 않게) */}
-                    <button type="button" aria-label="카메라" onClick={camera.openCamera} disabled={camera.isCameraOpen} className="relative mt-[10px] block size-[24px] flex-none cursor-pointer disabled:cursor-default before:absolute before:-inset-x-[5px] before:-inset-y-[10px]">
-                        <ThemeImg src="/images/trainer-messages/icon_camera.svg" darkSrc="/images/trainer-messages/icon_camera_dark.svg" width={24} height={24} alt=""/>
-                    </button>
-                </>
-            )}
+            {/* 누르는 영역은 위아래로 44px 까지 넓히고, 옆은 이웃과 겹치지 않게 간격(10px)의 반만 넓힌다 */}
+                <button type="button" aria-label="사진" onClick={() => photoInputRef.current.click()} className="relative mt-[10px] block size-[24px] flex-none cursor-pointer before:absolute before:-inset-y-[10px] before:-left-[10px] before:-right-[5px]">
+                    <ThemeImg src="/images/user-messages/icon_picture.svg" darkSrc="/images/user-messages/icon_picture_dark.svg" width={24} height={24} alt=""/>
+                </button>
+                {/* 카메라 그림은 트레이너앱 대화 입력 줄의 카메라 그림이다. 기기 카메라를 여는 동안은 누를 수 없다 (카메라가 두 번 뜨지 않게) */}
+                <button type="button" aria-label="카메라" onClick={camera.openCamera} disabled={camera.isCameraOpen} className="relative mt-[10px] block size-[24px] flex-none cursor-pointer disabled:cursor-default before:absolute before:-inset-x-[5px] before:-inset-y-[10px]">
+                    <ThemeImg src="/images/trainer-messages/icon_camera.svg" darkSrc="/images/trainer-messages/icon_camera_dark.svg" width={24} height={24} alt=""/>
+                </button>
             {/* 입력 안내 문구는 Figma 처럼 가운데에 두고, 입력한 글은 왼쪽부터 쓴다 (PROT / Input / Patterns, Kind=Secondary) */}
             <input
                 ref={inputRef}
                 type="text"
                 enterKeyHint="send"
                 aria-label="메시지"
-                placeholder={isBlocked ? '차단한 트레이너에게는 보낼 수 없어요' : '메시지 입력'}
-                disabled={isBlocked}
-                value={isBlocked ? '' : body}
+                placeholder="메시지 입력"
+                value={body}
                 onChange={event => setBody(event.target.value)}
                 maxLength={MESSAGE_MAX_LENGTH}
                 className={`h-[44px] min-w-0 flex-1 rounded-[138.068px] border-[1.381px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-canvas)] px-[8px] font-normal outline-none placeholder-shown:text-center placeholder:text-[color:var(--prot-light-text-tertiary)] dark:border-[var(--prot-dark-border-control)] dark:bg-[var(--prot-dark-surface-elevated)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)] ${bodySmallClassName} ${primaryTextClassName}`}
             />
             {/* 글이 비어 있으면 보낼 수 없다 (서버 required) */}
             {/* 누를 수 없을 때는 화면 프레임에 없어 Component PROT / Icon Button 의 Disabled 변형대로 불투명도 40% 로 그린다 */}
-            <button type="submit" aria-label="보내기" disabled={isBlocked || body.trim() === ''} className="mt-[0.35px] flex size-[44.002px] flex-none cursor-pointer items-center justify-center rounded-[22.008px] bg-[var(--prot-color-brand-primary)] disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">
+            <button type="submit" aria-label="보내기" disabled={body.trim() === ''} className="mt-[0.35px] flex size-[44.002px] flex-none cursor-pointer items-center justify-center rounded-[22.008px] bg-[var(--prot-color-brand-primary)] disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">
                 <ThemeImg className="flex-none" src="/images/user-messages/icon_send.svg" darkSrc="/images/user-messages/icon_send_dark.svg" width={20.006} height={20.006} alt=""/>
             </button>
         </form>
