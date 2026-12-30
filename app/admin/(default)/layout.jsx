@@ -1,3 +1,4 @@
+import AdminPageTitle from "@/components/admin/AdminPageTitle";
 import AdminRoleGuard from "@/components/admin/AdminRoleGuard";
 import AdminSideNav from "@/components/admin/AdminSideNav";
 import AdminTopBar from "@/components/admin/AdminTopBar";
@@ -10,8 +11,11 @@ export default function AdminConsoleLayout({children}) {
             <AdminSideNav/>
             <div className="flex min-w-[784px] flex-1 flex-col">
                 <AdminTopBar/>
-                <main className="min-w-0 flex-1 px-[28px] pt-[30.17px] pb-[24px]">
-                    <AdminRoleGuard>{children}</AdminRoleGuard>
+                <main className="min-w-0 flex-1 px-[28px] pt-[22px] pb-[24px]">
+                    <AdminRoleGuard>
+                        <AdminPageTitle/>
+                        {children}
+                    </AdminRoleGuard>
                 </main>
             </div>
         </div>
