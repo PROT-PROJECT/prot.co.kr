@@ -76,6 +76,10 @@ export function NewsTabList({variant, selectedType, onSelectTab}) {
                     </button>
                 );
             })}
+            {/* 시안의 FAQ 탭. 서버에 FAQ 가 없어 누를 수 없는 자리만 둔다 */}
+            {variant === 'user' && (
+                <button type="button" role="tab" aria-selected={false} disabled className={`${tabClassName} ml-[27px] w-[34px] opacity-40 ${otherTabClassName} cursor-default`}>FAQ</button>
+            )}
         </div>
     );
 }
