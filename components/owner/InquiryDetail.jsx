@@ -9,12 +9,12 @@ import {bodySmallClassName} from "@/components/owner/ownerClassNames";
 import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 import ownerInquiriesApi from "@/lib/api/owner/ownerInquiriesApi";
 import {FormatInquiryType} from "@/enums/types";
-import {formatMonthDayTime, getInquiryAuthorName, getNameInitial} from "@/lib/util/utils";
+import {formatMonthDayTime, formatReceivedTime, getInquiryAuthorName, getNameInitial} from "@/lib/util/utils";
 
 // 헬스장 문의 내역02_문의 내역에서 선택 or 응답 클릭시(1:2210, 다크 31:34884) 오른쪽의 문의 답변 칸(1:2483, 다크 31:35157)
 // 고른 문의: GET /api/owner/inquiries/{inquiry} (14 화면별 API 100). 받기 전에는 이름, 접수 줄, 문의 카드, 답변 칸 자리에 스켈레톤을 두고, 받지 못하면 그 자리를 비운다
 //   패널이 닫힌 동안에는 받지 않는다 (isEnabled). 닫히는 동안 두 칸 모습을 남기려고 그려 두는데, 지점을 바꾼 뒤 이전 지점 문의를 다시 받아 거절 알림이 뜨지 않게 한다
-//   접수 줄은 문의 유형과 접수한 때 '시설/장비, 5월 19일 20:41 접수' (올해가 아니면 연도를 붙인다). 유형은 FormatInquiryType 의 이름으로 통일한다
+//   접수 줄은 '문의 유형 / 청결 · 위생 · 30분 전 접수' (시안 20, 28). 유형은 FormatInquiryType 의 이름으로 통일한다
 //   첨부 사진은 사진마다 Figma 첨부 칸 크기(98.59px 정사각형)로 그리고 누르면 새 창에서 사진을 연다. 첨부가 없으면 칸을 그리지 않는다
 //   사진 주소는 미디어 저장소(S3)의 다른 호스트라 next/image 최적화 대신 그대로 그린다 (Img 에 width, height, fill 을 주지 않으면 img 다)
 // 본문은 칸 폭대로 줄을 바꾼다 (Figma 문구의 줄바꿈은 칸 폭에서 단어 중간에 끊긴 자리였다)
@@ -71,8 +71,8 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
                 {isSuccess ? (
                     <>
                         <p className="ml-[0.39px] truncate text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] font-extrabold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{authorName}</p>
-                        <p className={`mt-[-0.19px] ml-[0.14px] ${bodySmallClassName} font-normal text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>
-                            {FormatInquiryType[inquiry.type]}, {formatMonthDayTime(inquiry.created_at)} 접수
+                        <p title={formatMonthDayTime(inquiry.created_at)} className={`mt-[-0.19px] ml-[0.14px] ${bodySmallClassName} font-normal text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>
+                            문의 유형 / {FormatInquiryType[inquiry.type]} · {formatReceivedTime(inquiry.created_at)} 접수
                         </p>
 
                         {/* PROT / Card (Kind=Content 118). Figma 는 높이를 고정했는데 본문이 API 값이라 내용 높이를 따른다 */}
