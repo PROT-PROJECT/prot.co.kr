@@ -78,7 +78,7 @@ export default function SocialSignInResult({provider}) {
         // 서버가 같은 이메일(번호)의 기존 계정에 이은 경우
         if (data.auto_linked) {
             const {name} = SOCIAL_PROVIDERS[provider];
-            await showAlert({title: `쓰던 계정에 ${name} 로그인을 연결했어요`, description: `다음부터 ${name}로도 이 계정에 로그인돼요. 마이 > 로그인 연결에서 해제할 수 있어요.`});
+            await showAlert({title: `쓰던 계정에 ${name} 로그인을 연결했어요`, description: `다음부터 ${name}로도 이 계정에 로그인돼요.`});
         }
         const contact = contactRef.current;
         contactRef.current = null;
