@@ -1,0 +1,294 @@
+'use client';
+
+import {useState} from "react";
+import Link from "next/link";
+import {useParams, useRouter} from "next/navigation";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import Img from "@/components/Img";
+import Skeleton from "@/components/app/Skeleton";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {adminMenuCountQueryKey} from "@/components/admin/AdminSideNav";
+import {
+    AdminCard,
+    AdminInfoRow,
+    AdminNote,
+    bodySmallClassName,
+    caseCancelButtonClassName,
+    caseInputClassName,
+    caseLabelClassName,
+    casePrimaryButtonClassName,
+    caseTextareaClassName,
+    caseNumber,
+} from "@/components/admin/AdminCaseParts";
+import {formatAdminName} from "@/components/admin/adminRoles";
+import {borderColorClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
+import {AdminAccessTarget, AdminRole, FormatInquiryType, InquiryType} from "@/enums/types";
+import useAdminMe from "@/hooks/useAdminMe";
+import axiosInstance from "@/lib/util/axiosInstance";
+import {showConfirm} from "@/lib/util/dialog";
+import {formatNullableContact} from "@/lib/util/utils";
+
+const url = '/api/admin/inquiries';
+
+const hintClassName = `mt-[10px] ${bodySmallClassName} ${secondaryTextClassName}`;
+
+// datetime-local 칸 값 (브라우저 시간). 서버에는 'Y-m-d H:i:s' 로 보낸다
+const toInputDateTime = date => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+const getDefaultUntil = () => toInputDateTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
+
+function InquiryPhotos({photos, count}) {
+    if (photos.length === 0) return <p className={hintClassName}>{count > 0 ? `사진 ${count}장 · 승인을 받아야 볼 수 있어요.` : '첨부한 사진이 없어요.'}</p>;
+
+    return (
+        <span className="mt-[8px] flex flex-wrap gap-[8px]">
+            {photos.map(photo => (
+                <a key={photo.id} href={photo.url} target="_blank" rel="noreferrer" className="block size-[72px] flex-none overflow-hidden rounded-[12px]">
+                    <Img className="size-full object-cover" src={photo.url} alt="첨부 사진"/>
+                </a>
+            ))}
+        </span>
+    );
+}
+
+// 유형, 제목, 내용, 답변 저장. 내용과 답변은 원문을 연 뒤에만 보낸다 (서버는 보낸 칸만 고친다)
+function useInquirySave(id, onSaved) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: payload => axiosInstance.patch(`${url}/${id}`, payload),
+        onSuccess: async (response, payload) => {
+            await Promise.all([
+                queryClient.invalidateQueries({queryKey: [url]}),
+                queryClient.invalidateQueries({queryKey: [adminMenuCountQueryKey]}),
+            ]);
+            onSaved?.(payload);
+        },
+    });
+}
+
+function TypeAndTitleFields({form, setForm, idPrefix}) {
+    return (
+        <>
+            <label htmlFor={`${idPrefix}-type`} className={`mt-[14px] ${caseLabelClassName}`}>유형</label>
+            <select id={`${idPrefix}-type`} value={form.type} onChange={event => setForm({...form, type: event.target.value})} className={`mt-[8px] ${caseInputClassName}`}>
+                {Object.values(InquiryType).map(type => <option key={type} value={type}>{FormatInquiryType[type]}</option>)}
+            </select>
+            <label htmlFor={`${idPrefix}-title`} className={`mt-[14px] ${caseLabelClassName}`}>제목</label>
+            <input id={`${idPrefix}-title`} value={form.title} maxLength={50} onChange={event => setForm({...form, title: event.target.value})} className={`mt-[8px] ${caseInputClassName}`}/>
+        </>
+    );
+}
+
+function OpenedInquiry({inquiry, onClose}) {
+    const [form, setForm] = useState({type: inquiry.type, title: inquiry.title, description: inquiry.description, answer: inquiry.answer ?? ''});
+    // 답변을 저장하면 문의가 끝나 원문을 닫는다
+    const saveMutation = useInquirySave(inquiry.id, payload => {
+        if (payload.answer) onClose();
+    });
+
+    return (
+        <form
+            onSubmit={event => {
+                event.preventDefault();
+                saveMutation.mutate({...form, answer: form.answer === '' ? null : form.answer});
+            }}
+        >
+            <TypeAndTitleFields form={form} setForm={setForm} idPrefix="opened"/>
+            <label htmlFor="inquiry-description" className={`mt-[14px] ${caseLabelClassName}`}>내용</label>
+            <textarea id="inquiry-description" required value={form.description} maxLength={1000} onChange={event => setForm({...form, description: event.target.value})} className={`mt-[8px] ${caseTextareaClassName}`}/>
+            <p className={`mt-[14px] ${caseLabelClassName}`}>첨부 사진</p>
+            <InquiryPhotos photos={inquiry.photo_imgs} count={inquiry.photo_count}/>
+            <label htmlFor="inquiry-answer" className={`mt-[14px] ${caseLabelClassName}`}>답변</label>
+            <textarea id="inquiry-answer" value={form.answer} maxLength={1000} onChange={event => setForm({...form, answer: event.target.value})} className={`mt-[8px] ${caseTextareaClassName}`}/>
+            <p className={hintClassName}>답변을 저장하면 문의가 끝나 원문을 다시 열람할 수 없어요. 저장해도 답변 알림은 가지 않아요.</p>
+            <div className="mt-[20px] flex gap-[10px]">
+                <button type="button" onClick={onClose} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>열람 종료</button>
+                <button type="submit" disabled={saveMutation.isPending || form.title.trim() === ''} className={`flex-1 ${casePrimaryButtonClassName}`}>저장</button>
+            </div>
+        </form>
+    );
+}
+
+// 원문을 열지 않고도 할 수 있는 일: 유형, 제목 고치기와 삭제
+function InquiryManage({inquiry}) {
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    // 고치기 전에는 방금 받은 값을 그대로 보여준다. 답변 저장처럼 다른 곳에서 바뀐 값을 옛 값으로 되돌리지 않는다
+    const [draft, setDraft] = useState(null);
+    const form = draft ?? {type: inquiry.type, title: inquiry.title};
+    const saveMutation = useInquirySave(inquiry.id, () => setDraft(null));
+    const destroyMutation = useMutation({
+        mutationFn: () => axiosInstance.delete(url, {params: {ids: [inquiry.id]}}),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: [adminMenuCountQueryKey]});
+            router.replace('/admin/inquiries');
+        },
+    });
+    const destroy = async () => {
+        const isConfirmed = await showConfirm({title: `${inquiry.title} 문의를 삭제할까요?`, description: '삭제한 문의와 첨부 사진은 되돌릴 수 없어요.', confirmLabel: '삭제', isDestructive: true});
+        if (isConfirmed) destroyMutation.mutate();
+    };
+
+    return (
+        <details className={`mt-[24px] border-t pt-[16px] ${borderColorClassName}`}>
+            <summary className={`cursor-pointer font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>유형·제목 수정, 삭제</summary>
+            <TypeAndTitleFields form={form} setForm={setDraft} idPrefix="manage"/>
+            <div className="mt-[14px] flex justify-end gap-[10px]">
+                <button type="button" onClick={destroy} disabled={destroyMutation.isPending} className={caseCancelButtonClassName}>삭제</button>
+                <button type="button" onClick={() => saveMutation.mutate(form)} disabled={saveMutation.isPending || form.title.trim() === ''} className={casePrimaryButtonClassName}>저장</button>
+            </div>
+        </details>
+    );
+}
+
+function OriginalCard({inquiry}) {
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    const {data: me} = useAdminMe();
+    const [reason, setReason] = useState('');
+    const [opened, setOpened] = useState(null);
+    const openMutation = useMutation({
+        mutationFn: () => axiosInstance.post(`${url}/${inquiry.id}/original`, {reason: reason.trim()}),
+        onSuccess: response => {
+            setOpened(response.data.data);
+            setReason('');
+            return queryClient.invalidateQueries({queryKey: ['/api/admin/access-logs']});
+        },
+    });
+
+    const canView = inquiry.can_view_original === 1;
+    const shown = opened ?? inquiry;
+    const isAnonymous = shown.is_anonymous === 1;
+
+    let blockedHint = null;
+    if (inquiry.answered_at !== null) blockedHint = '답변을 등록한 문의는 원문을 열람할 수 없어요.';
+    else if (inquiry.assigned_admin === null) blockedHint = me.role === AdminRole.SUPER ? '문의 관리에서 담당자를 배정하면 그 담당자가 원문을 열람할 수 있어요.' : '최고 관리자가 담당자를 배정하면 그 담당자가 원문을 열람할 수 있어요.';
+    else if (!canView) blockedHint = '배정된 담당자만 원문을 열람할 수 있어요.';
+
+    return (
+        <AdminCard
+            title="일반 문의 열람"
+            description={inquiry.assigned_admin === null ? '담당자가 배정되지 않은 문의입니다.' : `${formatAdminName(inquiry.assigned_admin)} 담당자에게 배정된 문의입니다.`}
+        >
+            <div className="mt-[14px]">
+                <AdminInfoRow label="작성자">{isAnonymous ? `${shown.center_user.name} (익명)` : shown.center_user.name}</AdminInfoRow>
+                <AdminInfoRow label="연락처">{formatNullableContact((shown.center_user.user ?? shown.center_user).contact)}</AdminInfoRow>
+                {!opened && <AdminInfoRow label="제목">{shown.title}</AdminInfoRow>}
+            </div>
+
+            {opened ? (
+                <>
+                    <OpenedInquiry inquiry={opened} onClose={() => setOpened(null)}/>
+                    {/* 추가 승인을 받은 뒤 다시 열람한다. 쓰던 답변은 그대로 둔다 */}
+                    <div className="mt-[14px] flex gap-[10px]">
+                        <input aria-label="다시 열람 사유" value={reason} maxLength={200} onChange={event => setReason(event.target.value)} placeholder="추가 승인을 받았다면 사유를 적어 주세요" className={`flex-1 ${caseInputClassName}`}/>
+                        <button type="button" onClick={() => openMutation.mutate()} disabled={reason.trim() === '' || openMutation.isPending} className={caseCancelButtonClassName}>다시 열람</button>
+                    </div>
+                </>
+            ) : (
+                <>
+                    <label htmlFor="inquiry-purpose" className={`mt-[14px] ${caseLabelClassName}`}>열람 목적</label>
+                    <select id="inquiry-purpose" disabled className={`mt-[8px] ${caseInputClassName}`}><option>-</option></select>
+                    <label htmlFor="inquiry-reason" className={`mt-[20px] ${caseLabelClassName}`}>사유</label>
+                    <textarea id="inquiry-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(event.target.value)} placeholder="열람이 필요한 이유를 입력해 주세요" className={`mt-[8px] ${caseTextareaClassName}`}/>
+                    <AdminNote className="mt-[12px]">담당자와 열람 시각, 사유가 기록돼요.<br/>담당자가 바뀌거나 처리가 끝나면 접근이 종료돼요.</AdminNote>
+                    {blockedHint && <p className={hintClassName}>{blockedHint}</p>}
+                    <div className="mt-[24px] flex gap-[10px]">
+                        <button type="button" onClick={() => router.push('/admin/inquiries')} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
+                        <button type="button" onClick={() => openMutation.mutate()} disabled={!canView || reason.trim() === '' || openMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>사유 기록 후 열람</button>
+                    </div>
+                    <InquiryManage inquiry={inquiry}/>
+                </>
+            )}
+        </AdminCard>
+    );
+}
+
+// 시안의 '중요 원문' 은 서버에 없는 항목이라 고를 수 없다. 연락처, 첨부 사진은 다른 관리자가 승인해야 열린다
+function ApprovalCard({inquiry}) {
+    const [items, setItems] = useState([]);
+    const [reason, setReason] = useState('');
+    const [until, setUntil] = useState(getDefaultUntil);
+    const [isRequested, setIsRequested] = useState(false);
+    const canView = inquiry.can_view_original === 1;
+    const reset = () => {
+        setItems([]);
+        setReason('');
+    };
+    const requestMutation = useMutation({
+        mutationFn: () => axiosInstance.post('/api/admin/access-requests', {
+            target_type: AdminAccessTarget.INQUIRY,
+            target_id: inquiry.id,
+            items,
+            reason: reason.trim(),
+            requested_until: `${until.replace('T', ' ')}:00`,
+        }),
+        onSuccess: () => {
+            reset();
+            setIsRequested(true);
+        },
+    });
+
+    const options = [
+        {value: null, label: '중요 원문', isDisabled: true},
+        {value: 'CONTACT', label: '연락처', isDisabled: !canView},
+        {value: 'PHOTOS', label: `첨부 사진 ${inquiry.photo_count}장`, isDisabled: !canView || inquiry.photo_count === 0},
+    ];
+    let buttonLabel = '열람 요청';
+    if (items.length === 1) buttonLabel = items[0] === 'PHOTOS' ? '사진 열람 요청' : '연락처 열람 요청';
+
+    return (
+        <AdminCard title="추가 열람 승인" description="업무에 필요한 항목만 선택해 주세요.">
+            <div className="mt-[20px]">
+                {options.map(option => (
+                    <label key={option.label} className={`flex h-[60px] items-center gap-[10px] font-bold ${bodySmallClassName} ${option.isDisabled ? 'opacity-40' : 'cursor-pointer'}`}>
+                        <input
+                            type="checkbox"
+                            disabled={option.isDisabled}
+                            checked={items.includes(option.value)}
+                            onChange={event => setItems(event.target.checked ? [...items, option.value] : items.filter(item => item !== option.value))}
+                            className="size-[22px] accent-[var(--prot-color-brand-primary)]"
+                        />
+                        {option.label}
+                    </label>
+                ))}
+            </div>
+            <label htmlFor="access-reason" className={`mt-[14px] ${caseLabelClassName}`}>요청 사유</label>
+            <textarea id="access-reason" value={reason} maxLength={200} disabled={!canView} onChange={event => setReason(event.target.value)} className={`mt-[8px] ${caseTextareaClassName}`}/>
+            <label htmlFor="access-until" className={`mt-[14px] ${caseLabelClassName}`}>열람 종료 시각</label>
+            <input id="access-until" type="datetime-local" value={until} disabled={!canView} onChange={event => setUntil(event.target.value)} className={`mt-[8px] ${caseInputClassName}`}/>
+            <AdminNote className="mt-[14px]">승인된 항목만 정해진 시간 동안 확인할 수 있어요.</AdminNote>
+            {isRequested && <p className={hintClassName}>승인을 요청했어요. 승인되면 다시 열람해 주세요.</p>}
+            <div className="mt-[24px] flex gap-[10px]">
+                <button type="button" onClick={reset} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
+                <button type="button" onClick={() => requestMutation.mutate()} disabled={!canView || items.length === 0 || reason.trim() === '' || until === '' || requestMutation.isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>{buttonLabel}</button>
+            </div>
+            <Link href="/admin/access-requests" className={`mt-[14px] block text-center font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>열람 요청 내역 보기</Link>
+        </AdminCard>
+    );
+}
+
+export default function Page() {
+    const {id} = useParams();
+    const itemQuery = useQuery({
+        queryKey: [url, 'detail', id],
+        queryFn: async () => (await axiosInstance.get(`${url}/${id}`)).data.data,
+    });
+    const inquiry = itemQuery.data;
+
+    return (
+        <>
+            <AdminPageHeader
+                title="문의 상세"
+                description={inquiry ? <>{caseNumber('INQUIRY', inquiry.id)}<span className="px-[10px]">/</span>{inquiry.center.name}<span className="px-[10px]">/</span>{FormatInquiryType[inquiry.type]}</> : ' '}
+            />
+            {itemQuery.isError && <p className={`py-[60px] text-center ${bodySmallClassName} ${secondaryTextClassName}`}>문의를 불러오지 못했어요.</p>}
+            {itemQuery.isLoading && <Skeleton className="h-[690px] w-full rounded-[18px]"/>}
+            {inquiry && (
+                <div className="mt-[45px] grid items-stretch gap-[23px] min-[1200px]:grid-cols-2">
+                    <OriginalCard inquiry={inquiry}/>
+                    <ApprovalCard inquiry={inquiry}/>
+                </div>
+            )}
+        </>
+    );
+}

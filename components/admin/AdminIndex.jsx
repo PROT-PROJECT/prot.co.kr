@@ -56,7 +56,7 @@ export const fetchAllAdminPages = async (url, config) => {
     return items;
 };
 
-function AdminFilterSelect({filter, value, onChange}) {
+export function AdminFilterSelect({filter, value, onChange}) {
     const optionsQuery = useQuery({
         queryKey: [filter.optionsUrl, 'options'],
         queryFn: async () => {

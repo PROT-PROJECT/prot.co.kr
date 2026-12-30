@@ -20,7 +20,7 @@ export default function Page() {
     const [title, body, startsOn, endsOn, isAll, centerIds] = useWatch({control, name: ['title', 'body', 'starts_on', 'ends_on', 'isAll', 'center_ids']});
     const [isConfirming, setIsConfirming] = useState(false);
     const {data: centers} = useQuery({
-        queryKey: ['/api/admin/centers', 'options'],
+        queryKey: ['/api/admin/centers', 'all'],
         queryFn: () => fetchAllAdminPages('/api/admin/centers'),
     });
     const targetIds = isAll === 'all' ? [] : [centerIds].flat().filter(Boolean).map(Number);

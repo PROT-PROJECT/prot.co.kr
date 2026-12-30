@@ -6,7 +6,7 @@ import {findAdminMenuItem} from "@/components/admin/adminRoles";
 import {isPathUnder} from "@/lib/util/utils";
 
 // 제목 줄을 화면이 직접 그리는 곳. 나머지 목록 화면은 메뉴 이름을 제목으로 보여준다
-const selfTitledPaths = ['/admin/dashboard'];
+const selfTitledPaths = ['/admin/dashboard', '/admin/inquiries', '/admin/access-requests'];
 
 export default function AdminPageTitle() {
     const pathname = usePathname();

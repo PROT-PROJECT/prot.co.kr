@@ -7,7 +7,7 @@ import {useQuery} from "@tanstack/react-query";
 import Img from "@/components/Img";
 import Skeleton from "@/components/app/Skeleton";
 import AdminNavIcon from "@/components/admin/AdminNavIcon";
-import {getAdminMainMenu, getAdminMenuGroups} from "@/components/admin/adminRoles";
+import {getAdminMainMenu, getAdminMenuGroups, isAdminMenuItemOf} from "@/components/admin/adminRoles";
 import {borderColorClassName, captionClassName, primaryTextClassName, secondaryTextClassName, surfaceClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
 import useAdminMe from "@/hooks/useAdminMe";
 import useAuth from "@/hooks/useAuth";
@@ -97,7 +97,7 @@ export default function AdminSideNav() {
             <nav aria-label="관리자 메뉴" className="mt-[82px] flex min-h-0 flex-1 flex-col gap-[4px] overflow-y-auto px-[16px] pb-[16px]">
                 {admin === undefined && !isAdminError && Array.from({length: 6}, (_, index) => <Skeleton key={index} className="h-[40px] flex-none rounded-[12px]"/>)}
                 {admin !== undefined && getAdminMainMenu(admin.role).map(item => {
-                    const isSelected = isPathUnder(pathname, item.href);
+                    const isSelected = isAdminMenuItemOf(item, pathname);
                     return (
                         <Link
                             key={item.href}
