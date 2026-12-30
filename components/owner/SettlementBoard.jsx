@@ -31,12 +31,18 @@ import {
 
 export const employmentTypeLabels = {EMPLOYEE: '근로계약', FREELANCE: '위탁계약'};
 
+const typeLabels = {NO_SHOW: '노쇼', LATE_CANCEL: '기한 후 취소'};
+
 const lessonStatus = lesson => {
-    if (lesson.state === 'HELD') return ['보류', true];
+    const typeLabel = typeLabels[lesson.type];
+    const withType = label => (typeLabel ? `${typeLabel} · ${label}` : label);
+
+    if (lesson.state === 'HELD') return [withType('보류'), true];
     if (lesson.state === 'PENDING') return ['확인 대기', false];
     if (lesson.state === 'DISPUTED') return ['회원 이의', true];
+    if (lesson.state === 'CONFIRMED') return [withType('확정'), false];
     if (lesson.type === 'NO_SHOW') return ['노쇼 차감', true];
-    return [lesson.type === 'LATE_CANCEL' ? '기한 후 취소' : '수업 확인', false];
+    return [typeLabel ?? '수업 확인', false];
 };
 
 const monthCount = 12;
@@ -135,12 +141,14 @@ export default function SettlementBoard() {
 
     const lessons = data === undefined ? [] : data.trainers.flatMap(trainer => trainer.lessons.map(lesson => ({...lesson, trainer_name: trainer.name})));
     const heldLessons = lessons.filter(lesson => heldStates.includes(lesson.state));
-    const rows = data?.trainers.map(trainer => {
-        const issueCount = trainer.lessons.filter(lesson => lesson.state === 'DISPUTED' || lesson.state === 'HELD').length;
-        const isPending = issueCount === 0 && trainer.lessons.some(lesson => lesson.state === 'PENDING');
-        return {trainer, issueCount, isPending};
-    }) ?? [];
-    const issueCount = rows.reduce((sum, row) => sum + row.issueCount, 0);
+    // 회원 이의, 대표가 보류한 수업, 회원 확인 대기를 따로 센다
+    const countState = (list, state) => list.filter(lesson => lesson.state === state).length;
+    const rows = data?.trainers.map(trainer => ({
+        trainer,
+        disputedCount: countState(trainer.lessons, 'DISPUTED'),
+        holdCount: countState(trainer.lessons, 'HELD'),
+        pendingCount: countState(trainer.lessons, 'PENDING'),
+    })) ?? [];
     const summary = data === undefined ? null : {
         trainerCount: data.trainers.length,
         readyCount,
@@ -154,7 +162,7 @@ export default function SettlementBoard() {
     const cards = summary === null ? [] : [
         ['세전 정산액', summary.totalAmount, `${center?.name ? `${center.name} / ` : ''}트레이너 ${summary.trainerCount}명`],
         ['공제액', 0, '고정 공제 0건'],
-        ['보류액', summary.heldAmount, `미해결 이의 ${issueCount}건 / 미확인 ${rows.filter(row => row.isPending).length}명`],
+        ['보류액', summary.heldAmount, `미해결 이의 ${countState(lessons, 'DISPUTED')}건 / 확인 대기 ${countState(lessons, 'PENDING')}건${summary.heldCount > 0 ? ` / 보류 ${summary.heldCount}건` : ''}`],
         isClosed ? ['확정 지급액', summary.confirmedAmount, '지급 완료 -명 / 미지급 -명'] : ['예상 지급액', summary.readyAmount + summary.confirmedAmount, '보류액과 공제액 제외'],
     ];
 
@@ -176,7 +184,7 @@ export default function SettlementBoard() {
                     </h1>
                     {data !== undefined && (
                         <p className={`mt-[4px] pl-[10px] break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>
-                            {isClosed ? '실제로 지급한 뒤 지급일과 금액을 기록하세요.' : '미확인 인원도 마감에 포함하며, 해결되지 않은 이의 금액만 보류합니다.'}
+                            {isClosed ? '마감한 금액입니다. 지급 기록 기능은 준비 중이에요.' : '회원 확인 대기·이의·보류 수업은 이번 마감에서 제외합니다.'}
                         </p>
                     )}
                 </div>
@@ -240,18 +248,24 @@ export default function SettlementBoard() {
                                 <div role="row" className={`${sheetColumnsClassName} ${headerRowClassName}`}>
                                     {['트레이너', '수업', '사전 확인', '세전 정산액', '공제액', '보류액', isClosed ? '확정 지급액' : '예상 지급액', isClosed ? '지급 상태' : '마감 범위', '상세'].map(label => <span key={label} role="columnheader" className={tableHeaderLabelClassName}>{label}</span>)}
                                 </div>
-                                {rows.map(({trainer, issueCount: trainerIssueCount, isPending}) => {
+                                {rows.map(({trainer, disputedCount, holdCount, pendingCount}) => {
                                     const payable = trainer.ready_amount + trainer.confirmed_amount;
                                     const isHeld = trainer.held_count > 0;
                                     return (
                                         <div key={trainer.trainer_id} role="row" className={`${sheetColumnsClassName} h-[68px] border-b ${bodySmallClassName} ${primaryTextClassName} ${borderColorClassName}`}>
-                                            <span role="cell" className="truncate font-bold">{trainer.name}</span>
+                                            <span role="cell" className="flex min-w-0 flex-col items-center">
+                                                <span className="max-w-full truncate font-bold">{trainer.name}</span>
+                                                {trainer.pay_rate === null && <Link href="/owner/settings/settlement" className={`${captionClassName} ${brandTextClassName}`}>지급률 미설정 (100%)</Link>}
+                                            </span>
                                             <span role="cell">{trainer.ready_count + trainer.confirmed_count + trainer.held_count}회</span>
-                                            <span role="cell">{trainerIssueCount > 0 ? `이의 ${trainerIssueCount}건` : isPending ? '미확인' : '확인'}</span>
+                                            <span role="cell">{disputedCount > 0 ? `이의 ${disputedCount}건` : holdCount > 0 ? `보류 ${holdCount}건` : pendingCount > 0 ? `확인 대기 ${pendingCount}건` : '확인'}</span>
                                             <span role="cell">{won(payable + trainer.held_amount)}</span>
                                             <span role="cell">{won(0)}</span>
                                             <span role="cell">{won(trainer.held_amount)}</span>
-                                            <span role="cell" className="font-bold">{won(isClosed ? trainer.confirmed_amount : payable)}</span>
+                                            <span role="cell" className="flex flex-col items-center">
+                                                <span className="font-bold">{won(isClosed ? trainer.confirmed_amount : payable)}</span>
+                                                {isClosed && trainer.ready_amount > 0 && <span className={`${captionClassName} ${brandTextClassName}`}>추가 확정 {won(trainer.ready_amount)}</span>}
+                                            </span>
                                             <span role="cell">
                                                 {isClosed
                                                     ? <span className={`${badgeClassName} ${greyFillClassName}`}>-</span>
@@ -259,7 +273,7 @@ export default function SettlementBoard() {
                                             </span>
                                             <span role="cell">
                                                 {isClosed ? <button type="button" disabled className={rowButtonClassName}>지급 기록</button>
-                                                    : isHeld ? <button type="button" onClick={() => setTab('held')} className={rowButtonClassName}>{trainerIssueCount > 0 ? '이의 내역' : '보류 내역'}</button>
+                                                    : isHeld ? <button type="button" onClick={() => setTab('held')} className={rowButtonClassName}>{disputedCount > 0 ? '이의 내역' : '보류 내역'}</button>
                                                     : <button type="button" disabled className={rowButtonClassName}>공제 내역</button>}
                                             </span>
                                         </div>
@@ -298,7 +312,7 @@ export default function SettlementBoard() {
                                 })}
                             </div>
                             {lessons.length === 0 && <EmptyNotice className="mt-[16px]">{monthLabel}에 정산할 수업이 없어요</EmptyNotice>}
-                            <TableFooter text={`최근 처리한 수업 ${lessons.length}건입니다. 회차를 복구한 수업은 수업료 합계에서 제외됩니다.`} label="보류 내역 보기" onClick={() => setTab('held')}/>
+                            <TableFooter text={`최근 처리한 수업 ${lessons.length}건입니다. ${isClosed ? '마감 뒤에 회차를 복구해도 확정한 금액은 바뀌지 않습니다.' : '회차를 복구한 수업은 수업료 합계에서 제외됩니다.'}`} label="보류 내역 보기" onClick={() => setTab('held')}/>
                         </section>
                     )}
 
@@ -331,7 +345,9 @@ export default function SettlementBoard() {
                                 <p className={`break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>이 수업만 보류하고 나머지 금액은 마감할 수 있습니다.</p>
                                 <div className="flex gap-[8px]">
                                     {lessonAction(lesson)}
-                                    <button type="button" onClick={() => setTab('ledger')} className={headerRedButtonClassName}>수업 기록 확인</button>
+                                    {lesson.state === 'DISPUTED'
+                                        ? <Link href="/owner" className={headerRedButtonClassName}>이의 처리하기</Link>
+                                        : <button type="button" onClick={() => setTab('ledger')} className={headerRedButtonClassName}>수업 원장 보기</button>}
                                 </div>
                             </div>
                         </article>
