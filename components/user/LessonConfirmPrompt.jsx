@@ -7,7 +7,8 @@ import CenterModal from "@/components/app/CenterModal";
 import {dialogPanelClassName, dialogTitleClassName, modalButtonClassName, modalPrimaryButtonClassName, stateModalButtonRowClassName} from "@/components/app/DoneModalParts";
 import useLessonConfirmationsQuery from "@/hooks/useLessonConfirmationsQuery";
 import lessonsApi from "@/lib/api/lessonsApi";
-import {formatMonthDayWeekday} from "@/lib/util/utils";
+import {showConfirm} from "@/lib/util/dialog";
+import {formatMonthDay, formatMonthDayWeekday} from "@/lib/util/utils";
 
 // 홈에서 띄우는 수업 확인 (Figma 수업일지 / 수강 여부 확인). 닫으면 다음에 홈에 올 때 다시 묻는다
 
@@ -31,6 +32,17 @@ export default function LessonConfirmPrompt() {
         onError: () => queryClient.invalidateQueries({queryKey: ['lesson-confirmations']}),
     });
 
+    // Figma '미수강 / 확인 요청' (1876:55740). 되돌릴 수 없어 한 번 더 묻는다
+    const dispute = async () => {
+        const isConfirmed = await showConfirm({
+            title: '수업을 받지 않으셨나요?',
+            description: `${formatMonthDay(lesson.scheduled_started_at)} ${lesson.trainer.name} 트레이너의 수업을\n센터에서 다시 확인하도록 요청합니다.`,
+            cancelLabel: '돌아가기',
+            confirmLabel: '확인 요청',
+        });
+        if (isConfirmed) confirmMutation.mutate(false);
+    };
+
     const closeDone = () => {
         // 다시 받기 전에 답한 수업이 잠깐 다시 뜨지 않게 캐시에서 먼저 뺀다
         queryClient.setQueryData(['lesson-confirmations'], list => list?.filter(item => item.id !== lesson.id));
@@ -51,7 +63,7 @@ export default function LessonConfirmPrompt() {
                         <p className={descriptionClassName}>수업일지가 도착한 뒤 기한 안에 응답이 없으면 자동으로 완료되고 PT 1회가 차감돼요.</p>
                     </div>
                     <div className={stateModalButtonRowClassName}>
-                        <button type="button" onClick={() => confirmMutation.mutate(false)} disabled={confirmMutation.isPending} className={secondaryButtonClassName}>받지 않았어요</button>
+                        <button type="button" onClick={dispute} disabled={confirmMutation.isPending} className={secondaryButtonClassName}>받지 않았어요</button>
                         <button type="button" onClick={() => confirmMutation.mutate(true)} disabled={confirmMutation.isPending} className={primaryButtonClassName}>수업을 받았어요</button>
                     </div>
                 </>
