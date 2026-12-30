@@ -1,6 +1,5 @@
 'use client';
 
-import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
 import {LessonStatus} from "@/enums/statuses";
 import {useState} from "react";
 import {useRouter} from "next/navigation";
@@ -46,13 +45,12 @@ function EndTimeNotice({scheduledEndedAt}) {
 // lesson: 수업 상세 API 의 수업 (진행 중), measuredAt: 수업 상세를 받은 시각(밀리초, 수업 시간을 센다)
 // onBeforeEnd: 수업종료 모달을 열 때와 종료하기 전에 할 일 (수업 메모 저장). 끝날 때 풀리는 Promise 를 돌려준다
 // onTogglePause: 일시정지, 계속하기를 누를 때, isPauseDisabled: 일시정지 요청이나 세트 완료 요청 중
-export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onTogglePause, isPauseDisabled}) {
+// openDialog: 창은 LessonProgress 가 그린다 (이 띠가 내려가도 남는다)
+export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onTogglePause, isPauseDisabled, openDialog}) {
     const isPaused = lesson.paused_at !== null;
     const [isOpen, setIsOpen] = useState(false);
     const router = useRouter();
     const queryClient = useQueryClient();
-
-    const {openDialog, dialogProps} = useTrainerDialog();
 
     // Figma 11 수업 종료 / 완료(1836:36940). 닫으면 일지는 나중에 쓰는 것으로 보고 홈으로 간다 (끝난 수업의 진행 화면에 남기지 않는다)
     const openDoneDialog = () => {
@@ -92,6 +90,8 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
     ]);
 
     const endMutation = useMutation({
+        // 오프라인에서도 바로 실패시켜 '종료 여부를 확인해 주세요' 창을 띄운다
+        networkMode: 'always',
         mutationFn: async () => {
             await onBeforeEnd();
             return trainerLessonsApi.end(lesson.id, {}, {skipErrorPage: true});
@@ -170,7 +170,6 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
                 <span className={`wrap-anywhere ${primaryTextClassName}`}>{lesson.center_user.name}</span> 회원의 {lesson.round}회차 PT가<br/>
                 <EndTimeNotice scheduledEndedAt={lesson.scheduled_ended_at}/>
             </LessonConfirmModal>
-            <TrainerDialog {...dialogProps}/>
         </>
     );
 }
