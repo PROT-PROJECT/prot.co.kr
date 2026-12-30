@@ -1,6 +1,7 @@
 'use client';
 
-import {useId, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
+import {showAlert} from "@/lib/util/dialog";
 import CenterModal from "@/components/app/CenterModal";
 import {primaryButtonClassName} from "@/components/app/commonClassNames";
 
@@ -12,9 +13,19 @@ const buttonClassName = 'h-[48px] w-full flex-none text-[length:var(--prot-label
 export function useTrainerDialog() {
     const [dialog, setDialog] = useState(null);
     const [isOpen, setIsOpen] = useState(false);
+    const isMountedRef = useRef(true);
+
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+        };
+    }, []);
 
     return {
         openDialog: (nextDialog) => {
+            // 화면을 떠난 뒤 온 응답은 창을 그릴 곳이 없어 공용 알림으로 알린다
+            if (!isMountedRef.current) return showAlert({title: nextDialog.title, description: nextDialog.description});
             setDialog(nextDialog);
             setIsOpen(true);
         },
