@@ -24,6 +24,7 @@ const actionLabels = {
     [ConsultationStatus.PENDING]: {label: '확인', className: answerableLabelColorClassName},
     [ConsultationStatus.ACCEPTED]: {label: '완료', className: answerableLabelColorClassName},
     [ConsultationStatus.REJECTED]: {label: FormatConsultationStatus[ConsultationStatus.REJECTED], className: `border-transparent ${badgeTones.inactive.className}`},
+    [ConsultationStatus.CANCELED]: {label: FormatConsultationStatus[ConsultationStatus.CANCELED], className: `border-transparent ${badgeTones.inactive.className}`},
 };
 
 // 받기 전 스켈레톤 행 수 (한 페이지 10개)

@@ -17,6 +17,7 @@ const statusBadgeTones = {
     [ConsultationStatus.PENDING]: badgeTones.warning,
     [ConsultationStatus.ACCEPTED]: badgeTones.success,
     [ConsultationStatus.REJECTED]: badgeTones.inactive,
+    [ConsultationStatus.CANCELED]: badgeTones.inactive,
 };
 
 const statusOptions = toSelectOptions(Object.values(ConsultationStatus), FormatConsultationStatus);
