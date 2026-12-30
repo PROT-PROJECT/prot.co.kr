@@ -1,13 +1,17 @@
 'use client';
 
 import {useRouter} from "next/navigation";
-import {useState} from "react";
+import {useId, useState} from "react";
 import {redirect} from "next/navigation";
 import ThemeImg from "@/components/ThemeImg";
 import ContactRequiredModal from "@/components/user/ContactRequiredModal";
 import useAuth from "@/hooks/useAuth";
 import {showConfirm} from "@/lib/util/dialog";
 import CenterAgreementModal from "@/components/app/CenterAgreementModal";
+import CenterModal from "@/components/app/CenterModal";
+import {secondaryButtonClassName} from "@/components/app/commonClassNames";
+import {DoneCheckBadge, InitialInfoCard, modalButtonClassName, modalPrimaryButtonClassName, StateModalHeading, stateModalButtonRowClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
+import {getNameInitial} from "@/lib/util/utils";
 import CenterDetailSheet from "@/components/app/CenterDetailSheet";
 import Skeleton from "@/components/app/Skeleton";
 import useExitFlow from "@/hooks/useExitFlow";
@@ -107,13 +111,15 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
     const exitFlow = useExitFlow(flowPath);
     const router = useRouter();
     // 가입 흐름(홈으로 가는 선택)은 Figma '등록 완료'(1:5752) 창을 띄운 뒤 넘어간다
-    const finishSelect = async () => {
+    const [isJoined, setIsJoined] = useState(false);
+    // [센터 정보] 는 흐름을 벗어나지 않고 상세 시트를 보여 준다. 닫으면 완료 창으로 돌아온다
+    const [isJoinedInfoOpen, setIsJoinedInfoOpen] = useState(false);
+    const finishSelect = () => {
         if (selectHref !== '/home') return exitFlow(selectHref);
         setIsAgreementOpen(false);
-        const {name, address} = centerQuery.data;
-        const isHome = await showConfirm({title: '센터 등록을 마쳤어요', description: ['이제 홈에서 운동을 시작할 수 있어요.', '', name, address].filter(line => line != null).join('\n'), cancelLabel: '센터 정보', confirmLabel: '홈으로'});
-        exitFlow(isHome === false ? `/mypage/center/map?center_id=${centerId}` : selectHref);
+        setIsJoined(true);
     };
+    const joinedTitleId = useId();
     const selectMutation = useSelectCenterMutation(finishSelect, {skipAlertMessages: [unusableCenterMessage]});
 
     if (!centerId) redirect(fallbackHref);
@@ -163,6 +169,16 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
                     askAgreement();
                 }}
             />
+            <CenterModal isOpen={isJoined && !isJoinedInfoOpen} onClose={() => exitFlow(selectHref)} labelledBy={joinedTitleId} dimClassName="bg-[rgba(0,0,0,0.45)]" panelClassName={stateModalPanelClassName}>
+                <DoneCheckBadge/>
+                <StateModalHeading titleId={joinedTitleId} title="센터 등록을 마쳤어요">이제 홈에서 운동을 시작할 수 있어요.</StateModalHeading>
+                <InitialInfoCard initial={getNameInitial(center.name)} title={center.name} description={center.address}/>
+                <div className={stateModalButtonRowClassName}>
+                    <button type="button" onClick={() => setIsJoinedInfoOpen(true)} className={`${modalButtonClassName} ${secondaryButtonClassName}`}>센터 정보</button>
+                    <button type="button" onClick={() => exitFlow(selectHref)} className={`${modalButtonClassName} ${modalPrimaryButtonClassName}`}>홈으로</button>
+                </div>
+            </CenterModal>
+            <CenterDetailSheet isOpen={isJoinedInfoOpen} onClose={() => setIsJoinedInfoOpen(false)} centerId={center.id}/>
             <CenterAgreementModal
                 isOpen={isAgreementOpen}
                 onClose={closeAgreementUnlessSelecting}
