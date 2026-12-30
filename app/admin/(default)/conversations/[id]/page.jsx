@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {useParams, useRouter} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import Img from "@/components/Img";
@@ -69,14 +69,13 @@ function useHandleReports(conversation, onHandled) {
     const queryClient = useQueryClient();
     const mutation = useMutation({
         mutationFn: () => axiosInstance.patch(`${url}/${conversation.id}/reports/handle`, {last_report_id: conversation.reports[0].id}),
-        onSuccess: () => {
-            onHandled?.();
-            return Promise.all([
-                queryClient.invalidateQueries({queryKey: [url]}),
-                queryClient.invalidateQueries({queryKey: [requestsUrl]}),
-                queryClient.invalidateQueries({queryKey: [adminMenuCountQueryKey]}),
-            ]);
-        },
+        onSuccess: () => onHandled?.(),
+        // 실패해도 다시 받는다. 승인이 끝났거나 다른 관리자가 먼저 처리했을 수 있다
+        onSettled: () => Promise.all([
+            queryClient.invalidateQueries({queryKey: [url]}),
+            queryClient.invalidateQueries({queryKey: [requestsUrl]}),
+            queryClient.invalidateQueries({queryKey: [adminMenuCountQueryKey]}),
+        ]),
     });
     const handle = async () => {
         const isConfirmed = await showConfirm({title: '이 대화의 신고를 처리 완료로 바꿀까요?', description: '대화를 확인하고 필요한 조치를 마친 뒤 눌러주세요. 처리하면 원문을 다시 열람할 수 없어요. 이용 정지와 탈퇴 처리는 회원, 트레이너 메뉴에서 할 수 있어요.', confirmLabel: '처리 완료'});
@@ -86,7 +85,7 @@ function useHandleReports(conversation, onHandled) {
 }
 
 // 구간을 정해 승인을 요청한다. 승인받았으면 사유를 적고 원문을 연다
-function RequestCard({conversation, approved, onOpen}) {
+function RequestCard({conversation, approved, isUnknown, onOpen}) {
     const router = useRouter();
     const queryClient = useQueryClient();
     const [from, setFrom] = useState('');
@@ -116,6 +115,12 @@ function RequestCard({conversation, approved, onOpen}) {
             onOpen(response.data.data);
             return queryClient.invalidateQueries({queryKey: ['/api/admin/access-logs']});
         },
+        onError: () => Promise.all([
+            queryClient.invalidateQueries({queryKey: [url]}),
+            queryClient.invalidateQueries({queryKey: [requestsUrl]}),
+        ]),
+        // 원문은 화면을 닫으면 남기지 않는다
+        gcTime: 0,
     });
 
     const canRequest = canView && from !== '' && to !== '' && reason.trim() !== '' && until !== '' && !requestMutation.isPending;
@@ -137,6 +142,7 @@ function RequestCard({conversation, approved, onOpen}) {
             <input id="report-until" type="datetime-local" value={until} disabled={!canView} onChange={event => setUntil(event.target.value)} className={`mt-[8px] ${caseInputClassName}`}/>
             <AdminNote className="mt-[24px] py-[23px]!">{approved ? '승인된 요청이 있어요. 열람 사유를 적고 원문을 여세요. 열람할 때마다 기록돼요.' : '열람 목적과 구간이 기록되며, 승인되지 않은 대화는 가려져요.'}</AdminNote>
             {blockedHint && <p className={hintClassName}>{blockedHint}</p>}
+            {isUnknown && <p className={hintClassName}>열람 신청 내역을 불러오지 못했어요. 새로고침해 주세요.</p>}
             {/* 승인받은 요청이 있으면 주 버튼이 원문 열람이 되고 '승인 요청'(다른 구간)이 옆으로 간다 */}
             <div className="mt-auto flex gap-[10px] pt-[24px]">
                 {approved
@@ -160,7 +166,10 @@ function AssigneeField({conversation}) {
     const [assigneeId, setAssigneeId] = useState(currentId);
     const assignMutation = useMutation({
         mutationFn: () => axiosInstance.patch(`${url}/${conversation.id}/assignee`, {admin_id: Number(assigneeId)}),
-        onSuccess: () => queryClient.invalidateQueries({queryKey: [url]}),
+        onSuccess: () => Promise.all([
+            queryClient.invalidateQueries({queryKey: [url]}),
+            queryClient.invalidateQueries({queryKey: [requestsUrl]}),
+        ]),
     });
 
     if (!canAssign) return <AdminInfoRow label="담당자">{conversation.assigned_admin === null ? '배정 전' : formatAdminName(conversation.assigned_admin)}</AdminInfoRow>;
@@ -176,7 +185,7 @@ function AssigneeField({conversation}) {
     );
 }
 
-function HistoryCard({conversation, latest}) {
+function HistoryCard({conversation, latest, isUnknown}) {
     const router = useRouter();
     const {handle, isPending} = useHandleReports(conversation);
     const due = getFirstCheckDue(conversation.reports);
@@ -186,7 +195,7 @@ function HistoryCard({conversation, latest}) {
     return (
         <AdminCard title="승인 요청 내역" description="승인 전에는 대화 원문을 열 수 없어요." className="flex flex-col pb-[33px]!">
             <span className={`mt-[46px] w-fit rounded-[8px] bg-[var(--prot-color-surface-brand-subtle)] px-[9px] py-[5px] font-bold text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:bg-[var(--prot-dark-brand-tint)] ${accentTextClassName}`}>
-                {latest ? stateLabels[latest.state] : '미요청'}
+                {latest ? stateLabels[latest.state] : (isUnknown ? '-' : '미요청')}
             </span>
             <div className="mt-[22px] [&>div]:min-h-[61px]">
                 <AdminInfoRow label="요청 범위">{latest ? getRangeLabel(latest) ?? latest.scope : '-'}</AdminInfoRow>
@@ -223,24 +232,31 @@ function HistoryCard({conversation, latest}) {
     );
 }
 
-function MessagesCard({opened, approved, onClose}) {
-    const range = approved ? getRangeLabel(approved) : null;
-    // 시안처럼 이름 대신 신고한 쪽인지만 보여준다
-    const reporterTypes = new Set(opened.reports.map(report => report.reporter_type));
+function MessagesCard({opened, approvals, closesAt, onClose}) {
+    // 서버는 유효한 승인 구간을 모두 합쳐 내려준다. 구간 없이 승인된 예전 신청이 있으면 대화 전체가 온다
+    const ranges = approvals.map(getRangeLabel);
+    const isPartial = ranges.length > 0 && ranges.every(Boolean);
+    const isMultiDay = new Set(opened.messages.map(message => formatDateTime(message.created_at, '.').slice(0, 10))).size > 1;
+    // 시안처럼 이름 대신 신고한 쪽인지만 보여준다. 양쪽이 다 신고했으면 역할을 보여준다
+    const reporterTypes = new Set(opened.reports.filter(report => report.handled_at === null).map(report => report.reporter_type));
+    const getSenderLabel = type => {
+        if (reporterTypes.size !== 1) return senderTitles[type];
+        return reporterTypes.has(type) ? '신고자' : '대화 상대';
+    };
 
     return (
-        <AdminCard title="대화 확인" description={range && <>{range}{approved.expires_at && <><span className="px-[10px]">/</span>열람 종료 {formatShortDateTime(approved.expires_at)}</>}</>} className="flex flex-col pb-[33px]!">
-            {range && <AdminNote className="mt-[53px]">이전 대화는 열람 범위 밖입니다.</AdminNote>}
+        <AdminCard title="대화 확인" description={isPartial && <>{ranges.join(', ')}{closesAt && <><span className="px-[10px]">/</span>열람 종료 {formatShortDateTime(closesAt)}</>}</>} className="flex flex-col pb-[33px]!">
+            {isPartial && <AdminNote className="mt-[53px]">이전 대화는 열람 범위 밖입니다.</AdminNote>}
             <ol className="mt-[46px] flex max-h-[420px] flex-col gap-[60px] overflow-y-auto">
                 {opened.messages.map(message => (
                     <li key={message.id} className={`min-w-0 ${primaryTextClassName}`}>
-                        <p className={`${bodySmallClassName} ${secondaryTextClassName}`}>{formatDateTime(message.created_at, '.').slice(11)}<span className="pl-[10px]">{reporterTypes.has(message.sender_type) ? '신고자' : '대화 상대'}</span></p>
+                        <p className={`${bodySmallClassName} ${secondaryTextClassName}`}>{formatDateTime(message.created_at, '.').slice(isMultiDay ? 5 : 11)}<span className="pl-[10px]">{getSenderLabel(message.sender_type)}</span></p>
                         <div className="mt-[16px] text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)]"><MessageContent message={message}/></div>
                     </li>
                 ))}
             </ol>
             {opened.messages.length === 0 && <p className={hintClassName}>승인한 구간에 메시지가 없어요.</p>}
-            {range && <AdminNote className="mt-[60px]">이후 대화는 열람 범위 밖입니다.</AdminNote>}
+            {isPartial && <AdminNote className="mt-[60px]">이후 대화는 열람 범위 밖입니다.</AdminNote>}
             <div className="mt-auto pt-[24px]">
                 <button type="button" onClick={onClose} className={`w-full ${caseCancelButtonClassName} h-[40px]!`}>열람 종료</button>
             </div>
@@ -282,9 +298,26 @@ export default function Page() {
     const conversation = itemQuery.data;
     // 최신 신청이 앞이다
     const requests = requestsQuery.data?.filter(request => request.target_id === Number(id)) ?? [];
-    const approved = requests.find(request => request.state === 'APPROVED' && request.admin.id === me.id);
-    const isOpened = opened !== null && conversation?.can_view_original === 1;
+    const approvals = requests.filter(request => request.state === 'APPROVED' && request.admin.id === me.id);
+    const approved = approvals[0];
+    const isUnknown = requestsQuery.data === undefined && requestsQuery.isError;
+    // 승인 중 가장 먼저 끝나는 시각에 원문을 닫는다. 남은 승인이 있으면 다시 열면 된다
+    const closesAt = approvals.map(request => request.expires_at).filter(Boolean).sort()[0] ?? null;
+    const isOpened = opened !== null && conversation?.can_view_original === 1 && approved !== undefined;
     const number = caseNumber('CONVERSATION', id);
+    const queryClient = useQueryClient();
+
+    useEffect(() => {
+        if (opened === null || closesAt === null) return undefined;
+        // 브라우저 시계가 빨라 이미 지난 시각이면 서버가 승인으로 주는 쪽을 믿는다
+        const delay = new Date(`${closesAt.replace(' ', 'T')}+09:00`).getTime() - Date.now();
+        if (delay <= 0) return undefined;
+        const timer = setTimeout(() => {
+            setOpened(null);
+            queryClient.invalidateQueries({queryKey: [requestsUrl]});
+        }, Math.min(delay, 2 ** 31 - 1));
+        return () => clearTimeout(timer);
+    }, [opened, closesAt, queryClient]);
 
     return (
         <>
@@ -297,13 +330,13 @@ export default function Page() {
                 <div className="mt-[45px] grid min-h-[698px] items-stretch gap-[23px] min-[1200px]:grid-cols-2">
                     {isOpened ? (
                         <>
-                            <MessagesCard opened={opened} approved={approved} onClose={() => setOpened(null)}/>
+                            <MessagesCard opened={opened} approvals={approvals} closesAt={closesAt} onClose={() => setOpened(null)}/>
                             <ResultCard opened={opened} onClose={() => setOpened(null)}/>
                         </>
                     ) : (
                         <>
-                            <RequestCard conversation={conversation} approved={approved} onOpen={setOpened}/>
-                            <HistoryCard conversation={conversation} latest={requests[0]}/>
+                            <RequestCard conversation={conversation} approved={approved} isUnknown={isUnknown} onOpen={setOpened}/>
+                            <HistoryCard conversation={conversation} latest={requests[0]} isUnknown={requestsQuery.data === undefined}/>
                         </>
                     )}
                 </div>
