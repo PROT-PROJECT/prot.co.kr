@@ -5,10 +5,12 @@ import {useController, useForm} from "react-hook-form";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
 import CenterModal from "@/components/app/CenterModal";
+import PtPeriodChoice from "@/components/app/PtPeriodChoice";
 import trainerPtProductsApi from "@/lib/api/trainer/trainerPtProductsApi";
 import {extractNumber, formatNumber, limitString} from "@/lib/util/utils";
 import {PT_PRODUCT_COUNT_MAX_LENGTH, PT_PRODUCT_TEXT_MAX_LENGTH} from "@/lib/util/constants";
 import {labelClassName} from "@/components/app/commonClassNames";
+import {isMonthlyProduct, PT_VALID_DAYS_MAX} from "@/lib/util/ptPeriod";
 
 // 개별 PT 등록, 수정 가운데 모달. Figma 상품등록(1:15072, 다크 31:31464), 상품수정(1:15020, 다크 31:31510) 350x512.055 기준
 // 두 모달은 제목과 아래 버튼(상품 등록 / 삭제, 변경사항 저장)만 다르다
@@ -29,10 +31,12 @@ const emptyValues = {
     minutes: '',
     price: '',
     validMonths: '',
+    hasPeriod: true,
+    validDays: '',
 };
 
 // 판매 가격은 비워도 누를 수 있고, 누르면 입력해 달라는 창을 띄운다 (Figma 1838:16935)
-const requiredFieldNames = ['name', 'lessonCount', 'minutes', 'validMonths'];
+const requiredFieldNames = ['name', 'lessonCount', 'minutes'];
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 
@@ -89,9 +93,12 @@ function NumberInput({control, name, id, className, maxLength = PT_PRODUCT_COUNT
 export default function ProductFormModal({isOpen, onClose, product, openDialog, onSaved}) {
     const isEdit = product !== null;
     const queryClient = useQueryClient();
-    const {register, control, reset, watch, handleSubmit} = useForm({defaultValues: emptyValues});
+    const {register, control, reset, watch, setValue, handleSubmit} = useForm({defaultValues: emptyValues});
     const values = watch();
-    const canSubmit = requiredFieldNames.every(fieldName => values[fieldName].trim() !== '');
+    // 일수 상품이 생기기 전에 만든 개월 상품은 개월 그대로 고친다. 새 상품은 일수 또는 기간 없음이다
+    const isMonthly = isEdit && isMonthlyProduct(product);
+    const hasPeriodInput = isMonthly ? values.validMonths !== '' : !values.hasPeriod || (Number(values.validDays) >= 1 && Number(values.validDays) <= PT_VALID_DAYS_MAX);
+    const canSubmit = requiredFieldNames.every(fieldName => values[fieldName].trim() !== '') && hasPeriodInput;
     const titleId = useId();
     const fieldIdPrefix = useId();
     const getFieldId = (fieldName) => `${fieldIdPrefix}-${fieldName}`;
@@ -111,6 +118,8 @@ export default function ProductFormModal({isOpen, onClose, product, openDialog, 
             minutes: String(product.lesson_minutes),
             price: String(product.price),
             validMonths: String(product.valid_months),
+            hasPeriod: product.valid_days !== 0,
+            validDays: product.valid_days ? String(product.valid_days) : '',
         });
     }, [isOpen, isEdit, product, reset]);
 
@@ -150,7 +159,7 @@ export default function ProductFormModal({isOpen, onClose, product, openDialog, 
         lesson_count: formValues.lessonCount,
         lesson_minutes: formValues.minutes,
         price: formValues.price,
-        valid_months: formValues.validMonths,
+        ...(isMonthly ? {valid_months: formValues.validMonths} : {valid_days: formValues.hasPeriod ? formValues.validDays : 0}),
     }) : openDialog({
         title: '판매 가격을 입력해 주세요',
         description: '상품을 등록하려면 판매 가격을\n0원보다 큰 금액으로 입력해 주세요.',
@@ -219,12 +228,26 @@ export default function ProductFormModal({isOpen, onClose, product, openDialog, 
                         <span className={`font-extrabold ${bodySmallClassName} text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]`}>{Number(values.price) > 0 && Number(values.lessonCount) > 0 ? `${formatNumber(Math.round(values.price / values.lessonCount))}원` : '-'}</span>
                     </div>
 
-                    <div>
-                        <label htmlFor={getFieldId('validMonths')} className={fieldLabelClassName}>유효 기간 (개월)</label>
-                        <div className={`mt-[7px] ${textInputBoxClassName}`}>
-                            <NumberInput control={control} name="validMonths" id={getFieldId('validMonths')} className={textInputClassName}/>
+                    {isMonthly ? (
+                        <div>
+                            <label htmlFor={getFieldId('validMonths')} className={fieldLabelClassName}>유효 기간 (개월)</label>
+                            <div className={`mt-[7px] ${textInputBoxClassName}`}>
+                                <NumberInput control={control} name="validMonths" id={getFieldId('validMonths')} className={textInputClassName}/>
+                            </div>
                         </div>
-                    </div>
+                    ) : (
+                        <div>
+                            <PtPeriodChoice hasPeriod={values.hasPeriod} onChange={hasPeriod => setValue('hasPeriod', hasPeriod)}/>
+                            {values.hasPeriod && (
+                                <>
+                                    <label htmlFor={getFieldId('validDays')} className={`mt-[10px] ${fieldLabelClassName}`}>유효 기간 (일, 시작일 포함, 최대 {PT_VALID_DAYS_MAX}일)</label>
+                                    <div className={`mt-[7px] ${textInputBoxClassName}`}>
+                                        <NumberInput control={control} name="validDays" id={getFieldId('validDays')} maxLength={String(PT_VALID_DAYS_MAX).length} className={textInputClassName}/>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    )}
                 </div>
 
                 {/* 아래 버튼 띠. 버튼은 띠 오른쪽 20.81px 에 붙는다 */}

@@ -22,6 +22,7 @@ import {CenterTrainerStatus} from "@/enums/statuses";
 import {FormatPaymentMethod, PaymentMethod} from "@/enums/types";
 import {PAYMENT_INSTALLMENT_MONTHS} from "@/lib/util/constants";
 import {extractNumber, formatWon, isDateText, isRejectedWith} from "@/lib/util/utils";
+import {PT_ENTRY_NOTICE} from "@/lib/util/ptPeriod";
 
 export const userFormModes = {
     add: 'add',
@@ -313,6 +314,7 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
                             className="h-[35.08px] gap-[9px] px-[9px]"
                         />
                     </div>
+                    {selectedPtProduct !== undefined && <p className={`break-keep ${captionClassName} ${secondaryTextClassName}`}>{PT_ENTRY_NOTICE}</p>}
                     {needsPartnerConsent && (
                         <label className={`flex items-start gap-[8px] ${captionClassName} ${primaryTextClassName}`}>
                             <input type="checkbox" checked={isPartnerConsented} onChange={event => setConsentedKey(event.target.checked ? consentKey : '')} className="mt-[2px]"/>
