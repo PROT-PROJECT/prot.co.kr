@@ -1,6 +1,6 @@
 'use client';
 
-import {useRef, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import ThemeImg from "@/components/ThemeImg";
 import useDismissOnOutside from "@/hooks/useDismissOnOutside";
 import {borderColorClassName, brandTextClassName, labelSmallClassName, primaryTextClassName, surfaceClassName} from "@/components/owner/ownerClassNames";
@@ -18,6 +18,20 @@ export default function OwnerSortLabel({options, value = '', onChange, shapeClas
     const buttonRef = useRef(null);
     useDismissOnOutside(isOpen, () => setIsOpen(false), wrapperRef, buttonRef);
 
+    // Esc 는 메뉴만 닫는다. 뒤의 옆 창도 document 에서 Esc 를 듣고 있어 그 앞에서 전파를 막는다. Tab 으로 벗어나도 닫는다
+    useEffect(() => {
+        if (!isOpen) return;
+        const wrapper = wrapperRef.current;
+        const closeByKey = event => {
+            if (event.key !== 'Escape' && event.key !== 'Tab') return;
+            if (event.key === 'Escape') event.stopPropagation();
+            buttonRef.current.focus();
+            setIsOpen(false);
+        };
+        wrapper.addEventListener('keydown', closeByKey);
+        return () => wrapper.removeEventListener('keydown', closeByKey);
+    }, [isOpen]);
+
     const boxClassName = `flex items-center justify-center font-semibold whitespace-nowrap ${shapeClassName} ${labelSmallClassName} ${primaryTextClassName} ${borderColorClassName} ${surfaceClassName}`;
     const icon = <ThemeImg className="size-[14px] flex-none" src="/images/owner-common/icon_sort.svg" darkSrc="/images/owner-common/icon_chevron_down_dark.svg" width={14} height={14} alt=""/>;
 
@@ -26,13 +40,14 @@ export default function OwnerSortLabel({options, value = '', onChange, shapeClas
     const selected = options.find(option => option.value === value) ?? options[0];
 
     const select = nextValue => {
+        buttonRef.current.focus();
         setIsOpen(false);
         onChange(nextValue);
     };
 
     return (
         <div ref={wrapperRef} className="relative flex-none">
-            <button ref={buttonRef} type="button" aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className={triggerClassName ?? `cursor-pointer ${boxClassName}`}>
+            <button ref={buttonRef} type="button" aria-haspopup="menu" aria-expanded={isOpen} onClick={() => { buttonRef.current.focus(); setIsOpen(!isOpen); }} className={triggerClassName ?? `cursor-pointer ${boxClassName}`}>
                 {!triggerClassName && icon}
                 {selected.text ?? selected.label}
                 {triggerClassName && <span aria-hidden="true">▾</span>}
