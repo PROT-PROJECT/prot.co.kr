@@ -1,6 +1,6 @@
 'use client';
 
-import {useMutation} from "@tanstack/react-query";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {useRouter} from "next/navigation";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
@@ -32,6 +32,7 @@ const skeletonRowCount = 2;
 export default function TrainerGymList() {
     const reloadTrainerCenterData = useReloadTrainerCenterData();
     const router = useRouter();
+    const queryClient = useQueryClient();
     const {openDialog, dialogProps} = useTrainerDialog();
     const {data: centerTrainers, isLoading, isError} = useTrainerCenterTrainersQuery();
 
@@ -40,14 +41,14 @@ export default function TrainerGymList() {
         mutationFn: (centerTrainerId) => trainerCentersApi.destroyCenterTrainer(centerTrainerId),
         onSuccess: async () => {
             await reloadTrainerCenterData();
-            // 해제 완료 창 (Figma 18 '근무 센터 / 연결 해제 완료')
+            // 해제 완료 창 (Figma 18 '근무 센터 / 연결 해제 완료'). 남은 센터가 없으면 고를 것이 없어 찾기로 보낸다
+            const findCenter = () => router.push('/trainer/mypage/gyms/add');
+            const isEmpty = queryClient.getQueryData(['trainer', 'center-trainers'])?.length === 0;
             openDialog({
                 title: '센터 연결을 해제했어요',
-                description: '다른 센터를 선택해 계속 이용할 수 있어요.',
-                confirmLabel: '센터 선택하기',
-                onConfirm: () => router.push('/trainer/home'),
-                cancelLabel: '센터 찾기',
-                onCancel: () => router.push('/trainer/mypage/gyms/add'),
+                ...(isEmpty
+                    ? {description: '근무 중인 센터가 없어요.', confirmLabel: '센터 찾기', onConfirm: findCenter, cancelLabel: '닫기'}
+                    : {description: '다른 센터를 선택해 계속 이용할 수 있어요.', confirmLabel: '센터 선택하기', onConfirm: () => router.push('/trainer/home'), cancelLabel: '센터 찾기', onCancel: findCenter}),
             });
         },
     });
