@@ -49,7 +49,7 @@ export default function SignInForm() {
     };
 
     const signInMutation = useMutation({
-        mutationFn: () => authApi.signIn({contact}),
+        mutationFn: () => authApi.signIn({contact}, {skipErrorPage: true}),
         onSuccess: (response) => {
             const signInData = response.data.data;
 
@@ -72,7 +72,7 @@ export default function SignInForm() {
         onSuccess: (response) => signIn(response.data.data.user, response.data.data.token),
     });
 
-    const verification = useContactVerification({contact, code, onResetCode: () => resetField('code'), submitMutation: signInMutation, autoAdvance: true});
+    const verification = useContactVerification({contact, code, submitDialog: 'verify', onResetCode: () => resetField('code'), submitMutation: signInMutation, autoAdvance: true});
 
     const clearContact = () => {
         setValue('contact', '');

@@ -36,17 +36,18 @@ function LineChunks({chunks}) {
     ));
 }
 
-const getDeadlineChunksWithTail = (ptBooking, tail) => {
+// '오후 11시 59분까지 마감' 이 되지 않게 끝의 '까지' 를 뗀다
+const getClosedDeadlineChunks = (ptBooking) => {
     const chunks = getCancelDeadlineChunks(ptBooking.cancel_deadline_at, ptBooking.cancel_policy);
 
-    return [...chunks.slice(0, -1), `${chunks.at(-1)} ${tail}`];
+    return [...chunks.slice(0, -1), `${chunks.at(-1).replace(/까지$/, '')} 마감`];
 };
 
 const getCancelValue = (ptBooking) => {
     if (ptBooking.cancel_deadline_at === null) return '수업 시작 24시간 이내 취소 시\n불이익이 발생할 수 있어요.';
 
     if (ptBooking.is_cancel_deadline_passed === 1) {
-        return <>취소 마감이 지났어요{'\n'}<LineChunks chunks={getDeadlineChunksWithTail(ptBooking, '가능했어요')}/></>;
+        return <><LineChunks chunks={getClosedDeadlineChunks(ptBooking)}/>{'\n'}마감 이후에는 센터에 문의해 주세요.</>;
     }
 
     return <><LineChunks chunks={getCancelDeadlineChunks(ptBooking.cancel_deadline_at, ptBooking.cancel_policy)}/>{'\n'}차감 없이 취소할 수 있어요.</>;
@@ -84,7 +85,7 @@ const getPendingCancelRows = (ptBooking) => [
     },
 ];
 
-const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', expired: '신청 종료', rejected: '반려'};
+const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', expired: '신청 종료'};
 const getProgressRows = (view) => [
     {key: 'request', label: '예약 신청', value: '접수 완료'},
     {key: 'approval', label: '트레이너 승인', value: progressApprovalValues[view.kind], isHighlighted: view.kind !== 'start_passed' && view.kind !== 'expired'},
@@ -108,13 +109,15 @@ export default function PtBookingDetail({ptBookingId}) {
     }
 
     const view = getPtBookingView(ptBooking);
+    // 승인 없이 끝난 신청이 보유 이용권이면 잡아 둔 회차가 풀린다 (Figma 2186:47190)
+    const isReturned = view.kind === 'expired' && Boolean(ptBooking.pt_ticket_id);
 
     return (
         <div className={bookingBottomSpaceClassName}>
             <BookingPageHeader title={view.pageTitle} fallbackHref="/pt/requests"/>
 
             <main className={bookingContentClassName}>
-                <BookingStatusIntro chip={view.chip} title={view.title} description={view.description}/>
+                <BookingStatusIntro chip={view.chip} title={isReturned ? 'PT 1회가 돌아왔어요' : view.title} description={view.description}/>
 
                 <BookingSection title={view.sectionTitle}>
                     <PtBookingLessonCard ptBooking={ptBooking}/>
@@ -133,9 +136,24 @@ export default function PtBookingDetail({ptBookingId}) {
                         <BookingInfoRows rows={getPendingCancelRows(ptBooking)}/>
                     </BookingSection>
                 )}
-                {progressViewKinds.includes(view.kind) && (
+                {isReturned && (
+                    <BookingSection title="보유 PT 이용권">
+                        <p className={`${bookingInfoBoxClassName} break-keep text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]`}>수업을 진행하지 않아 차감된 회차가 없어요.</p>
+                    </BookingSection>
+                )}
+                {progressViewKinds.includes(view.kind) && !isReturned && (
                     <BookingSection title="예약 진행 상황">
                         <BookingInfoRows rows={getProgressRows(view)}/>
+                    </BookingSection>
+                )}
+                {view.kind === 'rejected' && (
+                    <BookingSection title="신청 결과">
+                        <BookingInfoRows rows={[{key: 'status', label: '예약 상태', value: '미확정', isHighlighted: true}]}/>
+                    </BookingSection>
+                )}
+                {view.kind === 'canceled' && (
+                    <BookingSection title="처리 내역">
+                        <BookingInfoRows rows={[{key: 'status', label: '예약 상태', value: '취소 완료'}]}/>
                     </BookingSection>
                 )}
                 {view.kind === 'pending' && ptBooking.approval_deadline_at && (
@@ -171,6 +189,16 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
         );
     }
 
+    // 마감이 지나 앱에서 할 수 있는 것이 없으면 센터에 문의하게 한다 (Figma 1876:52408)
+    if (viewKind === 'confirmed' && ptBooking.is_cancel_deadline_passed === 1 && ptBooking.is_cancelable !== 1 && ptBooking.is_reschedulable !== 1) {
+        return (
+            <>
+                <Link href="/pt/requests" className={bookingSecondaryButtonClassName}>신청 내역</Link>
+                <Link href="/mypage/inquiry" className={bookingPrimaryButtonClassName}>센터에 문의하기</Link>
+            </>
+        );
+    }
+
     if (viewKind === 'confirmed') {
         return (
             <>
@@ -192,7 +220,16 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
         return (
             <>
                 <button type="button" onClick={() => openConversation.mutate(ptBooking.trainer_id)} disabled={openConversation.isPending || openConversation.isSuccess} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>문의하기</button>
-                {requestsLink}
+                <Link href={`/trainers/${ptBooking.trainer_id}/booking`} className={bookingPrimaryButtonClassName}>다시 신청</Link>
+            </>
+        );
+    }
+
+    if (viewKind === 'canceled') {
+        return (
+            <>
+                <Link href="/pt/requests" className={bookingSecondaryButtonClassName}>신청 내역</Link>
+                <Link href={`/trainers/${ptBooking.trainer_id}/booking`} className={bookingPrimaryButtonClassName}>다시 신청</Link>
             </>
         );
     }
@@ -200,8 +237,8 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
     if (viewKind === 'expired') {
         return (
             <>
-                <Link href={`/trainers/${ptBooking.trainer_id}/booking`} className={bookingSecondaryButtonClassName}>다시 예약</Link>
-                {requestsLink}
+                <Link href="/pt/requests" className={bookingSecondaryButtonClassName}>신청 내역</Link>
+                <Link href={`/trainers/${ptBooking.trainer_id}/booking`} className={bookingPrimaryButtonClassName}>다시 예약</Link>
             </>
         );
     }

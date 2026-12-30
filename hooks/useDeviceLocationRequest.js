@@ -2,7 +2,7 @@ import {useState} from "react";
 import useLocationAgreement from "@/hooks/useLocationAgreement";
 import {DEVICE_LOCATION_FAILED_ALERT} from "@/lib/util/constants";
 import {getDeviceLocation} from "@/lib/util/deviceLocation";
-import {showAlert} from "@/lib/util/dialog";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 
 /*
  * 누르면 기기 위치를 묻는 버튼(길찾기 내 위치로 이동, 센터 고르기 내 주변보기)이 같이 쓴다
@@ -12,8 +12,9 @@ import {showAlert} from "@/lib/util/dialog";
  * isLocating: 위치를 받는 중인지. 그동안 버튼을 잠근다
  * agreementModalProps: 쓰는 화면이 <LocationAgreementModal {...agreementModalProps}/> 로 같이 그린다
  */
+// failedConfirm: 주면 알림 대신 이 확인 창을 띄우고, 확인을 누르면 다시 받는다
 // onDenied: 권한을 거절해 못 받았을 때 알림 대신 할 일 (트레이너앱 Figma 09 위치 권한 거절)
-export default function useDeviceLocationRequest({onDenied} = {}) {
+export default function useDeviceLocationRequest({onDenied, failedConfirm = null} = {}) {
     const [isLocating, setIsLocating] = useState(false);
     // 동의 모달에서 누른 답을 기다리는 함수. 모달이 닫혀 있으면 null
     const [answerAgreement, setAnswerAgreement] = useState(null);
@@ -36,7 +37,8 @@ export default function useDeviceLocationRequest({onDenied} = {}) {
             console.error(error);
             // 브라우저는 code 1, Capacitor 는 문구로 거절을 알린다
             if (onDenied && (error?.code === 1 || /denied/i.test(error?.message ?? ''))) onDenied();
-            else showAlert(DEVICE_LOCATION_FAILED_ALERT);
+            else if (failedConfirm === null) showAlert(DEVICE_LOCATION_FAILED_ALERT);
+            else if (await showConfirm(failedConfirm)) return await requestLocation();
             return null;
         } finally {
             setIsLocating(false);

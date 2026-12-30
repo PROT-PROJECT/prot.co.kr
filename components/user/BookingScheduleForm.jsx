@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useRef, useState} from "react";
+import useOpenUserConversation from "@/hooks/useOpenUserConversation";
 import {useForm} from "react-hook-form";
 import {useRouter} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
@@ -23,7 +24,7 @@ import trainersApi from "@/lib/api/trainersApi";
 import userCouponsApi from "@/lib/api/userCouponsApi";
 import {FormatPtPurpose, PtPurpose} from "@/enums/types";
 import {PT_BOOKING_NOT_FREE_TIME_MESSAGE, TOSS_PAYMENT_CANCELED_CODES} from "@/lib/util/constants";
-import {showAlert} from "@/lib/util/dialog";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {findCurrentCenterTrainer, formatCancelDeadline, formatCancelPolicy, formatCareerYears, formatMinutesOfDay, formatMonthDayWeekday, formatPtProductPrice, getGivenNameInitial, getMinutesOfDay, getScheduleSelection, isRejectedWith, toggleEnumValue} from "@/lib/util/utils";
 
 const purposes = Object.values(PtPurpose);
@@ -45,7 +46,7 @@ const findBookingChoice = (bookingOptions, choiceParams) => {
     if (choiceParams.pt_ticket_id) {
         const ptTicket = bookingOptions.pt_tickets.find(option => option.id === choiceParams.pt_ticket_id);
 
-        return ptTicket && {name: ptTicket.name, lessonMinutes: ptTicket.lesson_minutes, priceLabel: '잔여', requiresPayment: false};
+        return ptTicket && {name: ptTicket.name, lessonMinutes: ptTicket.lesson_minutes, priceLabel: `잔여 ${ptTicket.remaining_count}회`, requiresPayment: false};
     }
 
     const product = [...bookingOptions.trial_products, ...bookingOptions.products].find(option => option.id === choiceParams.pt_product_id);
@@ -54,11 +55,14 @@ const findBookingChoice = (bookingOptions, choiceParams) => {
         lessonMinutes: product.lesson_minutes,
         priceLabel: formatPtProductPrice(product.price),
         requiresPayment: product.requires_payment === 1,
+        isTrial: bookingOptions.trial_products.includes(product),
     };
 };
 
 export default function BookingScheduleForm({trainerId, choiceParams, paymentReturn}) {
     const queryClient = useQueryClient();
+    const openConversation = useOpenUserConversation();
+    const openConversationRef = useRef(openConversation.mutate);
     const router = useRouter();
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [payment, setPayment] = useState(null);
@@ -66,6 +70,8 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
     const [isCouponSheetOpen, setIsCouponSheetOpen] = useState(false);
     const [selectedCouponId, setSelectedCouponId] = useState(undefined);
     const [isTimeConflictOpen, setIsTimeConflictOpen] = useState(false);
+    // 신청하고 나면 체험 상품이 옵션에서 빠져 누를 때 기억해 둔다
+    const [isTrialBooking, setIsTrialBooking] = useState(false);
     const {register, setValue, watch} = useForm({defaultValues});
     const selectedDate = watch('date');
     const selectedTime = watch('time');
@@ -177,6 +183,19 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
         setIsConfirmOpen(false);
     }, [isConfirmOpen, isSubmitting, hasSchedule, hasSelectedDay, setValue]);
 
+    // Figma '예약 / 가능 시간 없음' (1838:16362). 예약할 수 있는 날이 하나도 없을 때 한 번만 알린다
+    const isAllClosed = bookableDays.length > 0 && bookableDays.every(day => day.slots.length === 0);
+    useEffect(() => {
+        if (!isAllClosed) return;
+
+        showConfirm({
+            title: '예약 가능한 시간이 없어요',
+            description: '다른 날짜를 선택하거나\n트레이너에게 일정을 문의해 주세요.',
+            cancelLabel: '다른 날짜',
+            confirmLabel: '메시지 보내기',
+        }).then(isConfirmed => isConfirmed && openConversationRef.current(Number(trainerId)));
+    }, [isAllClosed, trainerId]);
+
     if (isFirstLoadFailed) return null;
 
     const currentCenter = isTrainerLoading ? undefined : findCurrentCenterTrainer(trainer.centers).center;
@@ -221,6 +240,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
 
     const openConfirm = () => {
         setIsConfirmOpen(true);
+        setIsTrialBooking(choice?.isTrial === true);
         if (isPaymentChoice) refetchCoupons();
     };
 
@@ -306,7 +326,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
                 />
             )}
             {!isTrainerLoading && (
-                <BookingDoneModal isOpen={isBooked} trainerId={trainerId} initial={trainerValues.initial} trainerName={trainerValues.name} careerLabel={trainerValues.careerLabel} ptBookingId={isBooked ? bookedBooking.id : null}/>
+                <BookingDoneModal isTrial={isTrialBooking} isOpen={isBooked} trainerId={trainerId} initial={trainerValues.initial} trainerName={trainerValues.name} careerLabel={trainerValues.careerLabel} ptBookingId={isBooked ? bookedBooking.id : null}/>
             )}
             {payment !== null && (
                 <TossPaymentSheet

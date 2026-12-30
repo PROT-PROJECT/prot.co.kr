@@ -13,6 +13,7 @@ import lessonsApi from "@/lib/api/lessonsApi";
 import {FormatLessonSatisfaction, FormatSatisfactionKeyword, LessonSatisfaction as Satisfaction, SatisfactionKeyword} from "@/enums/types";
 import {REVIEW_MAX_LENGTH} from "@/lib/util/constants";
 import {showConfirm} from "@/lib/util/dialog";
+import useLeaveConfirm from "@/hooks/useLeaveConfirm";
 import {toggleEnumValue} from "@/lib/util/utils";
 
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
@@ -70,15 +71,35 @@ function SatisfactionForm({lessonId, satisfactionData}) {
     const isDisliked = satisfaction === Satisfaction.DISLIKE;
 
     const saveMutation = useMutation({
-        mutationFn: (params) => lessonsApi.updateSatisfaction(lessonId, params),
+        // 연결 끊김과 서버 오류는 오류 화면 대신 이 화면의 창으로 알린다 (1838:16386)
+        mutationFn: (params) => lessonsApi.updateSatisfaction(lessonId, params, {skipErrorPage: true}),
+        onError: (error, params) => {
+            if (error.response && error.response.status < 500) return;
+            showConfirm({
+                title: '응답을 저장하지 못했어요',
+                description: '선택한 응답은 그대로예요.\n연결을 확인한 뒤 다시 보내 주세요.',
+                confirmLabel: '다시 보내기',
+                cancelLabel: '돌아가기',
+            }).then(isRetry => isRetry && saveMutation.mutate(params));
+        },
         onSuccess: async () => {
             await Promise.all([
                 queryClient.invalidateQueries({queryKey: ['lessons', lessonId, 'satisfaction']}),
                 queryClient.invalidateQueries({queryKey: ['trainers']}),
             ]);
+            setSavedDraft(draft);
             setIsDoneOpen(true);
         },
     });
+
+    const draft = JSON.stringify([satisfaction, keywords, reviewText, opinion]);
+    const [savedDraft, setSavedDraft] = useState(draft);
+    useLeaveConfirm(draft !== savedDraft && !saveMutation.isPending, () => showConfirm({
+        title: '응답을 그만둘까요?',
+        description: '선택한 응답은 저장되지 않아요.',
+        confirmLabel: '그만하기',
+        cancelLabel: '계속 작성',
+    }));
 
     const submit = async () => {
         const trimmedReview = reviewText.trim();
@@ -174,7 +195,7 @@ function SatisfactionForm({lessonId, satisfactionData}) {
             </section>
 
             <div className={bottomButtonBarClassName}>
-                <button type="button" onClick={submit} disabled={!canSubmit} className={`${saveButtonClassName} ${canSubmit ? primaryButtonClassName : disabledPrimaryButtonClassName}`}>저장하기</button>
+                <button type="button" onClick={submit} disabled={!canSubmit} className={`${saveButtonClassName} ${canSubmit ? primaryButtonClassName : disabledPrimaryButtonClassName}`}>{saveMutation.isPending ? '보내는 중...' : '저장하기'}</button>
             </div>
 
             <SatisfactionDoneModal
@@ -268,9 +289,11 @@ function SatisfactionDoneModal({isOpen, onClose, trainerId, isTrainerViewable, i
         >
             <div className="flex flex-col gap-[6px]">
                 <h2 id={titleId} className="font-semibold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]">{hasOpinion ? '의견을 전달했어요' : '응답을 저장했어요'}</h2>
-                <p className={`font-normal ${bodySmallClassName} ${primaryTextClassName}`}>{hasOpinion ? '작성하신 내용은 센터 대표님만 볼 수 있어요. 트레이너 프로필에는 공개되지 않아요.' : '선택한 응답을 저장했어요.'}</p>
+                <p className={`font-normal whitespace-pre-line ${bodySmallClassName} ${primaryTextClassName}`}>{hasOpinion ? '수업 당시 헬스장 대표만 의견을 볼 수 있어요.\n트레이너 프로필에는 공개되지 않아요.' : '선택한 응답을 저장했어요.'}</p>
             </div>
-            {isTrainerViewable && !isDisliked ? (
+            {hasOpinion ? (
+                <Link href="/messages" replace className={`flex items-center justify-center ${buttonClassName}`}>메시지로 돌아가기</Link>
+            ) : isTrainerViewable && !isDisliked ? (
                 <Link href={`/trainers/${trainerId}`} replace className={buttonClassName}>트레이너 프로필 보기</Link>
             ) : (
                 <button type="button" onClick={onClose} className={buttonClassName}>확인</button>

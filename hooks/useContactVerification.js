@@ -3,6 +3,7 @@ import {useMutation} from "@tanstack/react-query";
 import contactVerificationsApi from "@/lib/api/contactVerificationsApi";
 import useCountdown from "@/hooks/useCountdown";
 import Regex from "@/lib/util/regex";
+import {showConfirm} from "@/lib/util/dialog";
 import {sanitizeContact} from "@/lib/util/utils";
 
 // 인증번호 자리 수 (서버가 보내는 인증번호 100000 ~ 999999)
@@ -52,7 +53,14 @@ const takeHandedOverContact = () => {
  * @param {function} [options.getSubmitVariables] autoAdvance 로 submitMutation 을 부를 때 넘길 값을 돌려주는 함수 (가입은 폼 값). 없으면 값 없이 부른다 (로그인)
  * @param {function} [options.onHandedOverContact] 가입 화면만 준다. 로그인의 가입 정보 없음에서 넘겨받은 번호가 있으면 화면을 그린 뒤 이 함수로 휴대폰 칸을 채우고(번호, 숫자만), 그 번호를 확인한 번호로 둔다
  */
-export default function useContactVerification({contact, code, onResetCode, submitMutation, verificationApi = contactVerificationsApi, initialVerifiedContact = null, autoAdvance = false, getSubmitVariables, onHandedOverContact}) {
+// 연결 끊김과 서버 오류를 알리는 창 (Figma 1836:24112, 24124, 1837:44835). 회원앱 로그인, 가입만 쓴다
+const networkDialogs = {
+    send: {title: '문자를 보내지 못했어요', description: '인터넷 연결을 확인한 뒤\n같은 번호로 다시 요청해 주세요.', cancelLabel: '번호 변경', confirmLabel: '다시 보내기'},
+    verify: {title: '인증을 마치지 못했어요', description: '입력한 번호는 그대로 있어요.\n인터넷 연결을 확인한 뒤 다시 시도해 주세요.', cancelLabel: '돌아가기', confirmLabel: '다시 시도'},
+    signUp: {title: '연결이 끊겼어요', description: '입력한 정보는 이 화면에 남아 있어요.\n연결을 확인하고 다시 시도해 주세요.', cancelLabel: '돌아가기', confirmLabel: '다시 시도'},
+};
+
+export default function useContactVerification({contact, code, onResetCode, submitMutation, verificationApi = contactVerificationsApi, submitDialog = null, initialVerifiedContact = null, autoAdvance = false, getSubmitVariables, onHandedOverContact}) {
     const [sentContact, setSentContact] = useState(null);
     const [verifiedContact, setVerifiedContact] = useState(initialVerifiedContact);
     // 로그인에서 넘겨받은 인증을 마친 번호 (onHandedOverContact)
@@ -66,10 +74,17 @@ export default function useContactVerification({contact, code, onResetCode, subm
     // 이 화면에서 인증번호를 보냈는지. 확인한 뒤에도 인증번호 칸과 재발송이 남는다
     const hasSentCode = sentContact !== null && sentContact === contact;
     const isHandedOver = isVerified && handedOverContact === contact && !hasSentCode;
+    // submitDialog 를 준 화면(회원앱)은 오류 화면 대신 창을 띄우고 같은 요청을 다시 보낼 수 있게 한다
+    const requestConfig = submitDialog === null ? {} : {skipErrorPage: true};
+    const offerRetry = (error, kind, retry) => {
+        if (submitDialog === null || (error.response && error.response.status < 500)) return;
+        showConfirm(networkDialogs[kind]).then(isRetry => isRetry && retry());
+    };
 
     // 같은 번호로 다시 보내면 서버가 앞서 보낸 인증번호와 확인한 인증을 새 인증번호로 바꾼다
     const sendMutation = useMutation({
-        mutationFn: (sendingContact) => verificationApi.store({contact: sendingContact}),
+        mutationFn: (sendingContact) => verificationApi.store({contact: sendingContact}, requestConfig),
+        onError: (error, sendingContact) => offerRetry(error, 'send', () => sendMutation.mutate(sendingContact)),
         onSuccess: (response, sendingContact) => {
             setSentContact(sendingContact);
             setVerifiedContact(null);
@@ -79,7 +94,8 @@ export default function useContactVerification({contact, code, onResetCode, subm
 
     // 틀린 번호, 만료, 입력 횟수 초과는 서버 문구가 알림으로 뜨고 인증번호 칸에 머문다
     const verifyMutation = useMutation({
-        mutationFn: ({contact: verifyingContact, code: verifyingCode}) => verificationApi.verify({contact: verifyingContact, code: verifyingCode}),
+        mutationFn: ({contact: verifyingContact, code: verifyingCode}) => verificationApi.verify({contact: verifyingContact, code: verifyingCode}, requestConfig),
+        onError: (error) => offerRetry(error, 'verify', () => verifyAndSubmit()),
         onSuccess: (response, {contact: verifyingContact}) => setVerifiedContact(verifyingContact),
     });
 
@@ -101,8 +117,14 @@ export default function useContactVerification({contact, code, onResetCode, subm
         submitMutation.mutate(variables, {
             onError: (error) => {
                 if (isHandedOver && error.response?.status === 403) setVerifiedContact(null);
+                offerRetry(error, submitDialog, () => submitVerified(variables));
             },
         });
+    };
+
+    const verifyAndSubmit = (variables = getSubmitVariables?.()) => {
+        lastVerifiedCodeRef.current = code;
+        verifyMutation.mutate({contact, code}, {onSuccess: () => submitVerified(variables)});
     };
 
     // 아래 버튼. 단계에 맞춰 인증번호를 보내거나, 확인한 뒤 submitMutation 을 부른다. variables 는 submitMutation 에 넘길 값이다
@@ -112,8 +134,7 @@ export default function useContactVerification({contact, code, onResetCode, subm
             return;
         }
         if (hasSentCode) {
-            lastVerifiedCodeRef.current = code;
-            verifyMutation.mutate({contact, code}, {onSuccess: () => submitVerified(variables)});
+            verifyAndSubmit(variables);
             return;
         }
         sendCode();

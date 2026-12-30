@@ -7,7 +7,7 @@ import UserEmptyState from "@/components/user/UserEmptyState";
 import Skeleton from "@/components/app/Skeleton";
 import blocksApi from "@/lib/api/blocksApi";
 import {getNextPageParam, getTotal} from "@/lib/util/utils";
-import {showConfirm} from "@/lib/util/dialog";
+import {askUnblockRetry, showConfirm} from "@/lib/util/dialog";
 
 // 회원앱 채팅 설정의 차단한 트레이너 목록 (GET /api/blocks). "트레이너 2명" 은 meta.total 이고 더보기가 없어 무한스크롤로 받는다
 // 차단 해제는 DELETE /api/blocks/{id} 이고, 성공하면 차단 목록과 대화(대화 머리줄의 차단 상태)를 다시 받는다
@@ -38,7 +38,11 @@ export default function UserBlockList() {
     });
 
     const unblockMutation = useMutation({
-        mutationFn: (blockId) => blocksApi.destroy(blockId),
+        mutationFn: (blockId) => blocksApi.destroy(blockId, {}, {skipErrorPage: true}),
+        onError: (error, blockId) => {
+            if (error.response && error.response.status < 500) return;
+            askUnblockRetry().then(isRetry => isRetry && unblockMutation.mutate(blockId));
+        },
         onSuccess: () => Promise.all([
             queryClient.invalidateQueries({queryKey: ['blocks']}),
             queryClient.invalidateQueries({queryKey: ['conversations']}),
