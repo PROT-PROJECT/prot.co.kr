@@ -1,5 +1,6 @@
 'use client';
 
+import {useRouter} from "next/navigation";
 import {useRef, useState} from "react";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import Img from "@/components/Img";
@@ -137,6 +138,9 @@ function ProfileEditFields({profile}) {
     const avatarInputRef = useRef(null);
     const photoInputRef = useRef(null);
 
+    const {openDialog, dialogProps} = useTrainerDialog();
+    const router = useRouter();
+
     const saveMutation = useMutation({
         mutationFn: (params) => trainerProfileApi.update(params),
         onSuccess: async () => {
@@ -144,12 +148,20 @@ function ProfileEditFields({profile}) {
                 queryClient.invalidateQueries({queryKey: trainerProfileQueryKey}),
                 refreshUser(),
             ]);
-            goBack();
+            // 저장 완료 창 (Figma 18 '프로필 / 저장 완료')
+            openDialog({
+                title: '프로필을 저장했어요',
+                description: '변경한 내용을 회원이 볼 수 있어요.',
+                confirmLabel: '프로필 보기',
+                onConfirm: () => router.replace('/trainer/mypage/profile'),
+                cancelLabel: '마이로',
+                onCancel: () => router.replace('/trainer/mypage'),
+                onDismiss: goBack,
+            });
         },
     });
 
     // 나가기 전에 묻는 창 (Figma 1836:37503). 이어서 수정이 주 버튼이다
-    const {openDialog, dialogProps} = useTrainerDialog();
     useLeaveConfirm(editSnapshot !== initialEditSnapshot && !saveMutation.isPending && !saveMutation.isSuccess, () => new Promise(resolve => openDialog({
         title: '수정을 그만둘까요?',
         description: '이 화면을 닫으면\n저장하지 않은 내용이 사라져요.',

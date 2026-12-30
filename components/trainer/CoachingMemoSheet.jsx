@@ -2,8 +2,10 @@
 
 import {useId, useState} from "react";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {useRouter} from "next/navigation";
 import BottomSheet from "@/components/app/BottomSheet";
 import SheetHandle from "@/components/app/SheetHandle";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
 import ThemeImg from "@/components/ThemeImg";
 import {
     disabledNextButtonClassName,
@@ -32,6 +34,9 @@ import {COACHING_MEMO_MAX_LENGTH} from "@/lib/util/constants";
 export default function CoachingMemoSheet({isOpen, onClose, centerUserId, memo}) {
     const titleId = useId();
     const queryClient = useQueryClient();
+    const router = useRouter();
+    // 저장 완료 창 (Figma 18 '회원 / 메모 저장 완료'). 메모는 대표도 봐서 설명은 실제 동작대로 쓴다
+    const {openDialog, dialogProps} = useTrainerDialog();
     // 예전에 CRLF 로 저장된 메모도 입력칸 값(LF)과 같게 비교하고 센다
     const savedMemo = (memo ?? '').replaceAll('\r\n', '\n');
     const [draft, setDraft] = useState(savedMemo);
@@ -48,6 +53,13 @@ export default function CoachingMemoSheet({isOpen, onClose, centerUserId, memo})
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: ['trainer', 'users']});
             onClose();
+            openDialog({
+                title: '코칭 메모를 저장했어요',
+                description: '담당 트레이너와 센터 대표가 볼 수 있어요.',
+                confirmLabel: '회원 상세 보기',
+                cancelLabel: '회원 목록 보기',
+                onCancel: () => router.push('/trainer/users'),
+            });
         },
     });
 
@@ -59,6 +71,7 @@ export default function CoachingMemoSheet({isOpen, onClose, centerUserId, memo})
     };
 
     return (
+        <>
         <BottomSheet isOpen={isOpen} onClose={closeSheet} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={inputSheetPanelClassName}>
             <SheetHandle onClose={closeSheet} className="top-[2px]"/>
 
@@ -90,5 +103,7 @@ export default function CoachingMemoSheet({isOpen, onClose, centerUserId, memo})
                     : <button type="button" disabled className={disabledNextButtonClassName}>저장하기</button>}
             </div>
         </BottomSheet>
+        <TrainerDialog {...dialogProps}/>
+        </>
     );
 }
