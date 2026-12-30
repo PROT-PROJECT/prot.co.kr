@@ -17,7 +17,7 @@ import OwnerConversationPanel from "@/components/owner/OwnerConversationPanel";
 import TrainerRowMenu from "@/components/owner/TrainerRowMenu";
 import TrainerFormModal from "@/components/owner/TrainerFormModal";
 import TrainerSatisfactionModal from "@/components/owner/TrainerSatisfactionModal";
-import TrainerInviteModal from "@/components/owner/TrainerInviteModal";
+import TrainerInviteDialog from "@/components/owner/TrainerInviteDialog";
 import TrainerDetailPanel from "@/components/owner/TrainerDetailPanel";
 import TrainerUserListPanel from "@/components/owner/TrainerUserListPanel";
 import TrainerUserDetailPanel from "@/components/owner/TrainerUserDetailPanel";
@@ -431,11 +431,11 @@ export default function TrainerBoard({className = ''}) {
                 // 저장 뒤 고른 상태 탭에서 빠진 행은 상세 패널이 여기 값을 쓴다
                 onSaved={saved => setDetailTrainer(current => current?.id === saved.id ? saved : current)}/>
             <TrainerSatisfactionModal isOpen={isSatisfactionOpen} inboxTrainer={inboxTrainer} onClose={() => setIsSatisfactionOpen(false)}/>
-            <TrainerInviteModal isOpen={isInviteModalOpen} onClose={() => setIsInviteModalOpen(false)}/>
+            <TrainerInviteDialog isOpen={isInviteModalOpen} onClose={() => setIsInviteModalOpen(false)}/>
             <TrainerUserListPanel isOpen={isUserListOpen} onClose={() => setIsUserListOpen(false)} centerTrainer={journalTrainer} onSelectUser={openUserDetail}/>
             <TrainerUserDetailPanel isOpen={isUserDetailOpen} onClose={() => setIsUserDetailOpen(false)} centerTrainer={journalTrainer} trainerUser={selectedTrainerUser} onOpenMessage={openUserMessage} onOpenJournal={openJournal} onOpenRoutines={openRoutines}/>
             {/* 회원별 정보 패널 위에 띄운다. 딤은 아래 패널이 깔아서 투명으로 둔다 (회원별 정보 패널과 같다) */}
-            <LessonJournalPanel isOpen={isJournalOpen} onClose={() => setIsJournalOpen(false)} lessonId={journalLessonId} dimClassName="bg-transparent"/>
+            <LessonJournalPanel isOpen={isJournalOpen} onClose={() => setIsJournalOpen(false)} lessonId={journalLessonId}/>
             {/* 작성된 루틴 확인으로 회원별 정보 패널 위에 띄운다 (수업일지 패널과 같다) */}
             <TrainerUserRoutinePanel isOpen={isRoutinesOpen} onClose={() => setIsRoutinesOpen(false)} centerTrainer={journalTrainer} trainerUser={selectedTrainerUser}/>
             <UserMessagePanel isOpen={isMessagePanelOpen} onClose={closeMessagePanel} centerUser={messageUser}/>

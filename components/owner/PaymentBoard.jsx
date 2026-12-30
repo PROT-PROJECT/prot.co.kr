@@ -2,6 +2,8 @@
 
 import {useState, useRef} from "react";
 import {useQuery} from "@tanstack/react-query";
+import ConfirmModal from "@/components/app/ConfirmModal";
+import {detailBox} from "@/components/app/DialogHost";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import OwnerDotBadge from "@/components/owner/OwnerDotBadge";
@@ -104,6 +106,7 @@ export default function PaymentBoard({className = ''}) {
     const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
     const [statementPayment, setStatementPayment] = useState(null);
     const [isStatementModalOpen, setIsStatementModalOpen] = useState(false);
+    const [detailPayment, setDetailPayment] = useState(null);
 
     const page = Math.max(form.page, 1);
     const today = formatDate(new Date());
@@ -206,7 +209,10 @@ export default function PaymentBoard({className = ''}) {
                         const isRefunded = payment.status === PaymentStatus.REFUNDED;
                         const paidAtLabel = formatDateTime(payment.paid_at, '.').slice(5);
                         return (
-                            <div key={payment.id} role="row" className={rowClassName}>
+                            <div key={payment.id} role="row" className={`cursor-pointer ${rowClassName}`} onClick={event => {
+                                    // 행 안의 버튼과 더보기 메뉴는 제 일만 한다
+                                    if (!event.target.closest('button, input, label, [role="menu"]')) setDetailPayment(payment);
+                                }}>
                                 {/* 등록일 글자만 다른 칸보다 0.67px 위에 있다 */}
                                 <span role="cell" className={`min-w-0 truncate pt-[17.67px] pl-[14px] font-semibold ${bodySmallClassName} ${primaryTextClassName}`}>{paidAtLabel}</span>
                                 <span role="cell" className={`min-w-0 truncate pt-[18.34px] pl-[13.61px] font-bold ${bodySmallClassName} ${primaryTextClassName}`}>{payment.center_user.name}</span>
@@ -259,6 +265,15 @@ export default function PaymentBoard({className = ''}) {
 
             <PaymentRegisterModal isOpen={isRegisterModalOpen} onClose={() => setIsRegisterModalOpen(false)}/>
             <PaymentReceiptModal payment={receiptPayment} isOpen={isReceiptModalOpen} onClose={() => setIsReceiptModalOpen(false)}/>
+            {/* Figma 15 결제 / 상세 */}
+            <ConfirmModal isOpen={detailPayment !== null} onClose={() => setDetailPayment(null)} title={detailPayment === null ? '' : `${detailPayment.pt_ticket_id ? 'PT ' : ''}등록 내역`}
+                description={detailPayment && [formatDateTime(detailPayment.paid_at, '.'), formatPaymentMethod(detailPayment), FormatPaymentStatus[detailPayment.status]].filter(Boolean).join(' · ')}
+                cancelLabel="닫기" onCancel={() => setDetailPayment(null)} confirmLabel="증빙 출력" onConfirm={() => {
+                    openStatementModal(detailPayment);
+                    setDetailPayment(null);
+                }}>
+                {detailPayment && detailBox(`${detailPayment.center_user.name} 회원${detailPayment.trainer === null ? '' : ` · ${detailPayment.trainer.name} 트레이너`}\n${detailPayment.product_name} · ${formatWon(detailPayment.amount)}`)}
+            </ConfirmModal>
             <PaymentStatementModal payment={statementPayment} isOpen={isStatementModalOpen} onClose={() => setIsStatementModalOpen(false)}/>
             <PaymentRefundModal payment={refundPayment} isOpen={isRefundModalOpen} onClose={() => setIsRefundModalOpen(false)}/>
             <PaymentRefundRecordModal payment={recordPayment} isOpen={isRecordModalOpen} onClose={() => setIsRecordModalOpen(false)}/>

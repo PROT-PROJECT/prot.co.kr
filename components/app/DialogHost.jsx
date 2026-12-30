@@ -32,7 +32,7 @@ function useModalQueue() {
 }
 
 // 대표 웹 시안의 창 안 회색 요약 칸
-const detailBox = detail => detail && (
+export const detailBox = detail => detail && (
     <p className="w-full rounded-[14px] bg-[var(--prot-color-supporting-fafbfd)] px-[14px] py-[10px] break-keep whitespace-pre-line text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:bg-[var(--prot-dark-background-secondary)] dark:text-[color:var(--prot-dark-text-primary)]">{detail}</p>
 );
 

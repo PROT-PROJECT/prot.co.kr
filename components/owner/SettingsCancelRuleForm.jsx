@@ -4,7 +4,6 @@ import {showToast} from "@/lib/util/toast";
 import {showConfirm} from "@/lib/util/dialog";
 import {useId, useState} from "react";
 import {useRouter} from "next/navigation";
-import CenterModal from "@/components/app/CenterModal";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
 import ThemeImg from "@/components/ThemeImg";
@@ -13,20 +12,13 @@ import useOwnerCenterQuery, {ownerCenterQueryKey} from "@/hooks/useOwnerCenterQu
 import ownerCentersApi from "@/lib/api/owner/ownerCentersApi";
 import {FormatPtCancelPolicy, PtCancelPolicy} from "@/enums/types";
 import {PT_CANCEL_HOURS_OPTIONS} from "@/lib/util/constants";
-import {formatCancelPolicy, formatDate, formatKoreanDate, formatMonthDayOrFullDate} from "@/lib/util/utils";
+import {formatCancelPolicy, formatDate, formatMonthDayOrFullDate} from "@/lib/util/utils";
 import {
     bodySmallClassName,
     borderColorClassName,
     controlClassName,
     defaultControlClassName,
-    dialogTitleClassName,
-    modalCancelButtonClassName,
-    modalDescriptionClassName,
-    modalFooterClassName,
-    modalInfoRowClassName,
-    modalPanelClassName,
     modalSaveButtonClassName,
-    modalTitleBarClassName,
     primaryTextClassName,
     secondaryTextClassName,
     selectedControlClassName,
@@ -63,17 +55,6 @@ const deadlineSentences = {
     [PtCancelPolicy.BEFORE_START]: () => '수업 시작 시각에',
 };
 
-// 시행일 이틀 뒤 오후 10시 수업을 예로 든다
-const getDeadlineExample = (startsOn, hours) => {
-    const lesson = new Date(`${startsOn}T22:00:00`);
-    lesson.setDate(lesson.getDate() + 2);
-    const deadline = new Date(lesson.getTime() - hours * 60 * 60 * 1000);
-    const day = deadline.getDate() === lesson.getDate() ? '당일' : `${deadline.getMonth() + 1}월 ${deadline.getDate()}일`;
-    const hour = deadline.getHours();
-
-    return `${lesson.getMonth() + 1}월 ${lesson.getDate()}일 오후 10시 수업은 ${day} ${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}시 전까지 취소할 수 있어요.`;
-};
-
 const restoreOptions = [{value: 1, label: '사유 입력 시 허용'}, {value: 0, label: '허용 안 함'}];
 
 const labelClassName = `block font-bold ${bodySmallClassName} ${secondaryTextClassName}`;
@@ -108,7 +89,6 @@ function CancelRuleForm({center, className}) {
     // 기존 이용권에도 적용하려면 회원 동의를 요청한다 (법적문서 S12)
     const [asksExisting, setAsksExisting] = useState(false);
     const [changeReason, setChangeReason] = useState('');
-    const [isComparing, setIsComparing] = useState(false);
     const selectedOption = policyOptions.find(option => option.value === value);
 
     const router = useRouter();
@@ -125,7 +105,6 @@ function CancelRuleForm({center, className}) {
             // Figma 19 취소 규정 / 게시 완료. 서버는 공지를 올리지 않고 이용권을 가진 회원에게 알림만 보내 그만큼만 알린다
             showConfirm({title: '취소 규정을 게시했습니다', description: '규정이 바뀌면 PT 이용권을 가진 회원에게 알림이 갑니다.', confirmLabel: '센터 관리'})
                 .then(isMove => isMove && router.push('/owner/settings'));
-            setIsComparing(false);
             setAsksExisting(false);
             setChangeReason('');
             return queryClient.invalidateQueries({queryKey: ownerCenterQueryKey});
@@ -148,8 +127,16 @@ function CancelRuleForm({center, className}) {
         setAsksExisting(false);
         setChangeReason('');
     };
-    const closeComparing = () => {
-        if (!saveMutation.isPending) setIsComparing(false);
+    // Figma 19 취소 규정 / 게시 확인. 서버는 공지를 올리지 않고 알림만 보내 그만큼만 알린다
+    const publish = async () => {
+        const isConfirmed = await showConfirm({
+            title: '취소 규정을 게시할까요?',
+            description: `${startsLater ? `${formatMonthDayOrFullDate(effectiveOn)}부터` : '지금부터'} ${formatCancelPolicy(selectedOption.cancelPolicy, selectedOption.cancelHours)} 취소할 수 있어요.\nPT 이용권 보유 회원에게 알림을 보냅니다.`,
+            confirmLabel: '저장 및 게시',
+            cancelLabel: '취소',
+        });
+
+        if (isConfirmed) saveMutation.mutate();
     };
 
     return (
@@ -191,6 +178,13 @@ function CancelRuleForm({center, className}) {
                         <br/>기존 이용권은 회원이 새 규정에 동의할 때까지 구매 당시 조건을 유지합니다.
                     </p>
 
+                    {/* 시안에 없는 칸. 기존 이용권 회원에게 새 규정 동의를 요청한다 */}
+                    <label className={`mt-[20px] flex cursor-pointer items-center gap-[8px] ${labelClassName}`}>
+                        <input type="checkbox" checked={asksExisting} onChange={event => setAsksExisting(event.target.checked)}/>
+                        기존 이용권 회원에게도 동의 요청
+                    </label>
+                    {asksExisting && <input type="text" aria-label="변경 사유" placeholder="변경 사유 (회원에게 보여요)" maxLength={200} value={changeReason} onChange={event => setChangeReason(event.target.value)} className={`mt-[8px] ${fieldClassName}`}/>}
+
                     {/* 시안에 없는 칸. 서버가 규정과 같이 받는다 */}
                     <label htmlFor={`${fieldId}-confirm`} className={`mt-[20px] ${labelClassName}`}>수업 확인 기한 (시간)</label>
                     <input id={`${fieldId}-confirm`} type="number" min={1} max={168} value={confirmHours} onChange={event => setConfirmHours(event.target.value)} className={`mt-[8px] ${fieldClassName}`}/>
@@ -218,60 +212,10 @@ function CancelRuleForm({center, className}) {
                 <button type="button" disabled className={settingsCardButtonClassName}>차감과 복구 권한</button>
                 <div className="flex gap-[8px]">
                     <button type="button" onClick={reset} disabled={!(isChanged || asksExisting) || saveMutation.isPending} className={settingsCardButtonClassName}>취소</button>
-                    {/* 규정이 그대로여도 기존 회원 동의는 요청할 수 있어 비교 창은 연다 */}
-                    <button type="button" aria-haspopup="dialog" onClick={() => setIsComparing(true)} disabled={!isValid} className={`${modalSaveButtonClassName} min-w-[136px] !rounded-[10px]`}>규정 비교 및 게시</button>
+                    <button type="button" aria-haspopup="dialog" onClick={publish} disabled={!canSave} className={`${modalSaveButtonClassName} min-w-[136px] !rounded-[10px]`}>규정 게시</button>
                 </div>
             </div>
 
-            <CenterModal isOpen={isComparing} onClose={closeComparing} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={`${fieldId}-compare`} panelClassName={modalPanelClassName}>
-                <div className={`pb-[16.903px] ${modalTitleBarClassName}`}>
-                    <h2 id={`${fieldId}-compare`} className={dialogTitleClassName}>취소 규정 변경 확인</h2>
-                    <p className={`break-keep ${modalDescriptionClassName}`}>{center.name} / {startsLater ? `${formatKoreanDate(effectiveOn)} 시행` : '게시하면 바로 시행'}</p>
-                </div>
-
-                <div className="flex flex-col gap-[14px] pt-[14px] pr-[23.81px] pl-[24.02px]">
-                    <div>
-                        <p className={labelClassName}>적용 대상</p>
-                        <div className={`mt-[8px] flex items-center justify-between gap-[8px] ${noticeBoxClassName} !py-[10px]`}>
-                            <span className={`min-w-0 font-semibold break-keep ${bodySmallClassName} ${primaryTextClassName}`}>모든 PT 이용권 · {asksExisting ? '신규 구매 및 변경 동의 회원' : '신규 구매 회원'}</span>
-                            <button type="button" aria-pressed={asksExisting} onClick={() => setAsksExisting(!asksExisting)} className={`flex-none cursor-pointer font-semibold ${bodySmallClassName} ${secondaryTextClassName}`}>변경</button>
-                        </div>
-                        {asksExisting && <input type="text" aria-label="변경 사유" placeholder="변경 사유 (회원에게 보여요)" maxLength={200} value={changeReason} onChange={event => setChangeReason(event.target.value)} className={`mt-[8px] ${fieldClassName}`}/>}
-                    </div>
-
-                    <div className={noticeBoxClassName}>
-                        <p className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>취소 기한</p>
-                        <dl className="mt-[4px]">
-                            <div className={modalInfoRowClassName}>
-                                <dt className={secondaryTextClassName}>기존</dt>
-                                <dd className={`text-right font-semibold ${primaryTextClassName}`}>{getRuleLabel(current.policy, current.hours)}</dd>
-                            </div>
-                            <div className={modalInfoRowClassName}>
-                                <dt className={secondaryTextClassName}>변경</dt>
-                                <dd className="text-right font-semibold text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-brand-primary)]">{getRuleLabel(selectedOption.cancelPolicy, selectedOption.cancelHours)}</dd>
-                            </div>
-                            <div className={modalInfoRowClassName}>
-                                <dt className={secondaryTextClassName}>노쇼</dt>
-                                <dd className={`text-right font-semibold ${primaryTextClassName}`}>1회 차감</dd>
-                            </div>
-                        </dl>
-                    </div>
-
-                    <div className={noticeBoxClassName}>
-                        <p className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>회원 안내 미리보기</p>
-                        <p className={`mt-[6px] break-keep ${bodySmallClassName} ${primaryTextClassName}`}>
-                            {startsLater ? `${formatMonthDayOrFullDate(effectiveOn)}부터` : '지금부터'} {formatCancelPolicy(selectedOption.cancelPolicy, selectedOption.cancelHours)} 취소할 수 있어요. {selectedOption.cancelHours !== null && `${getDeadlineExample(effectiveOn, selectedOption.cancelHours)} `}기존 회원은 새 규정에 동의하지 않으면 구매 당시 조건을 유지해요.
-                        </p>
-                    </div>
-
-                    <p className={settingsCardDescriptionClassName}>이용권에 저장된 동의 시점과 규정은 유지됩니다.</p>
-                </div>
-
-                <div className={modalFooterClassName}>
-                    <button type="button" onClick={closeComparing} disabled={saveMutation.isPending} className={`${modalCancelButtonClassName} !w-auto px-[14px] disabled:cursor-default`}>다시 수정</button>
-                    <button type="button" onClick={() => saveMutation.mutate()} disabled={!canSave} className={modalSaveButtonClassName}>변경 안내 게시</button>
-                </div>
-            </CenterModal>
         </div>
     );
 }

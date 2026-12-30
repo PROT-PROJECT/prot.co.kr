@@ -1,8 +1,10 @@
 'use client';
 
-import {useId} from "react";
+import {useId, useState} from "react";
 import {useInfiniteQuery} from "@tanstack/react-query";
 import InfinitePagination from "@/components/InfinitePagination";
+import ConfirmModal from "@/components/app/ConfirmModal";
+import {detailBox} from "@/components/app/DialogHost";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import {RoutineCardList, RoutineListSkeleton} from "@/components/app/RoutineList";
 import Skeleton from "@/components/app/Skeleton";
@@ -28,6 +30,7 @@ import {getNextPageParam, getTotal} from "@/lib/util/utils";
 // Figma 에 시안이 없어 기존 대표 웹 부품과 앱 루틴 카드로 새로 만든 화면이다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면")
 export default function TrainerUserRoutinePanel({isOpen, onClose, centerTrainer, trainerUser}) {
     const titleId = useId();
+    const [selectedRoutine, setSelectedRoutine] = useState(null);
     const isSelected = centerTrainer !== null && trainerUser !== null;
     const centerTrainerId = isSelected ? centerTrainer.id : null;
     const centerUserId = isSelected ? trainerUser.center_user_id : null;
@@ -44,36 +47,49 @@ export default function TrainerUserRoutinePanel({isOpen, onClose, centerTrainer,
     const routines = !isLoading && routinesQuery.data !== undefined ? routinesQuery.data : null;
 
     return (
-        <SidePanel
-            isOpen={isOpen}
-            onClose={onClose}
-            dimClassName="bg-transparent"
-            labelledBy={titleId}
-            panelClassName={detailPanelClassName}
-            resetScrollOnOpen
-        >
-            <div className={detailPanelBodyClassName}>
-                <OwnerPanelTitleRow titleId={titleId} title="작성된 루틴" onBack={onClose}/>
+        <>
+            <SidePanel
+                isOpen={isOpen}
+                onClose={onClose}
+                dimClassName="bg-transparent"
+                labelledBy={titleId}
+                panelClassName={detailPanelClassName}
+                resetScrollOnOpen
+            >
+                <div className={detailPanelBodyClassName}>
+                    <OwnerPanelTitleRow titleId={titleId} title="작성된 루틴" onBack={onClose}/>
 
-                {/* 이름 줄은 회원별 정보 패널과 같은 자리다. 회원 이름은 API 값이라 한 줄로 두고 길면 말줄임한다 */}
-                <div className="mt-[41.514px] flex h-[28px] items-center gap-[9.099px]">
-                    <p className={`min-w-0 truncate font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>{isSelected ? trainerUser.center_user.name : ''}</p>
-                    {isLoading && <Skeleton className="h-[14px] w-[48px] flex-none rounded-[4px]"/>}
-                    {routines !== null && <p className={`flex-none font-normal whitespace-nowrap ${bodySmallClassName} ${secondaryTextClassName}`}>{`루틴 ${getTotal(routines)}개`}</p>}
-                </div>
+                    {/* 이름 줄은 회원별 정보 패널과 같은 자리다. 회원 이름은 API 값이라 한 줄로 두고 길면 말줄임한다 */}
+                    <div className="mt-[41.514px] flex h-[28px] items-center gap-[9.099px]">
+                        <p className={`min-w-0 truncate font-bold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>{isSelected ? trainerUser.center_user.name : ''}</p>
+                        {isLoading && <Skeleton className="h-[14px] w-[48px] flex-none rounded-[4px]"/>}
+                        {routines !== null && <p className={`flex-none font-normal whitespace-nowrap ${bodySmallClassName} ${secondaryTextClassName}`}>{`루틴 ${getTotal(routines)}개`}</p>}
+                    </div>
 
-                <div className="mt-[22.751px]">
-                    {isLoading && <RoutineListSkeleton/>}
-                    {routines !== null && getTotal(routines) === 0 && <EmptyNotice className="pl-[11.374px]">작성된 루틴이 없어요</EmptyNotice>}
-                    {routines !== null && getTotal(routines) > 0 && (
-                        <>
-                            <RoutineCardList data={routines}/>
-                            {/* 목록 아래 끝까지 내리면 다음 페이지를 받는다 */}
-                            <InfinitePagination hasNextPage={routinesQuery.hasNextPage} isFetchingNextPage={routinesQuery.isFetchingNextPage} fetchNextPage={routinesQuery.fetchNextPage}/>
-                        </>
-                    )}
+                    <div className="mt-[22.751px]">
+                        {isLoading && <RoutineListSkeleton/>}
+                        {routines !== null && getTotal(routines) === 0 && <EmptyNotice className="pl-[11.374px]">작성된 루틴이 없어요</EmptyNotice>}
+                        {routines !== null && getTotal(routines) > 0 && (
+                            <>
+                                <RoutineCardList data={routines} onSelect={setSelectedRoutine}/>
+                                {/* 목록 아래 끝까지 내리면 다음 페이지를 받는다 */}
+                                <InfinitePagination hasNextPage={routinesQuery.hasNextPage} isFetchingNextPage={routinesQuery.isFetchingNextPage} fetchNextPage={routinesQuery.fetchNextPage}/>
+                            </>
+                        )}
+                    </div>
                 </div>
-            </div>
-        </SidePanel>
+            </SidePanel>
+            {/* Figma 14 수업일지 / 루틴 */}
+            <ConfirmModal isOpen={isOpen && selectedRoutine !== null} onClose={() => setSelectedRoutine(null)} title={selectedRoutine?.title ?? ''} description={isSelected ? `${trainerUser.center_user.name} 회원에게 전달한 운동 순서입니다.` : null} cancelLabel={null} confirmLabel="회원 상세로" onConfirm={() => {
+                setSelectedRoutine(null);
+                onClose();
+            }}>
+                {detailBox(selectedRoutine?.routine_exercises.map(routineExercise => {
+                    const sets = routineExercise.routine_sets ?? [];
+
+                    return sets.length > 0 ? `${routineExercise.exercise.name} · ${sets[0].reps}회 × ${sets.length}세트` : routineExercise.exercise.name;
+                }).join('\n'))}
+            </ConfirmModal>
+        </>
     );
 }

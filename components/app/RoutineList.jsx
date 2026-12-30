@@ -167,10 +167,10 @@ export function SelectableRoutineList({data, renderAction}) {
 
 // 고르지 않는 루틴 카드 목록. 카드를 눌러도 동작이 없고 버튼도 없다. 대표 웹 작성된 루틴 패널이 보기만 할 때 쓴다
 // data: 루틴 목록 useInfiniteQuery 결과 (비어 있지 않다)
-export function RoutineCardList({data}) {
+export function RoutineCardList({data, onSelect = null}) {
     return (
         <ul className={routineListClassName}>
-            <InfiniteList data={data} renderer={routine => <RoutineCard key={routine.id} routine={routine}/>}/>
+            <InfiniteList data={data} renderer={routine => <RoutineCard key={routine.id} routine={routine} onSelect={onSelect && (() => onSelect(routine))}/>}/>
         </ul>
     );
 }

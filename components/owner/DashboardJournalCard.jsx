@@ -1,5 +1,6 @@
 'use client';
 
+import {useRouter} from "next/navigation";
 import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
@@ -24,6 +25,7 @@ const dashboardCardClassName = `flex min-w-0 flex-col px-[19.67px] pt-[16.67px] 
 const journalRowCount = 4;
 
 export default function DashboardJournalCard() {
+    const router = useRouter();
     // 수업 일지 전체 패널, 수업일지 패널. 고른 수업은 닫히는 동안에도 내용이 남게 닫을 때 비우지 않는다
     const [isListOpen, setIsListOpen] = useState(false);
     const [selectedLessonId, setSelectedLessonId] = useState(null);
@@ -65,8 +67,7 @@ export default function DashboardJournalCard() {
                 isOpen={isJournalOpen}
                 onClose={() => setIsJournalOpen(false)}
                 lessonId={selectedLessonId}
-                closeOnDimClick
-                dimClassName={isListOpen ? 'bg-transparent' : 'bg-[rgba(0,0,0,0.45)]'}
+                onMember={() => router.push('/owner/users')}
             />
         </>
     );
