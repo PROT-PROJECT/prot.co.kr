@@ -25,7 +25,7 @@ const countBadgeClassName = 'ml-auto flex h-[17.33px] flex-none items-center rou
 
 const isInGroups = pathname => ADMIN_MENU_GROUPS.some(group => group.items.some(item => isPathUnder(pathname, item.href)));
 
-function AdminMenuCount({countUrl}) {
+function AdminMenuCount({countUrl, countLabel}) {
     const countQuery = useQuery({
         queryKey: [adminMenuCountQueryKey, countUrl],
         queryFn: async () => {
@@ -34,12 +34,14 @@ function AdminMenuCount({countUrl}) {
         },
     });
 
+    // 이름을 붙인 배지(신고 N)는 처리할 것이 있을 때만 보인다
+    if (countLabel && !countQuery.data) return null;
     if (countQuery.isLoading) return <Skeleton className={`${countBadgeClassName} w-[30px]`}/>;
     if (countQuery.isError) return null;
 
     return (
         <span className={`${countBadgeClassName} bg-[var(--prot-color-surface-canvas)] px-[7.295px] font-bold dark:bg-[var(--prot-dark-admin-fill)] ${captionClassName} ${secondaryTextClassName}`}>
-            {formatNumber(countQuery.data)}
+            {countLabel && `${countLabel} `}{formatNumber(countQuery.data)}
         </span>
     );
 }
@@ -107,6 +109,7 @@ export default function AdminSideNav() {
                         >
                             <AdminNavIcon name={item.icon}/>
                             <span className="min-w-0 truncate">{item.label}</span>
+                            {item.countUrl && <AdminMenuCount countUrl={item.countUrl} countLabel={item.countLabel}/>}
                         </Link>
                     );
                 })}
@@ -131,7 +134,7 @@ export default function AdminSideNav() {
                                             className={`${menuRowClassName} h-[36px] pr-[12px] pl-[43px] ${isSelected ? selectedRowClassName : `font-medium ${secondaryTextClassName}`}`}
                                         >
                                             <span className="min-w-0 truncate">{item.label}</span>
-                                            {item.countUrl && <AdminMenuCount countUrl={item.countUrl}/>}
+                                            {item.countUrl && <AdminMenuCount countUrl={item.countUrl} countLabel={item.countLabel}/>}
                                         </Link>
                                     );
                                 })}

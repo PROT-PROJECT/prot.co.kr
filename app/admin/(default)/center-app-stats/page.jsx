@@ -2,10 +2,10 @@
 
 import {Suspense, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
-import InfoTip from "@/components/app/InfoTip";
 import {AdminCard, AdminCaseTable, bodySmallClassName} from "@/components/admin/AdminCaseParts";
 import AdminIndex, {AdminCellText, fetchAllAdminPages} from "@/components/admin/AdminIndex";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import CenterAppStatSummary from "@/components/admin/CenterAppStatSummary";
 import {borderColorClassName, captionClassName, cardClassName, primaryTextClassName, secondaryTextClassName, surfaceClassName, tableMainTextClassName, tableSubTextClassName} from "@/components/owner/ownerClassNames";
 import {DeviceOs, FormatDeviceOs} from "@/enums/types";
 import useQueryForm from "@/hooks/useQueryForm";
@@ -134,15 +134,9 @@ function CenterAppStatIndex() {
     return (
         <div className="flex flex-col gap-[16px]">
             <AppStatOverview/>
-            {/* 시안에 없는 지점별 표. 있던 기능이라 아래에 남긴다 */}
-            <div className="mt-[24px] flex items-center gap-[6px]">
-                <h2 className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>센터별 이용 현황</h2>
-                <InfoTip label="센터별 이용 현황 항목 설명" maxWidthClassName="max-w-[440px]">
-                    앱 연결 회원은 센터 회원명부에 앱 계정이 연결된 회원 수예요. 기간과 상관없이 오늘 기준으로 집계돼요.<br/>
-                    앱 이용 회원과 웹 이용 회원은 기간 안에 회원앱이나 웹 브라우저로 그 센터의 화면이나 기능을 이용한 연결 회원 수예요. 여러 번 이용해도 한 명으로 집계되고, 1명에서 4명이면 회원을 알아볼 수 있어 숫자 대신 5명 미만으로 표시돼요. 5명 미만인 센터끼리는 정렬 순서로도 많고 적음이 나뉘지 않아요.<br/>
-                    출석은 기간 안의 체크인 수, PT 예약은 기간 안에 회원이 신청한 PT 예약 수예요. 거절되거나 취소된 신청도 집계돼요.
-                </InfoTip>
-            </div>
+            {/* 시안에 없는 요약과 지점별 표. 있던 기능이라 아래에 남긴다 */}
+            <CenterAppStatSummary initialPeriod={initialPeriod}/>
+            <h2 className={`mt-[8px] font-bold ${bodySmallClassName} ${primaryTextClassName}`}>센터별 이용 현황</h2>
             <AdminIndex
                 url="/api/admin/center-app-stats"
                 name="센터"
