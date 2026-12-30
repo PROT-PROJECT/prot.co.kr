@@ -100,7 +100,7 @@ function ExchangeCouponCard({coupon}) {
 }
 
 function ExchangeStateChip({exchangeState}) {
-    if (exchangeState === COUPON_EXCHANGE_STATES.AVAILABLE) return <span className={availableChipClassName}>교환 가능</span>;
+    if (exchangeState === COUPON_EXCHANGE_STATES.AVAILABLE) return <span className={availableChipClassName}>교환하기</span>;
     if (exchangeState === COUPON_EXCHANGE_STATES.SHORTAGE) return <span className={waitingChipClassName}>적립 중</span>;
 
     return (

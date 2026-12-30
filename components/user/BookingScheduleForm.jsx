@@ -45,7 +45,7 @@ const findBookingChoice = (bookingOptions, choiceParams) => {
     if (choiceParams.pt_ticket_id) {
         const ptTicket = bookingOptions.pt_tickets.find(option => option.id === choiceParams.pt_ticket_id);
 
-        return ptTicket && {name: ptTicket.name, lessonMinutes: ptTicket.lesson_minutes, priceLabel: '잔여', requiresPayment: false};
+        return ptTicket && {name: ptTicket.name, lessonMinutes: ptTicket.lesson_minutes, priceLabel: `잔여 ${ptTicket.remaining_count}회`, requiresPayment: false};
     }
 
     const product = [...bookingOptions.trial_products, ...bookingOptions.products].find(option => option.id === choiceParams.pt_product_id);
@@ -54,6 +54,7 @@ const findBookingChoice = (bookingOptions, choiceParams) => {
         lessonMinutes: product.lesson_minutes,
         priceLabel: formatPtProductPrice(product.price),
         requiresPayment: product.requires_payment === 1,
+        isTrial: bookingOptions.trial_products.includes(product),
     };
 };
 
@@ -66,6 +67,8 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
     const [isCouponSheetOpen, setIsCouponSheetOpen] = useState(false);
     const [selectedCouponId, setSelectedCouponId] = useState(undefined);
     const [isTimeConflictOpen, setIsTimeConflictOpen] = useState(false);
+    // 신청하고 나면 체험 상품이 옵션에서 빠져 누를 때 기억해 둔다
+    const [isTrialBooking, setIsTrialBooking] = useState(false);
     const {register, setValue, watch} = useForm({defaultValues});
     const selectedDate = watch('date');
     const selectedTime = watch('time');
@@ -221,6 +224,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
 
     const openConfirm = () => {
         setIsConfirmOpen(true);
+        setIsTrialBooking(choice?.isTrial === true);
         if (isPaymentChoice) refetchCoupons();
     };
 
@@ -306,7 +310,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
                 />
             )}
             {!isTrainerLoading && (
-                <BookingDoneModal isOpen={isBooked} trainerId={trainerId} initial={trainerValues.initial} trainerName={trainerValues.name} careerLabel={trainerValues.careerLabel} ptBookingId={isBooked ? bookedBooking.id : null}/>
+                <BookingDoneModal isTrial={isTrialBooking} isOpen={isBooked} trainerId={trainerId} initial={trainerValues.initial} trainerName={trainerValues.name} careerLabel={trainerValues.careerLabel} ptBookingId={isBooked ? bookedBooking.id : null}/>
             )}
             {payment !== null && (
                 <TossPaymentSheet

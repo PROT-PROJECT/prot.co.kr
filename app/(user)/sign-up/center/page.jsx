@@ -17,7 +17,7 @@ export default function Page() {
 
             <main>
                 <UnavailableCenterNotice className="mt-[18px]"/>
-                <SignUpStepTitle description="헬스장을 입력하여 등록하세요.">
+                <SignUpStepTitle description="이름을 검색하거나 내 주변에서 찾아보세요.">
                     어느 헬스장에서<br/>
                     운동 중이신가요?
                 </SignUpStepTitle>

@@ -4,6 +4,7 @@ import {useRouter} from "next/navigation";
 import {useForm} from "react-hook-form";
 import {useMutation} from "@tanstack/react-query";
 import NameField from "@/components/app/NameField";
+import InfoCard from "@/components/app/InfoCard";
 import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassName, labelClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import useAuth from "@/hooks/useAuth";
 import usersApi from "@/lib/api/usersApi";
@@ -46,6 +47,7 @@ export default function NicknameForm() {
         <form onSubmit={handleSubmit(form => updateMutation.mutate(form))}>
             {/* Figma 입력 묶음은 오른쪽 여백이 28px 이라 화면 여백(20px)보다 8px 안쪽에서 끝난다 */}
             <NameField id="sign-up-nickname" label="닉네임" autoComplete="nickname" maxLength={NICKNAME_MAX_LENGTH} registration={register('nickname')} onClear={clearNickname} className="mt-[34px] mr-[8px]"/>
+            {nickname !== '' && nickname.trim() === '' && <InfoCard variant="signIn" className="mt-[8px]">공백 없이 닉네임을 입력해 주세요.</InfoCard>}
 
             {/* Figma 에서 화면 아래에 붙은 버튼 띠 */}
             <div className={`px-[var(--prot-shared-paddingleft-20,20px)] pt-[var(--prot-shared-paddingtop-14,14px)] pb-[calc(var(--prot-shared-paddingbottom-24,24px)+env(safe-area-inset-bottom))] ${fixedBottomClassName} ${bottomFadeClassName}`}>

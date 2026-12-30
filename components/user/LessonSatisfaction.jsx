@@ -13,6 +13,7 @@ import lessonsApi from "@/lib/api/lessonsApi";
 import {FormatLessonSatisfaction, FormatSatisfactionKeyword, LessonSatisfaction as Satisfaction, SatisfactionKeyword} from "@/enums/types";
 import {REVIEW_MAX_LENGTH} from "@/lib/util/constants";
 import {showConfirm} from "@/lib/util/dialog";
+import useLeaveConfirm from "@/hooks/useLeaveConfirm";
 import {toggleEnumValue} from "@/lib/util/utils";
 
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
@@ -70,15 +71,35 @@ function SatisfactionForm({lessonId, satisfactionData}) {
     const isDisliked = satisfaction === Satisfaction.DISLIKE;
 
     const saveMutation = useMutation({
-        mutationFn: (params) => lessonsApi.updateSatisfaction(lessonId, params),
+        // 연결 끊김과 서버 오류는 오류 화면 대신 이 화면의 창으로 알린다 (1838:16386)
+        mutationFn: (params) => lessonsApi.updateSatisfaction(lessonId, params, {skipErrorPage: true}),
+        onError: (error, params) => {
+            if (error.response && error.response.status < 500) return;
+            showConfirm({
+                title: '응답을 저장하지 못했어요',
+                description: '선택한 응답은 그대로예요.\n연결을 확인한 뒤 다시 보내 주세요.',
+                confirmLabel: '다시 보내기',
+                cancelLabel: '돌아가기',
+            }).then(isRetry => isRetry && saveMutation.mutate(params));
+        },
         onSuccess: async () => {
             await Promise.all([
                 queryClient.invalidateQueries({queryKey: ['lessons', lessonId, 'satisfaction']}),
                 queryClient.invalidateQueries({queryKey: ['trainers']}),
             ]);
+            setSavedDraft(draft);
             setIsDoneOpen(true);
         },
     });
+
+    const draft = JSON.stringify([satisfaction, keywords, reviewText, opinion]);
+    const [savedDraft, setSavedDraft] = useState(draft);
+    useLeaveConfirm(draft !== savedDraft && !saveMutation.isPending, () => showConfirm({
+        title: '응답을 그만둘까요?',
+        description: '선택한 응답은 저장되지 않아요.',
+        confirmLabel: '그만하기',
+        cancelLabel: '계속 작성',
+    }));
 
     const submit = async () => {
         const trimmedReview = reviewText.trim();
@@ -174,7 +195,7 @@ function SatisfactionForm({lessonId, satisfactionData}) {
             </section>
 
             <div className={bottomButtonBarClassName}>
-                <button type="button" onClick={submit} disabled={!canSubmit} className={`${saveButtonClassName} ${canSubmit ? primaryButtonClassName : disabledPrimaryButtonClassName}`}>저장하기</button>
+                <button type="button" onClick={submit} disabled={!canSubmit} className={`${saveButtonClassName} ${canSubmit ? primaryButtonClassName : disabledPrimaryButtonClassName}`}>{saveMutation.isPending ? '보내는 중...' : '저장하기'}</button>
             </div>
 
             <SatisfactionDoneModal

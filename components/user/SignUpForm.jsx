@@ -1,5 +1,6 @@
 'use client';
 
+import {useState} from "react";
 import {useForm} from "react-hook-form";
 import {useMutation} from "@tanstack/react-query";
 import NameField from "@/components/app/NameField";
@@ -14,6 +15,7 @@ import UserTermsPolicy from "@/components/user/UserTermsPolicy";
 import useAuth from "@/hooks/useAuth";
 import useContactVerification from "@/hooks/useContactVerification";
 import authApi from "@/lib/api/authApi";
+import Regex from "@/lib/util/regex";
 
 // 회원가입 이름, 휴대폰, 약관 입력. Figma 회원가입 이름, 휴대폰, 약관 프레임(1:3717), 다크(31:21652) 기준
 // 입력칸과 동의는 비어 있는 상태로 시작한다. Figma 에 그려진 이름, 번호, 체크는 입력 예시라 초기값으로 넣지 않는다
@@ -53,6 +55,7 @@ export default function SignUpForm() {
     const code = watch('code');
     const agrees = watch('agrees');
     const {login} = useAuth();
+    const [isContactLeft, setIsContactLeft] = useState(false);
 
     // 이미 가입된 번호, 탈퇴 뒤 7일, 인증 만료 같은 거절은 서버 문구가 알림으로 뜨고 단계는 그대로다 (useContactVerification)
     // 가입하면 useAuth.login 이 조금 기다린 뒤 이동해서, 성공한 뒤에도(isSuccess) 이동할 때까지 버튼을 막는다
@@ -75,8 +78,12 @@ export default function SignUpForm() {
     return (
         <form onSubmit={handleSubmit(form => verification.submit(form))}>
             <NameField id="sign-up-name" label="성함" autoComplete="name" maxLength={nameMaxLength} registration={register('name')} onClear={() => clearField('name')} className="mt-[32px]"/>
+            {!name.trim() && Regex.MOBILE.test(contact) && <InfoCard variant="signIn" className="mt-[8px]">이름을 입력해 주세요.</InfoCard>}
 
-            <ContactField id="sign-up-contact" control={control} name="contact" onClear={() => clearField('contact')} className="mt-[14px]"/>
+            <div onBlur={() => setIsContactLeft(true)}>
+                <ContactField id="sign-up-contact" control={control} name="contact" onClear={() => clearField('contact')} className="mt-[14px]"/>
+            </div>
+            {isContactLeft && contact !== '' && !Regex.MOBILE.test(contact) && <InfoCard variant="signIn" className="mt-[8px]">휴대폰 번호를 끝까지 입력해 주세요.</InfoCard>}
 
             {verification.hasSentCode && (
                 <VerificationCodeField id="sign-up-code" control={control} name="code" remainingSeconds={verification.remainingSeconds} isVerified={verification.isVerified} onResend={verification.sendCode} isResending={verification.isSending} className="mt-[14px]"/>
