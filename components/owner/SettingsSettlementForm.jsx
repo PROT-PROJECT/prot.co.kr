@@ -86,7 +86,10 @@ export default function SettingsSettlementForm({className = ''}) {
 
             <div className="mt-[16px] grid grid-cols-[minmax(240px,300px)_minmax(0,1fr)] items-start gap-[16px]">
                 <section aria-label="트레이너" className={`p-[18px] ${settingsCardClassName}`}>
-                    <h3 className={settingsCardTitleClassName}>트레이너</h3>
+                    <div className="flex items-center justify-between gap-[8px]">
+                        <h3 className={settingsCardTitleClassName}>트레이너</h3>
+                        {settlement !== undefined && <span className={`flex-none ${captionClassName} ${secondaryTextClassName}`}>이번 달 수업 {[...lessonCounts.values()].filter(Boolean).length}명</span>}
+                    </div>
                     <ul className="mt-[12px] flex flex-col gap-[8px]">
                         {data.trainers.map(trainer => {
                             const isSelected = trainer === selected;
@@ -180,6 +183,20 @@ function TrainerPanel({trainer}) {
                 <span className={`flex h-[24px] items-center rounded-[8px] bg-[rgba(15,23,42,0.06)] px-[10px] font-semibold dark:bg-[rgba(255,255,255,0.08)] ${captionClassName} ${trainer.pay_rate === null ? brandTextClassName : secondaryTextClassName}`}>
                     {trainer.pay_rate === null ? '지급률 미설정 (100%로 계산)' : `현재 ${trainer.pay_rate}%`}
                 </span>
+                {/* 상품별 수업료, 공제 항목, 기본급, 판매수당, 적용 시작일, 예외 조건은 서버에 없어 자리만 둔다 */}
+                <div className="ml-auto flex gap-[8px]">
+                    <button type="button" disabled className={settingsCardButtonClassName}>상품별 수업료</button>
+                    <button type="button" disabled className={settingsCardButtonClassName}>공제 항목</button>
+                </div>
+            </div>
+
+            <div className="mt-[20px] grid grid-cols-3 gap-[12px]">
+                {['기본급', '판매수당', '적용 시작일'].map(label => (
+                    <label key={label} className={labelClassName}>
+                        {label}
+                        <input type="text" disabled value="-" readOnly className={`mt-[8px] h-[40px] opacity-60 ${fieldClassName}`}/>
+                    </label>
+                ))}
             </div>
 
             <span className={`mt-[20px] ${labelClassName}`}>고용 형태</span>
@@ -209,6 +226,14 @@ function TrainerPanel({trainer}) {
                 수업료 = 이용권 회당 단가 × 지급률. 지급률을 정해야 그 트레이너의 정산을 마감할 수 있어요.
             </p>
 
+
+            <div className={`mt-[20px] flex items-center justify-between gap-[12px] border-t pt-[20px] ${borderColorClassName}`}>
+                <div className="min-w-0">
+                    <p className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>상품별 예외 조건</p>
+                    <p className={settingsCardDescriptionClassName}>상품별로 지급률 또는 회당 고정액 하나만 적용합니다.</p>
+                </div>
+                <button type="button" disabled className={settingsCardButtonClassName}>예외 추가</button>
+            </div>
             <div className="mt-[20px] flex justify-end gap-[8px]">
                 <button type="button" onClick={cancel} disabled={!isChanged || saveMutation.isPending} className={settingsCardButtonClassName}>취소</button>
                 <button type="button" onClick={() => saveMutation.mutate(undefined, {onSuccess: cancel})} disabled={!isChanged || !isRateValid || saveMutation.isPending} className={modalSaveButtonClassName}>조건 저장</button>
