@@ -24,7 +24,7 @@ const confirmButtonClassName = `${modalButtonClassName} ${modalPrimaryButtonClas
 
 // 72px 원 아이콘. 밝은 화면은 붉은 그라데이션 원에 흰 아이콘, 다크는 회색 원에 회색 아이콘이다
 // src, darkSrc: 아이콘 그림, iconSize: 아이콘 크기 (물음표 68, 복구 36)
-function ResultBadge({src, darkSrc, iconSize}) {
+export function ResultBadge({src, darkSrc, iconSize}) {
     return (
         <span className="flex size-[72px] flex-none items-center justify-center rounded-[var(--prot-shared-cornerradius-72,72px)] bg-[linear-gradient(135deg,#f54336_0%,#d62c20_100%)] shadow-[0px_12px_28px_0px_rgba(245,67,54,0.25)] dark:bg-none dark:bg-[var(--prot-dark-background-secondary)] dark:shadow-none">
             <ThemeImg className="flex-none" src={src} darkSrc={darkSrc} width={iconSize} height={iconSize} alt=""/>

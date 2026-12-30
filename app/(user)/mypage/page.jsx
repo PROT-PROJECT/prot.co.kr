@@ -61,15 +61,19 @@ export default function Page() {
                                 <MenuRowContent label={menu.label}/>
                             </Link>
                             {menu.key === 'membership' && <MypageRewardMenus/>}
-                            {menu.key === 'notification' && <ThemeModeMenuButton/>}
+                            {menu.key === 'notification' && (
+                                <>
+                                    <ThemeModeMenuButton/>
+                                    <Link href="/mypage/consents" className={menuRowClassName}>
+                                        <MenuRowContent label="내 약관·동의 관리"/>
+                                    </Link>
+                                </>
+                            )}
                         </Fragment>
                     ))}
                     <SupportMenuButton/>
                     <Link href={USER_POLICY_PATH} className={menuRowClassName}>
                         <MenuRowContent label="약관 및 정책"/>
-                    </Link>
-                    <Link href="/mypage/consents" className={menuRowClassName}>
-                        <MenuRowContent label="약관·동의 관리"/>
                     </Link>
                     <LogoutMenuButton/>
                     <Link href={WITHDRAW_PATH} className="relative flex w-full cursor-pointer items-center px-[8px] py-[4px] before:absolute before:inset-x-0 before:-top-[4px] before:-bottom-[12px]">
