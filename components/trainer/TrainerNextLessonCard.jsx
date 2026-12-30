@@ -1,22 +1,21 @@
 'use client';
 
 import Link from "next/link";
-import {useEffect, useState} from "react";
-import {useQueryClient} from "@tanstack/react-query";
+import {useState} from "react";
 import Skeleton from "@/components/app/Skeleton";
 import LessonStartConfirmModal from "@/components/trainer/LessonStartConfirmModal";
 import {LessonStatus} from "@/enums/statuses";
-import useCurrentMinute from "@/hooks/useCurrentMinute";
+import useNextLessonRefresh from "@/hooks/useNextLessonRefresh";
 import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
-import useTrainerHomeQuery, {trainerHomeQueryKey} from "@/hooks/useTrainerHomeQuery";
+import useTrainerHomeQuery from "@/hooks/useTrainerHomeQuery";
 import useTrainerUserCountQuery from "@/hooks/useTrainerUserCountQuery";
 import {TRAINER_GYM_ADD_PATH} from "@/lib/util/constants";
 import {formatBookingTimeRange, formatHourMinutes, formatMonthDay, formatTime, getMinutesUntil, isToday} from "@/lib/util/utils";
 
 /*
  * 트레이너앱 홈 머리줄 아래 다음 수업 카드 (Figma 수정본 PROT / 다음 수업 · 현재 수업). 350x84, 다크는 회색 카드다
- *   예정 수업(860:21125, 다크 860:21189): '10분 후 시작', 회원 이름, '19:00, 11회차 PT', [회원 정보] [수업 시작]
- *   수업 중(860:21171, 다크 860:21235): 빨간 점과 '수업 중', 회원 이름, '19:00 - 20:00, 11회차 PT', [회원 정보] [수업 계속]
+ *   예정 수업(860:21125, 다크 860:21189): '10분 후 시작', 회원 이름, '19:00 · 11회차 PT', [회원 정보] [수업 시작]
+ *   수업 중(860:21171, 다크 860:21235): 빨간 점과 '수업 중', 회원 이름, '19:00 - 20:00 · 11회차 PT', [회원 정보] [수업 계속]
  *   오늘 일정 없음(860:21157): '다음 수업', '오늘 예정된 수업이 없어요', [일정 보기]. 등록 회원 없음(860:21143): '등록된 회원이 없어요', [회원 관리]
  * 수업은 GET /api/trainer/home 의 next_lesson 이다. 지금 센터에서 진행 중인 수업, 없으면 오늘 예약 시간이 끝나지 않은 가장 빠른 예정 수업이다 (03)
  *   오늘 수업이 다 끝났거나 남은 수업이 없으면 오늘 일정 없음 모습이다. 담당 회원이 없으면(useTrainerUserCountQuery) 오늘의 일정 안내처럼 등록 회원 없음이 먼저다
@@ -25,7 +24,7 @@ import {formatBookingTimeRange, formatHourMinutes, formatMonthDay, formatTime, g
  * Figma 에 없어 정한 것 (정해야할것 트레이너-17)
  *   남은 시간은 분이 바뀔 때마다 다시 센다. 시작 시각이 지났는데 예약 시간이 끝나지 않은 수업은 '10분 지남', 시작 시각 그 분에는 '지금 시작' 이다
  *   시작하지 않은 채 예약 시간이 끝나면 서버가 그다음 수업을 주므로, 홈을 켜 둔 채로 그 시각이 지나면 홈 요약과 오늘 수업을 다시 받는다
- *   두 시안의 회차 문구('11회차 PT', 'PT 11회차')는 첫 시안대로 '11회차 PT' 로 맞추고, Figma 가운뎃점은 쉼표, 긴 줄표는 ' - ' 로 쓴다 (연동-6)
+ *   두 시안의 회차 문구('11회차 PT', 'PT 11회차')는 첫 시안대로 '11회차 PT' 로 맞추고, 긴 줄표는 ' - ' 로 쓴다
  *   오늘 이전에 시작해 끝내지 않은 수업도 진행 중이면 카드에 나온다. 그때는 시간 앞에 날짜('5월 13일')를 붙인다
  *   근무 중인 센터가 없으면 '근무 중인 헬스장이 없어요' 와 [헬스장 추가] 다 (오늘의 일정 안내와 같다, 트레이너연동-6)
  * 테두리가 있는 카드라 Figma 의 left, top 값을 그대로 안쪽 여백으로 쓴다 (absolute 자리는 테두리 안쪽 기준이다)
@@ -62,7 +61,7 @@ const formatNextLessonTime = (lesson, isInProgress) => {
     const time = isInProgress ? formatBookingTimeRange(lesson) : formatTime(lesson.scheduled_started_at);
     const dateTime = isToday(lesson.scheduled_started_at) ? time : `${formatMonthDay(lesson.scheduled_started_at)} ${time}`;
 
-    return `${dateTime}, ${lesson.round}회차 PT`;
+    return `${dateTime} · ${lesson.round}회차 PT`;
 };
 
 // 수업이 없을 때의 카드. notice: {message, linkLabel, href}
@@ -139,22 +138,11 @@ const emptyNotices = {
 };
 
 export default function TrainerNextLessonCard() {
-    const queryClient = useQueryClient();
     const {isChecked, hasCenter, canLoadCenterData} = useTrainerCenterStatus();
     const {data: home, isError: isHomeError} = useTrainerHomeQuery();
     const {data: userCount, isError: isUserCountError} = useTrainerUserCountQuery(canLoadCenterData);
-    // 남은 시간('10분 후 시작')을 분마다 다시 그린다
-    const currentMinute = useCurrentMinute();
-    const nextLesson = home === undefined ? null : home.next_lesson;
-    const isNextLessonOver = nextLesson !== null && nextLesson.status === LessonStatus.SCHEDULED && getMinutesUntil(nextLesson.scheduled_ended_at) <= 0;
-
-    // 시작하지 않은 다음 수업의 예약 시간이 끝나면 다음 수업 카드, 강조 행, 일지 작성 뱃지가 바뀌어 다시 받는다
-    // 서버 시각이 조금 늦어 같은 수업을 다시 주면 분이 바뀔 때 한 번 더 받는다
-    useEffect(() => {
-        if (!isNextLessonOver) return;
-        queryClient.invalidateQueries({queryKey: trainerHomeQueryKey});
-        queryClient.invalidateQueries({queryKey: ['trainer', 'lessons']});
-    }, [isNextLessonOver, currentMinute, queryClient]);
+    // 남은 시간('10분 후 시작')도 이 훅이 분마다 다시 그려 맞춘다
+    useNextLessonRefresh(home?.next_lesson);
 
     if (!isChecked) return <NextLessonCardSkeleton/>;
     if (!hasCenter) return <EmptyLessonCard notice={emptyNotices.noCenter}/>;

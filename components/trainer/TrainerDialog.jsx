@@ -1,6 +1,7 @@
 'use client';
 
-import {useId} from "react";
+import {useEffect, useId, useRef, useState} from "react";
+import {showAlert} from "@/lib/util/dialog";
 import CenterModal from "@/components/app/CenterModal";
 import {primaryButtonClassName} from "@/components/app/commonClassNames";
 
@@ -8,11 +9,37 @@ import {primaryButtonClassName} from "@/components/app/commonClassNames";
 // 공용 확인 창(ConfirmModal)은 아이콘과 좌우 버튼이라 모양이 달라 따로 둔다
 const buttonClassName = 'h-[48px] w-full flex-none text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)]';
 
-// dialog: {title, description, confirmLabel, cancelLabel?, onConfirm?, onCancel?} (닫는 전환 동안 남게 닫아도 지우지 않는다)
+// openDialog(dialog) 로 열고 dialogProps 를 TrainerDialog 에 넘긴다. 닫는 전환 동안 내용이 남게 닫아도 지우지 않는다
+export function useTrainerDialog() {
+    const [dialog, setDialog] = useState(null);
+    const [isOpen, setIsOpen] = useState(false);
+    const isMountedRef = useRef(true);
+
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+        };
+    }, []);
+
+    return {
+        openDialog: (nextDialog) => {
+            // 화면을 떠난 뒤 온 응답은 창을 그릴 곳이 없어 공용 알림으로 알린다
+            if (!isMountedRef.current) return showAlert({title: nextDialog.title, description: nextDialog.description});
+            setDialog(nextDialog);
+            setIsOpen(true);
+        },
+        dialogProps: {isOpen, onClose: () => setIsOpen(false), dialog},
+    };
+}
+
+// dialog: {title, description, confirmLabel, cancelLabel?, onConfirm?, onCancel?}
 export default function TrainerDialog({isOpen, onClose, dialog}) {
     const titleId = useId();
 
     const answer = (callback) => {
+        // 닫히는 전환 동안 또 눌러도 한 번만 처리한다
+        if (!isOpen) return;
         onClose();
         callback?.();
     };

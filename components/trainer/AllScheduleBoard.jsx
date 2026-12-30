@@ -1,5 +1,6 @@
 'use client';
 
+import {useQuery} from "@tanstack/react-query";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import EmptyNotice from "@/components/app/EmptyNotice";
@@ -12,14 +13,18 @@ import useLessonDetailSheet from "@/hooks/useLessonDetailSheet";
 import useQueryForm from "@/hooks/useQueryForm";
 import useTrainerLessonsQuery from "@/hooks/useTrainerLessonsQuery";
 import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
+import useTrainerHomeQuery from "@/hooks/useTrainerHomeQuery";
+import useNextLessonRefresh from "@/hooks/useNextLessonRefresh";
+import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
 import {LessonStatus} from "@/enums/statuses";
 import {addDays, formatDate, formatMonthDayWeekday, getMonthDayWeekday, getTotal, isDateText} from "@/lib/util/utils";
 
 // 전체 일정 화면의 날짜 줄, 상태 칩(전체, 예정, 완료)과 일정 목록. Figma 전체일정(1:9603), 다크(31:29495)
 // Figma 프로토타입에 날짜, 칩 연결은 없다. 시안에 고른 모습과 고르지 않은 모습이 모두 있어 눌러 고를 수 있게 한다
 // 고른 날짜와 칩은 목록을 바꾸는 조건이라 주소(?date=, ?status=)에 둬서 뒤로가기, 새로고침에도 유지한다. 주소에 없으면 오늘, 전체다
-// 날짜 칸 7개는 오늘부터 센다 (설계 08 프론트 연동 7). 날짜 줄을 좌우로 밀면 7일씩 이전, 다음으로 넘긴다. 일정은 GET /api/trainer/lessons?date=&status= (전체는 status 없음, 예정 SCHEDULED, 완료 COMPLETED)
-// 건수 요약은 응답 counts (칩과 상관없이 그날 전체 건수). Figma 의 가운뎃점은 쉼표로 쓴다 (정해야할것 연동-6)
+// 날짜 칸 7개는 Figma 처럼 어제부터 센다 (고른 오늘이 두 번째 칸). 날짜 줄을 좌우로 밀면 7일씩 이전, 다음으로 넘긴다. 일정은 GET /api/trainer/lessons?date=&status= (전체는 status 없음, 예정 SCHEDULED, 완료 COMPLETED)
+// 건수 요약은 응답 counts (칩과 상관없이 그날 전체 건수). '확인' 은 시작하지 않고 지난 수업(is_start_missed)인데 counts 에 없어 그날 예정 목록을 한 번에 받아 세고 '예정' 에서 뺀다
+// 다음 수업(홈의 next_lesson)은 강조하고, 시작하지 않고 지난 수업은 '확인 필요' 를 단다
 // 행은 홈 오늘의 일정과 같은 일정 행이다 (ScheduleRow, toScheduleRow, 정해야할것 트레이너연동-5). 누르면 그 수업의 수업 상세 시트(LessonDetailSheet)를 띄운다 (Figma 에 없음, 사용자 지시 12-11)
 // Figma 는 목록을 506px 높이의 안쪽 스크롤로 그렸고 첫 행(08:00)이 위로 77.58px 스크롤된 모습이다. 문서 스크롤로 바꾸고 모든 행을 그린다
 // Figma 목록 아래(y 719.58)에 겹쳐 놓인 21:00 카드(PROT / Card Kind=Content 100, 예정 칩)는 목록의 21:00 행과 같은 일정을 다른 카드 모양으로 23:00 뒤에 그린 것이라 넣지 않는다
@@ -53,10 +58,22 @@ const summaryClassName = `mt-[4.58px] min-w-0 truncate font-semibold ${bodySmall
 
 const listClassName = 'mt-[20.142px] flex flex-col gap-[8px] px-[20px]';
 
-// 오늘부터 7일씩 끊은 칸 가운데 date 가 든 7일 (Y-m-d)
+const toAllScheduleRow = (lesson, nextLessonId) => {
+    const scheduleRow = toScheduleRow(lesson);
+    const isStartMissed = lesson.is_start_missed === 1;
+
+    return {
+        ...scheduleRow,
+        isNew: scheduleRow.isNew && !isStartMissed,
+        alertBadge: isStartMissed ? '확인 필요' : null,
+        state: lesson.id === nextLessonId ? 'selected' : scheduleRow.state,
+    };
+};
+
+// 어제부터 7일씩 끊은 칸 가운데 date 가 든 7일 (Y-m-d)
 const getDays = (today, date) => {
     const passed = Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
-    const start = addDays(today, Math.floor(passed / dayCount) * dayCount);
+    const start = addDays(today, Math.floor((passed + 1) / dayCount) * dayCount - 1);
 
     return Array.from({length: dayCount}, (_, index) => addDays(start, index));
 };
@@ -77,8 +94,18 @@ export default function AllScheduleBoard() {
     const {data, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage} = useTrainerLessonsQuery({date: selectedDate, status: selectedStatus.status}, canLoadCenterData);
     // 날짜나 칩을 바꾸면 새 값이 올 때까지 이전 값(keepPreviousData) 대신 받기 전 자리를 그린다
     const isListPending = !isChecked || (hasCenter && (data === undefined || isPlaceholderData) && !isError);
+    // 건수 요약은 시점이 다른 두 응답을 빼지 않게 '확인'(예약 시간이 지났는데 시작하지 않은 수업)까지 한 응답에서 만든다
+    const {data: summary, isError: isSummaryError} = useQuery({
+        queryKey: ['trainer', 'lessons', 'missed', selectedDate],
+        // 하루 수업은 30분 단위라 100건을 넘지 않는다
+        queryFn: () => trainerLessonsApi.index({date: selectedDate, status: LessonStatus.SCHEDULED, per_page: 100}).then(response => ({...response.data.counts, missed: response.data.data.filter(lesson => lesson.is_start_missed === 1).length})),
+        enabled: canLoadCenterData,
+    });
     // 센터가 없으면 캐시에 남은 그 전 건수를 그리지 않는다
-    const counts = !hasCenter || data === undefined || isPlaceholderData ? null : data.pages[0].counts;
+    const counts = hasCenter ? summary : undefined;
+    const {data: home} = useTrainerHomeQuery();
+    useNextLessonRefresh(home?.next_lesson);
+    const nextLessonId = home?.next_lesson?.id ?? null;
 
     return (
         <main>
@@ -100,10 +127,10 @@ export default function AllScheduleBoard() {
             {/* 양 끝 정렬 줄이라 Figma 간격 변수는 쓰지 않는다. 건수 요약은 Figma 에서 화면 오른쪽 12.07px 까지 나와 있다 */}
             <div className="mt-[26.99px] flex items-start justify-between gap-[12px] pr-[12.07px] pl-[22px]">
                 <h2 className="font-extrabold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{formatMonthDayWeekday(selectedDate)}</h2>
-                {counts !== null && (
-                    <p className={summaryClassName}>{`총 ${counts.total}건, 완료 ${counts.completed}, 예정 ${counts.scheduled}`}</p>
+                {counts !== undefined && (
+                    <p className={summaryClassName}>{`총 ${counts.total}건 · 완료 ${counts.completed} · 확인 ${counts.missed} · 예정 ${counts.scheduled - counts.missed}`}</p>
                 )}
-                {counts === null && isListPending && (
+                {counts === undefined && (!isChecked || (hasCenter && !isSummaryError)) && (
                     // 건수 요약(14px 글자, 20px 줄) 자리
                     <Skeleton className="mt-[7.58px] h-[14px] w-[130px] flex-none rounded-[4px]"/>
                 )}
@@ -141,7 +168,7 @@ export default function AllScheduleBoard() {
                     <ul className={listClassName}>
                         <InfiniteList data={data} renderer={lesson => (
                             <li key={lesson.id}>
-                                <ScheduleRow schedule={toScheduleRow(lesson)} onClick={() => lessonSheet.open(lesson)}/>
+                                <ScheduleRow schedule={toAllScheduleRow(lesson, nextLessonId)} onClick={() => lessonSheet.open(lesson)}/>
                             </li>
                         )}/>
                     </ul>
