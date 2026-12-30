@@ -227,7 +227,7 @@ export default function MembershipPauseForm() {
         return (
             <Screen
                 title="휴회 신청" onBack={() => setView('main')} badge="신청 전 확인"
-                heading={preview?.tickets.length === 1 ? '이용권을 멈출까요?' : '이용권을 함께 멈출까요?'}
+                heading={preview?.tickets.length === 1 ? '이용권을 멈출까요?' : preview?.tickets.length === 2 ? '두 이용권을 함께 멈출까요?' : '이용권을 함께 멈출까요?'}
                 description={`${monthDay(startedOn)} – ${monthDay(endedOn)} · ${countDays(startedOn, endedOn)}일 동안`}
                 footer={<>
                     <button type="button" onClick={() => setView('main')} className={flowSecondaryClassName}>기간 변경</button>
