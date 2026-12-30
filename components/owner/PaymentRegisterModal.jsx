@@ -11,7 +11,6 @@ import useOwnerPtProductsQuery from "@/hooks/useOwnerPtProductsQuery";
 import {CenterTrainerStatus} from "@/enums/statuses";
 import {FormatPaymentMethod, PaymentMethod} from "@/enums/types";
 import {showConfirm} from "@/lib/util/dialog";
-import {daysLabel} from "@/lib/util/pause";
 import {formatNullableContact, formatWon} from "@/lib/util/utils";
 import {
     bodySmallClassName,
@@ -29,6 +28,7 @@ import {
     primaryTextClassName,
     secondaryTextClassName,
 } from "@/components/owner/ownerClassNames";
+import {PT_ENTRY_NOTICE, formatPtPeriod} from "@/lib/util/ptPeriod";
 
 // 현장 결제 등록. Figma 25 / 현장 결제와 전자계약 (2186-41865)의 회원 검색 → 새 이용권 판매 → 완료 순서다. POST /api/owner/center-users/{id}/pt-sales
 // 서버에 없는 것은 시안 자리에 비활성으로 두고 값은 '-' 다: 기존 이용권 수납(미수납), 이용 시작일·만료일 고르기, 전자계약·서명
@@ -53,11 +53,6 @@ function OnlyChoice({label, choices}) {
         </div>
     );
 }
-
-// 상품의 휴회 조건 (null 인 칸은 제한 없음, 조건이 없으면 휴회할 수 없다)
-const pauseRuleLabel = rule => (rule?.is_allowed === 1
-    ? `${rule.count === null ? '횟수 제한 없음' : `${rule.count}회`} / 최대 ${daysLabel(rule.max_days)} / 누적 ${daysLabel(rule.total_days)}`
-    : '휴회 불가');
 
 function Field({id, label, value, options, onChange, actionLabel = '선택'}) {
     return (
@@ -229,7 +224,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                         <OnlyChoice label="이용권 종류" choices={[['회원권', false], ['PT', true]]}/>
                         <Field id={`${fieldId}-product`} label="상품" value={productId} options={productOptions} onChange={setProductId} actionLabel="상품 선택"/>
                         <div className="grid grid-cols-2 gap-[11px]">
-                            {[['이용 시작일', '등록일'], ['만료일', product?.valid_months ? `등록일부터 ${product.valid_months}개월` : '-']].map(([label, value]) => (
+                            {[['이용 시작일', '등록일'], ['만료일', !product ? '-' : product.valid_days === 0 ? '기간 없음' : `등록일부터 ${formatPtPeriod(product)}`]].map(([label, value]) => (
                                 <div key={label} className="min-w-0">
                                     <span className={modalFieldLabelClassName}>{label}</span>
                                     <button type="button" disabled aria-label={`${label} 변경`} className={`${selectClassName} opacity-60`}>
@@ -248,10 +243,11 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                                 ['판매 금액', formatWon(product.price), true],
                                 ['수업', `${product.lesson_count}회 × ${formatWon(Math.round(product.price / product.lesson_count))}`],
                                 ['담당 트레이너', product.trainer.name],
-                                ['동시 휴회', pauseRuleLabel(product.pause_rule)],
+                                ['휴회', product.valid_days === 0 ? '남은 횟수 유지' : '회원권과 함께 멈춤'],
                                 ['현장 전자계약', '-'],
                             ]}/>
                         )}
+                        <p className={`break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>{PT_ENTRY_NOTICE}</p>
                     </>
                 )}
             </div>

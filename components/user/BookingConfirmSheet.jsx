@@ -4,6 +4,7 @@ import {useId} from "react";
 import BottomSheet from "@/components/app/BottomSheet";
 import SheetHandle from "@/components/app/SheetHandle";
 import BookingLessonCard from "@/components/user/BookingLessonCard";
+import {PT_ENTRY_NOTICE} from "@/lib/util/ptPeriod";
 
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
@@ -54,6 +55,8 @@ export default function BookingConfirmSheet({isOpen, onClose, onConfirm, canConf
                     <p className={`mt-[2px] ${secondaryTextClassName}`}>헬스장 취소 기준: {cancelPolicyLabel}</p>
                 </div>
             </div>
+
+            <p className={`mt-[8px] break-keep font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{PT_ENTRY_NOTICE}</p>
 
             <div className="mt-[17px] flex gap-[8px]">
                 <button type="button" onClick={onClose} className={`${buttonClassName} w-[132px] flex-none border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] text-[color:var(--prot-color-text-muted-contrast)] dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]`}>다시 선택</button>

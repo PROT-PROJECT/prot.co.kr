@@ -5,10 +5,9 @@ import ThemeImg from "@/components/ThemeImg";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import OwnerDotBadge from "@/components/owner/OwnerDotBadge";
-import ownerPtProductsApi from "@/lib/api/owner/ownerPtProductsApi";
-import SettingsPauseRuleModal from "@/components/owner/SettingsPauseRuleModal";
 import SettingsPtProductModal, {ptProductModalModes} from "@/components/owner/SettingsPtProductModal";
-import useOwnerPtProductsQuery, {ownerPtProductsQueryKey} from "@/hooks/useOwnerPtProductsQuery";
+import useOwnerPtProductsQuery from "@/hooks/useOwnerPtProductsQuery";
+import {formatPtPeriod} from "@/lib/util/ptPeriod";
 import {formatWon, getNameInitial} from "@/lib/util/utils";
 import {badgeTones, borderColorClassName, primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
 
@@ -19,7 +18,6 @@ const productBoxClassName = `flex w-[360px] max-w-full flex-col gap-[var(--prot-
 export default function SettingsPtProductCard({className = ''}) {
     const {data: products, isLoading} = useOwnerPtProductsQuery();
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [pauseRuleProduct, setPauseRuleProduct] = useState(null);
     const [modalMode, setModalMode] = useState(ptProductModalModes.add);
     const [editingProduct, setEditingProduct] = useState(null);
 
@@ -66,7 +64,7 @@ export default function SettingsPtProductCard({className = ''}) {
                                 {product.is_visible === 0 && <OwnerDotBadge label="숨김" tone={badgeTones.inactive} className="h-[24px] flex-none items-center px-[8px]"/>}
                             </div>
                             <p className={`font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] ${primaryTextClassName}`}>{formatWon(product.price)}</p>
-                            <p className={`font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>{`회당 ${formatWon(product.price_per_lesson)} / 유효 ${product.valid_months}개월`}</p>
+                            <p className={`font-normal text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>{`회당 ${formatWon(product.price_per_lesson)} / ${product.valid_days === 0 ? '' : '유효 '}${formatPtPeriod(product)}`}</p>
                             <div className={`flex h-[42px] items-center gap-[12px] border-t-[0.981px] ${borderColorClassName}`}>
                                 <div className="flex min-w-0 flex-1 items-center gap-[var(--prot-shared-itemspacing-8,8px)]">
                                     <span className="flex size-[26px] flex-none items-center justify-center rounded-[var(--prot-shared-cornerradius-13,13px)] bg-[var(--prot-color-text-secondary)] font-extrabold text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-text-inverse)] dark:bg-[var(--prot-dark-background-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{getNameInitial(product.trainer.name)}</span>
@@ -82,11 +80,7 @@ export default function SettingsPtProductCard({className = ''}) {
                 </ul>
             </section>
 
-            <SettingsPtProductModal mode={modalMode} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} product={editingProduct} onPauseRule={target => {
-                setIsModalOpen(false);
-                setPauseRuleProduct(target);
-            }}/>
-            <SettingsPauseRuleModal product={pauseRuleProduct} onClose={() => setPauseRuleProduct(null)} updatePauseRule={ownerPtProductsApi.updatePauseRule} queryKey={ownerPtProductsQueryKey}/>
+            <SettingsPtProductModal mode={modalMode} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} product={editingProduct}/>
         </>
     );
 }

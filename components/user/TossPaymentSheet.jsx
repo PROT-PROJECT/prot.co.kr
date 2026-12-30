@@ -10,6 +10,7 @@ import {disabledPrimaryButtonClassName, labelClassName, primaryButtonClassName} 
 import {TOSS_USER_CANCEL_CODE} from "@/lib/util/constants";
 import {showAlert} from "@/lib/util/dialog";
 import {formatPtProductPrice} from "@/lib/util/utils";
+import {PT_ENTRY_NOTICE} from "@/lib/util/ptPeriod";
 
 const paymentMethodSelector = 'toss-payment-method';
 const agreementSelector = 'toss-payment-agreement';
@@ -134,6 +135,8 @@ export default function TossPaymentSheet({isOpen, onClose, order, productPriceLa
             </div>
 
             {children}
+
+            <p className={`mt-[12px] font-bold break-keep text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${primaryTextClassName}`}>{PT_ENTRY_NOTICE}</p>
 
             <p className={`mt-[12px] font-normal break-keep text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>카드, 계좌이체, 간편결제로 결제할 수 있어요</p>
 
