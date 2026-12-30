@@ -248,7 +248,7 @@ function AdminField({field, fieldId, register, control, error, isReadonly, item,
     } else if (field.type === 'businessNumber') {
         input = <BusinessNumberInput control={control} name={field.key} rules={registerOptions} id={inputId} placeholder={field.placeholder} className={inputClassName}/>;
     } else if (field.type === 'password') {
-        input = <PasswordInput id={inputId} autoComplete="new-password" maxLength={field.maxLength} placeholder={field.placeholder} {...register(field.key, registerOptions)} className={inputClassName}/>;
+        input = <PasswordInput key={openSequence} buttonLabel={`${field.label} 보기`} id={inputId} autoComplete="new-password" maxLength={field.maxLength} placeholder={field.placeholder} {...register(field.key, registerOptions)} className={inputClassName}/>;
     } else {
         const inputType = {text: 'text', number: 'number', date: 'date', datetime: 'datetime-local'}[field.type];
         input = (

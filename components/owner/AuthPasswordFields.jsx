@@ -24,6 +24,7 @@ export default function AuthPasswordFields({register, control, label, confirmLab
             <label htmlFor={`${fieldId}-password`} className={`mt-[11px] ${authLabelClassName}`}>{label}</label>
             <PasswordInput
                 id={`${fieldId}-password`}
+                buttonLabel={`${label} 보기`}
                 autoComplete="new-password"
                 aria-invalid={isPasswordInvalid}
                 aria-describedby={`${fieldId}-rule`}
@@ -36,6 +37,7 @@ export default function AuthPasswordFields({register, control, label, confirmLab
             <label htmlFor={`${fieldId}-confirm`} className={`mt-[8.34px] ${authLabelClassName}`}>{confirmLabel}</label>
             <PasswordInput
                 id={`${fieldId}-confirm`}
+                buttonLabel={`${confirmLabel} 보기`}
                 autoComplete="new-password"
                 aria-invalid={isMismatched}
                 aria-describedby={`${fieldId}-mismatch`}

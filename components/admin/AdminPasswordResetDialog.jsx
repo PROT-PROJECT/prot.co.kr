@@ -178,10 +178,10 @@ export default function AdminPasswordResetDialog() {
                 {step === 'password' && (
                     <>
                         <label htmlFor={`${fieldId}-password`} className={`mt-[30px] ${adminAuthLabelClassName}`}>새 비밀번호</label>
-                        <PasswordInput id={`${fieldId}-password`} autoComplete="new-password" autoFocus aria-invalid={isPasswordInvalid} value={password} onChange={event => setPassword(event.target.value)} wrapperClassName="mt-[8px]" className={adminAuthInputClassName}/>
+                        <PasswordInput buttonLabel="새 비밀번호 보기" id={`${fieldId}-password`} autoComplete="new-password" autoFocus aria-invalid={isPasswordInvalid} value={password} onChange={event => setPassword(event.target.value)} wrapperClassName="mt-[8px]" className={adminAuthInputClassName}/>
                         <p className={`mt-[4px] min-h-[20px] ${isPasswordInvalid ? errorClassName : `${smallTextClassName} ${secondaryTextClassName}`}`}>영문 대소문자, 숫자, 특수문자 중 3가지, 8~16자</p>
                         <label htmlFor={`${fieldId}-confirm`} className={`mt-[3px] ${adminAuthLabelClassName}`}>새 비밀번호 확인</label>
-                        <PasswordInput id={`${fieldId}-confirm`} autoComplete="new-password" aria-invalid={isMismatched} value={passwordConfirm} onChange={event => setPasswordConfirm(event.target.value)} wrapperClassName="mt-[8px]" className={adminAuthInputClassName}/>
+                        <PasswordInput buttonLabel="새 비밀번호 확인 보기" id={`${fieldId}-confirm`} autoComplete="new-password" aria-invalid={isMismatched} value={passwordConfirm} onChange={event => setPasswordConfirm(event.target.value)} wrapperClassName="mt-[8px]" className={adminAuthInputClassName}/>
                         <p aria-live="polite" className={`mt-[4px] min-h-[20px] ${errorClassName}`}>{isMismatched && '비밀번호가 일치하지 않아요.'}</p>
                     </>
                 )}
