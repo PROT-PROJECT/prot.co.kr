@@ -1,42 +1,93 @@
 'use client';
 
+import {useEffect, useId, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useForm} from "react-hook-form";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
+import CenterModal from "@/components/app/CenterModal";
 import CodeInputGroup, {codeDefaultValues, isCodeComplete} from "@/components/app/CodeInputGroup";
-import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassName, labelClassName} from "@/components/app/commonClassNames";
+import InfoCard from "@/components/app/InfoCard";
+import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassName, labelClassName, secondaryButtonClassName} from "@/components/app/commonClassNames";
+import {modalButtonClassName, modalPrimaryButtonClassName, StateModalHeading, stateModalButtonRowClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
 import trainerUsersApi from "@/lib/api/trainerUsersApi";
+import {pushLeaveConfirm} from "@/lib/util/overlayStack";
 
-// 가입 흐름 트레이너 등록의 코드 입력칸(5칸)과 트레이너 등록하기 버튼. Figma 트레이너 등록_회원(1:4343), 다크(31:22614) 기준
+// 트레이너 추가의 코드 입력칸(5칸)과 트레이너 등록하기 버튼. Figma 트레이너 등록_회원(1:4343, 다크 31:22614)과 13 휴대폰 인증과 트레이너 연결 기준
 // 코드 입력칸은 트레이너앱 헬스장 추가 · 코드 입력과 같은 Figma 묶음이라 CodeInputGroup 이 그린다
-// 트레이너 등록하기는 5칸을 이어 붙여 트레이너 코드(trainer_code)로 등록하고(POST /api/trainer-users) Figma 연결대로 홈(1:5768, /home)으로 간다
-//   화면 안내 문구는 "헬스장 코드" 지만 받는 값은 트레이너 코드다 (06 프론트 연동 때 바꿀 것). 소문자로 넣어도 서버가 대문자로 바꿔 찾는다
-//   없는 코드, 지금 센터에서 활동 중이 아닌 트레이너, 이미 등록한 트레이너는 서버 문구가 알림으로 뜬다
+// 트레이너 등록하기는 5칸을 이어 붙여 트레이너 코드(trainer_code)로 등록한다 (POST /api/trainer-users). 소문자로 넣어도 서버가 대문자로 바꿔 찾는다
+// 결과마다 Figma 상태 창을 띄운다. 서버는 403 문구로만 알려 주어 문구로 고른다 (ERROR_DIALOGS)
+//   Figma 의 등록 전 상대 확인, 센터 초대 코드, 다른 센터 코드 창은 서버가 구분해 주지 않아 만들지 않았다
 // 5칸을 다 채우기 전에는 누를 수 없다 (퍼블리싱 결정 제출 버튼)
-// 5칸을 다 채우면 누르지 않아도 등록한다 (CodeInputGroup 의 onComplete, 사용자 지시 12-07). 틀린 코드는 서버 문구가 알림으로 뜨고, 칸을 고쳐 다시 다 채우면 다시 보낸다
+// 5칸을 다 채우면 누르지 않아도 등록한다 (CodeInputGroup 의 onComplete, 사용자 지시 12-07)
+
+const WRONG_CODE_MESSAGE = '트레이너 코드를 다시 확인해주세요.';
+const INACTIVE_TRAINER_MESSAGE = '이 헬스장에서 활동 중인 트레이너가 아닙니다.';
+const REGISTERED_TRAINER_MESSAGE = '이미 등록한 트레이너입니다.';
 
 // 그림자 투명도가 15% 라 PROT / Button 묶음(primaryButtonClassName, 20%)과 달라서 클래스를 따로 둔다
 const submitButtonClassName = 'flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[100px] bg-[var(--prot-color-brand-primary)] px-[8px] text-center font-semibold whitespace-nowrap text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] text-[color:var(--prot-color-surface-default)] drop-shadow-[0px_6px_8px_rgba(245,67,54,0.15)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none';
+
+// 등록 상태 창. secondary, primary: {label, onClick}
+function TrainerCodeDialog({isOpen, onClose, title, hasQuestionBadge = false, secondary, primary, children}) {
+    const titleId = useId();
+
+    return (
+        <CenterModal isOpen={isOpen} onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={stateModalPanelClassName}>
+            {hasQuestionBadge && <span aria-hidden="true" className="flex size-[72px] flex-none items-center justify-center rounded-full bg-[linear-gradient(135deg,rgb(245,67,54)_0%,rgb(214,44,32)_100%)] text-[36px] leading-none font-extrabold text-white">?</span>}
+            <StateModalHeading titleId={titleId} title={title}>{children}</StateModalHeading>
+            <div className={secondary ? stateModalButtonRowClassName : 'flex w-full'}>
+                {secondary && <button type="button" onClick={secondary.onClick} className={`${modalButtonClassName} ${secondaryButtonClassName}`}>{secondary.label}</button>}
+                <button type="button" onClick={primary.onClick} className={`w-full ${modalButtonClassName} ${modalPrimaryButtonClassName}`}>{primary.label}</button>
+            </div>
+        </CenterModal>
+    );
+}
 
 export default function TrainerCodeForm() {
     const form = useForm({defaultValues: codeDefaultValues});
     const codes = form.watch('codes');
     const queryClient = useQueryClient();
     const router = useRouter();
+    // 결과 창. 닫히는 동안에도 내용이 남게 열림 여부를 따로 둔다
+    const [dialog, setDialog] = useState({kind: null, isOpen: false});
+    // 나가기를 묻는 창이 떠 있으면 그 답을 받을 함수
+    const [answerLeaveConfirm, setAnswerLeaveConfirm] = useState(null);
 
     const registerMutation = useMutation({
-        mutationFn: (trainerCode) => trainerUsersApi.store({trainer_code: trainerCode}),
+        // 결과는 이 화면의 창으로 알려서 알림과 오류 화면을 끈다
+        mutationFn: (trainerCode) => trainerUsersApi.store({trainer_code: trainerCode}, {
+            skipErrorPage: true,
+            skipAlertMessages: [WRONG_CODE_MESSAGE, INACTIVE_TRAINER_MESSAGE, REGISTERED_TRAINER_MESSAGE],
+        }),
         onSuccess: () => {
-            // 마이 트레이너 목록에 등록한 트레이너가 나온다 (06 회원 트레이너 쿼리 ['trainers', ...])
             queryClient.invalidateQueries({queryKey: ['trainers']});
-            // 가입 흐름의 끝이라 기록을 바꿔서(replace) 홈에서 뒤로가기로 이 화면에 돌아오지 않게 한다
-            router.replace('/home');
+            setDialog({kind: 'done', isOpen: true});
+        },
+        onError: (error) => {
+            const message = error.response?.data?.message;
+            // 응답이 없거나 서버 오류면 등록됐는지 알 수 없다
+            if (!error.response || error.response.status >= 500) setDialog({kind: 'unknown', isOpen: true});
+            else if (message === INACTIVE_TRAINER_MESSAGE) setDialog({kind: 'inactive', isOpen: true});
+            else if (message === REGISTERED_TRAINER_MESSAGE) setDialog({kind: 'registered', isOpen: true});
         },
     });
 
-    // 성공한 뒤에도(isSuccess) 홈으로 넘어갈 때까지 막는다. 다시 누르면 이미 등록한 트레이너라고 거절된다
+    // 성공한 뒤에도(isSuccess) 옮겨 갈 때까지 막는다. 다시 누르면 이미 등록한 트레이너라고 거절된다
     const isRegistering = registerMutation.isPending || registerMutation.isSuccess;
     const isDisabled = !isCodeComplete(codes) || isRegistering;
+    // 틀린 코드 안내는 그 코드가 그대로 있는 동안만 보인다
+    const isWrongCode = registerMutation.error?.response?.data?.message === WRONG_CODE_MESSAGE && registerMutation.variables === codes.join('');
+
+    const isLeaveGuarded = codes.some(code => code !== '') && !registerMutation.isSuccess;
+    useEffect(() => {
+        if (!isLeaveGuarded) return;
+        return pushLeaveConfirm(() => new Promise(resolve => setAnswerLeaveConfirm(() => resolve)));
+    }, [isLeaveGuarded]);
+
+    const answerLeave = (isLeaving) => {
+        answerLeaveConfirm?.(isLeaving);
+        setAnswerLeaveConfirm(null);
+    };
 
     // 트레이너 등록. 버튼과 5칸을 다 채웠을 때(onComplete, 이어 붙인 코드를 넘긴다)가 같이 쓴다. 보내는 중이거나 등록을 마쳤으면 다시 보내지 않는다
     const registerTrainer = (trainerCode) => {
@@ -44,17 +95,49 @@ export default function TrainerCodeForm() {
         registerMutation.mutate(trainerCode);
     };
 
-    return (
-        <form onSubmit={form.handleSubmit(() => registerTrainer(codes.join('')))}>
-            <CodeInputGroup form={form} onComplete={registerTrainer}/>
+    const closeDialog = () => setDialog(current => ({...current, isOpen: false}));
+    const goToMyTrainers = () => router.replace('/trainers/mine');
+    const changeCode = () => {
+        closeDialog();
+        form.reset(codeDefaultValues);
+    };
+    const trainerName = registerMutation.data?.data?.data?.trainer?.name;
 
-            {/* Figma 에서 화면 아래 90px 띠(위 14px, 버튼 52px, 아래 24px) */}
-            {/* Figma 는 버튼을 왼쪽 24px, 오른쪽 20px 에 그렸다. 이 화면의 코드 입력칸과 회원가입 버튼처럼 양쪽 24px 로 맞춘다 */}
-            <div className={`px-[24px] pt-[14px] pb-[calc(24px+env(safe-area-inset-bottom))] ${fixedBottomClassName} ${bottomFadeClassName}`}>
-                <button type="submit" disabled={isDisabled} className={isDisabled ? `h-[52px] w-full ${disabledPrimaryButtonClassName} ${labelClassName}` : submitButtonClassName}>
-                    트레이너 등록하기
-                </button>
-            </div>
-        </form>
+    return (
+        <>
+            <form onSubmit={form.handleSubmit(() => registerTrainer(codes.join('')))}>
+                <CodeInputGroup form={form} onComplete={registerTrainer}/>
+
+                {isWrongCode && (
+                    <div role="alert" className="mx-[4px]">
+                        <InfoCard variant="signIn">코드가 맞지 않아요. 5자리를 확인해 주세요.</InfoCard>
+                    </div>
+                )}
+
+                {/* Figma 에서 화면 아래 90px 띠(위 14px, 버튼 52px, 아래 24px) */}
+                {/* Figma 는 버튼을 왼쪽 24px, 오른쪽 20px 에 그렸다. 이 화면의 코드 입력칸과 회원가입 버튼처럼 양쪽 24px 로 맞춘다 */}
+                <div className={`px-[24px] pt-[14px] pb-[calc(24px+env(safe-area-inset-bottom))] ${fixedBottomClassName} ${bottomFadeClassName}`}>
+                    <button type="submit" disabled={isDisabled} className={isDisabled ? `h-[52px] w-full ${disabledPrimaryButtonClassName} ${labelClassName}` : submitButtonClassName}>
+                        {isWrongCode ? '다시 확인' : '트레이너 등록하기'}
+                    </button>
+                </div>
+            </form>
+
+            <TrainerCodeDialog isOpen={dialog.kind === 'done' && dialog.isOpen} onClose={goToMyTrainers} title="트레이너를 등록했어요" primary={{label: '마이 트레이너', onClick: goToMyTrainers}}>
+                이제 마이 트레이너에서 {trainerName} 선생님의<br/>수업 일정을 확인할 수 있어요.
+            </TrainerCodeDialog>
+            <TrainerCodeDialog isOpen={dialog.kind === 'registered' && dialog.isOpen} onClose={closeDialog} title="이미 등록된 트레이너예요" secondary={{label: '코드 변경', onClick: changeCode}} primary={{label: '내 트레이너', onClick: goToMyTrainers}}>
+                내 트레이너 목록에서<br/>담당 트레이너를 확인할 수 있어요.
+            </TrainerCodeDialog>
+            <TrainerCodeDialog isOpen={dialog.kind === 'inactive' && dialog.isOpen} onClose={closeDialog} title="지금은 등록할 수 없어요" hasQuestionBadge secondary={{label: '코드 변경', onClick: changeCode}} primary={{label: '목록으로', onClick: () => router.replace('/trainers')}}>
+                이 센터에서 활동 중인 트레이너가 아니에요.<br/>선생님에게 소속 센터를 확인해 주세요.
+            </TrainerCodeDialog>
+            <TrainerCodeDialog isOpen={dialog.kind === 'unknown' && dialog.isOpen} onClose={closeDialog} title="등록 결과를 확인할 수 없어요" hasQuestionBadge secondary={{label: '돌아가기', onClick: closeDialog}} primary={{label: '목록 확인', onClick: goToMyTrainers}}>
+                연결이 끊겼어요. 다시 등록하기 전에<br/>마이 트레이너에서 확인해 주세요.
+            </TrainerCodeDialog>
+            <TrainerCodeDialog isOpen={answerLeaveConfirm !== null} onClose={() => answerLeave(false)} title="등록을 그만할까요?" hasQuestionBadge secondary={{label: '계속 입력', onClick: () => answerLeave(false)}} primary={{label: '그만하기', onClick: () => answerLeave(true)}}>
+                지금 나가면 입력한 코드가 사라져요.
+            </TrainerCodeDialog>
+        </>
     );
 }
