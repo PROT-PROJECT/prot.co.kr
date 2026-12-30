@@ -19,6 +19,7 @@ import {headerTitleClassName, primaryTextClassName} from "@/components/trainer/t
 import useAuth from "@/hooks/useAuth";
 import useTrainerLinkPreviewQuery from "@/hooks/useTrainerLinkPreviewQuery";
 import useTrainerLessonQuery, {trainerLessonQueryKey} from "@/hooks/useTrainerLessonQuery";
+import trainerLessonConfirmationsApi from "@/lib/api/trainer/trainerLessonConfirmationsApi";
 import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
 import {formatBookingTimeRange, formatHourMinutes, formatMonthDay, formatMonthDayWeekday, getNameInitial} from "@/lib/util/utils";
 
@@ -177,16 +178,20 @@ function JournalSendBar({lesson, lessonId, trainerName, openDialog, onSent}) {
                 onConfirm: () => sendMutation.mutate(),
             });
         },
-        onSuccess: (sentLesson) => {
+        onSuccess: async (sentLesson) => {
+            // 아직 안 보낸 다른 일지가 있으면 이어서 보내게 한다 (Figma 16 지난 일지 / 전송 완료). 목록을 못 받으면 없는 것으로 본다
+            const next = sentLesson.member_confirm_status !== 'PENDING' ? undefined : await trainerLessonConfirmationsApi.index({skipAlert: true, skipErrorPage: true})
+                .then(({data}) => data.data.find(item => item.id !== sentLesson.id && item.restored_at === null && item.is_late_canceled !== 1 && item.member_confirm_status === 'PENDING' && !item.member_confirm_due_at))
+                .catch(() => undefined);
             // 일지를 쓰는 동안 회원이 이미 확인했거나 이의를 냈을 수 있어 응답의 상태를 본다
             if (sentLesson.member_confirm_status === 'PENDING') {
                 openDialog({
                     title: `${userName} 회원에게 보냈어요`,
                     description: '수업 확인 전까지는 정산에 반영되지 않아요.',
-                    confirmLabel: '수업 확인 현황',
-                    cancelLabel: '홈으로',
-                    onConfirm: () => router.push('/trainer/mypage/confirmations'),
-                    onCancel: () => router.push('/trainer/home'),
+                    confirmLabel: next ? '다음 일지 보기' : '수업 확인 현황',
+                    cancelLabel: next ? '수업 확인 현황' : '홈으로',
+                    onConfirm: () => router.push(next ? `/trainer/lessons/${next.id}/journal` : '/trainer/mypage/confirmations'),
+                    onCancel: () => router.push(next ? '/trainer/mypage/confirmations' : '/trainer/home'),
                 });
             } else {
                 onSent();
