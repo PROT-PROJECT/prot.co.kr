@@ -16,14 +16,14 @@ import ScheduleRequestInput from "@/components/user/ScheduleRequestInput";
 import ScheduleSubmitBar from "@/components/user/ScheduleSubmitBar";
 import ScheduleTimeSelect from "@/components/user/ScheduleTimeSelect";
 import PaymentCouponSheet, {getAppliedCouponId, PaymentCouponSummary} from "@/components/user/PaymentCouponSheet";
-import TossPaymentSheet from "@/components/user/TossPaymentSheet";
+import TossPaymentSheet, {paymentCanceledNotice, paymentRejectedNotice} from "@/components/user/TossPaymentSheet";
 import useBookingOptionsQuery from "@/hooks/useBookingOptionsQuery";
 import useTrainerQuery from "@/hooks/useTrainerQuery";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
 import trainersApi from "@/lib/api/trainersApi";
 import userCouponsApi from "@/lib/api/userCouponsApi";
 import {FormatPtPurpose, PtPurpose} from "@/enums/types";
-import {PT_BOOKING_NOT_FREE_TIME_MESSAGE, TOSS_PAYMENT_CANCELED_CODES} from "@/lib/util/constants";
+import {PT_BOOKING_NOT_FREE_TIME_MESSAGE, TOSS_CARD_REJECTED_CODE, TOSS_PAYMENT_CANCELED_CODES} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {findCurrentCenterTrainer, formatCancelDeadline, formatCancelPolicy, formatCareerYears, formatMinutesOfDay, formatMonthDayWeekday, formatPtProductPrice, getGivenNameInitial, getMinutesOfDay, getScheduleSelection, isRejectedWith, toggleEnumValue, isNetworkOrServerError} from "@/lib/util/utils";
 
@@ -160,7 +160,11 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
 
         if (paymentReturn.isSuccess) {
             confirmMutation.mutate({payment_key: paymentReturn.paymentKey, order_id: paymentReturn.orderId, amount: paymentReturn.amount});
-        } else if (!TOSS_PAYMENT_CANCELED_CODES.includes(paymentReturn.code)) {
+        } else if (TOSS_PAYMENT_CANCELED_CODES.includes(paymentReturn.code)) {
+            showConfirm({...paymentCanceledNotice, cancelLabel: null});
+        } else if (paymentReturn.code === TOSS_CARD_REJECTED_CODE) {
+            showConfirm({...paymentRejectedNotice, cancelLabel: null});
+        } else {
             showAlert({title: '결제하지 못했어요', description: paymentReturn.message});
         }
 
@@ -200,7 +204,8 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
     const hasNoticedAllClosedRef = useRef(false);
     useEffect(() => {
         // 다시 받는 중인 예전 값이나 신청 중, 완료 창 위로는 띄우지 않는다
-        if (!isAllClosed || isSlotsFetching || isSubmitting || hasNoticedAllClosedRef.current) return;
+        // 시간 충돌 창이 떠 있으면 닫은 뒤에 알린다
+        if (!isAllClosed || isSlotsFetching || isSubmitting || isTimeConflictOpen || hasNoticedAllClosedRef.current) return;
         hasNoticedAllClosedRef.current = true;
 
         showConfirm({
@@ -209,7 +214,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
             cancelLabel: '다른 날짜',
             confirmLabel: '메시지 보내기',
         }).then(isConfirmed => isConfirmed && openConversationRef.current(Number(trainerId)));
-    }, [isAllClosed, isSlotsFetching, isSubmitting, trainerId]);
+    }, [isAllClosed, isSlotsFetching, isSubmitting, isTimeConflictOpen, trainerId]);
 
     if (isFirstLoadFailed) return null;
 

@@ -14,7 +14,7 @@ import authApi from "@/lib/api/authApi";
 import {showConfirm} from "@/lib/util/dialog";
 import {SIGN_IN_NOT_REGISTERED, SIGN_IN_SIGNED_IN} from "@/lib/util/constants";
 import {LAST_PROVIDER_KEY, SOCIAL_PROVIDERS} from "@/lib/util/socialLogin";
-import {getSignedInPath} from "@/lib/util/utils";
+import {getSafeRedirectPath, getSignedInPath} from "@/lib/util/utils";
 
 // 로그인 휴대폰 번호 입력과 인증. Figma 로그인 · 기존 회원 프레임(1:4790), 다크(31:21582) 기준
 // 입력칸은 비어 있는 상태로 시작한다. Figma 에 그려진 번호는 입력 예시라 초기값으로 넣지 않는다
@@ -75,7 +75,8 @@ export default function SignInForm() {
         onSuccess: async (response) => {
             const {user, token} = response.data.data;
             setIsLeaving(true);
-            const isHome = getSignedInPath(user, null) === '/home';
+            // signIn 이 실제로 가는 화면 (센터가 없으면 센터 선택, 있으면 로그인 전에 보던 화면이나 홈)
+            const isHome = (getSignedInPath(user, null) ?? getSafeRedirectPath(new URLSearchParams(window.location.search).get('redirect'), '/home')) === '/home';
             await showConfirm({
                 title: '계정을 복구했어요',
                 description: isHome ? '기존 계정으로 로그인했어요.\n홈에서 센터 정보를 확인해 주세요.' : '기존 계정으로 로그인했어요.',

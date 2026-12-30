@@ -363,10 +363,16 @@ function MessageInputBar({isHidden, onSend, onBodyErased, handleRef}) {
     const photoInputRef = useRef(null);
     const sendPhoto = (photo) => onSend({type: MessageType.PHOTO, photo_img: photo});
     const camera = useConversationCamera({appName: 'PROT', onPhoto: sendPhoto});
+    // 고른 사진을 확인하는 동안 보낸 글이 사진보다 먼저 가지 않게 고른 순서대로 보낸다
+    const sendQueueRef = useRef(Promise.resolve());
+    const sendInOrder = (send) => {
+        sendQueueRef.current = sendQueueRef.current.then(send).catch(console.error);
+    };
 
     const handleSubmit = (event) => {
         event.preventDefault();
-        onSend({type: MessageType.TEXT, body});
+        const message = {type: MessageType.TEXT, body};
+        sendInOrder(() => onSend(message));
         setBody('');
         // 보내기 버튼을 눌러도 키보드가 내려가지 않게 입력칸에 다시 둔다
         inputRef.current.focus();
@@ -377,7 +383,7 @@ function MessageInputBar({isHidden, onSend, onBodyErased, handleRef}) {
         const photo = event.target.files[0];
         event.target.value = '';
 
-        if (photo) checkAndSendPhoto(photo);
+        if (photo) sendInOrder(() => checkAndSendPhoto(photo));
     };
 
     // 읽지 못하는 사진은 보내기 전에 알린다 (Figma '메시지 / 첨부 실패' 1836:28411). createImageBitmap 이 없는 웹뷰는 그대로 보낸다
@@ -385,8 +391,9 @@ function MessageInputBar({isHidden, onSend, onBodyErased, handleRef}) {
         try {
             if (typeof createImageBitmap === 'function') (await createImageBitmap(photo)).close();
         } catch {
-            const isReselecting = await showConfirm({title: '사진을 첨부하지 못했어요', description: '사진을 불러올 수 없어요.\n다른 사진을 선택하거나 다시 시도해 주세요.', cancelLabel: '닫기', confirmLabel: '다시 선택'});
-            if (isReselecting) photoInputRef.current.click();
+            // 창의 답을 기다리지 않아야 뒤에 보낸 글이 막히지 않는다
+            showConfirm({title: '사진을 첨부하지 못했어요', description: '사진을 불러올 수 없어요.\n다른 사진을 선택하거나 다시 시도해 주세요.', cancelLabel: '닫기', confirmLabel: '다시 선택'})
+                .then(isReselecting => isReselecting && photoInputRef.current?.click());
             return;
         }
         sendPhoto(photo);

@@ -141,8 +141,10 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
     const showUnusableCenter = async (error) => {
         if (error.response?.data?.message !== unusableCenterMessage) return;
         setIsAgreementOpen(false);
+        const openedPath = window.location.pathname;
         await showConfirm({title: '이 센터에 등록할 수 없어요', description: '현재 신규 등록을 받지 않는 센터예요.\n다른 센터를 선택하거나 센터에 문의해 주세요.', cancelLabel: null, confirmLabel: '센터 다시 찾기'});
-        router.replace(fallbackHref);
+        // 푸시로 다른 화면에 간 때는 그 화면에 둔다
+        if (window.location.pathname === openedPath) router.replace(fallbackHref);
     };
 
     // 선택하는 중에는 닫지 않는다. 닫아도 헬스장이 연결되고 다음 화면으로 넘어간다

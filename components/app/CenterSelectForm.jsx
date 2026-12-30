@@ -1,8 +1,8 @@
 'use client';
 
 import {Suspense, useEffect, useState} from "react";
-import {useRouter} from "next/navigation";
 import {showConfirm} from "@/lib/util/dialog";
+import useGoBack from "@/hooks/useGoBack";
 import Link from "next/link";
 import {useInfiniteQuery} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
@@ -141,12 +141,14 @@ function CenterSelectFormContent({variant}) {
         }),
     });
 
-    const router = useRouter();
-    const {data, isLoading, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
+    const goBack = useGoBack('/sign-up');
+    const {data, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
         queryKey: ['centers', form, nearbyLocation],
         queryFn: ({pageParam}) => centersApi.index({...form, ...(nearbyLocation === null ? {} : {...nearbyLocation, is_device_location: 1}), page: pageParam}, variant === 'user' ? {skipErrorPage: true} : undefined).then(response => response.data),
         initialPageParam: 1,
         getNextPageParam,
+        // 가입의 실패 창은 끊긴 때의 '다시 시도'에도 다시 떠야 해서 멈추지 않고 보낸다
+        networkMode: variant === 'user' ? 'always' : 'online',
     });
 
     // Figma '센터 찾기 / 목록 불러오기 실패' (1836:24232). 회원앱 가입만. 다른 화면은 앱 오류 화면으로 간다
@@ -155,9 +157,11 @@ function CenterSelectFormContent({variant}) {
         if (!isListFailed) return;
         showConfirm({title: '센터 목록을 불러오지 못했어요', description: '인터넷 연결을 확인한 뒤 다시 시도해 주세요.', cancelLabel: '돌아가기', confirmLabel: '다시 시도'}).then(answer => {
             if (answer) refetch();
-            if (answer === false) router.back();
+            if (answer === false) goBack();
         });
-    }, [isListFailed, refetch, router]);
+    // 실패할 때 한 번만 띄운다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isListFailed]);
 
     // 검색하면 새 목록의 첫 센터가 골라진다
     const searchCenters = (event) => {
@@ -174,7 +178,7 @@ function CenterSelectFormContent({variant}) {
         setNearbyLocation(location);
     };
 
-    if (isLoading || isListFailed) {
+    if (!data) {
         return (
             <>
                 <SearchBox value={searchTerm} onChange={onWordChange} onSubmit={searchCenters}/>
@@ -182,7 +186,13 @@ function CenterSelectFormContent({variant}) {
                 {/* 목록을 받는 동안과 받은 뒤에 같은 자리에 둔다. 동의 모달이 열려 있을 때 목록이 와도 모달이 다시 만들어지지 않는다 */}
                 <LocationAgreementModal {...agreementModalProps}/>
                 <TrainerDialog {...dialogProps}/>
-                <CenterListSkeleton/>
+                {/* 실패 창을 딤이나 뒤로가기로 닫아도 다시 받을 수 있게 둔다 */}
+                {isListFailed ? (
+                    <div className="mt-[90px] text-center">
+                        <p className={`font-bold ${labelLargeClassName} ${primaryTextClassName}`}>센터 목록을 불러오지 못했어요</p>
+                        <button type="button" onClick={() => refetch()} className={`mt-[12px] cursor-pointer font-bold underline touch-target relative ${primaryTextClassName}`}>다시 시도</button>
+                    </div>
+                ) : <CenterListSkeleton/>}
             </>
         );
     }
