@@ -4,6 +4,7 @@ import {useId} from "react";
 import {useWatch} from "react-hook-form";
 import {authErrorClassName, authHintClassName, authInputClassName, authInvalidInputClassName, authLabelClassName} from "@/components/owner/authClassNames";
 import Regex from "@/lib/util/regex";
+import PasswordInput from "@/components/app/PasswordInput";
 
 // 대표 웹 새 비밀번호와 비밀번호 확인 칸 (센터 가입 계정 만들기, 비밀번호 찾기). 값 이름은 password, passwordConfirm 이다
 // 비밀번호 규칙은 백엔드 App\Utils\Regex PASSWORD_RULE 과 같은 Regex.PASSWORD 다 (8~16자, 영문 대문자, 소문자, 숫자, 특수문자 중 세 가지)
@@ -21,26 +22,28 @@ export default function AuthPasswordFields({register, control, label, confirmLab
     return (
         <>
             <label htmlFor={`${fieldId}-password`} className={`mt-[11px] ${authLabelClassName}`}>{label}</label>
-            <input
+            <PasswordInput
                 id={`${fieldId}-password`}
-                type="password"
+                buttonLabel={`${label} 보기`}
                 autoComplete="new-password"
                 aria-invalid={isPasswordInvalid}
                 aria-describedby={`${fieldId}-rule`}
                 {...register('password')}
-                className={`mt-[4.33px] ${isPasswordInvalid ? authInvalidInputClassName : authInputClassName}`}
+                wrapperClassName="mt-[4.33px]"
+                className={isPasswordInvalid ? authInvalidInputClassName : authInputClassName}
             />
             <p id={`${fieldId}-rule`} className={`mt-[2px] ${isPasswordInvalid ? authErrorClassName : authHintClassName}`}>영문 대소문자, 숫자, 특수문자 중 3가지를 섞어 8~16자로 입력해 주세요.</p>
 
             <label htmlFor={`${fieldId}-confirm`} className={`mt-[8.34px] ${authLabelClassName}`}>{confirmLabel}</label>
-            <input
+            <PasswordInput
                 id={`${fieldId}-confirm`}
-                type="password"
+                buttonLabel={`${confirmLabel} 보기`}
                 autoComplete="new-password"
                 aria-invalid={isMismatched}
                 aria-describedby={`${fieldId}-mismatch`}
                 {...register('passwordConfirm')}
-                className={`mt-[4.33px] ${isMismatched ? authInvalidInputClassName : authInputClassName}`}
+                wrapperClassName="mt-[4.33px]"
+                className={isMismatched ? authInvalidInputClassName : authInputClassName}
             />
             <p id={`${fieldId}-mismatch`} aria-live="polite" className={`mt-[2px] min-h-[var(--prot-bodysmall-lineheight)] ${authErrorClassName}`}>
                 {isMismatched && '비밀번호가 일치하지 않아요.'}

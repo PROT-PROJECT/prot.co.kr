@@ -35,6 +35,7 @@ import axiosInstance from "@/lib/util/axiosInstance";
 import {showConfirm} from "@/lib/util/dialog";
 import {IMAGE_UPLOAD_ACCEPT} from "@/lib/util/constants";
 import {editorHtmlToText, formatDate, formatDateTime, hasEditorContent} from "@/lib/util/utils";
+import PasswordInput from "@/components/app/PasswordInput";
 
 export const getAdminItemQueryKey = (url, itemId) => [url, 'show', itemId];
 
@@ -246,11 +247,13 @@ function AdminField({field, fieldId, register, control, error, isReadonly, item,
         input = <ContactInput control={control} name={field.key} rules={registerOptions} id={inputId} placeholder={field.placeholder} className={inputClassName}/>;
     } else if (field.type === 'businessNumber') {
         input = <BusinessNumberInput control={control} name={field.key} rules={registerOptions} id={inputId} placeholder={field.placeholder} className={inputClassName}/>;
+    } else if (field.type === 'password') {
+        input = <PasswordInput key={openSequence} buttonLabel={`${field.label} 보기`} id={inputId} autoComplete="new-password" maxLength={field.maxLength} placeholder={field.placeholder} {...register(field.key, registerOptions)} className={inputClassName}/>;
     } else {
-        const inputType = {text: 'text', password: 'password', number: 'number', date: 'date', datetime: 'datetime-local'}[field.type];
+        const inputType = {text: 'text', number: 'number', date: 'date', datetime: 'datetime-local'}[field.type];
         input = (
             <span className="relative flex">
-                <input id={inputId} type={inputType} autoComplete={field.type === 'password' ? 'new-password' : 'off'} maxLength={field.maxLength} min={field.min} max={field.max} step={field.step} placeholder={field.placeholder} {...register(field.key, registerOptions)} className={`${inputClassName} ${field.suffix ? 'pr-[44px]' : ''}`}/>
+                <input id={inputId} type={inputType} autoComplete="off" maxLength={field.maxLength} min={field.min} max={field.max} step={field.step} placeholder={field.placeholder} {...register(field.key, registerOptions)} className={`${inputClassName} ${field.suffix ? 'pr-[44px]' : ''}`}/>
                 {field.suffix && <span className={`pointer-events-none absolute top-[12px] right-[14px] font-semibold ${labelClassName} ${tertiaryTextClassName}`}>{field.suffix}</span>}
             </span>
         );
