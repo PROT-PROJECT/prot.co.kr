@@ -1,3 +1,4 @@
+import Link from "next/link";
 import BackButton from "@/components/app/BackButton";
 import PtBookingList from "@/components/user/PtBookingList";
 
@@ -12,6 +13,8 @@ export default function Page() {
             <header className="grid grid-cols-[1fr_auto_1fr] items-start px-[18.96px] pt-[12.143px]">
                 <BackButton fallbackHref="/pt" className="mt-[2.857px]"/>
                 <h1 className="relative left-[1.31px] font-bold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">신청 내역</h1>
+                {/* Figma '신청 내역 / 승인 후'(1879:32009)의 [PT 알림]. 알림 화면의 PT 분류로 간다 */}
+                <Link href="/notifications?category=PT" className="touch-target relative mt-[5px] justify-self-end font-bold whitespace-nowrap text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]">PT 알림</Link>
             </header>
 
             <PtBookingList/>
