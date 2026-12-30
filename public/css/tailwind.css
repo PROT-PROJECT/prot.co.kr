@@ -5,6 +5,7 @@
 @import "tailwindcss" source(none);
 @source "../../app";
 @source "../../components";
+@source "../../lib";
 
 /* 다크 모드(dark:). 기본은 기기 설정(prefers-color-scheme)을 따르고, 회원앱, 트레이너앱 마이나 대표 웹 설정의 화면 모드에서 라이트나 다크를 고르면 html 의 data-theme 값을 따른다 (lib/util/themeMode.js)
    관리자는 화면 모드 메뉴가 없어 data-theme 을 넣지 않으므로 늘 기기 설정을 따른다 */
