@@ -55,12 +55,12 @@ function useInquirySave(id, onSaved) {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: payload => axiosInstance.patch(`${url}/${id}`, payload),
-        onSuccess: (response, payload) => {
-            onSaved?.(payload);
-            return Promise.all([
+        onSuccess: async (response, payload) => {
+            await Promise.all([
                 queryClient.invalidateQueries({queryKey: [url]}),
                 queryClient.invalidateQueries({queryKey: [adminMenuCountQueryKey]}),
             ]);
+            onSaved?.(payload);
         },
     });
 }
@@ -112,8 +112,10 @@ function OpenedInquiry({inquiry, onClose}) {
 function InquiryManage({inquiry}) {
     const router = useRouter();
     const queryClient = useQueryClient();
-    const [form, setForm] = useState({type: inquiry.type, title: inquiry.title});
-    const saveMutation = useInquirySave(inquiry.id);
+    // 고치기 전에는 방금 받은 값을 그대로 보여준다. 답변 저장처럼 다른 곳에서 바뀐 값을 옛 값으로 되돌리지 않는다
+    const [draft, setDraft] = useState(null);
+    const form = draft ?? {type: inquiry.type, title: inquiry.title};
+    const saveMutation = useInquirySave(inquiry.id, () => setDraft(null));
     const destroyMutation = useMutation({
         mutationFn: () => axiosInstance.delete(url, {params: {ids: [inquiry.id]}}),
         onSuccess: () => {
@@ -129,7 +131,7 @@ function InquiryManage({inquiry}) {
     return (
         <details className={`mt-[24px] border-t pt-[16px] ${borderColorClassName}`}>
             <summary className={`cursor-pointer font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>유형·제목 수정, 삭제</summary>
-            <TypeAndTitleFields form={form} setForm={setForm} idPrefix="manage"/>
+            <TypeAndTitleFields form={form} setForm={setDraft} idPrefix="manage"/>
             <div className="mt-[14px] flex justify-end gap-[10px]">
                 <button type="button" onClick={destroy} disabled={destroyMutation.isPending} className={caseCancelButtonClassName}>삭제</button>
                 <button type="button" onClick={() => saveMutation.mutate(form)} disabled={saveMutation.isPending || form.title.trim() === ''} className={casePrimaryButtonClassName}>저장</button>
@@ -173,7 +175,16 @@ function OriginalCard({inquiry}) {
                 {!opened && <AdminInfoRow label="제목">{shown.title}</AdminInfoRow>}
             </div>
 
-            {opened ? <OpenedInquiry inquiry={opened} onClose={() => setOpened(null)}/> : (
+            {opened ? (
+                <>
+                    <OpenedInquiry inquiry={opened} onClose={() => setOpened(null)}/>
+                    {/* 추가 승인을 받은 뒤 다시 열람한다. 쓰던 답변은 그대로 둔다 */}
+                    <div className="mt-[14px] flex gap-[10px]">
+                        <input aria-label="다시 열람 사유" value={reason} maxLength={200} onChange={event => setReason(event.target.value)} placeholder="추가 승인을 받았다면 사유를 적어 주세요" className={`flex-1 ${caseInputClassName}`}/>
+                        <button type="button" onClick={() => openMutation.mutate()} disabled={reason.trim() === '' || openMutation.isPending} className={caseCancelButtonClassName}>다시 열람</button>
+                    </div>
+                </>
+            ) : (
                 <>
                     <label htmlFor="inquiry-purpose" className={`mt-[14px] ${caseLabelClassName}`}>열람 목적</label>
                     <select id="inquiry-purpose" disabled className={`mt-[8px] ${caseInputClassName}`}><option>-</option></select>
