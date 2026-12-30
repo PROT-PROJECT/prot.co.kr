@@ -4,7 +4,7 @@ import {useId, useState} from "react";
 import {useForm, useWatch} from "react-hook-form";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import ConfirmModal from "@/components/app/ConfirmModal";
-import {AdminCard, AdminInfoRow, bodySmallClassName, caseCancelButtonClassName, caseInputClassName, caseLabelClassName, casePrimaryButtonClassName, caseTextareaClassName} from "@/components/admin/AdminCaseParts";
+import {AdminCard, AdminInfoRow, MetaSlash, bodySmallClassName, caseCancelButtonClassName, caseInputClassName, caseLabelClassName, casePrimaryButtonClassName, caseTextareaClassName} from "@/components/admin/AdminCaseParts";
 import {fetchAllAdminPages} from "@/components/admin/AdminIndex";
 import AdminNavIcon from "@/components/admin/AdminNavIcon";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
@@ -73,9 +73,9 @@ export default function Page() {
     return (
         <>
             <AdminPageHeader title="공지 작성" description="선택한 지점에만 공지를 게시합니다."/>
-            <div className="mt-[45px] grid grid-cols-2 gap-[20px]">
-                <AdminCard title="공지 내용" description="작성자 / 프로티 본사 운영팀" className="min-h-[697px] p-[28px]! pt-[22px]!">
-                    <form inert={storeMutation.isPending} onSubmit={handleSubmit(showPreview)} onChange={() => setPreview(null)} className="mt-[43px]">
+            <div className="mt-[41px] grid grid-cols-2 gap-[20px]">
+                <AdminCard title="공지 내용" description={<>작성자<MetaSlash/>프로티 본사 운영팀</>} className="min-h-[700px] p-[24px]! pt-[22px]!">
+                    <form inert={storeMutation.isPending} onSubmit={handleSubmit(showPreview)} onChange={() => setPreview(null)} className="mt-[39px]">
                         <p className={caseLabelClassName}>대상 지점</p>
                         <details className="relative mt-[8px]">
                             <summary className={`flex cursor-pointer list-none items-center justify-between gap-[8px] ${caseInputClassName} [&::-webkit-details-marker]:hidden`}>
@@ -91,25 +91,25 @@ export default function Page() {
                             <label className={`min-w-0 ${caseLabelClassName}`}>게시 시작<input type="date" {...register('starts_on')} className={`mt-[8px] font-normal ${caseInputClassName}`}/></label>
                             <label className={`min-w-0 ${caseLabelClassName}`}>게시 종료<input type="date" min={startsOn || undefined} {...register('ends_on')} className={`mt-[8px] font-normal ${caseInputClassName}`}/></label>
                         </div>
-                        <label htmlFor={`${fieldId}-title`} className={`mt-[24px] ${caseLabelClassName}`}>제목</label>
+                        <label htmlFor={`${fieldId}-title`} className={`mt-[27px] ${caseLabelClassName}`}>제목</label>
                         <input id={`${fieldId}-title`} maxLength={100} {...register('title')} className={`mt-[8px] ${caseInputClassName}`}/>
                         <label htmlFor={`${fieldId}-body`} className={`mt-[25px] ${caseLabelClassName}`}>본문</label>
-                        <textarea id={`${fieldId}-body`} maxLength={2000} {...register('body')} className={`mt-[8px] ${caseTextareaClassName} h-[167px]!`}/>
-                        <button type="submit" disabled={isIncomplete} className={`mt-[3px] w-full ${caseCancelButtonClassName}`}>미리보기</button>
+                        <textarea id={`${fieldId}-body`} maxLength={2000} {...register('body')} className={`mt-[8px] ${caseTextareaClassName} h-[172px]!`}/>
+                        <button type="submit" disabled={isIncomplete} className={`mt-[3px] w-full ${caseCancelButtonClassName} h-[40px]!`}>미리보기</button>
                     </form>
                 </AdminCard>
 
-                <AdminCard title="게시 전 확인" description="발신 주체와 공개 범위를 확인해 주세요." className="flex min-h-[697px] flex-col p-[28px]! pt-[22px]!">
+                <AdminCard title="게시 전 확인" description="발신 주체와 공개 범위를 확인해 주세요." className="flex min-h-[700px] flex-col p-[24px]! pt-[22px]!">
                     <p className="mt-[42px] self-start rounded-[8px] bg-[var(--prot-color-surface-brand-subtle)] px-[10px] py-[3px] text-[12px] font-bold text-[#c52f25] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[#ff8075]">프로티 본사</p>
-                    <p className={`mt-[36px] text-[18px] leading-[28px] font-bold wrap-anywhere ${preview ? primaryTextClassName : secondaryTextClassName}`}>{preview?.title ?? '미리보기를 누르면 여기에 보여요.'}</p>
+                    <p className={`mt-[40px] text-[18px] leading-[28px] font-bold wrap-anywhere ${preview ? primaryTextClassName : secondaryTextClassName}`}>{preview?.title ?? '미리보기를 누르면 여기에 보여요.'}</p>
                     <p className={`mt-[24px] min-h-[92px] whitespace-pre-wrap wrap-anywhere ${bodySmallClassName} ${secondaryTextClassName}`}>{preview?.body}</p>
-                    <div className={`mt-[36px] border-t pt-[19px] ${borderColorClassName}`}>
+                    <div className={`mt-[32px] border-t pt-[19px] ${borderColorClassName}`}>
                         <AdminInfoRow label="발신">프로티 본사 운영팀</AdminInfoRow>
                         {/* 지점이 많아도 잘리지 않고 모두 보여야 확인할 수 있어 줄을 바꾼다 */}
                         <AdminInfoRow label="대상"><span className="block text-right whitespace-normal">{preview ? targetText(preview.center_ids) : '-'}</span></AdminInfoRow>
                         <AdminInfoRow label="게시 기간">{preview ? periodText(preview.starts_on, preview.ends_on) : '-'}</AdminInfoRow>
                     </div>
-                    <div className="mt-auto mb-[8px] grid grid-cols-[170fr_323fr] gap-[16px] pt-[24px]">
+                    <div className="mt-auto mb-[11px] grid grid-cols-[170fr_323fr] gap-[16px] pt-[24px]">
                         <button type="button" onClick={() => setFocus('title')} className={caseCancelButtonClassName}>수정</button>
                         <button type="button" disabled={preview === null || storeMutation.isPending} onClick={() => storeMutation.mutate(preview)} className={casePrimaryButtonClassName}>{targetCount ? `${targetCount}개 지점에 게시` : '게시'}</button>
                     </div>

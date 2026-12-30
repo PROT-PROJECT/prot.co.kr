@@ -10,6 +10,7 @@ import {authDescriptionClassName, authInputClassName, authLabelClassName, authSu
 import {bodySmallClassName} from "@/components/owner/ownerClassNames";
 import useAuth from "@/hooks/useAuth";
 import ownerAuthApi from "@/lib/api/owner/ownerAuthApi";
+import PasswordInput from "@/components/app/PasswordInput";
 
 // 대표 웹 로그인 입력 묶음. Figma 로그인 · 헬스장 코드(1:14414, 다크 31:32217) 오른쪽
 // 입력칸 초기값: Figma 의 SF-7K2P, 비밀번호, 로그인 상태 유지 체크는 입력 예시라 비워 두고 시작한다
@@ -52,7 +53,7 @@ export default function AuthLoginForm() {
                 <input id={`${fieldId}-code`} type="text" autoComplete="username" {...register('gymCode')} className={`mt-[4.33px] ${authInputClassName}`}/>
 
                 <label htmlFor={`${fieldId}-password`} className={`mt-[11px] ${authLabelClassName}`}>비밀번호</label>
-                <input id={`${fieldId}-password`} type="password" autoComplete="current-password" {...register('password')} className={`mt-[4.33px] ${authInputClassName}`}/>
+                <PasswordInput id={`${fieldId}-password`} autoComplete="current-password" {...register('password')} wrapperClassName="mt-[4.33px]" className={authInputClassName}/>
 
                 <div className="mt-[12.34px] flex flex-wrap items-start gap-x-[12px] gap-y-[8px]">
                     <label className="flex min-w-0 cursor-pointer items-start gap-[6px]">
