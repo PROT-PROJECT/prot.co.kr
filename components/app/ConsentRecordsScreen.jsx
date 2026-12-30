@@ -213,7 +213,7 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
             <FlowSection title="선택 동의">
                 {optional.map((record, index) => <Record key={index} record={record} variant={variant}/>)}
                 <FlowRow label="광고성 정보 수신" value={<Link href={source.marketingHref} className={flowAccentClassName}>수신 설정</Link>}/>
-                {marketing.map((record, index) => <p key={index} className={flowSubClassName}>{stateText(record)}</p>)}
+                {marketing.map((record, index) => <p key={index} className={flowSubClassName}>{[stateText(record), !getOriginalPath(record, variant) && versionText(record)].filter(Boolean).join(' · ')}</p>)}
                 {centerRecords.some(record => record.document === 'PT_HEALTH') && <FlowRow label="PT 건강정보" value={<Link href="/mypage/health" className={flowAccentClassName}>동의 관리</Link>}/>}
                 {centers.length > 0 && <FlowRow label="헬스장별 개인정보 제공" value={<button type="button" onClick={() => setView('centers')} className={flowAccentClassName}>지점별로 보기</button>}/>}
                 <OriginalLink records={optional} variant={variant}>위치기반서비스 약관 원문 보기</OriginalLink>
