@@ -114,6 +114,9 @@ function CenterSelectFormSkeleton() {
     );
 }
 
+// Figma '내 주변 / 위치 확인 불가' (1837:44883)
+const locationFailedConfirm = {title: '현재 위치를 찾을 수 없어요', description: '위치 서비스를 켜거나 센터 이름을 검색해 주세요.', cancelLabel: '직접 검색', confirmLabel: '다시 시도'};
+
 function CenterSelectFormContent({variant}) {
     const variantOption = variants[variant];
     // 검색하면 결과 목록이 키보드에 가리지 않게 키보드를 내린다
@@ -123,7 +126,7 @@ function CenterSelectFormContent({variant}) {
     // 내 주변보기로 받은 기기 위치 {latitude, longitude}. 받으면 목록에 위치를 넣어 가까운 순으로 받고 카드에 거리가 나온다 (검색어와 같이 쓴다)
     //   검색어와 달리 주소에 두지 않는다. 사람의 위치가 주소와 방문 기록에 남지 않게 한다
     const [nearbyLocation, setNearbyLocation] = useState(null);
-    const {isLocating, requestLocation, agreementModalProps} = useDeviceLocationRequest();
+    const {isLocating, requestLocation, agreementModalProps} = useDeviceLocationRequest({failedConfirm: locationFailedConfirm});
 
     const {data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
         queryKey: ['centers', form, nearbyLocation],
