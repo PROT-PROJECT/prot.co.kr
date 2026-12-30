@@ -45,17 +45,18 @@ export default function TrainerDirectLesson({centerUserId}) {
     const goBack = useGoBack(`/trainer/users/${centerUserId}`);
 
     const storeMutation = useMutation({
-        mutationFn: () => trainerUsersApi.storeDirectLesson(centerUserId, {
+        // 보낸 시각은 변수로 넘긴다. 요청 중에 날짜 칸을 비워도 거절 안내가 보낸 값을 쓴다
+        mutationFn: (sentStartedAt) => trainerUsersApi.storeDirectLesson(centerUserId, {
             pt_ticket_id: ticket.id,
-            scheduled_started_at: `${startedAt.replace('T', ' ')}:00`,
+            scheduled_started_at: `${sentStartedAt.replace('T', ' ')}:00`,
             memo: memo.trim() || null,
         }, {skipAlertMessages: [OVERLAPPING_MESSAGE, NO_REMAINING_MESSAGE]}),
         onSuccess: () => queryClient.invalidateQueries({queryKey: ['trainer']}),
-        onError: error => {
+        onError: (error, sentStartedAt) => {
             const message = error.response?.data?.message;
 
             if (message === OVERLAPPING_MESSAGE) {
-                const [date, time] = startedAt.split('T');
+                const [date, time] = sentStartedAt.split('T');
                 const {month, day} = getMonthDayWeekday(date);
                 openDialog({
                     title: '다른 수업과 시간이 겹쳐요',
@@ -117,7 +118,7 @@ export default function TrainerDirectLesson({centerUserId}) {
 
             <div className="fixed inset-x-0 bottom-0 mx-auto grid max-w-[var(--app-max-width)] grid-cols-[145fr_197fr] gap-[8px] bg-[var(--prot-color-surface-default)] px-[20px] pt-[12px] pb-[calc(16px+env(safe-area-inset-bottom))] dark:bg-[var(--prot-dark-background-main)]">
                 <button type="button" onClick={goBack} className="h-[48px] min-w-0 cursor-pointer rounded-full border border-[var(--prot-color-supporting-0f172a-alpha-7)] font-bold dark:border-[var(--prot-dark-border-default)]">취소</button>
-                <button type="button" onClick={() => storeMutation.mutate(undefined, {onSuccess: goBack})} disabled={!ticket || startedAt === '' || storeMutation.isPending} className="h-[48px] min-w-0 cursor-pointer rounded-full bg-[var(--prot-color-brand-primary)] font-bold text-white disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">수업 등록하기</button>
+                <button type="button" onClick={() => storeMutation.mutate(startedAt, {onSuccess: goBack})} disabled={!ticket || startedAt === '' || storeMutation.isPending} className="h-[48px] min-w-0 cursor-pointer rounded-full bg-[var(--prot-color-brand-primary)] font-bold text-white disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">수업 등록하기</button>
             </div>
             <TrainerDialog {...dialogProps}/>
         </div>

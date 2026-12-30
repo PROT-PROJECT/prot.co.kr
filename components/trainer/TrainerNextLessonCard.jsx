@@ -1,14 +1,13 @@
 'use client';
 
 import Link from "next/link";
-import {useEffect, useState} from "react";
-import {useQueryClient} from "@tanstack/react-query";
+import {useState} from "react";
 import Skeleton from "@/components/app/Skeleton";
 import LessonStartConfirmModal from "@/components/trainer/LessonStartConfirmModal";
 import {LessonStatus} from "@/enums/statuses";
-import useCurrentMinute from "@/hooks/useCurrentMinute";
+import useNextLessonRefresh from "@/hooks/useNextLessonRefresh";
 import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
-import useTrainerHomeQuery, {trainerHomeQueryKey} from "@/hooks/useTrainerHomeQuery";
+import useTrainerHomeQuery from "@/hooks/useTrainerHomeQuery";
 import useTrainerUserCountQuery from "@/hooks/useTrainerUserCountQuery";
 import {TRAINER_GYM_ADD_PATH} from "@/lib/util/constants";
 import {formatBookingTimeRange, formatHourMinutes, formatMonthDay, formatTime, getMinutesUntil, isToday} from "@/lib/util/utils";
@@ -139,22 +138,11 @@ const emptyNotices = {
 };
 
 export default function TrainerNextLessonCard() {
-    const queryClient = useQueryClient();
     const {isChecked, hasCenter, canLoadCenterData} = useTrainerCenterStatus();
     const {data: home, isError: isHomeError} = useTrainerHomeQuery();
     const {data: userCount, isError: isUserCountError} = useTrainerUserCountQuery(canLoadCenterData);
-    // 남은 시간('10분 후 시작')을 분마다 다시 그린다
-    const currentMinute = useCurrentMinute();
-    const nextLesson = home === undefined ? null : home.next_lesson;
-    const isNextLessonOver = nextLesson !== null && nextLesson.status === LessonStatus.SCHEDULED && getMinutesUntil(nextLesson.scheduled_ended_at) <= 0;
-
-    // 시작하지 않은 다음 수업의 예약 시간이 끝나면 다음 수업 카드, 강조 행, 일지 작성 뱃지가 바뀌어 다시 받는다
-    // 서버 시각이 조금 늦어 같은 수업을 다시 주면 분이 바뀔 때 한 번 더 받는다
-    useEffect(() => {
-        if (!isNextLessonOver) return;
-        queryClient.invalidateQueries({queryKey: trainerHomeQueryKey});
-        queryClient.invalidateQueries({queryKey: ['trainer', 'lessons']});
-    }, [isNextLessonOver, currentMinute, queryClient]);
+    // 남은 시간('10분 후 시작')도 이 훅이 분마다 다시 그려 맞춘다
+    useNextLessonRefresh(home?.next_lesson);
 
     if (!isChecked) return <NextLessonCardSkeleton/>;
     if (!hasCenter) return <EmptyLessonCard notice={emptyNotices.noCenter}/>;
