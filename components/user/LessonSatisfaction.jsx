@@ -1,6 +1,7 @@
 'use client';
 
-import {useId, useState} from "react";
+import {useEffect, useId, useState} from "react";
+import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import CenterModal from "@/components/app/CenterModal";
@@ -19,6 +20,8 @@ import {toggleEnumValue} from "@/lib/util/utils";
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 const secondaryTextClassName = 'text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
+
+const notCompletedMessage = '끝난 수업에만 만족도를 남길 수 있어요.';
 
 const lessonCardClassName = 'mx-[20px] mt-[28px] rounded-[18px] border border-[var(--prot-color-supporting-e6e8ec)] bg-[#f7f7f7] pt-[12px] pr-[15px] pb-[18px] pl-[15px] dark:border-[#383838] dark:bg-[#292929]';
 
@@ -44,6 +47,15 @@ export default function LessonSatisfactionResponse({lessonId}) {
         queryFn: () => lessonsApi.satisfaction(lessonId, {skipAlert: true}).then(res => res.data.data),
         gcTime: 0,
     });
+
+    const router = useRouter();
+    // Figma '수업 만족도 / 수업 미완료' (1838:16410)
+    const isNotCompleted = error?.response?.data?.message === notCompletedMessage;
+    useEffect(() => {
+        if (!isNotCompleted) return;
+        showConfirm({title: '수업이 아직 끝나지 않았어요', description: '수업이 끝나면 메시지에서\n만족도를 전할 수 있어요.', cancelLabel: null, confirmLabel: '메시지로'})
+            .then(isConfirmed => isConfirmed && router.replace('/messages'));
+    }, [isNotCompleted, router]);
 
     if (isLoading) return <LessonSatisfactionSkeleton/>;
 
