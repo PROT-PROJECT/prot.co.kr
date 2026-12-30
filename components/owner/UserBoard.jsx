@@ -1,5 +1,6 @@
 'use client';
 
+import OwnerEmptyState from "@/components/owner/OwnerEmptyState";
 import {useCallback, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import Img from "@/components/Img";
@@ -332,7 +333,9 @@ export default function UserBoard({className = ''}) {
                     ))}
 
                     {!isListLoading && centerUsers !== null && centerUsers.length === 0 && (
-                        <EmptyNotice className="px-[19.48px] py-[20px]">{form.word === '' && selectedStatus === '' ? '아직 등록한 회원이 없어요' : '조건에 맞는 회원이 없어요'}</EmptyNotice>
+                        (form.word === '' && selectedStatus === ''
+                            ? <EmptyNotice className="px-[19.48px] py-[20px]">아직 등록한 회원이 없어요</EmptyNotice>
+                            : <OwnerEmptyState title="일치하는 회원이 없습니다" description="다른 이름이나 연락처로 검색해 주세요." actionLabel="검색 초기화" onAction={() => setForm({word: '', status: '', page: 1})}/>)
                     )}
 
                     {!isListLoading && centerUsers !== null && centerUsers.map(centerUser => (

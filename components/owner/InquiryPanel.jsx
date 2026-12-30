@@ -1,5 +1,6 @@
 'use client';
 
+import OwnerEmptyState from "@/components/owner/OwnerEmptyState";
 import {useRef, useState} from "react";
 import {useInfiniteQuery} from "@tanstack/react-query";
 import InfiniteList from "@/components/InfiniteList";
@@ -150,7 +151,9 @@ export default function InquiryPanel() {
                             </ul>
                         )}
                         {!isListLoading && data !== undefined && getTotal(data) === 0 && (
-                            <EmptyNotice className="mt-[16px] px-[22px]">{filter === filters.unanswered ? inquiryEmptyText.unanswered : inquiryEmptyText.all}</EmptyNotice>
+                            filter === filters.unanswered
+                                ? <OwnerEmptyState title="대기 중인 요청이 없습니다" description="새 문의가 접수되면 여기에 표시됩니다." actionLabel="전체 보기" onAction={() => setFilter(filters.all)}/>
+                                : <EmptyNotice className="mt-[16px] px-[22px]">{inquiryEmptyText.all}</EmptyNotice>
                         )}
                         {!isListLoading && data !== undefined && getTotal(data) > 0 && (
                             <ul className={`overflow-y-auto overscroll-contain ${listClassName}`}>
