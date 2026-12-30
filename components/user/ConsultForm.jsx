@@ -11,6 +11,8 @@ import consultationsApi from "@/lib/api/consultationsApi";
 import {ConsultationPurpose, FormatConsultationPurpose} from "@/enums/types";
 import {formatMonthDayWeekday, getScheduleSelection} from "@/lib/util/utils";
 import useExitFlow from "@/hooks/useExitFlow";
+import useAuth from "@/hooks/useAuth";
+import {showConfirm} from "@/lib/util/dialog";
 
 // 상담신청_회원(1:6850) 의 방문 목적, 날짜 선택, 시간 선택, 요청 사항과 아래 고정 띠(선택 요약, 문의하기)
 // 날짜 칸과 시간 버튼은 GET /api/consultations/available-times (오늘부터 7일, 날짜마다 신청할 수 있는 'HH:MM') 로 그린다. 시가 없는 날은 마감이다
@@ -45,6 +47,7 @@ const otherPurposeClassName = 'border-[var(--prot-color-supporting-0f172a-alpha-
 export default function ConsultForm() {
     const exitFlow = useExitFlow('/pt/consult');
     const queryClient = useQueryClient();
+    const {user} = useAuth();
     const {register, setValue, watch} = useForm({defaultValues});
     const selectedPurpose = watch('purpose');
     const selectedDate = watch('date');
@@ -59,10 +62,11 @@ export default function ConsultForm() {
 
     const consultMutation = useMutation({
         mutationFn: (params) => consultationsApi.store(params),
-        onSuccess: (response) => {
+        onSuccess: async (response) => {
             queryClient.invalidateQueries({queryKey: availableTimesQueryKey});
             queryClient.invalidateQueries({queryKey: ['consultations']});
-            exitFlow(`/pt/consult/${response.data.data.id}`);
+            const showsHistory = await showConfirm({title: '상담 신청을 보냈어요', description: '센터에서 신청을 확인하고 있어요.\n처리 결과는 신청 내역에서 확인해 주세요.', confirmLabel: '신청 내역 보기'});
+            exitFlow(showsHistory ? `/pt/consult/${response.data.data.id}` : '/pt');
         },
         // 그 사이 다른 회원이 같은 시를 신청했으면 서버 문구(axios 알림) 뒤 시간을 다시 받는다
         onError: () => queryClient.invalidateQueries({queryKey: availableTimesQueryKey}),
@@ -87,12 +91,17 @@ export default function ConsultForm() {
         setValue('time', null);
     };
 
-    const submit = () => consultMutation.mutate({
-        purpose: selectedPurpose,
-        visit_date: selectedDay.date,
-        visit_time: availableTime,
-        description,
-    });
+    const submit = async () => {
+        const isConfirmed = await showConfirm({title: '센터에 상담을 신청할까요?', description: `${summary}\n${user?.center?.name ?? '센터'} 운영팀에 전달해요.`, confirmLabel: '상담 신청', cancelLabel: '수정하기'});
+        if (!isConfirmed) return;
+
+        consultMutation.mutate({
+            purpose: selectedPurpose,
+            visit_date: selectedDay.date,
+            visit_time: availableTime,
+            description,
+        });
+    };
 
     return (
         <>
