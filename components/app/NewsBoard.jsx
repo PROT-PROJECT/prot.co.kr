@@ -34,6 +34,8 @@ export const newsLayouts = {
         noticeListClassName: 'mt-[23px]',
         typeTabBannerClassName: 'mt-[24px]',
         showBannerIndicators: true,
+        // 시안의 FAQ 탭. 서버에 FAQ 가 없어 누를 수 없는 자리만 둔다
+        disabledTabLabel: 'FAQ',
     },
     trainer: {
         listClassName: 'mx-[20px] h-[37.33px]',

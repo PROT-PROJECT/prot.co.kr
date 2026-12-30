@@ -68,5 +68,8 @@ export const adminPrimaryButtonClassName = `h-[38px] ${adminToolButtonClassName}
 // 오른쪽 여백은 화살표 자리(테두리 안쪽 14.5px 에 폭 14px)에 글자와 화살표 사이 8px 를 더한 값이다 (AdminToolSelect)
 export const adminToolSelectClassName = `flex h-[36px] max-w-[200px] min-w-0 items-center rounded-[10px] border pr-[36.5px] pl-[14.5px] text-left font-semibold ${labelSmallClassName} ${primaryTextClassName} ${borderColorClassName} ${surfaceClassName}`;
 
+// 브라우저 기본 목록의 화살표는 오른쪽 테두리에 붙어 그려진다. 시안 위치(오른쪽에서 24px)에 화살표를 직접 그린다
+export const adminSelectArrowClassName = 'cursor-pointer appearance-none bg-[url(/images/owner-common/icon_chevron_down.svg)] bg-[length:22px] bg-[position:right_13px_center] bg-no-repeat pr-[42px] disabled:cursor-default dark:bg-[url(/images/owner-common/icon_chevron_down_dark.svg)]';
+
 // 표 상태 뱃지(OwnerDotBadge)의 높이와 여백. 대표 웹 회원 관리 상태 뱃지(높이 19.33px)와 같다
 export const adminDotBadgeClassName = 'h-[19.33px] w-fit items-center pr-[6.26px] pl-[6px]';

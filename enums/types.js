@@ -340,8 +340,8 @@ export const NotificationSettingType = {
 
 export const FormatNotificationSettingType = {
     [NotificationSettingType.PUSH]: '푸시 알림 허용',
-    [NotificationSettingType.NEWS]: '소식/공지',
-    [NotificationSettingType.PROMOTION]: '프로모션',
+    [NotificationSettingType.NEWS]: '소식 · 공지',
+    [NotificationSettingType.PROMOTION]: '광고 알림',
     [NotificationSettingType.MESSAGE]: '트레이너 메시지',
     [NotificationSettingType.ATTENDANCE]: '출석 알림',
     [NotificationSettingType.PT_REQUEST_RESULT]: 'PT 신청 결과',

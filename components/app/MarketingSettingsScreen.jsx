@@ -192,7 +192,7 @@ export default function MarketingSettingsScreen({variant}) {
             >
                 {isTrainer
                     ? <>{notice?.name}의 광고 수신을 철회했어요.<br/>수업과 예약 안내는 계속 받을 수 있어요.</>
-                    : <>{notice?.name} 혜택 알림을 껐어요.<br/>예약 알림은 계속 받을 수 있어요.</>}
+                    : <>{notice?.name}의 혜택 알림을 껐어요.<br/>예약 알림은 계속 받을 수 있어요.</>}
             </StateModal>
             <StateModal
                 isOpen={notice?.isFailed === true}

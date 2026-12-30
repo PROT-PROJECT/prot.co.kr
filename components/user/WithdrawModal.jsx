@@ -45,7 +45,7 @@ export default function WithdrawModal({isOpen, onClose, withdrawReason}) {
         <WithdrawConfirmModal
             isOpen={isOpen}
             onClose={onClose}
-            title="PROT 회원 탈퇴"
+            title="프로티 계정을 탈퇴할까요?"
             onWithdraw={() => withdrawMutation.mutate()}
             isWithdrawDisabled={isWithdrawDisabled}
             onKeep={goBack}
