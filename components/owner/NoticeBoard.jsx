@@ -208,7 +208,7 @@ export default function NoticeBoard({className = ''}) {
                         />
                     </form>
                     {/* 정렬 (PROT / Badge Kind=Badge 7). Figma 수정본은 글자가 Label small SemiBold(12px), 높이 36.87px, 양옆 여백 12.5px 다 (12-10 대조) */}
-                    <OwnerSortLabel options={['최신순', '오래된순', '조회수순']}>최신순</OwnerSortLabel>
+                    <OwnerSortLabel options={['최신순', '오래된순', '조회수순']} shapeClassName="h-[36.87px] gap-[6px] rounded-[var(--prot-shared-cornerradius-14-32984447479248,14.33px)] border-[1.433px] px-[12.5px]">최신순</OwnerSortLabel>
                 </div>
             </div>
 

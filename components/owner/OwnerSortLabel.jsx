@@ -7,7 +7,7 @@ import {borderColorClassName, brandTextClassName, labelSmallClassName, primaryTe
 
 
 // 정렬 버튼과 메뉴 (Figma 13 정렬 메뉴). options 의 첫 번째가 지금 정렬이다. 서버에 다른 정렬이 없어 나머지는 비활성이다
-export default function OwnerSortLabel({options, children}) {
+export default function OwnerSortLabel({options, shapeClassName = 'h-[36px] gap-[12px] rounded-[var(--prot-shared-cornerradius-10,10px)] border px-[14.5px]', children}) {
     const [isOpen, setIsOpen] = useState(false);
     const wrapperRef = useRef(null);
     const buttonRef = useRef(null);
@@ -15,7 +15,7 @@ export default function OwnerSortLabel({options, children}) {
 
     return (
         <div ref={wrapperRef} className="relative flex-none">
-            <button ref={buttonRef} type="button" aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className={`flex h-[36px] cursor-pointer items-center justify-center gap-[12px] rounded-[var(--prot-shared-cornerradius-10,10px)] border px-[14.5px] font-semibold whitespace-nowrap ${labelSmallClassName} ${primaryTextClassName} ${borderColorClassName} ${surfaceClassName}`}>
+            <button ref={buttonRef} type="button" aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className={`flex cursor-pointer items-center justify-center font-semibold whitespace-nowrap ${shapeClassName} ${labelSmallClassName} ${primaryTextClassName} ${borderColorClassName} ${surfaceClassName}`}>
                 <ThemeImg className="size-[14px] flex-none" src="/images/owner-common/icon_sort.svg" darkSrc="/images/owner-common/icon_chevron_down_dark.svg" width={14} height={14} alt=""/>
                 {children}
             </button>
