@@ -25,7 +25,7 @@ import userCouponsApi from "@/lib/api/userCouponsApi";
 import {FormatPtPurpose, PtPurpose} from "@/enums/types";
 import {PT_BOOKING_NOT_FREE_TIME_MESSAGE, TOSS_PAYMENT_CANCELED_CODES} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
-import {findCurrentCenterTrainer, formatCancelDeadline, formatCancelPolicy, formatCareerYears, formatMinutesOfDay, formatMonthDayWeekday, formatPtProductPrice, getGivenNameInitial, getMinutesOfDay, getScheduleSelection, isRejectedWith, toggleEnumValue} from "@/lib/util/utils";
+import {findCurrentCenterTrainer, formatCancelDeadline, formatCancelPolicy, formatCareerYears, formatMinutesOfDay, formatMonthDayWeekday, formatPtProductPrice, getGivenNameInitial, getMinutesOfDay, getScheduleSelection, isRejectedWith, toggleEnumValue, isNetworkOrServerError} from "@/lib/util/utils";
 
 const purposes = Object.values(PtPurpose);
 
@@ -111,10 +111,22 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
 
     const bookingRequestConfig = {skipAlertMessages: [PT_BOOKING_NOT_FREE_TIME_MESSAGE]};
 
+    // 새로고침을 눌렀는데 못 받으면 고른 날짜를 둔 채 다시 시도할 수 있게 한다 (Figma 'PT / 일정 새로고침 오류' 1836:26239)
+    const refreshSlots = async () => {
+        isQuietSlotsFetchRef.current = true;
+        const {isError} = await refetchSlots();
+        isQuietSlotsFetchRef.current = false;
+        if (isError && await showConfirm({title: '시간표를 불러오지 못했어요', description: '연결 상태를 확인한 후 다시 시도해 주세요.\n선택한 날짜와 수업은 그대로 남아 있어요.', confirmLabel: '다시 시도'})) refreshSlots();
+    };
+
     const bookingMutation = useMutation({
-        mutationFn: (params) => ptBookingsApi.store(params, bookingRequestConfig).then(response => response.data.data),
+        mutationFn: (params) => ptBookingsApi.store(params, {...bookingRequestConfig, skipErrorPage: true}).then(response => response.data.data),
         onSuccess: invalidateAfterBooking,
-        onError: handleBookingError,
+        onError: async (error) => {
+            handleBookingError(error);
+            // 응답을 못 받으면 신청이 됐는지 알 수 없다 (Figma '예약 / 응답 지연' 1836:26384)
+            if (isNetworkOrServerError(error) && await showConfirm({title: '신청 여부를 확인해 주세요', description: '센터의 응답이 늦어지고 있어요.\n다시 신청하기 전에 신청 내역을 확인해 주세요.', confirmLabel: '신청 내역'})) router.push('/pt/requests');
+        },
     });
 
     const orderMutation = useMutation({
@@ -287,7 +299,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
                 ) : (
                     <ScheduleDateSelect dates={bookableDays.map(day => ({date: day.date, isClosed: day.slots.length === 0}))} selectedDate={selectedDay ? selectedDay.date : null} onSelect={selectDate}/>
                 )}
-                <ScheduleTimeSelect times={times} selectedTime={availableTime} onSelect={time => setValue('time', time)} onRefresh={() => refetchSlots()} isRefreshing={isSlotsPending || isSlotsFetching}/>
+                <ScheduleTimeSelect times={times} selectedTime={availableTime} onSelect={time => setValue('time', time)} onRefresh={refreshSlots} isRefreshing={isSlotsPending || isSlotsFetching}/>
 
                 <section>
                     <h2 className={sectionTitleClassName}>운동 목적</h2>
