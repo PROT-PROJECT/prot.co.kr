@@ -1,0 +1,74 @@
+import {caseNumber, formatShortDateTime} from "@/components/admin/AdminCaseParts";
+import {ConversationReportReason} from "@/enums/types";
+
+// 표에 쓰는 짧은 신고 사유 (긴 문구는 FormatConversationReportReason)
+export const shortReportReasons = {
+    [ConversationReportReason.ABUSE]: '욕설·비방',
+    [ConversationReportReason.SEXUAL]: '성적인 내용',
+    [ConversationReportReason.SPAM]: '광고·도배',
+    [ConversationReportReason.FRAUD]: '사기·개인정보',
+    [ConversationReportReason.ETC]: '기타',
+};
+
+// 처리 전 신고가 있으면 담당자 유무로 '확인 대기', '조사 중' 을 가른다
+export const getReportStatus = conversation => {
+    const reportCount = conversation.report_count ?? conversation.reports.length;
+    const pendingCount = conversation.pending_report_count ?? conversation.reports.filter(report => report.handled_at === null).length;
+    if (reportCount === 0) return '-';
+    if (pendingCount === 0) return '조치 완료';
+    return conversation.assigned_admin === null ? '확인 대기' : '조사 중';
+};
+
+// 가장 빠른 처리 전 신고의 최초 확인 기한
+export const getFirstCheckDue = reports => reports
+    ?.filter(report => report.handled_at === null)
+    .map(report => report.first_check_due_at)
+    .sort()[0] ?? null;
+
+// 서버 시각(KST 'Y-m-d H:i:s')까지 남은 시간
+const getRemaining = due => {
+    const minutes = Math.floor((new Date(`${due.replace(' ', 'T')}+09:00`).getTime() - Date.now()) / 60_000);
+    if (minutes < 0) return null;
+    const hours = Math.floor(minutes / 60);
+    return hours === 0 ? `${minutes}분` : `${hours}시간 ${minutes % 60}분`;
+};
+
+const getOriginalLabel = (requests, id, isHandled) => {
+    // 최신 신청이 앞이다
+    const state = requests?.find(request => request.target_id === id)?.state;
+    if (state === 'PENDING') return '승인 대기';
+    if (state === 'APPROVED') return '승인';
+    if (state === 'REJECTED') return '거절';
+    if (state === 'EXPIRED') return isHandled ? '완료' : '만료';
+    return '미요청';
+};
+
+export const getConversationRow = (conversation, reports, requests) => {
+    const hasReport = conversation.report_count > 0;
+    const isPending = conversation.pending_report_count > 0;
+    const isUrgent = isPending ? conversation.is_urgent : !!reports?.some(report => report.is_urgent);
+    const due = getFirstCheckDue(reports);
+    const remaining = due === null ? null : getRemaining(due);
+
+    let remainingLabel = '-';
+    if (hasReport && !isPending) remainingLabel = '확인 완료';
+    else if (isPending && isUrgent) remainingLabel = '우선 처리';
+    else if (due !== null) remainingLabel = remaining ?? '기한 지남';
+
+    let dueLabel = '-';
+    if (isPending && isUrgent) dueLabel = '즉시 확인';
+    else if (due !== null) dueLabel = formatShortDateTime(due);
+
+    return {
+        id: conversation.id,
+        kind: hasReport ? (isUrgent ? '긴급' : '일반') : '-',
+        isUrgent,
+        number: caseNumber('CONVERSATION', conversation.id),
+        reason: reports?.length ? shortReportReasons[reports[0].reason] : '-',
+        due: dueLabel,
+        remaining: remainingLabel,
+        isHurry: isPending && (isUrgent || (due !== null && remaining === null)),
+        status: getReportStatus(conversation),
+        original: hasReport ? getOriginalLabel(requests, conversation.id, !isPending) : '-',
+    };
+};
