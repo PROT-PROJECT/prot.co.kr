@@ -110,12 +110,14 @@ function RepresentativeTitleBanner({growth, isFirstVisit}) {
     );
 }
 
-// '70일 출석까지' 는 서버에 규칙이 없어 '-' 로 둔다. 칭호까지 일수는 서버의 remaining_check_ins 다
+// '70일 출석까지' 는 누적 출석 일수로 센다. 칭호까지 일수는 서버의 remaining_check_ins 다
 const formatMilestone = (growth, isFirstVisit) => {
     if (isFirstVisit) return `첫 출석 시 ${FormatMemberTitle[MemberTitle.STARTER]}, 3일 출석 시 ${FormatMemberTitle[MemberTitle.HELLINI]}예요.`;
     if (growth.goal_title === null) return '모든 칭호를 얻었어요.';
 
-    return `-일 출석까지 -일 · ${FormatMemberTitle[growth.goal_title]}까지 ${formatNumber(growth.remaining_check_ins)}일`;
+    const milestone = (Math.floor(growth.attendance_count / 10) + 1) * 10;
+
+    return `${formatNumber(milestone)}일 출석까지 ${milestone - growth.attendance_count}일 · ${FormatMemberTitle[growth.goal_title]}까지 ${formatNumber(growth.remaining_check_ins)}일`;
 };
 
 function AttendanceCard({growth, isFirstVisit}) {
