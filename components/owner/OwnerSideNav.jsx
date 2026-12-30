@@ -37,6 +37,9 @@ const selectedItemClassName = 'bg-[var(--prot-color-brand-primary-alpha-4)] font
 
 const defaultItemClassName = 'font-semibold text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
+// 선택된 하위 메뉴(정산). 시안의 brand/subtle 바탕
+const selectedChildClassName = 'bg-[var(--prot-color-brand-primary-alpha-10)] font-bold text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)]';
+
 // 메뉴 옆 숫자 뱃지 모양 (받기 전 스켈레톤도 같은 높이, 모서리)
 const countBadgeClassName = 'ml-auto flex h-[17.33px] items-center rounded-[6px]';
 
@@ -101,7 +104,7 @@ export default function OwnerSideNav() {
                                     <Link
                                         href={item.child.href}
                                         aria-current={isChildSelected ? 'page' : undefined}
-                                        className={`${itemClassName} pl-[43px] ${isChildSelected ? selectedItemClassName : defaultItemClassName}`}
+                                        className={`${itemClassName} pl-[44px] ${isChildSelected ? selectedChildClassName : defaultItemClassName}`}
                                     >
                                         {item.child.label}
                                     </Link>

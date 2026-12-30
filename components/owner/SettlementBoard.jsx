@@ -72,13 +72,17 @@ const badgeClassName = `inline-flex h-[28px] items-center rounded-[8px] px-[10px
 
 const redFillClassName = 'bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]';
 
-const greyFillClassName = `bg-[rgba(15,23,42,0.04)] dark:bg-[rgba(255,255,255,0.08)] ${secondaryTextClassName}`;
+const greyBackgroundClassName = 'bg-[rgba(15,23,42,0.04)] dark:bg-[rgba(255,255,255,0.08)]';
 
-const rowButtonClassName = `inline-flex h-[32px] min-w-[90px] cursor-pointer items-center justify-center rounded-[10.67px] border px-[10px] font-semibold whitespace-nowrap disabled:cursor-default ${captionClassName} ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`;
+const greyFillClassName = `${greyBackgroundClassName} ${secondaryTextClassName}`;
+
+const redTextClassName = 'text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]';
+
+const rowButtonClassName = `inline-flex h-[32px] min-w-[90px] cursor-pointer items-center justify-center rounded-[10.67px] border px-[10px] font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-40 ${captionClassName} ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`;
 
 const headerButtonClassName = `flex h-[40px] min-w-[134px] cursor-pointer items-center justify-center rounded-[12px] border px-[16px] font-bold whitespace-nowrap disabled:cursor-default disabled:opacity-40 ${bodySmallClassName} ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`;
 
-const headerRedButtonClassName = `flex h-[40px] min-w-[142px] cursor-pointer items-center justify-center rounded-[12px] px-[16px] font-bold whitespace-nowrap disabled:cursor-default ${bodySmallClassName} ${redFillClassName}`;
+const headerRedButtonClassName = `flex h-[40px] min-w-[142px] cursor-pointer items-center justify-center rounded-[12px] px-[16px] font-bold whitespace-nowrap disabled:cursor-default disabled:opacity-40 ${bodySmallClassName} ${redFillClassName}`;
 
 export default function SettlementBoard() {
     const {form, setForm} = useQueryForm({month: ''});
@@ -255,7 +259,7 @@ export default function SettlementBoard() {
                                             </span>
                                             <span role="cell">
                                                 {isClosed ? <button type="button" disabled className={rowButtonClassName}>지급 기록</button>
-                                                    : isHeld ? <button type="button" onClick={() => setTab('held')} className={rowButtonClassName}>이의 내역</button>
+                                                    : isHeld ? <button type="button" onClick={() => setTab('held')} className={rowButtonClassName}>{trainerIssueCount > 0 ? '이의 내역' : '보류 내역'}</button>
                                                     : <button type="button" disabled className={rowButtonClassName}>공제 내역</button>}
                                             </span>
                                         </div>
@@ -282,7 +286,7 @@ export default function SettlementBoard() {
                                             <span role="cell" className="truncate">{lesson.trainer_name}</span>
                                             <span role="cell">-</span>
                                             <span role="cell" title={lesson.hold_reason ?? undefined} className="flex min-w-0 flex-col items-center">
-                                                <span className={`${badgeClassName} ${greyFillClassName} ${isWarning ? brandTextClassName : ''}`}>{status}</span>
+                                                <span className={`${badgeClassName} ${greyBackgroundClassName} ${isWarning ? redTextClassName : secondaryTextClassName}`}>{status}</span>
                                                 {lesson.is_changed && <span className={`truncate ${captionClassName} ${brandTextClassName}`}>마감 뒤 수업이 바뀜</span>}
                                             </span>
                                             <span role="cell">-</span>
