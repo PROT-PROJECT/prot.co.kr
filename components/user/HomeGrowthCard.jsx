@@ -6,8 +6,7 @@ import {captionClassName, primaryTextClassName, secondaryTextClassName} from "@/
 import TitleNameplate from "@/components/user/TitleNameplate";
 import useAuth from "@/hooks/useAuth";
 import useGrowthQuery from "@/hooks/useGrowthQuery";
-import {WEEKLY_GOAL_DAYS} from "@/lib/util/constants";
-import {formatDate, formatNumber, getNextXpTitleProgress} from "@/lib/util/utils";
+import {formatDate, formatNumber, formatRemainingCheckIns, getNextXpTitleProgress} from "@/lib/util/utils";
 import {FormatMemberTitle, MemberTitle} from "@/enums/types";
 
 const celebratedTitleStorageKey = (userId) => `growth_celebrated_title:${userId}`;
@@ -17,50 +16,69 @@ const earnedMilliseconds = 1300;
 
 const cardClassName = 'flex flex-col gap-[10px] rounded-[16px] border border-[var(--prot-color-border-default)] bg-[var(--prot-color-surface-default)] px-[16px] pt-[12px] pb-[14px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]';
 
-const getProgressLabel = (growth) => {
-    if (growth.xp_title === null) return `첫 출석을 하면 ${FormatMemberTitle[MemberTitle.STARTER]}가 돼요`;
-    if (growth.today_xp !== null) return `오늘 체크인 +${growth.today_xp} XP`;
-    if (growth.streak_weeks > 0) return `주 ${WEEKLY_GOAL_DAYS}일씩 ${growth.streak_weeks}주 연속`;
+// 홈 출석과 칭호 요약. Figma 출석과 칭호 · 홈 요약(1030:3715)과 첫 헬린이 탈출 전(1030:4067)
+// 10일 단위 출석 목표('70일 출석까지 2일')는 서버에 규칙이 없어 그 줄은 비운다 (goalLabel '')
 
-    return `이번 주 출석 ${growth.this_week_attendance_count}일`;
+// 서버 MemberGrowth::CHECK_IN_XP. 칭호까지 일수는 경험치로 센다 (출석 일수는 지점별이고 경험치와 칭호는 계정 단위라 섞지 않는다)
+const CHECK_IN_XP = 10;
+
+const formatTitleCount = (growth, earnedTitleCount) => `${earnedTitleCount} / ${growth.title_count}개 획득`;
+
+// 헬린이 탈출(goal_title 이 헬스 초보자) 전의 둘째 줄, 게이지 글자
+const getEscapeLabels = (xpTitles, xp, noviceThreshold) => {
+    const nextTitle = xpTitles.find(xpTitle => xpTitle.threshold > xp).title;
+    const totalCheckIns = noviceThreshold / CHECK_IN_XP;
+    const remainingCheckIns = Math.ceil((noviceThreshold - xp) / CHECK_IN_XP);
+
+    return {
+        statusLabel: `다음 칭호 · ${FormatMemberTitle[nextTitle]}`,
+        goalLabel: formatRemainingCheckIns(MemberTitle.NOVICE, remainingCheckIns),
+        amountLabel: `${totalCheckIns - remainingCheckIns} / ${totalCheckIns}일`,
+    };
 };
 
 const findXpTitleAt = (xpTitles, xp) => xpTitles.filter(xpTitle => xpTitle.threshold <= xp).at(-1)?.title ?? null;
 
 const getGauge = (growth, phase) => {
     const newTitle = growth.xp_titles.find(xpTitle => xpTitle.title === growth.new_xp_title);
+    const novice = growth.xp_titles.find(xpTitle => xpTitle.title === MemberTitle.NOVICE);
 
     if (phase === 'before') {
         const beforeXp = growth.xp - growth.today_xp;
+        const earnedTitleCount = growth.xp_titles.filter(xpTitle => xpTitle.threshold <= beforeXp).length;
+        // 헬린이 탈출 전이 아니면, 오늘 체크인 한 번으로 새 칭호를 얻었으니 그 전은 그 칭호까지 한 번 남은 모습이다
+        const isBeforeEscape = newTitle.threshold <= novice.threshold;
+        const labels = isBeforeEscape
+            ? getEscapeLabels(growth.xp_titles, beforeXp, novice.threshold)
+            : {statusLabel: formatTitleCount(growth, earnedTitleCount), goalLabel: '', amountLabel: `${FormatMemberTitle[newTitle.title]}까지 1일`};
+
         return {
             xpTitle: findXpTitleAt(growth.xp_titles, beforeXp),
-            earnedTitleCount: growth.xp_titles.filter(xpTitle => xpTitle.threshold <= beforeXp).length,
-            goalLabel: `${FormatMemberTitle[newTitle.title]}까지 ${formatNumber(newTitle.threshold - beforeXp)} XP 남음`,
-            amountLabel: `${formatNumber(beforeXp)} / ${formatNumber(newTitle.threshold)} XP`,
-            percent: beforeXp / newTitle.threshold * 100,
+            earnedTitleCount,
+            ...labels,
+            percent: beforeXp / (isBeforeEscape ? novice : newTitle).threshold * 100,
         };
     }
 
+    const current = {xpTitle: growth.xp_title, earnedTitleCount: growth.earned_title_count};
+    const statusLabel = formatTitleCount(growth, growth.earned_title_count);
+
     if (phase === 'earned') {
-        return {
-            xpTitle: newTitle.title,
-            earnedTitleCount: growth.earned_title_count,
-            goalLabel: `새 칭호 ${FormatMemberTitle[newTitle.title]} 획득`,
-            amountLabel: `${formatNumber(newTitle.threshold)} / ${formatNumber(newTitle.threshold)} XP`,
-            percent: 100,
-        };
+        return {...current, xpTitle: newTitle.title, statusLabel, goalLabel: `새 칭호 ${FormatMemberTitle[newTitle.title]} 획득`, amountLabel: '', percent: 100};
     }
 
     const progress = getNextXpTitleProgress(growth);
-    if (progress === null) {
-        return {xpTitle: growth.xp_title, earnedTitleCount: growth.earned_title_count, goalLabel: '모든 칭호 획득', amountLabel: `${formatNumber(growth.xp)} XP`, percent: 100};
+    if (progress === null) return {...current, statusLabel, goalLabel: '모든 칭호 획득', amountLabel: '', percent: 100};
+
+    if (growth.goal_title === MemberTitle.NOVICE) {
+        return {...current, ...getEscapeLabels(growth.xp_titles, growth.xp, novice.threshold), percent: growth.xp / novice.threshold * 100};
     }
 
     return {
-        xpTitle: growth.xp_title,
-        earnedTitleCount: growth.earned_title_count,
-        goalLabel: `${FormatMemberTitle[growth.next_xp_title]}까지 ${formatNumber(progress.remainingXp)} XP 남음`,
-        amountLabel: `${formatNumber(growth.xp)} / ${formatNumber(growth.next_xp_title_xp)} XP`,
+        ...current,
+        statusLabel,
+        goalLabel: '',
+        amountLabel: `${FormatMemberTitle[growth.goal_title]}까지 ${formatNumber(growth.remaining_check_ins)}일`,
         percent: progress.percent,
     };
 };
@@ -112,7 +130,7 @@ function GrowthSummary({growth, userId, className}) {
                 <div className="flex h-[40px] items-center justify-between gap-[12px]">
                     <div className="flex min-w-0 flex-col gap-[2px]">
                         <p className={`font-semibold whitespace-nowrap text-[length:var(--prot-body-fontsize)] leading-[19px] ${primaryTextClassName}`}>누적 출석 {formatNumber(growth.attendance_count)}일</p>
-                        <p className={`font-normal whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[15px] ${secondaryTextClassName}`}>{getProgressLabel(growth)}</p>
+                        <p className={`font-normal whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[15px] ${secondaryTextClassName}`}>{gauge.statusLabel}</p>
                     </div>
                     {gauge.xpTitle === null
                         ? <span className={`flex-none font-normal whitespace-nowrap ${captionClassName} ${secondaryTextClassName}`}>{`${gauge.earnedTitleCount}/${growth.title_count}개`}</span>

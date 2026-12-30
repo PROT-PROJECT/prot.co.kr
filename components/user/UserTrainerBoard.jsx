@@ -8,6 +8,7 @@ import TrainerCard, {TrainerCardSkeleton} from "@/components/user/TrainerCard";
 import TrainerCategoryChips from "@/components/user/TrainerCategoryChips";
 import TrainerFilter from "@/components/user/TrainerFilter";
 import TrainerSearch from "@/components/user/TrainerSearch";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import useQueryForm from "@/hooks/useQueryForm";
 import useTrainerListQuery from "@/hooks/useTrainerListQuery";
 import {FormatTrainerSpecialty, MemberTrainerSpecialties} from "@/enums/types";
@@ -57,7 +58,8 @@ const SKELETON_CARD_COUNT = 4;
 const listClassName = 'mt-[3px] flex flex-col gap-[8px]';
 
 // 검색창, 분야 칩, 목록 제목과 필터. children 은 제목 아래 목록 자리다
-function TrainerBoardFrame({layout, form, setForm, children}) {
+// hasSectionTitle 이 false 면 목록 제목과 필터 버튼을 숨긴다 (Figma 빈 화면에는 제목이 없다. 검색필터 시트가 열려 있을 수 있어 TrainerFilter 는 남긴다)
+function TrainerBoardFrame({layout, form, setForm, hasSectionTitle = true, children}) {
     const selectedCategoryKeys = form.specialties.length === 0 ? [ALL_CATEGORY_KEY] : form.specialties;
 
     const selectCategory = (categoryKey) => setForm({
@@ -76,9 +78,9 @@ function TrainerBoardFrame({layout, form, setForm, children}) {
             )}
 
             <section className={`${layout.sectionClassName} px-[20px]`}>
-                <div className="flex items-center justify-between pr-[4px] pl-[10px]">
-                    <h2 className="font-extrabold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{layout.title}</h2>
-                    <TrainerFilter form={form} setForm={setForm}/>
+                <div className={`flex items-center justify-between ${hasSectionTitle ? 'pr-[4px] pl-[10px]' : ''}`}>
+                    {hasSectionTitle && <h2 className="font-extrabold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{layout.title}</h2>}
+                    <TrainerFilter form={form} setForm={setForm} isButtonHidden={!hasSectionTitle}/>
                 </div>
                 {children}
             </section>
@@ -109,23 +111,28 @@ function TrainerBoardSkeleton({layout, boardInitialForm}) {
     );
 }
 
-// form: 트레이너 목록 조건, emptyNotice: 조건 없이 비었을 때 문구
-function TrainerCardList({form, emptyNotice}) {
-    const {data, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage} = useTrainerListQuery(form);
+// query: useTrainerListQuery 의 결과, emptyNotice: 조건 없이 비었을 때 문구, isMine: 등록한 트레이너 화면, onReset: 조건 지우기
+// isEmpty: 확인을 마친 목록이 비었는지, hasCondition: 이름, 분야, 경력, 시간 조건 중 하나라도 있는지
+function TrainerCardList({query, emptyNotice, isMine, isEmpty, hasCondition, onReset}) {
+    const {data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage} = query;
 
-    if (isLoading) return <TrainerCardListSkeleton/>;
+    // 오프라인이면 받지 못한 채 멈춰 있어(data 없음) isLoading 이 아니라 isPending 으로 본다
+    if (isPending) return <TrainerCardListSkeleton/>;
 
     // 실패 문구는 axiosInstance 가 알림으로 띄운다. 선택한 헬스장이 없다는 거절은 CenterGuard 가 내 정보를 다시 받은 뒤 띄우거나 센터 선택으로 보낸다
     if (isError) return null;
 
-    if (getTotal(data) === 0) {
-        // 조건을 바꾼 뒤 새 목록을 받는 동안은 이전 조건의 빈 결과(keepPreviousData)라, 새 조건으로 빈 문구를 고르지 않고 받기 전 자리를 그린다
-        if (isPlaceholderData) return <TrainerCardListSkeleton/>;
+    // 0건인데 아직 확인 중이면(isEmpty 아님) 빈 문구를 고르지 않고 받기 전 자리를 그린다
+    if (getTotal(data) === 0 && !isEmpty) return <TrainerCardListSkeleton/>;
 
-        // 이름, 분야, 경력, 시간 조건 중 하나라도 있으면 조건에 맞는 트레이너가 없다는 문구를 쓴다
-        const hasCondition = Boolean(form.word || form.specialties.length > 0 || form.career_range || form.start_hour);
-
-        return <EmptyNotice className="mt-[24px] text-center">{hasCondition ? '조건에 맞는 트레이너가 없어요' : emptyNotice}</EmptyNotice>;
+    if (isEmpty) {
+        if (hasCondition) {
+            return <UserEmptyState className="mt-[130px]" title="조건에 맞는 트레이너가 없어요" description={'이름을 다시 입력하거나\n설정한 검색 조건을 지워 보세요.'} actionLabel="검색 조건 초기화" onAction={onReset}/>;
+        }
+        if (isMine) {
+            return <UserEmptyState className="mt-[170px]" title="등록한 트레이너가 없어요" description={'선생님에게 받은 등록 코드가 있다면\n지금 등록해 주세요.'} actionLabel="트레이너 등록" href="/sign-up/trainer"/>;
+        }
+        return <EmptyNotice className="mt-[24px] text-center">{emptyNotice}</EmptyNotice>;
     }
 
     return (
@@ -142,12 +149,19 @@ function TrainerCardList({form, emptyNotice}) {
     );
 }
 
-function TrainerBoardContent({layout, boardInitialForm}) {
+function TrainerBoardContent({layout, boardInitialForm, isMine}) {
     const {form, setForm} = useQueryForm(boardInitialForm);
+    const query = useTrainerListQuery(form);
+    // 확인 중인 빈 결과는 빈 것으로 보지 않는다: 조건을 바꾼 뒤의 이전 빈 결과(keepPreviousData), 등록 직후 캐시의 0건
+    const isChecking = query.isPlaceholderData || (query.fetchStatus !== 'idle' && !query.isFetchedAfterMount);
+    const isEmpty = !query.isPending && !query.isError && !isChecking && getTotal(query.data) === 0;
+    const hasCondition = Boolean(form.word || form.specialties.length > 0 || form.career_range || form.start_hour);
+    // 조건 없이 비어 안내 한 줄만 보이는 전체 탐색은 시안이 없어 제목을 남긴다
+    const hasSectionTitle = !isEmpty || (!hasCondition && !isMine);
 
     return (
-        <TrainerBoardFrame layout={layout} form={form} setForm={setForm}>
-            <TrainerCardList form={form} emptyNotice={layout.emptyNotice}/>
+        <TrainerBoardFrame layout={layout} form={form} setForm={setForm} hasSectionTitle={hasSectionTitle}>
+            <TrainerCardList query={query} emptyNotice={layout.emptyNotice} isMine={isMine} isEmpty={isEmpty} hasCondition={hasCondition} onReset={() => setForm(boardInitialForm)}/>
         </TrainerBoardFrame>
     );
 }
@@ -159,7 +173,7 @@ export default function UserTrainerBoard({isMine = false}) {
 
     return (
         <Suspense fallback={<TrainerBoardSkeleton layout={layout} boardInitialForm={boardInitialForm}/>}>
-            <TrainerBoardContent layout={layout} boardInitialForm={boardInitialForm}/>
+            <TrainerBoardContent layout={layout} boardInitialForm={boardInitialForm} isMine={isMine}/>
         </Suspense>
     );
 }
