@@ -4,39 +4,49 @@ import {useId, useState} from "react";
 import {useForm, useWatch} from "react-hook-form";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import ConfirmModal from "@/components/app/ConfirmModal";
-import {authInputClassName, authLabelClassName, authSubmitClassName} from "@/components/owner/authClassNames";
-import {cardClassName, primaryTextClassName, secondaryTextClassName, settingsCardButtonClassName} from "@/components/owner/ownerClassNames";
-import hqNoticesApi from "@/lib/api/hqNoticesApi";
+import {AdminCard, AdminInfoRow, bodySmallClassName, caseCancelButtonClassName, caseInputClassName, caseLabelClassName, casePrimaryButtonClassName, caseTextareaClassName} from "@/components/admin/AdminCaseParts";
 import {fetchAllAdminPages} from "@/components/admin/AdminIndex";
+import AdminNavIcon from "@/components/admin/AdminNavIcon";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {borderColorClassName, cardClassName, primaryTextClassName, secondaryTextClassName, settingsCardButtonClassName, surfaceClassName} from "@/components/owner/ownerClassNames";
+import hqNoticesApi from "@/lib/api/hqNoticesApi";
 import {formatDateTime} from "@/lib/util/utils";
 
-const textClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
+const optionClassName = `flex cursor-pointer items-center gap-[8px] rounded-[8px] px-[8px] py-[6px] ${bodySmallClassName} ${primaryTextClassName}`;
+
+// 05.23 처럼 월.일만 보인다
+const shortDate = date => date.slice(5).replaceAll('-', '.');
+const periodText = (start, end) => `${start ? shortDate(start) : '오늘'} – ${end ? shortDate(end) : '계속'}`;
 
 // 본사 공지 작성. 고른 지점의 대표에게 게시 기간 동안 대표 웹 공지/이벤트 화면에 보이고, 게시 시작일에 알림이 간다. 회원, 트레이너에게는 보이지 않는다
 export default function Page() {
     const fieldId = useId();
     const queryClient = useQueryClient();
-    const {register, handleSubmit, control, reset} = useForm({defaultValues: {title: '', body: '', starts_on: '', ends_on: '', isAll: 'all', center_ids: []}});
-    const [title, body, startsOn, endsOn, isAll, centerIds] = useWatch({control, name: ['title', 'body', 'starts_on', 'ends_on', 'isAll', 'center_ids']});
-    const [isConfirming, setIsConfirming] = useState(false);
-    const {data: centers} = useQuery({
+    const {register, handleSubmit, control, reset, setFocus} = useForm({defaultValues: {title: '', body: '', starts_on: '', ends_on: '', isAll: false, center_ids: []}});
+    const [title, body, startsOn, isAll, centerIds] = useWatch({control, name: ['title', 'body', 'starts_on', 'isAll', 'center_ids']});
+    // 미리보기 때의 입력값. 게시는 이 값을 보내고, 입력을 고치면 비워 다시 미리보게 한다
+    const [preview, setPreview] = useState(null);
+    const [deleting, setDeleting] = useState(null);
+    const {data: centers = []} = useQuery({
         queryKey: ['/api/admin/centers', 'options'],
         queryFn: () => fetchAllAdminPages('/api/admin/centers'),
+        select: list => list.map(center => ({id: center.id, name: center.name})),
     });
-    const targetIds = isAll === 'all' ? [] : [centerIds].flat().filter(Boolean).map(Number);
-    const targetText = (ids) => ids === null || ids.length === 0 ? '모든 지점' : ids.map(id => (centers ?? []).find(center => center.id === id)?.name ?? `지점 ${id}`).join(', ');
-    const periodText = (start, end) => `${start || '오늘'} ~ ${end || '계속'}`;
-    const [deleting, setDeleting] = useState(null);
-
     const {data: notices} = useQuery({
         queryKey: ['admin', 'hq-notices'],
         queryFn: () => hqNoticesApi.adminIndex().then(response => response.data.data),
     });
+    // 서버는 지점을 비워 보내면 모든 지점으로 받는다. 지점을 하나도 안 고른 상태는 게시하지 않는다
+    const toTargetIds = value => [value].flat().filter(Boolean).map(Number);
+    const targetText = ids => (ids === null ? '모든 지점' : ids.map(id => centers.find(center => center.id === id)?.name ?? `지점 ${id}`).join('·'));
+    const selectedIds = toTargetIds(centerIds);
+    const isIncomplete = title.trim() === '' || body.trim() === '' || (!isAll && selectedIds.length === 0);
+
     const refresh = () => queryClient.invalidateQueries({queryKey: ['admin', 'hq-notices']});
     const storeMutation = useMutation({
-        mutationFn: () => hqNoticesApi.store({title: title.trim(), body: body.trim(), center_ids: targetIds.length === 0 ? null : targetIds, starts_on: startsOn || null, ends_on: endsOn || null}),
+        mutationFn: () => hqNoticesApi.store({title: preview.title, body: preview.body, center_ids: preview.center_ids, starts_on: preview.starts_on || null, ends_on: preview.ends_on || null}),
         onSuccess: () => {
-            setIsConfirming(false);
+            setPreview(null);
             reset();
             refresh();
         },
@@ -49,71 +59,78 @@ export default function Page() {
         },
     });
 
-    const isIncomplete = title.trim() === '' || body.trim() === '' || (isAll === 'pick' && targetIds.length === 0);
-    const targetCount = isAll === 'all' ? centers?.length : targetIds.length;
+    const showPreview = values => setPreview({
+        title: values.title.trim(),
+        body: values.body.trim(),
+        center_ids: values.isAll ? null : toTargetIds(values.center_ids),
+        starts_on: values.starts_on,
+        ends_on: values.ends_on,
+    });
+    const targetCount = preview === null ? 0 : preview.center_ids?.length ?? centers.length;
 
     return (
-        <div className="flex max-w-[960px] flex-col gap-[16px]">
-            {/* Figma 본사 '지점 공지 작성과 발행 확인' (2186:52771): 왼쪽 작성, 오른쪽 게시 전 확인 */}
-            <form onSubmit={handleSubmit(() => setIsConfirming(true))} className="grid gap-[16px] lg:grid-cols-2 lg:items-start">
-                <div className={`min-w-0 px-[24px] py-[20px] ${cardClassName}`}>
-                    <h2 className={`font-bold ${textClassName} ${primaryTextClassName}`}>공지 내용</h2>
-                    <p className={`mt-[4px] ${textClassName} ${secondaryTextClassName}`}>고른 지점의 대표에게 게시 시작일에 알림이 가요. 회원과 트레이너에게는 보이지 않아요.</p>
-                    <fieldset className={`mt-[12px] ${textClassName} ${primaryTextClassName}`}>
-                        <legend className={authLabelClassName}>대상 지점</legend>
-                        <div className="mt-[4px] flex gap-[16px]">
-                            <label className="flex items-center gap-[6px]"><input type="radio" value="all" {...register('isAll')}/>모든 지점</label>
-                            <label className="flex items-center gap-[6px]"><input type="radio" value="pick" {...register('isAll')}/>선택한 지점</label>
+        <>
+            <AdminPageHeader title="공지 작성" description="선택한 지점에만 공지를 게시합니다."/>
+            <div className="mt-[45px] grid grid-cols-2 gap-[20px]">
+                <AdminCard title="공지 내용" description="작성자 / 프로티 본사 운영팀" className="min-h-[697px] p-[28px]! pt-[22px]!">
+                    <form onSubmit={handleSubmit(showPreview)} onChange={() => setPreview(null)} className="mt-[43px]">
+                        <p className={caseLabelClassName}>대상 지점</p>
+                        <details className="relative mt-[8px]">
+                            <summary className={`flex cursor-pointer list-none items-center justify-between gap-[8px] ${caseInputClassName} [&::-webkit-details-marker]:hidden`}>
+                                <span className="truncate">{isAll ? '모든 지점' : selectedIds.length > 0 ? targetText(selectedIds) : '지점을 선택해 주세요'}</span>
+                                <AdminNavIcon name="chevronDown" className="size-[16px]"/>
+                            </summary>
+                            <div className={`absolute z-10 mt-[4px] max-h-[260px] w-full overflow-y-auto rounded-[12px] border p-[8px] shadow-lg ${borderColorClassName} ${surfaceClassName}`}>
+                                <label className={optionClassName}><input type="checkbox" {...register('isAll')}/>모든 지점</label>
+                                {centers.map(center => <label key={center.id} className={optionClassName}><input type="checkbox" value={center.id} disabled={isAll} {...register('center_ids')}/>{center.name}</label>)}
+                            </div>
+                        </details>
+                        <div className="mt-[24px] grid grid-cols-2 gap-[16px]">
+                            <label className={`min-w-0 ${caseLabelClassName}`}>게시 시작<input type="date" {...register('starts_on')} className={`mt-[8px] font-normal ${caseInputClassName}`}/></label>
+                            <label className={`min-w-0 ${caseLabelClassName}`}>게시 종료<input type="date" min={startsOn || undefined} {...register('ends_on')} className={`mt-[8px] font-normal ${caseInputClassName}`}/></label>
                         </div>
-                        {isAll === 'pick' ? (
-                            <div className="mt-[8px] flex max-h-[180px] flex-col gap-[6px] overflow-y-auto">
-                                {(centers ?? []).map(center => <label key={center.id} className="flex items-center gap-[6px]"><input type="checkbox" value={center.id} {...register('center_ids')}/>{center.name}</label>)}
-                            </div>
-                        ) : null}
-                    </fieldset>
-                    <div className="mt-[12px] flex gap-[12px]">
-                        <label className={`flex min-w-0 flex-1 flex-col ${authLabelClassName}`}>게시 시작일<input type="date" {...register('starts_on')} className={`mt-[4px] ${authInputClassName}`}/></label>
-                        <label className={`flex min-w-0 flex-1 flex-col ${authLabelClassName}`}>게시 종료일<input type="date" min={startsOn || undefined} {...register('ends_on')} className={`mt-[4px] ${authInputClassName}`}/></label>
-                    </div>
-                    <p className={`mt-[4px] ${textClassName} ${secondaryTextClassName}`}>비우면 오늘부터 계속 게시해요.</p>
-                    <label htmlFor={`${fieldId}-title`} className={`mt-[12px] ${authLabelClassName}`}>제목</label>
-                    <input id={`${fieldId}-title`} maxLength={100} {...register('title')} className={`mt-[4px] ${authInputClassName}`}/>
-                    <label htmlFor={`${fieldId}-body`} className={`mt-[12px] ${authLabelClassName}`}>본문</label>
-                    <textarea id={`${fieldId}-body`} rows={6} maxLength={2000} {...register('body')} className={`mt-[4px] ${authInputClassName} !h-auto py-[10px]`}/>
-                </div>
-                <div className={`min-w-0 px-[24px] py-[20px] ${cardClassName}`}>
-                    <h2 className={`font-bold ${textClassName} ${primaryTextClassName}`}>게시 전 확인</h2>
-                    <p className={`mt-[4px] ${textClassName} ${secondaryTextClassName}`}>발신 주체와 공개 범위를 확인해 주세요.</p>
-                    <p className={`mt-[16px] font-bold wrap-anywhere ${textClassName} ${primaryTextClassName}`}>{title || '제목'}</p>
-                    <p className={`mt-[8px] min-h-[96px] whitespace-pre-wrap wrap-anywhere ${textClassName} ${primaryTextClassName}`}>{body || '본문'}</p>
-                    <dl className={`mt-[12px] flex flex-col gap-[8px] border-t border-[var(--prot-color-supporting-0f172a-alpha-7)] pt-[12px] ${textClassName} dark:border-[var(--prot-dark-border-default)]`}>
-                        {[['발신', '프로티 본사'], ['대상', targetText(targetIds)], ['게시 기간', periodText(startsOn, endsOn)]].map(([label, value]) => (
-                            <div key={label} className="flex justify-between gap-[12px]">
-                                <dt className={`flex-none ${secondaryTextClassName}`}>{label}</dt>
-                                <dd className={`min-w-0 text-right font-semibold wrap-anywhere ${primaryTextClassName}`}>{isAll === 'pick' && targetIds.length === 0 && label === '대상' ? '선택 전' : value}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                    <button type="submit" disabled={isIncomplete || storeMutation.isPending} className={`mt-[16px] ${authSubmitClassName}`}>{targetCount ? `${targetCount}개 지점에 게시` : '게시'}</button>
-                </div>
-            </form>
+                        <label htmlFor={`${fieldId}-title`} className={`mt-[24px] ${caseLabelClassName}`}>제목</label>
+                        <input id={`${fieldId}-title`} maxLength={100} {...register('title')} className={`mt-[8px] ${caseInputClassName}`}/>
+                        <label htmlFor={`${fieldId}-body`} className={`mt-[25px] ${caseLabelClassName}`}>본문</label>
+                        <textarea id={`${fieldId}-body`} maxLength={2000} {...register('body')} className={`mt-[8px] ${caseTextareaClassName} h-[167px]!`}/>
+                        <button type="submit" disabled={isIncomplete} className={`mt-[3px] w-full ${caseCancelButtonClassName}`}>미리보기</button>
+                    </form>
+                </AdminCard>
 
-            {/* ponytail: 최근 20건만 보여 준다. 더 쌓이면 페이지 넘김을 붙인다 */}
-            {(notices ?? []).map(notice => (
-                <article key={notice.id} className={`px-[24px] py-[16px] ${cardClassName}`}>
-                    <div className="flex items-start justify-between gap-[12px]">
-                        <h2 className={`min-w-0 font-bold wrap-anywhere ${textClassName} ${primaryTextClassName}`}>{notice.title}</h2>
-                        <button type="button" onClick={() => setDeleting(notice)} className={settingsCardButtonClassName}>삭제</button>
+                <AdminCard title="게시 전 확인" description="발신 주체와 공개 범위를 확인해 주세요." className="flex min-h-[697px] flex-col p-[28px]! pt-[22px]!">
+                    <p className="mt-[42px] self-start rounded-[8px] bg-[var(--prot-color-surface-brand-subtle)] px-[10px] py-[3px] text-[12px] font-bold text-[#c52f25] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[#ff8075]">프로티 본사</p>
+                    <p className={`mt-[36px] text-[18px] leading-[28px] font-bold wrap-anywhere ${preview ? primaryTextClassName : secondaryTextClassName}`}>{preview?.title ?? '미리보기를 누르면 여기에 보여요.'}</p>
+                    <p className={`mt-[24px] min-h-[92px] whitespace-pre-wrap wrap-anywhere ${bodySmallClassName} ${secondaryTextClassName}`}>{preview?.body}</p>
+                    <div className={`mt-[36px] border-t pt-[19px] ${borderColorClassName}`}>
+                        <AdminInfoRow label="발신">프로티 본사 운영팀</AdminInfoRow>
+                        <AdminInfoRow label="대상">{preview ? targetText(preview.center_ids) : '-'}</AdminInfoRow>
+                        <AdminInfoRow label="게시 기간">{preview ? periodText(preview.starts_on, preview.ends_on) : '-'}</AdminInfoRow>
                     </div>
-                    <p className={`mt-[4px] ${textClassName} ${secondaryTextClassName}`}>{formatDateTime(notice.created_at, '.')} · 프로티 본사</p>
-                    <p className={`${textClassName} ${secondaryTextClassName}`}>{targetText(notice.center_ids)} · {periodText(notice.starts_on ?? notice.created_at.slice(0, 10), notice.ends_on)}</p>
-                    <p className={`mt-[8px] whitespace-pre-wrap wrap-anywhere ${textClassName} ${primaryTextClassName}`}>{notice.body}</p>
-                </article>
-            ))}
+                    <div className="mt-auto mb-[8px] grid grid-cols-[170fr_323fr] gap-[16px] pt-[24px]">
+                        <button type="button" onClick={() => setFocus('title')} className={caseCancelButtonClassName}>수정</button>
+                        <button type="button" disabled={preview === null || storeMutation.isPending} onClick={() => storeMutation.mutate()} className={casePrimaryButtonClassName}>{targetCount ? `${targetCount}개 지점에 게시` : '게시'}</button>
+                    </div>
+                </AdminCard>
+            </div>
 
-            <ConfirmModal isOpen={isConfirming} onClose={() => setIsConfirming(false)} title="본사 공지를 올릴까요?" description={`발신: 프로티 본사 / 대상: ${targetText(targetIds)} / 게시: ${periodText(startsOn, endsOn)}`} confirmLabel="올리기" onConfirm={() => storeMutation.mutate()} isConfirmDisabled={storeMutation.isPending} cancelLabel="닫기" onCancel={() => setIsConfirming(false)}/>
+            {/* 시안에 없는 게시 목록. 고치기 API 가 없어 지우는 곳이 여기뿐이라 아래에 남긴다. ponytail: 최근 20건만 */}
+            {(notices ?? []).length > 0 && (
+                <div className="mt-[32px] flex flex-col gap-[12px]">
+                    <h2 className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>게시한 공지 <span className={`font-normal ${secondaryTextClassName}`}>지점 대표의 대표 웹에만 보여요.</span></h2>
+                    {notices.map(notice => (
+                        <article key={notice.id} className={`px-[24px] py-[16px] ${cardClassName}`}>
+                            <div className="flex items-start justify-between gap-[12px]">
+                                <h3 className={`min-w-0 font-bold wrap-anywhere ${bodySmallClassName} ${primaryTextClassName}`}>{notice.title}</h3>
+                                <button type="button" onClick={() => setDeleting(notice)} className={settingsCardButtonClassName}>삭제</button>
+                            </div>
+                            <p className={`mt-[4px] ${bodySmallClassName} ${secondaryTextClassName}`}>{formatDateTime(notice.created_at, '.')} · {targetText(notice.center_ids?.length ? notice.center_ids : null)} · {periodText(notice.starts_on ?? notice.created_at.slice(0, 10), notice.ends_on)}</p>
+                            <p className={`mt-[8px] whitespace-pre-wrap wrap-anywhere ${bodySmallClassName} ${primaryTextClassName}`}>{notice.body}</p>
+                        </article>
+                    ))}
+                </div>
+            )}
 
             <ConfirmModal isOpen={deleting !== null} onClose={() => setDeleting(null)} title="본사 공지를 삭제할까요?" description="대표 웹에서 보이지 않게 돼요. 이미 보낸 알림은 남아요." confirmLabel="삭제" onConfirm={() => destroyMutation.mutate()} isConfirmDisabled={destroyMutation.isPending} cancelLabel="닫기" onCancel={() => setDeleting(null)} isDestructive/>
-        </div>
+        </>
     );
 }
