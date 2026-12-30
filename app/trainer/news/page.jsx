@@ -10,7 +10,7 @@ import TrainerNewsSearch from "@/components/trainer/TrainerNewsSearch";
 // 탭 줄, 배너, 공지사항, 이벤트 목록은 회원앱 소식과 같은 Figma 모습이라 같은 NewsNoticeBoard 를 트레이너 소식 API 로 그린다 (TrainerNewsBoard. 탭 줄 자리, 배너 넘김 막대만 variant 로 다르다)
 // 트레이너앱에는 공지사항, 이벤트 탭 시안이 없어서 그 탭의 목록은 회원앱 소식 공지사항(1:4984), 이벤트(1:5090) 시안의 자리를 쓴다
 // 머리줄의 센터명은 지금 센터이고 회원앱과 다르게 아이콘 없는 글자이며 Figma 연결이 없다 (TrainerNewsCenterName)
-// 검색 아이콘(1:9241)은 회원앱 소식과 같은 그림이고, 회원앱처럼 제목 검색 시트를 띄운다 (TrainerNewsSearch, 사용자 지시 11-26)
+// 검색 아이콘(1:9241)은 회원앱 소식과 같은 그림이고, 회원앱처럼 탭 자리에 검색칸을 그린다 (TrainerNewsSearch)
 
 export default function Page() {
     return (

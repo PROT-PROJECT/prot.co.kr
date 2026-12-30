@@ -8,7 +8,7 @@ import NewsSearch, {NewsSearchButton} from "@/components/app/NewsSearch";
 // 좌표는 상태바(44px) 아래 본문 컨테이너(y 47) 기준이다
 // 센터명은 지금 센터(저장된 내 정보(useAuth 의 user))이고, 센터 자세히보기 바텀시트(1:4387)를 띄운다 (CurrentCenterDetail)
 // 탭, 배너, 공지사항, 이벤트 목록은 트레이너앱과 같이 쓰는 NewsNoticeBoard 가 공지 API 로 그린다
-// 검색 아이콘은 Figma 에 연결된 화면이 없어서 트레이너 이름 검색과 같은 모양의 제목 검색 시트를 띄운다 (NewsSearch, 사용자 지시 11-26)
+// 검색 아이콘(NewsSearch)을 누르면 탭 자리에 검색칸을 그린다 (NewsNoticeBoard)
 export default function Page() {
     return (
         // Figma 본문 영역이 탭바 쪽 아래 128px 위에서 끝나서, 끝까지 스크롤했을 때 마지막 행이 같은 자리에 오게 비운다
@@ -21,7 +21,7 @@ export default function Page() {
                 </div>
                 {/* 검색어 주소(?search_word=)를 읽는 부분만 따로 기다린다. 기다리는 동안 같은 자리에 아이콘을 그린다 */}
                 <Suspense fallback={<NewsSearchButton className="mt-[10px]"/>}>
-                    <NewsSearch variant="user" className="mt-[10px]"/>
+                    <NewsSearch className="mt-[10px]"/>
                 </Suspense>
             </header>
 
