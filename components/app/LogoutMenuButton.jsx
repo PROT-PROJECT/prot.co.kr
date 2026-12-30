@@ -34,12 +34,13 @@ export default function LogoutMenuButton({guard = 'api'}) {
                     isOpen={isConfirmOpen}
                     onClose={close}
                     title="로그아웃할까요?"
-                    description="이 기기에서 로그아웃해요. 저장된 운동 기록은 그대로 남아 있어요."
+                    description={'이 기기에서 로그아웃해요.\n저장된 운동 기록은 그대로 남아 있어요.'}
                     confirmLabel="로그아웃"
                     onConfirm={logout}
                     isConfirmDisabled={isDisabled}
                     cancelLabel="취소"
                     onCancel={close}
+                    isPlain
                 />
             )}
         </>

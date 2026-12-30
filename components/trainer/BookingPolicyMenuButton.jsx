@@ -6,18 +6,17 @@ import MenuRowContent from "@/components/app/MenuRowContent";
 import SwitchTrack from "@/components/app/SwitchTrack";
 import {menuRowClassName} from "@/components/app/commonClassNames";
 import TitledBottomSheet from "@/components/trainer/TitledBottomSheet";
+import {recordCardClassName, recordPrimaryButtonClassName} from "@/components/trainer/LessonRecordParts";
+import useAuth from "@/hooks/useAuth";
 import useTrainerProfileQuery, {trainerProfileQueryKey} from "@/hooks/useTrainerProfileQuery";
 import trainerProfileApi from "@/lib/api/trainer/trainerProfileApi";
+import {formatCancelPolicy} from "@/lib/util/utils";
 
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
 const secondaryTextClassName = 'text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
-
-const policyItems = [
-    {key: 'allows_booking_reschedule', title: '예약 시간 변경 허용', description: '예약 후 24시간 이내, 1회까지 가능해요.'},
-];
 
 export default function BookingPolicyMenuButton({label}) {
     const [isOpen, setIsOpen] = useState(false);
@@ -53,31 +52,37 @@ function BookingPolicySheet({isOpen, onClose, trainerProfile}) {
         },
     });
 
-    const toggle = (key) => setPolicy({...currentPolicy, [key]: currentPolicy[key] === 1 ? 0 : 1});
+    const isOn = currentPolicy.allows_booking_reschedule === 1;
+    const toggle = () => setPolicy({allows_booking_reschedule: isOn ? 0 : 1});
+    const center = useAuth('trainer').user?.center;
+    // 취소 기준은 센터(대표)가 정한다. 트레이너가 정하는 것은 예약 시간 변경 허용뿐이다
+    const cancelRule = center?.booking_cancel_policy ? formatCancelPolicy(center.booking_cancel_policy, center.booking_cancel_hours) : null;
+    const titleId = `${itemIdPrefix}-reschedule`;
+    const cardTitleClassName = `font-bold ${bodySmallClassName} ${primaryTextClassName}`;
+    const cardTextClassName = `font-normal whitespace-pre-line ${bodySmallClassName} ${secondaryTextClassName}`;
 
     return (
-        <TitledBottomSheet isOpen={isOpen} onClose={close} title="예약 변경 설정" description="확정된 수업에 적용할 예약 정책을 정해요. 예약 취소는 헬스장의 취소 기준을 따라요.">
-            <ul className="flex flex-col gap-[10px] px-[22px] pt-[19px]">
-                {policyItems.map(item => {
-                    const isOn = currentPolicy[item.key] === 1;
-                    const itemTitleId = `${itemIdPrefix}-${item.key}`;
+        <TitledBottomSheet isOpen={isOpen} onClose={close} title="예약 변경·취소 기준" description="취소 기준은 센터에서 정한 값이 모든 PT에 적용돼요.">
+            <div className="flex flex-col gap-[10px] px-[22px] pt-[19px]">
+                <div className={`flex items-center gap-[12px] ${recordCardClassName}`}>
+                    <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
+                        <p id={titleId} className={cardTitleClassName}>예약 시간 변경</p>
+                        <p className={cardTextClassName}>{isOn ? '예약 후 24시간 안에 회원이 1회 바로 바꿀 수 있어요.' : '회원이 확정된 예약 시간을 바꿀 수 없어요.'}</p>
+                    </div>
+                    <button type="button" role="switch" aria-checked={isOn} aria-labelledby={titleId} onClick={toggle} className="relative flex-none cursor-pointer rounded-full touch-target">
+                        <SwitchTrack isOn={isOn} size="medium"/>
+                    </button>
+                </div>
+                {cancelRule !== null && (
+                    <div className={`flex flex-col gap-[6px] ${recordCardClassName}`}>
+                        <p className={cardTitleClassName}>{`${cancelRule} 취소`}</p>
+                        <p className={cardTextClassName}>{'마감 후 취소하면 1회가 차감돼요.\n노쇼 처리 시에도 1회가 차감돼요.'}</p>
+                    </div>
+                )}
+            </div>
 
-                    return (
-                        <li key={item.key} className="flex items-center gap-[12px] rounded-[16px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] p-[16px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]">
-                            <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                                <p id={itemTitleId} className={`font-semibold text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] ${primaryTextClassName}`}>{item.title}</p>
-                                <p className={`font-normal whitespace-pre-line ${bodySmallClassName} ${secondaryTextClassName}`}>{item.description}</p>
-                            </div>
-                            <button type="button" role="switch" aria-checked={isOn} aria-labelledby={itemTitleId} onClick={() => toggle(item.key)} className="relative flex-none cursor-pointer rounded-full touch-target">
-                                <SwitchTrack isOn={isOn} size="medium"/>
-                            </button>
-                        </li>
-                    );
-                })}
-            </ul>
-
-            <div className="px-[22px] pt-[16px] pb-[22px]">
-                <button type="button" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending} className="flex h-[51.996px] w-full cursor-pointer items-center justify-center rounded-[138.068px] bg-[var(--prot-color-brand-primary)] px-[8px] text-center font-semibold whitespace-nowrap text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] text-[color:var(--prot-color-surface-default)] drop-shadow-[0px_8.284px_11.045px_rgba(245,67,54,0.2)] disabled:cursor-default dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none">저장하기</button>
+            <div className="flex px-[22px] pt-[16px] pb-[22px]">
+                <button type="button" onClick={() => (policy === null ? close() : saveMutation.mutate())} disabled={saveMutation.isPending} className={recordPrimaryButtonClassName}>{policy === null ? '확인' : '저장하기'}</button>
             </div>
         </TitledBottomSheet>
     );

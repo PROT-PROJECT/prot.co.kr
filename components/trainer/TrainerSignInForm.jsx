@@ -13,6 +13,7 @@ import useContactVerification from "@/hooks/useContactVerification";
 import trainerAuthApi from "@/lib/api/trainer/trainerAuthApi";
 import trainerContactVerificationsApi from "@/lib/api/trainer/trainerContactVerificationsApi";
 import {SIGN_IN_NOT_REGISTERED, SIGN_IN_SIGNED_IN} from "@/lib/util/constants";
+import {LAST_PROVIDER_KEY} from "@/lib/util/socialLogin";
 
 // 트레이너앱 로그인 휴대폰 번호 입력과 인증. Figma 에 트레이너 로그인 화면이 없어 회원앱 로그인(SignInForm, 1:4790)과 같은 부품으로 그린다 (정해야할것 00-2)
 // 아래 버튼: 인증번호 받기(POST /api/trainer/contact-verifications) → 인증번호 칸이 나오고 로그인(/verify 뒤 POST /api/trainer/sign-in)
@@ -46,6 +47,8 @@ export default function TrainerSignInForm() {
             const signInData = response.data.data;
 
             if (signInData.result === SIGN_IN_SIGNED_IN) {
+                // 첫 화면의 '최근 로그인' 표시
+                localStorage.setItem(LAST_PROVIDER_KEY, 'phone');
                 setIsLeaving(true);
                 return login(signInData.trainer, signInData.token, null, {replace: true});
             }

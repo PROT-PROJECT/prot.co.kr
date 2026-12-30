@@ -3,8 +3,8 @@
 import {useRouter} from "next/navigation";
 import {useInfiniteQuery, useMutation, useQueryClient} from "@tanstack/react-query";
 import InfinitePagination from "@/components/InfinitePagination";
-import EmptyNotice from "@/components/app/EmptyNotice";
 import {RoutineListSkeleton, routineStartButtonClassName, SelectableRoutineList} from "@/components/app/RoutineList";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import routinesApi from "@/lib/api/routinesApi";
 import workoutsApi from "@/lib/api/workoutsApi";
 import {requestWorkoutCheckIn} from "@/lib/util/beacon";
@@ -30,7 +30,7 @@ export default function UserRoutineList() {
     if (isError) return null;
 
     if (getTotal(data) === 0) {
-        return <EmptyNotice className="text-center">아직 트레이너가 작성한 루틴이 없어요</EmptyNotice>;
+        return <UserEmptyState className="mt-[150px]" title="아직 받은 루틴이 없어요" description={'담당 트레이너가 루틴을 보내면\n이곳에서 운동을 시작할 수 있어요.'} actionLabel="트레이너에게 문의" href="/messages"/>;
     }
 
     return (

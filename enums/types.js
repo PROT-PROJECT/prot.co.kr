@@ -119,12 +119,12 @@ export const FormatWorkoutType = {
 };
 
 export const FormatWorkoutTypeRange = {
-    [WorkoutType.LOWER]: '다리, 엉덩이',
-    [WorkoutType.UPPER]: '가슴, 등, 팔',
+    [WorkoutType.LOWER]: '다리 · 엉덩이',
+    [WorkoutType.UPPER]: '가슴 · 등 · 팔',
     [WorkoutType.SHOULDER]: '어깨 근력',
     [WorkoutType.CARDIO]: '심폐 지구력',
-    [WorkoutType.CORE]: '복부, 몸통',
-    [WorkoutType.STRETCHING]: '유연성, 회복',
+    [WorkoutType.CORE]: '복부 · 몸통',
+    [WorkoutType.STRETCHING]: '유연성 · 회복',
 };
 
 export const CenterHourType = {

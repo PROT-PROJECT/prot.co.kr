@@ -3,7 +3,7 @@
 import {useInfiniteQuery, useMutation, useQueryClient} from "@tanstack/react-query";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
-import EmptyNotice from "@/components/app/EmptyNotice";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import Skeleton from "@/components/app/Skeleton";
 import blocksApi from "@/lib/api/blocksApi";
 import {getNextPageParam, getTotal} from "@/lib/util/utils";
@@ -48,7 +48,7 @@ export default function UserBlockList() {
     const unblock = async (block) => {
         const isConfirmed = await showConfirm({
             title: '차단을 해제할까요?',
-            description: `${block.trainer.name} 트레이너와 다시 메시지를 주고받을 수 있어요.`,
+            description: `${block.trainer.name} 트레이너와 다시\n메시지를 주고받을 수 있어요.`,
             confirmLabel: '차단 해제',
             cancelLabel: '취소',
         });
@@ -60,21 +60,21 @@ export default function UserBlockList() {
     // 실패 문구는 axiosInstance 가 알림으로 띄운다
     if (isError) return null;
 
+    if (getTotal(data) === 0) {
+        return <UserEmptyState className="mt-[150px]" title="차단한 트레이너가 없어요" description={'대화에서 차단한 트레이너를\n여기에서 확인하고 해제할 수 있어요.'} actionLabel="메시지 보기" href="/messages"/>;
+    }
+
     return (
         <>
             <p className={countClassName}>트레이너 {getTotal(data)}명</p>
             <ul className={cardClassName}>
-                {getTotal(data) === 0 ? (
-                    <li className="py-[18px]"><EmptyNotice className="text-center">차단한 트레이너가 없어요</EmptyNotice></li>
-                ) : (
-                    <InfiniteList data={data} renderer={block => (
-                        <li key={block.id} className={rowClassName}>
-                            {/* 트레이너 이름은 API 값이라 길면 한 줄로 자른다 */}
-                            <span className="min-w-0 truncate font-semibold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{block.trainer.name} 트레이너</span>
-                            <button type="button" onClick={() => unblock(block)} disabled={unblockMutation.isPending} className={`relative cursor-pointer disabled:cursor-default touch-target ${unblockButtonClassName}`}>{unblockLabel}</button>
-                        </li>
-                    )}/>
-                )}
+                <InfiniteList data={data} renderer={block => (
+                    <li key={block.id} className={rowClassName}>
+                        {/* 트레이너 이름은 API 값이라 길면 한 줄로 자른다 */}
+                        <span className="min-w-0 truncate font-semibold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{block.trainer.name} 트레이너</span>
+                        <button type="button" onClick={() => unblock(block)} disabled={unblockMutation.isPending} className={`relative cursor-pointer disabled:cursor-default touch-target ${unblockButtonClassName}`}>{unblockLabel}</button>
+                    </li>
+                )}/>
             </ul>
             <InfinitePagination hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} fetchNextPage={fetchNextPage}/>
         </>

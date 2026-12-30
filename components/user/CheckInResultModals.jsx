@@ -4,10 +4,12 @@ import {useEffect, useId, useRef, useState} from "react";
 import Img from "@/components/Img";
 import ThemeImg from "@/components/ThemeImg";
 import CenterModal from "@/components/app/CenterModal";
+import ConfirmModal from "@/components/app/ConfirmModal";
 import {StateModalHeading, modalButtonClassName, modalPrimaryButtonClassName, stateModalPanelClassName} from "@/components/app/DoneModalParts";
 import TitleNameplate from "@/components/user/TitleNameplate";
 import {formatAllTitlesEarned, formatNumber, formatRemainingCheckIns, formatRewardAmounts, getNumberCopula, isRemainingCheckInsGauge} from "@/lib/util/utils";
 import {FormatMemberTitle, MemberTitle} from "@/enums/types";
+import {requestWorkoutCheckIn} from "@/lib/util/beacon";
 
 const autoCloseSeconds = 3;
 
@@ -169,15 +171,22 @@ function FailedGraphic() {
     );
 }
 
-// 운동을 시작했는데 센터 비콘이 잡히지 않았을 때 (AppBeaconCheckIn)
+// 운동을 시작했는데 센터 비콘이 잡히지 않았을 때 (AppBeaconCheckIn). 다시 시도하면 비콘을 다시 찾는다
 export function BeaconNotFoundModal({isOpen, onClose}) {
     return (
-        <CheckInResultModal
+        <ConfirmModal
+            isPlain
             isOpen={isOpen}
             onClose={onClose}
-            graphic={<FailedGraphic/>}
-            title="체크인 할 수 없어요"
-            description="헬스장 내의 비콘에 가까운 장소에서 재시도 해주세요!"
+            title="센터를 찾을 수 없어요"
+            description={'센터 내 출석 기기 가까이에서 다시 시도하세요.\n계속 인식되지 않으면 직원에게 알려 주세요.'}
+            cancelLabel="닫기"
+            onCancel={onClose}
+            confirmLabel="다시 시도"
+            onConfirm={() => {
+                onClose();
+                requestWorkoutCheckIn();
+            }}
         />
     );
 }

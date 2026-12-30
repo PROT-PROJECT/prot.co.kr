@@ -137,8 +137,13 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
                         <Card key={index} title={record.center_name} action={record.withdrawn_at ? '철회 완료' : '동의 중'}>
                             <p>{koreanDate(record.withdrawn_at ?? record.agreed_at)} · {isLink ? (record.withdrawn_at ? '정보 제공 종료' : '소속 등록') : `${record.label}${record.withdrawn_at ? ' 철회' : ''}`}</p>
                             <p>{versionText(record)}</p>
-                            {isLink && record.withdrawn_at && isDisconnected(record.center_name) && (
-                                <p className="text-right"><Link href={source.addGymHref} className={flowAccentClassName}>다시 연결</Link></p>
+                            {isLink && (
+                                <div className="flex justify-between gap-[12px]">
+                                    {/* 동의서 원문 보기와 철회 요청은 서버 기능이 없어 자리만 둔다 */}
+                                    <span aria-disabled="true" className="font-bold opacity-40">동의서 보기 ›</span>
+                                    {!record.withdrawn_at && <span aria-disabled="true" className="opacity-40">철회 요청</span>}
+                                    {record.withdrawn_at && isDisconnected(record.center_name) && <Link href={source.addGymHref} className={flowAccentClassName}>다시 연결</Link>}
+                                </div>
                             )}
                         </Card>
                     );
@@ -171,8 +176,11 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
     if (isTrainer) {
         const isAgreed = (document) => terms.concat(centerRecords).some(record => record.document === document && !record.withdrawn_at);
 
+        // 시행 예정 약관과 재동의는 서버 기능이 없어 시안의 자리만 비워 둔다
+        const upcoming = <button type="button" disabled className={flowPrimaryClassName}>변경 내용 확인하기</button>;
+
         return (
-            <FlowScreen title={title} fallbackHref={fallbackHref} heading="적용 중인 약관" description="동의 당시 문서와 날짜를 확인할 수 있어요.">
+            <FlowScreen title={title} fallbackHref={fallbackHref} heading="적용 중인 약관" description="동의 당시 문서와 날짜를 확인할 수 있어요." footer={upcoming}>
                 {empty}
                 {terms.map((record, index) => {
                     const path = getOriginalPath(record, variant);
@@ -192,6 +200,9 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
                         헬스장별 정보 제공 동의 관리<span aria-hidden>›</span>
                     </button>
                 )}
+                <h3 className="font-extrabold">시행 예정</h3>
+                <Card title="트레이너 이용약관" action="-">-</Card>
+                <Card title="개인정보 처리방침" action="-">-</Card>
                 <Note/>
             </FlowScreen>
         );

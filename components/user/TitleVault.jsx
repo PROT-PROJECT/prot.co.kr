@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from "react";
+import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
 import {
@@ -16,6 +17,7 @@ import {
 import TitleNameplate from "@/components/user/TitleNameplate";
 import useGrowthQuery, {growthQueryKey} from "@/hooks/useGrowthQuery";
 import growthApi from "@/lib/api/growthApi";
+import {showConfirm} from "@/lib/util/dialog";
 import {formatNumber, getDirectionParticle} from "@/lib/util/utils";
 import {FormatMemberTitle} from "@/enums/types";
 
@@ -26,16 +28,26 @@ const selectedRowClassName = 'border border-[var(--prot-color-brand-primary)] bg
 const accentTextClassName = 'font-semibold text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-brand-primary)]';
 
 export default function TitleVault() {
+    const router = useRouter();
     const queryClient = useQueryClient();
     const {data: growth, isLoading, isError} = useGrowthQuery();
     const [selectedTitle, setSelectedTitle] = useState(null);
 
     const changeMutation = useMutation({
         mutationFn: () => growthApi.updateRepresentativeTitle({representative_title: selectedTitle}),
-        onSuccess: (res) => {
+        onSuccess: async (res) => {
             queryClient.setQueryData(growthQueryKey, res.data.data);
             setSelectedTitle(null);
+            const isGoingToMypage = await showConfirm({title: '대표 칭호를 바꿨어요', description: '마이에 선택한 칭호를 표시해요.\n새 칭호를 얻어도 그대로 유지돼요.', cancelLabel: '닫기', confirmLabel: '마이로 이동'});
+            if (isGoingToMypage) router.push('/mypage');
         },
+    });
+
+    // 아직 못 얻은 칭호를 누르면 남은 XP 를 알려 준다
+    const showLockedTitle = (title) => showConfirm({
+        title: `${FormatMemberTitle[title.title]}까지 ${formatNumber(title.threshold - growth.xp)} XP`,
+        description: `지금까지 ${formatNumber(growth.xp)} XP를 모았어요.\n${formatNumber(title.threshold)} XP를 채우면 이 칭호를 쓸 수 있어요.`,
+        cancelLabel: null, confirmLabel: '확인',
     });
 
     return (
@@ -67,7 +79,7 @@ export default function TitleVault() {
                             return titles.length === 0 ? null : (
                                 <section key={section.label} className="mt-[22px] first-of-type:mt-[13px]">
                                     <h3 className={`ml-[5px] font-semibold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] ${primaryTextClassName}`}>{section.label}</h3>
-                                    <TitleList titles={titles} representativeTitle={growth.representative_title} selectedTitle={selectedTitle} onSelect={setSelectedTitle}/>
+                                    <TitleList titles={titles} representativeTitle={growth.representative_title} selectedTitle={selectedTitle} onSelect={setSelectedTitle} onSelectLocked={showLockedTitle}/>
                                 </section>
                             );
                         })}
@@ -83,19 +95,19 @@ export default function TitleVault() {
     );
 }
 
-function TitleList({titles, representativeTitle, selectedTitle, onSelect}) {
+function TitleList({titles, representativeTitle, selectedTitle, onSelect, onSelectLocked}) {
     const rows = titles.map(title => {
         const isRepresentative = title.title === representativeTitle;
         const isSelected = title.title === selectedTitle;
-        const isSelectable = title.is_earned === 1 && !isRepresentative;
+        const isEarned = title.is_earned === 1;
 
         return (
             <li key={title.title}>
                 <button
                     type="button"
                     aria-pressed={isSelected}
-                    disabled={!isSelectable}
-                    onClick={() => onSelect(title.title)}
+                    disabled={isRepresentative}
+                    onClick={() => (isEarned ? onSelect(title.title) : onSelectLocked(title))}
                     className={`flex h-[62px] w-full cursor-pointer items-center justify-between gap-[12px] rounded-[18px] px-[13px] py-[7px] text-left disabled:cursor-default ${isSelected ? selectedRowClassName : growthCardClassName}`}
                 >
                     <TitleNameplate title={title.title}/>

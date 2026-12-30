@@ -19,10 +19,14 @@ export const isCodeComplete = (codes) => codes.every(code => code !== '');
 
 const codeIndexes = Array.from({length: codeLength}, (_, index) => index);
 
+const defaultBorderClassName = 'border-[#d6d6d6] focus:border-[rgba(245,67,54,0.4)] dark:border-[#555] dark:focus:border-[rgba(245,67,54,0.4)]';
+
+const errorBorderClassName = 'border-[var(--prot-color-brand-primary)] dark:border-[var(--prot-dark-brand-primary)]';
+
 // form: useForm({defaultValues: codeDefaultValues}) 의 반환값
 // label: 칸 위 제목. 회원앱 트레이너 등록은 '코드 번호', 트레이너앱 헬스장 추가는 Figma 수정본대로 '헬스장 가입 코드' 다
 // onComplete: 다섯 칸이 다 찼을 때 부르는 함수 (이어 붙인 코드를 받는다)
-export default function CodeInputGroup({form, label = '코드 번호', onComplete}) {
+export default function CodeInputGroup({form, label = '코드 번호', onComplete, help, isError = false}) {
     const {register, getValues, setValue, setFocus} = form;
     const labelId = useId();
 
@@ -83,10 +87,13 @@ export default function CodeInputGroup({form, label = '코드 번호', onComplet
                         onKeyDown={event => deleteCode(index, event)}
                         onFocus={event => event.target.select()}
                         onPaste={event => pasteCodes(index, event)}
-                        className="h-full w-full min-w-0 flex-1 rounded-[var(--prot-shared-cornerradius-14,14px)] border border-[#d6d6d6] bg-transparent text-center font-extrabold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] text-[color:var(--prot-light-brand-cta-accessible)] caret-[var(--prot-color-brand-primary)] outline-none focus:border-[rgba(245,67,54,0.4)] dark:border-[#555] dark:text-[color:var(--prot-dark-text-primary)] dark:focus:border-[rgba(245,67,54,0.4)]"
+                        className={`h-full w-full min-w-0 flex-1 rounded-[var(--prot-shared-cornerradius-14,14px)] border ${isError ? errorBorderClassName : defaultBorderClassName} bg-transparent text-center font-extrabold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] text-[color:var(--prot-light-brand-cta-accessible)] caret-[var(--prot-color-brand-primary)] outline-none dark:text-[color:var(--prot-dark-text-primary)]`}
                     />
                 ))}
             </div>
+            {help && (
+                <p role={isError ? 'alert' : undefined} className={`text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${isError ? 'text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-brand-primary)]' : 'text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]'}`}>{help}</p>
+            )}
         </div>
     );
 }

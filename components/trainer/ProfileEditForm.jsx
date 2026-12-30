@@ -11,6 +11,7 @@ import ProfileBasicInfo, {ProfileBasicInfoSkeleton} from "@/components/trainer/P
 import {toKeptCertificate} from "@/components/trainer/ProfileCertificateSheet";
 import ProfileIntroFields, {ProfileIntroFieldsSkeleton} from "@/components/trainer/ProfileIntroFields";
 import ProfilePreviewSheet from "@/components/trainer/ProfilePreviewSheet";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
 import {bodySmallClassName, primaryTextClassName, secondaryTextClassName} from "@/components/trainer/trainerClassNames";
 import {bodyClassName, editCardClassName, saveButtonClassName} from "@/components/trainer/profileClassNames";
 import useAuth from "@/hooks/useAuth";
@@ -36,7 +37,7 @@ import {getNameInitial, sortByEnumOrder} from "@/lib/util/utils";
  * 사진 칸은 남은 사진과 새로 고른 사진을 서버가 저장하는 순서(남긴 사진 뒤에 새 사진)대로 그리고, 10장(서버 최대)까지 더할 수 있다
  *   사진 오른쪽 위 X 로 그 사진을 뺀다 (Figma 에 없어 문의/건의 사진 칸과 같은 지우기 버튼을 쓴다, 사용자 지시 11-24). 저장하기 전에는 서버 사진을 지우지 않는다
  *   10장을 넘게 고르면 남은 자리만큼만 더하고 공용 알림 모달로 '사진은 10장까지 올릴 수 있어요' 를 띄운다. Figma 에 없는 안내라 회원앱 문의 사진과 같은 방식으로 두었다 (사용자 지시 12-11 이대로 둔다)
- * 저장하지 않은 편집이 있으면 뒤로가기, 화면 안 링크(소속 센터 시트의 헬스장 추가하기), 푸시로 나가기 전에 '저장하지 않고 나갈까요?' 를 묻는다 (useLeaveConfirm, Figma 에 없음, 사용자 지시 12-11)
+ * 저장하지 않은 편집이 있으면 뒤로가기, 화면 안 링크(소속 센터 시트의 헬스장 추가하기), 푸시로 나가기 전에 '수정을 그만둘까요?' 를 묻는다 (useLeaveConfirm, Figma 1836:37503)
  *   편집 값이 처음 값과 다를 때만 묻고, 저장하는 중과 저장한 뒤 돌아가는 동안은 묻지 않는다. 소속센터는 시트에서 바로 저장해서 편집 값에 넣지 않는다
  */
 
@@ -147,7 +148,17 @@ function ProfileEditFields({profile}) {
         },
     });
 
-    useLeaveConfirm(editSnapshot !== initialEditSnapshot && !saveMutation.isPending && !saveMutation.isSuccess);
+    // 나가기 전에 묻는 창 (Figma 1836:37503). 이어서 수정이 주 버튼이다
+    const {openDialog, dialogProps} = useTrainerDialog();
+    useLeaveConfirm(editSnapshot !== initialEditSnapshot && !saveMutation.isPending && !saveMutation.isSuccess, () => new Promise(resolve => openDialog({
+        title: '수정을 그만둘까요?',
+        description: '이 화면을 닫으면\n저장하지 않은 내용이 사라져요.',
+        confirmLabel: '이어서 수정',
+        cancelLabel: '저장하지 않고 나가기',
+        onConfirm: () => resolve(false),
+        onCancel: () => resolve(true),
+        onDismiss: () => resolve(false),
+    })));
 
     // 같은 사진을 다시 고를 수 있게 고른 값을 비운다
     const handleAvatarChange = (event) => {
@@ -219,6 +230,7 @@ function ProfileEditFields({profile}) {
                 isOpen={isPreviewOpen}
                 onClose={() => setIsPreviewOpen(false)}
             />
+            <TrainerDialog {...dialogProps}/>
         </>
     );
 }
@@ -245,7 +257,7 @@ function PhotoCardHeading() {
     return (
         <div className="mt-[4.39px] ml-[15.998px] min-w-0 flex-1 pr-[6.33px]">
             <h2 className={`font-extrabold ${bodyClassName} ${primaryTextClassName}`}>대표 사진</h2>
-            <p className={`mt-[3px] font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>
+            <p className={`mt-[3px] font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>
                 상반신이 잘 보이는 사진을 권장해요.<br/>
                 회원이 트레이너를 찾을 때 가장 먼저 보여요.
             </p>

@@ -3,16 +3,20 @@
 import "@/public/css/quill.css";
 import {useQuery} from "@tanstack/react-query";
 import {useRouter} from "next/navigation";
+import Link from "next/link";
 import Img from "@/components/Img";
 import EditorContent from "@/components/EditorContent";
 import EmptyNotice from "@/components/app/EmptyNotice";
+import {NewsBannerCard} from "@/components/app/NewsBanner";
+import {bottomButtonBarClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
+import {NoticeType} from "@/enums/types";
 import Skeleton from "@/components/app/Skeleton";
 import {StateModal} from "@/components/app/FlowScreen";
 import {NewsPostHeading, NewsPostHeadingSkeleton, NewsPostLayout, newsPostBodyClassName, noticeBodyClassName} from "@/components/app/NewsPostDetail";
 import useGoBack from "@/hooks/useGoBack";
 import {noticeSources} from "@/lib/api/noticeSources";
 import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
-import {formatDate, isNotFoundError} from "@/lib/util/utils";
+import {formatDate, formatMonthDay, isNotFoundError} from "@/lib/util/utils";
 
 /*
  * 두 앱의 게시글 (13 화면별 API 33 회원앱 GET /api/notices/{notice}, 75 트레이너앱 GET /api/trainer/notices/{notice}). variant('user', 'trainer')로 받는 곳(noticeSources)을 고르고 분류 뱃지, 게시일, 제목, 첨부 사진, 본문을 그린다
@@ -59,6 +63,13 @@ export default function NewsNoticePost({noticeId, variant, enabled = true}) {
                 <>
                     <NewsPostHeading type={notice.type} date={formatDate(notice.published_at, '.')} title={notice.title}/>
 
+                    {/* 끝나는 날이 있는 이벤트 글에 사진이 없으면 배너 카드를 그린다 (Figma 센터 이벤트 / 진행 중) */}
+                    {variant === 'user' && notice.type === NoticeType.EVENT && notice.ended_on !== null && notice.imgs.length === 0 && (
+                        <div className={imageListClassName}>
+                            <NewsBannerCard banner={{href: `/news/${notice.id}`, label: 'EVENT', title: notice.title, period: `~ ${formatMonthDay(notice.ended_on)}까지`, imgUrl: null}}/>
+                        </div>
+                    )}
+
                     {/* 첨부 사진이 없는 글은 사진 자리를 그리지 않는다. 여러 장이면 Figma 공지 이미지 자리(1장)에 원래 비율로 첨부 순서대로 쌓는다 (사용자 지시 11-26, 정해야할것 확정된 것 연동-33 일부) */}
                     {notice.imgs.length > 0 && (
                         <ul className={imageListClassName}>
@@ -74,6 +85,16 @@ export default function NewsNoticePost({noticeId, variant, enabled = true}) {
                     <div className={`select-text ${bodyClassName}`}>
                         <EditorContent description={notice.description}/>
                     </div>
+
+                    {/* 회원앱 이벤트 글은 아래에 상담 신청 버튼을 둔다 (Figma 센터 이벤트 / 진행 중). 게시가 끝난 글은 서버가 열어 주지 않는다 */}
+                    {variant === 'user' && notice.type === NoticeType.EVENT && (
+                        <>
+                            <div aria-hidden="true" className="h-[120px]"/>
+                            <div className={bottomButtonBarClassName}>
+                                <Link href="/pt/consult" className={`h-[52px] w-full ${primaryButtonClassName}`}>센터 상담 신청</Link>
+                            </div>
+                        </>
+                    )}
                 </>
             )}
         </NewsPostLayout>

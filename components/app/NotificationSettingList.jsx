@@ -12,8 +12,9 @@ import notificationSettingsApi from "@/lib/api/notificationSettingsApi";
 import trainerNotificationSettingsApi from "@/lib/api/trainer/trainerNotificationSettingsApi";
 import {FormatNotificationSettingType, NotificationSettingType} from "@/enums/types";
 import {PUSH_PERMISSION_DENIED_ALERT, PUSH_SETUP_FAILED_ALERT} from "@/lib/util/constants";
-import {showAlert} from "@/lib/util/dialog";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {checkPushPermission, registerPush} from "@/lib/util/pushNotifications";
+import {isNetworkOrServerError} from "@/lib/util/utils";
 
 export const notificationSettingSources = {
     user: {api: notificationSettingsApi, queryKey: ['notification-settings'], guard: 'api'},
@@ -21,6 +22,13 @@ export const notificationSettingSources = {
 };
 
 const pushPermissionQueryKey = ['device-push-permission'];
+
+// 트레이너앱 Figma 알림설정_트레이너의 이름. 나머지는 FormatNotificationSettingType 그대로다
+const trainerLabels = {
+    [NotificationSettingType.NEWS]: '소식·공지',
+    [NotificationSettingType.PROMOTION]: '프로티 소식 받기 (광고)',
+    [NotificationSettingType.MESSAGE]: '회원 메시지',
+};
 
 const skeletonRowCount = 6;
 
@@ -92,7 +100,8 @@ export default function NotificationSettingList({variant}) {
             const isPushTurningOn = params.type === NotificationSettingType.PUSH && params.is_enabled === 1;
             const isPushGranted = isPushTurningOn ? await registerPush() : null;
 
-            const changedSettings = await source.api.update(params).then(response => response.data.data);
+            // 회원앱은 연결 실패와 서버 오류를 오류 화면 대신 창으로 알린다
+            const changedSettings = await source.api.update(params, {skipErrorPage: variant === 'user'}).then(response => response.data.data);
             return {changedSettings, isPushGranted};
         },
         onSuccess: ({changedSettings, isPushGranted}, params) => {
@@ -103,12 +112,22 @@ export default function NotificationSettingList({variant}) {
                 refreshUser();
             }
 
-            if (isPushGranted === false) showAlert(PUSH_PERMISSION_DENIED_ALERT);
+            if (isPushGranted === false) {
+                // 회원앱 시안(알림 / 접근 권한)의 '설정 열기'는 앱이 기기 설정을 여는 기능이 없어 [확인] 하나만 둔다
+                if (variant === 'user') showConfirm({title: '기기에서 알림이 꺼져 있어요', description: '수업 일정과 센터 소식을 받으려면\n기기 설정에서 PROT 알림을 허용해 주세요.', confirmLabel: '확인', cancelLabel: null});
+                else showAlert(PUSH_PERMISSION_DENIED_ALERT);
+            }
         },
         onError: (error, params) => {
             if (params.type === NotificationSettingType.PUSH) queryClient.invalidateQueries({queryKey: pushPermissionQueryKey});
 
-            if (error.isAxiosError) return;
+            if (error.isAxiosError) {
+                if (variant === 'user' && isNetworkOrServerError(error)) {
+                    showConfirm({title: '설정을 바꾸지 못했어요', description: '변경한 내용이 저장되지 않았어요.\n연결 상태를 확인하고 다시 시도해 주세요.', cancelLabel: '닫기', confirmLabel: '다시 시도'})
+                        .then(isRetrying => isRetrying && changeSetting(params));
+                }
+                return;
+            }
 
             console.error(error);
             showAlert(PUSH_SETUP_FAILED_ALERT);
@@ -131,7 +150,7 @@ export default function NotificationSettingList({variant}) {
                     return (
                         <NotificationSettingRow
                             key={setting.type}
-                            label={FormatNotificationSettingType[setting.type]}
+                            label={(variant === 'trainer' && trainerLabels[setting.type]) || FormatNotificationSettingType[setting.type]}
                             isEnabled={isEnabled}
                             disabled={isPending}
                             onToggle={() => changeSetting({type: setting.type, is_enabled: isShownEnabled ? 0 : 1})}

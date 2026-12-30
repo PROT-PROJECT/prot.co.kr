@@ -51,6 +51,7 @@ export default function NotificationCenterSwitch({subject}) {
             isConfirmDisabled={selectMutation.isPending}
             cancelLabel="닫기"
             onCancel={close}
+            isPlain
         />
     );
 }

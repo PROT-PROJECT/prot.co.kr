@@ -4,7 +4,7 @@ import Link from "next/link";
 import {useInfiniteQuery, useQuery} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
 import InfinitePagination from "@/components/InfinitePagination";
-import {EmptyNoticeWithLink} from "@/components/app/EmptyNoticeLink";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import Skeleton from "@/components/app/Skeleton";
 import {getPtBookingView} from "@/components/user/BookingDetailParts";
 import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
@@ -123,7 +123,7 @@ export default function PtBookingList() {
     const consultations = consultationsQuery.data ?? [];
 
     if (getTotal(data) === 0 && consultations.length === 0) {
-        return <EmptyNoticeWithLink className="mt-[21.859px]" notice="아직 신청 내역이 없어요" href="/trainers" linkLabel="트레이너 찾기" isCentered/>;
+        return <UserEmptyState className="mt-[150px]" title="신청한 내역이 없어요" description={'PT나 상담을 신청하면\n여기에서 접수 상태를 확인할 수 있어요.'} secondaryLabel="상담 신청" secondaryHref="/pt/consult" actionLabel="PT 신청" href="/trainers"/>;
     }
 
     return (
