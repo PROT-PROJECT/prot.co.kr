@@ -32,6 +32,10 @@ import {
 // 센터 공통 PT 상품 추가·수정 (Figma 1876:29203, 설정 09 의 이벤트 진행·종료). 입력 안내창 문구는 Figma 15 상품
 export const centerPtProductsQueryKey = ['owner', 'center-pt-products'];
 
+// 서버 상한
+const maxValidMonths = 120;
+const maxUnitPrice = 100000000;
+
 export const eventStatusLabels = {SCHEDULED: '예정', ACTIVE: '진행 중', ENDED: '이벤트 종료'};
 
 const emptyValues = {name: '', validMonths: '', lessonCount: '', unitPrice: '', eventEnabled: false, startedOn: '', endedOn: '', bonusCount: ''};
@@ -118,6 +122,16 @@ export default function SettingsCenterPtProductModal({isOpen, onClose, product})
             if (await showConfirm({title: '회당 단가를 확인해 주세요', description: '센터 공통 PT의 회당 단가를 입력하면 기본 횟수에 맞춰 판매가가 계산됩니다.', confirmLabel: '단가 입력', cancelLabel: '취소'})) focusField('unitPrice');
             return;
         }
+        if (Number(formValues.validMonths) > maxValidMonths) {
+            await showAlert({title: '이용 기간을 확인해 주세요', description: `이용 기간은 ${maxValidMonths}개월까지 입력할 수 있어요.`, buttonLabel: '기간 입력'});
+            focusField('validMonths');
+            return;
+        }
+        if (Number(formValues.unitPrice) > maxUnitPrice) {
+            await showAlert({title: '회당 단가를 확인해 주세요', description: `회당 단가는 ${formatNumber(maxUnitPrice)}원까지 입력할 수 있어요.`, buttonLabel: '단가 입력'});
+            focusField('unitPrice');
+            return;
+        }
         if (formValues.eventEnabled && (formValues.startedOn === '' || formValues.endedOn === '' || formValues.endedOn < formValues.startedOn || !(Number(formValues.bonusCount) >= 1))) {
             await showAlert({title: '기간과 추가 횟수를 확인해 주세요', description: '종료일은 시작일보다 빠를 수 없습니다. 추가 횟수는 1회 이상 입력해 주세요.', buttonLabel: '이벤트 수정'});
             return;
@@ -133,6 +147,13 @@ export default function SettingsCenterPtProductModal({isOpen, onClose, product})
             setValue('startedOn', '');
             setValue('endedOn', '');
             setValue('bonusCount', '');
+        }
+        // 진행 중 이벤트를 끄면 끝내기만 하고 고친 값은 저장하지 않으므로, 저장된 값으로 되돌린다
+        if (!next && event?.status === 'ACTIVE') {
+            const saved = getFormValues(product);
+            setValue('startedOn', saved.startedOn);
+            setValue('endedOn', saved.endedOn);
+            setValue('bonusCount', saved.bonusCount);
         }
     };
 

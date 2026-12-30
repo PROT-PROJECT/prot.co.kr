@@ -49,7 +49,7 @@ const iconButtonClassName = `flex size-[30px] flex-none cursor-pointer items-cen
 
 export default function SettingsCenterPtProductCard({className = ''}) {
     const queryClient = useQueryClient();
-    const {data: products} = useQuery({
+    const {data: products, error, refetch} = useQuery({
         queryKey: centerPtProductsQueryKey,
         queryFn: () => ownerCenterPtProductsApi.index({}, {skipAlert: true}).then(response => response.data.data),
         retry: false,
@@ -68,7 +68,15 @@ export default function SettingsCenterPtProductCard({className = ''}) {
         onSettled: refresh,
     });
 
-    if (!products) return null;
+    if (!products) {
+        // 서버에 아직 없는 기능(404, 405)만 카드를 숨기고, 다른 실패는 알리고 다시 받게 한다
+        if (!error || [404, 405].includes(error.response?.status)) return null;
+        return (
+            <section className={`p-[20px] ${settingsCardClassName} ${className}`}>
+                <OwnerEmptyState title="센터 공통 PT 상품을 불러오지 못했습니다" description="잠시 후 다시 시도해 주세요." actionLabel="다시 시도" onAction={() => refetch()}/>
+            </section>
+        );
+    }
 
     const toggleVisibility = async ({id: productId, name, is_visible: isVisible}) => {
         const isHiding = Boolean(isVisible);
