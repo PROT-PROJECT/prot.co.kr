@@ -21,7 +21,7 @@ import useDragScroll from "@/hooks/useDragScroll";
 // 트레이너 행 더보기 메뉴의 수업일지 확인으로 연다. Figma 에 여는 연결이 없고, 이 패널에서 회원을 고르면 회원별 정보 및 일지 확인(1:13556)의
 // PT 내역(수업일지)으로 이어져서 수업일지 확인에 걸었다 (페이지 아래 메모 "수정-대표앱에서 수업일지확인")
 // 전환과 딤은 대표 웹의 다른 오른쪽 패널(회원 관리03_메시지 1:15136)과 같다 (MOVE_IN LEFT 0.3초 EASE_OUT, 딤 rgba(0,0,0,0.45))
-// 닫는 요소가 Figma 에 없다. 패널 밖(딤)을 누르거나 Esc 를 누르면 닫는다 (딤은 SidePanel closeOnDimClick, Esc 는 TrainerBoard)
+// 닫는 요소가 Figma 에 없다. 패널 밖(딤)을 누르거나 Esc 를 누르면 닫는다 (SidePanel 이 처리한다)
 // 목록: GET /api/owner/center-trainers/{centerTrainer}/users (status, word) 무한 목록 (11 화면별 API 113). 트레이너앱 회원 목록과 같은 조회, 정렬(최근활동순)이다
 //   상태 칩과 검색어는 띄운 화면이라 주소에 두지 않고(useQueryForm syncUrl false) 화면 안 값으로 둔다 (설계 11 프론트 연동 2). 다시 열면 처음 값으로 되돌린다
 //   칩 인원은 응답의 status_counts, 전체 칩은 total_count 다. 총 N명은 고른 칩과 검색어로 걸러진 회원 수(meta.total)다 (트레이너앱 회원 목록과 같은 기준)
@@ -32,7 +32,7 @@ import useDragScroll from "@/hooks/useDragScroll";
 // 이름 검색은 검색 화면이 Figma 에 없어 입력칸으로 두고 Enter 로 검색한다. 정렬은 고르는 목록이 Figma 에 없고 서버 정렬도 최근활동순 하나라 ▾ 를 뺀 누를 수 없는 글자로 둔다 (사용자 지시 12-01)
 // 카드: 이름, 상태 뱃지, 아래 줄은 마지막 활동('오늘 19:00', '어제 21:00', '5.21 14:00'), 만료 회원은 '만료 / 재등록 권유' (Figma 가운뎃점 대신 트레이너앱과 같은 /, 대표연동-13). 활동이 없으면 비운다
 // 회원 카드를 누르면 회원별 정보 및 일지 확인 패널을 이 패널 위에 띄운다
-// Figma 는 회원 카드 목록을 높이 574.8px 의 안쪽 스크롤로 그렸다. 띄운 화면이라 안쪽 스크롤로 두고, 창이 낮아도 바깥과 두 겹으로 스크롤되지 않게 목록이 남은 높이를 채운다 (960 높이에서 574.8px 가 되게 아래 여백을 둔다)
+// Figma 는 회원 카드 목록을 높이 574.8px 의 안쪽 스크롤로 그렸지만, 아래 여백을 크게 두면 창이 낮을 때 카드가 잘려 보여 목록이 남은 높이를 모두 채운다
 // 박지영 카드만 두 줄 간격이 3.424px 로 다른 카드(3.412px)와 달라 많은 쪽 값으로 맞춘다
 
 // 상태 칩 순서. 전체는 값이 없다. 휴면은 트레이너 기준 회원 상태가 아니다
@@ -104,12 +104,11 @@ export default function TrainerUserListPanel({isOpen, onClose, centerTrainer, on
         <SidePanel
             isOpen={isOpen}
             onClose={onClose}
-            closeOnDimClick
             dimClassName="bg-[rgba(0,0,0,0.45)]"
             labelledBy={titleId}
             panelClassName="w-[443.59px] bg-[var(--prot-color-supporting-fcfcfc)] dark:bg-[var(--prot-dark-background-main)]"
         >
-            <div className="flex h-full min-h-0 flex-col px-[22.748px] pt-[18.875px] pb-[146.337px]">
+            <div className="flex h-full min-h-0 flex-col px-[22.748px] pt-[18.875px]">
                 <div className="flex items-center justify-between gap-[12px]">
                     <h2 id={titleId} className="font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">회원</h2>
                     <button type="button" aria-label="닫기" onClick={onClose} className="flex size-[32px] flex-none cursor-pointer items-center justify-center rounded-[10px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] text-[color:var(--prot-color-text-primary)] dark:border-[var(--prot-dark-border-control)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]">✕</button>
@@ -160,7 +159,7 @@ export default function TrainerUserListPanel({isOpen, onClose, centerTrainer, on
 
                 {/* 회원 카드 (PROT / Card Kind=Content 109). 이름은 API 값이라 한 줄로 두고 길면 말줄임한다 */}
                 {/* 스크롤 칸을 패널 끝까지 넓혀 세로 스크롤바가 회원 카드 테두리에 붙지 않고 패널 오른쪽 끝에 오게 한다 (사용자 지시 12-01). 스크롤바가 자리를 차지하는 PC 에서는 그만큼 카드 폭이 준다 */}
-                <ul ref={listRef} aria-busy={isListLoading} className="-mx-[22.748px] mt-[9.099px] flex min-h-0 flex-1 flex-col gap-[9.099px] overflow-y-auto overscroll-contain px-[22.748px]">
+                <ul ref={listRef} aria-busy={isListLoading} className="-mx-[22.748px] mt-[9.099px] flex min-h-0 flex-1 flex-col gap-[9.099px] overflow-y-auto overscroll-contain px-[22.748px] pb-[22.748px]">
                     {isListLoading && Array.from({length: skeletonCardCount}, (_, index) => (
                         <li key={index} className="flex-none">
                             <div className={userCardClassName}>

@@ -43,7 +43,6 @@ export default function LessonJournalListPanel({isOpen, onClose, onSelectJournal
         <SidePanel
             isOpen={isOpen}
             onClose={onClose}
-            closeOnDimClick
             dimClassName="bg-[rgba(0,0,0,0.45)]"
             labelledBy={titleId}
             panelClassName={detailPanelClassName}

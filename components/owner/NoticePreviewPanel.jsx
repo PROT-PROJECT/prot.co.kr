@@ -33,6 +33,7 @@ export default function NoticePreviewPanel({isOpen, onClose, post}) {
     return (
         <SidePanel
             isOpen={isOpen}
+            onClose={onClose}
             dimClassName="bg-[rgba(0,0,0,0.45)]"
             labelledBy={titleId}
             panelClassName="w-[439.937px] bg-[var(--prot-color-supporting-fcfcfc)] drop-shadow-[-14.365px_0px_23.941px_rgba(23,23,23,0.18)] dark:bg-[var(--prot-dark-background-main)] dark:drop-shadow-none"

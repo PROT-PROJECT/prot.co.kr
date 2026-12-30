@@ -2,6 +2,7 @@
 
 import {useEffect, useRef} from "react";
 import useOverlayLock from "@/hooks/useOverlayLock";
+import {closeTopOverlay} from "@/lib/util/overlayStack";
 import {closeEasingClassName, openEasingClassName} from "@/components/app/overlayEasing";
 
 // 대표 웹 오른쪽 패널 틀. Figma 프로토타입의 OVERLAY (화면 오른쪽 끝에 붙는 높이 960 패널, MOVE_IN LEFT 0.3초 EASE_OUT) 를 그린다
@@ -11,15 +12,31 @@ import {closeEasingClassName, openEasingClassName} from "@/components/app/overla
 
 // isOpen: 열림 여부
 // dimClassName: 딤 색 (Figma overlayBackground, 예: bg-[rgba(0,0,0,0.45)])
-// closeOnDimClick: 딤을 누르면 닫는지. Figma 배경 클릭이 NONE 이면 false (기본값). 닫는 요소가 Figma 에 없는 패널은 true 로 둬서 딤으로 닫는다
-// onClose: 딤을 눌러 닫을 때 부른다
+// closeOnDimClick: 딤을 누르면 닫는지. 쓰던 글이 있는 패널만 false 로 준다
+// onClose: 딤, Esc, 기기 뒤로가기로 닫을 때 부른다
 // panelClassName: 패널 모양 (폭 등)
 // labelledBy: 패널 제목 요소의 id
 // resetScrollOnOpen: 열 때마다 패널 스크롤을 맨 위로 올린다. 패널은 닫혀도 그려둔 채라, 주지 않으면 다시 열 때 이전에 내린 위치부터 보인다
 //   안쪽 칸이 따로 스크롤되는 패널(대화, 미리보기)은 패널 자체가 스크롤되지 않아 이 값으로 올라가지 않는다
-export default function SidePanel({isOpen, onClose, closeOnDimClick = false, dimClassName, panelClassName, labelledBy, resetScrollOnOpen = false, children}) {
+// 옆 창 위에 모달이나 옆 창이 더 떠 있으면 맨 위의 것만 닫는다. 같은 함수는 여러 번 걸어도 한 번만 불린다
+const closeOnEscape = event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing) closeTopOverlay();
+};
+let openPanelCount = 0;
+
+export default function SidePanel({isOpen, onClose, closeOnDimClick = true, dimClassName, panelClassName, labelledBy, resetScrollOnOpen = false, children}) {
     const panelRef = useRef(null);
-    useOverlayLock(isOpen, panelRef);
+    useOverlayLock(isOpen, panelRef, onClose);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        openPanelCount += 1;
+        document.addEventListener('keydown', closeOnEscape);
+        return () => {
+            openPanelCount -= 1;
+            if (openPanelCount === 0) document.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [isOpen]);
 
     useEffect(() => {
         if (isOpen && resetScrollOnOpen) panelRef.current.scrollTop = 0;

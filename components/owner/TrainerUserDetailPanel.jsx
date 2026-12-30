@@ -89,6 +89,7 @@ export default function TrainerUserDetailPanel({isOpen, onClose, centerTrainer, 
     return (
         <SidePanel
             isOpen={isOpen}
+            onClose={onClose}
             dimClassName="bg-transparent"
             labelledBy={titleId}
             panelClassName={detailPanelClassName}

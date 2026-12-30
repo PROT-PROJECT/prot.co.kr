@@ -81,7 +81,7 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
 
     return (
         <>
-        <SidePanel isOpen={isOpen} onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={detailPanelClassName} resetScrollOnOpen>
+        <SidePanel isOpen={isOpen} onClose={onClose} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={detailPanelClassName} resetScrollOnOpen>
             <div className={detailPanelBodyClassName}>
                 <OwnerPanelTitleRow titleId={titleId} title="알림" onBack={onClose}/>
 

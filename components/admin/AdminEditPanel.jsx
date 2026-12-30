@@ -389,7 +389,6 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
         <SidePanel
             isOpen={isOpen}
             onClose={onClose}
-            closeOnDimClick
             dimClassName="bg-[rgba(0,0,0,0.45)]"
             labelledBy={titleId}
             panelClassName="flex w-[480px] flex-col bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-background-main)]"

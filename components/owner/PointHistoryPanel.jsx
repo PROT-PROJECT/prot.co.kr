@@ -43,7 +43,6 @@ export default function PointHistoryPanel({centerUser, isOpen, onClose, onAdjust
         <SidePanel
             isOpen={isOpen}
             onClose={onClose}
-            closeOnDimClick
             dimClassName="bg-[rgba(0,0,0,0.45)]"
             labelledBy={titleId}
             panelClassName={detailPanelClassName}
