@@ -61,7 +61,7 @@ import {
 //   전체 고르기 칸은 지금 페이지 회원을 모두 고르고 풀며, 일부만 고르면 일부 선택 모습이다. 탭, 검색어, 페이지를 바꾸면 고른 회원을 비운다
 // 일괄 연동 (Figma 14 회원 / 일괄 연동, 일부 연동 실패): 고른 회원 가운데 연동필요(앱 계정과 이어지지 않은) 회원을 확인 모달로 묻고 바로 잇는다. POST /api/owner/center-users/link-now (ids)
 //   서버는 연락처가 같고 이 헬스장에 정보 제공 동의를 한 앱 회원만 잇는다. 못 이은 회원이 있으면 첫 회원의 이유를 알리고 [회원 정보 확인] 으로 그 회원 수정 모달을 연다
-//   그 창을 닫으면 앱에 가입하지 않았거나 동의하지 않은 회원에게 연동 요청 문자를 보낼지 묻는다. POST /api/owner/center-users/link-requests (ids)
+//   그 창을 닫으면 바로 잇지 못한 회원(NEED_REQUEST: 가입이나 동의가 없음)에게 연동 요청 문자를 보낼지 묻는다. POST /api/owner/center-users/link-requests (ids)
 //   고른 회원에 연동필요 회원이 없으면 묻지 않고 알림만 띄운다. 바로 잇는 경로가 없는 서버에서는 문자 발송만 한다
 //   서버는 같은 회원에게 24시간에 한 번만 보내고(정해야할것 11-M) 보낼 때 연동 여부를 다시 봐서, 보낸 인원(sent_count)이 연동필요 인원보다 적으면 빠진 인원을 알림에 적는다
 //   모두 빠지면 서버 거절 문구('연동 요청을 보낼 회원이 없습니다.')가 알림으로 뜬다
@@ -211,7 +211,7 @@ export default function UserBoard({className = ''}) {
                 return;
             }
 
-            const requestable = failures.filter(row => ['NO_ACCOUNT', 'NEED_CONSENT'].includes(row.status)).map(row => centerUsersToLink.find(centerUser => centerUser.id === row.id));
+            const requestable = failures.filter(row => row.status === 'NEED_REQUEST').map(row => centerUsersToLink.find(centerUser => centerUser.id === row.id));
             if (requestable.length > 0) requestLink(requestable);
         },
         onError: (error, centerUsersToLink) => {
