@@ -1,8 +1,10 @@
 'use client';
 
 import {Suspense} from "react";
+import Link from "next/link";
 import AdminIndex, {AdminCellText} from "@/components/admin/AdminIndex";
-import {tableMainTextClassName} from "@/components/owner/ownerClassNames";
+import {bodySmallClassName} from "@/components/admin/AdminCaseParts";
+import {secondaryTextClassName, tableMainTextClassName} from "@/components/owner/ownerClassNames";
 import {AdminRole, FormatAdminRole} from "@/enums/types";
 import useAdminMe from "@/hooks/useAdminMe";
 import {ADMIN_SEARCH_WORD_MAX_LENGTH} from "@/lib/util/constants";
@@ -82,6 +84,8 @@ function AdminAccountIndex() {
 export default function Page() {
     return (
         <Suspense>
+            {/* 약관 관리는 시안 메뉴가 '계정 관리'라 여기서 들어간다 */}
+            <Link href="/admin/terms" className={`mb-[12px] inline-block font-bold underline ${bodySmallClassName} ${secondaryTextClassName}`}>약관 관리</Link>
             <AdminAccountIndex/>
         </Suspense>
     );
