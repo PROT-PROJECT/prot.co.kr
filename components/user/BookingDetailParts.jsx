@@ -45,7 +45,7 @@ const statusChipClassNames = {
  * PT 예약 한 건을 어떤 모습으로 그릴지 (예약 상세, 예약 관리, 예약 취소 화면). 화면 제목, 상태 칩, 큰 제목과 설명, 카드 섹션 제목과 모습(kind)
  *   pending: 승인 대기 (Figma 997:20072), confirmed: 확정이고 수업 전 (997:20176)
  *   승인된 신청도 대표 환불, 관리자 처리로 수업이 취소되거나 수업이 진행, 완료될 수 있어 수업 상태(lesson_status)로 나눈다
- *   rejected, canceled, lesson_canceled, in_progress, completed 는 Figma 에 없어 예약 상세 모양에 칩과 제목만 바꾼다 (정해야할것 회원-17)
+ *   lesson_canceled, in_progress, completed 는 Figma 에 없어 예약 상세 모양에 칩과 제목만 바꾼다 (정해야할것 회원-17)
  *   start_passed: 트레이너가 응답하지 않은 채 예약 시각이 지난 대기 신청(is_start_passed). 트레이너가 더 수락할 수 없어 승인 대기 대신 미승인으로 그린다.
  *     Figma 에 없는 상태라 같은 방식으로 칩과 제목만 바꾸고, 신청은 취소할 수 있다 (정해야할것 회원-17)
  */
@@ -63,10 +63,10 @@ export const getPtBookingView = (ptBooking) => {
         return {kind: 'expired', pageTitle: '예약 상세', chip: {label: '신청 종료', tone: 'neutral'}, title: '신청이 종료됐어요', description: '시작 30분 전까지 승인되지 않아 신청이 종료됐어요.', sectionTitle: '신청한 수업'};
     }
     if (ptBooking.status === PtBookingStatus.REJECTED) {
-        return {kind: 'rejected', pageTitle: '예약 상세', chip: {label: '반려', tone: 'neutral'}, title: '예약이 반려됐어요', description: `${trainerName}에게 메시지로 다른 일정을 문의해보세요.`, sectionTitle: '신청한 수업'};
+        return {kind: 'rejected', pageTitle: '예약 상세', chip: {label: '예약 반려', tone: 'neutral'}, title: '다른 시간으로 신청해 주세요', description: '트레이너가 이 시간에 수업을 진행하기 어려워요.', sectionTitle: '신청한 수업'};
     }
     if (ptBooking.status === PtBookingStatus.CANCELED) {
-        return {kind: 'canceled', pageTitle: '예약 상세', chip: {label: '취소', tone: 'neutral'}, title: '예약을 취소했어요', description: null, sectionTitle: '신청한 수업'};
+        return {kind: 'canceled', pageTitle: '예약 상세', chip: {label: '취소 완료', tone: 'neutral'}, title: '예약이 취소됐어요', description: '취소한 수업과 처리 상태를 확인해 주세요.', sectionTitle: '취소한 수업'};
     }
     if (ptBooking.lesson_status === LessonStatus.CANCELED) {
         return {kind: 'lesson_canceled', pageTitle: '예약 상세', chip: {label: '취소', tone: 'neutral'}, title: '수업이 취소됐어요', description: null, sectionTitle: '예약한 수업'};

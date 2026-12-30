@@ -43,7 +43,7 @@ function Detail({item, onBack, onAsk, onShowDocument}) {
 
     if (item.status === 'AGREED') {
         return (
-            <FlowScreen {...screen} badge="선택 동의 중" heading="건강정보 처리 동의" description="수업을 계약한 담당 트레이너만 볼 수 있어요."
+            <FlowScreen {...screen} title="내 약관·동의 관리" badge="선택 동의 중" heading="건강정보 처리 동의" description="수업을 계약한 담당 트레이너만 볼 수 있어요."
                         footer={<button type="button" onClick={withdraw} className={flowPrimaryClassName}>건강정보 처리 동의 철회</button>}>
                 <FlowSection title="계약 정보">
                     <FlowRow label="헬스장" value={item.center_name}/>
