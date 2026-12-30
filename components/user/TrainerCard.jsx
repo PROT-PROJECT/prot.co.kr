@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Img from "@/components/Img";
 import Skeleton from "@/components/app/Skeleton";
+import {BOOKING_DAYS} from "@/lib/util/constants";
 import {formatCareerYears, formatNumber, formatRelativeDayTime, getGivenNameInitial} from "@/lib/util/utils";
 
 // 트레이너 카드. Figma PROT / Card / Patterns 인스턴스 (트레이너 전체 탐색, 등록한 트레이너 화면)
@@ -61,7 +62,7 @@ const otherSlotClassName = 'bg-[var(--prot-color-brand-primary-alpha-4)] text-[c
 const SLOT_COUNT = 3;
 
 // slots: 예약 가능 시작 시각 목록 ('2026-11-22 19:00:00')
-// 오늘부터 7일 안에 예약 가능 칸이 없으면 시간 칩 대신 달력 아이콘과 안내 글자를 시간 칩 줄과 같은 높이로 그린다 (한 줄에 들어가지 않는 좁은 폭에서는 두 줄로 넘긴다). Figma 에 없는 모습이라 사용자 지시 11-26 으로 정했다 (퍼블리싱 결정.md 트레이너 카드 예약 가능 시간 없음)
+// 오늘부터 BOOKING_DAYS 일 안에 예약 가능 칸이 없으면 시간 칩 대신 달력 아이콘과 안내 글자를 시간 칩 줄과 같은 높이로 그린다 (한 줄에 들어가지 않는 좁은 폭에서는 두 줄로 넘긴다). Figma 에 없는 모습이라 사용자 지시 11-26 으로 정했다 (퍼블리싱 결정.md 트레이너 카드 예약 가능 시간 없음)
 function TrainerSlots({slots}) {
     if (slots.length === 0) {
         return (
@@ -70,7 +71,7 @@ function TrainerSlots({slots}) {
                     <rect x="1.75" y="2.75" width="10.5" height="9.5" rx="1.5" stroke="currentColor" strokeWidth="1.2"/>
                     <path d="M1.75 5.75h10.5M4.5 1.5v2.5M9.5 1.5v2.5M5.5 7.75l3 3M8.5 7.75l-3 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
                 </svg>
-                7일 안에 예약 가능한 시간이 없어요
+                {BOOKING_DAYS}일 안에 예약 가능한 시간이 없어요
             </span>
         );
     }
