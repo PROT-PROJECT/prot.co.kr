@@ -75,6 +75,7 @@ function CenterUserImport() {
                 onImport={body => axiosInstance.post(`/api/admin/centers/${centerId}/member-imports`, body)}
                 onImported={() => queryClient.invalidateQueries({queryKey: ['/api/admin/center-users']})}
                 scopeKey={centerId}
+                scopeLabel={centersQuery.data?.find(center => center.value === centerId)?.label ?? null}
                 header={<div className="flex"><AdminToolSelect label="등록할 센터" value={centerId} onChange={setCenterId} options={[{value: '', label: '등록할 센터 고르기'}, ...(centersQuery.data ?? [])]}/></div>}
             />
         </>
