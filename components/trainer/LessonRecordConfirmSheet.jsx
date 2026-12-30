@@ -1,9 +1,7 @@
 'use client';
 
-import ConfirmModal from "@/components/app/ConfirmModal";
-import trainerLessonConfirmationsApi from "@/lib/api/trainer/trainerLessonConfirmationsApi";
 import {useState} from "react";
-import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {useMutation} from "@tanstack/react-query";
 import AppSelect from "@/components/app/AppSelect";
 import TitledBottomSheet from "@/components/trainer/TitledBottomSheet";
 import {
@@ -73,23 +71,10 @@ export default function LessonRecordConfirmSheet({isOpen, onClose, lesson, userN
         },
     });
 
-    const queryClient = useQueryClient();
-    const [isNoShowOpen, setIsNoShowOpen] = useState(false);
-    const noShowMutation = useMutation({
-        mutationFn: () => trainerLessonConfirmationsApi.noShow(lesson.id),
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({queryKey: ['trainer']});
-            setIsNoShowOpen(false);
-            if (onSkip) onSkip();
-            else close();
-        },
-    });
-
     // 안내 문구의 회원 이름은 API 값이라 길면 줄이 늘어난다. Figma 가운뎃점은 쉼표로 쓰고, 날짜와 시간은 한 덩어리로 이어 '5월 12일 14:00 - 15:00 예약' 으로 쓴다 (사용자 지시 12-07)
     const description = `${userName} 회원, ${formatMonthDay(lesson.scheduled_started_at)} ${formatBookingTimeRange(lesson)} 예약`;
 
     return (
-        <>
         <TitledBottomSheet isOpen={isOpen} onClose={close} title="수업을 진행했나요?" description={description}>
             <div className="flex flex-col gap-[9px] px-[22px] pt-[19px]">
                 <p className={`font-semibold ${bodySmallClassName} ${primaryTextClassName}`}>실제 수업 시간</p>
@@ -98,9 +83,6 @@ export default function LessonRecordConfirmSheet({isOpen, onClose, lesson, userN
                     <TimeBox label="종료" value={currentTimes.ended_at} times={endTimes} onChange={value => setTimes({...currentTimes, ended_at: value})}/>
                 </div>
                 <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>예약과 달랐다면 실제 시간을 바꿔 주세요.</p>
-                {!isConfirmed && (
-                    <button type="button" onClick={() => setIsNoShowOpen(true)} className={`self-start cursor-pointer underline ${bodySmallClassName} ${secondaryTextClassName}`}>회원이 오지 않았어요 (노쇼 처리)</button>
-                )}
             </div>
 
             {/* 저장하는 동안 다시 누르지 않게 막는다 */}
@@ -113,7 +95,5 @@ export default function LessonRecordConfirmSheet({isOpen, onClose, lesson, userN
                 )}
             </div>
         </TitledBottomSheet>
-        <ConfirmModal isOpen={isNoShowOpen} onClose={() => setIsNoShowOpen(false)} title="노쇼로 처리할까요?" description="센터 규정에 따라 PT 1회가 차감돼요." confirmLabel="노쇼 처리" onConfirm={() => noShowMutation.mutate()} isConfirmDisabled={noShowMutation.isPending} cancelLabel="닫기" onCancel={() => setIsNoShowOpen(false)}/>
-        </>
     );
 }
