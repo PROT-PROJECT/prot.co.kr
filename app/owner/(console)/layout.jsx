@@ -13,6 +13,7 @@ import OwnerUserSync from "@/components/owner/OwnerUserSync";
 // 시작 가이드 코치마크는 화면을 옮기며 이어지도록 이 틀에서 띄운다 (OwnerGuideProvider)
 // 이용요금(센터가 프로티에 내는 월 이용료, 고객 답 12-14)이 결제되지 않았거나 해지를 신청한 센터는 머리줄 아래에 안내 배너를 두고(OwnerBillingBanner),
 //   이용할 수 없는 센터는 요금 결제 화면으로 보낸다 (OwnerUsageGuard). 그 센터는 왼쪽 메뉴에 헬스장 바꾸기와 로그아웃만 남는다
+// 태블릿 폭에서 표의 이름, 금액 카드가 잘리지 않게 본문 최소 폭을 두고 넘치면 가로로 스크롤한다 (시안은 1440 폭만 있다)
 // 본문 자리(main)는 OwnerUsageGuard 가 그린다. 화면을 열고 센터 정보를 처음 받는 동안 main 을 투명하게 둬서 본문을 가린다
 export default function OwnerConsoleLayout({children}) {
     return (
@@ -20,7 +21,7 @@ export default function OwnerConsoleLayout({children}) {
             <OwnerGuideProvider>
                 <div className="flex min-h-screen">
                     <OwnerSideNav/>
-                    <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex min-w-[880px] flex-1 flex-col">
                         <OwnerTopBar/>
                         <OwnerBillingBanner/>
                         <OwnerUsageGuard>{children}</OwnerUsageGuard>

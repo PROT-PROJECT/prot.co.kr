@@ -75,6 +75,8 @@ export default function SettlementBoard() {
     const query = useQuery({
         queryKey: ['owner', 'settlements', month],
         queryFn: () => ownerSettlementsApi.index({month}).then(response => response.data.data),
+        // 달을 바꾸면 새 값이 올 때까지 이전 달 값(QueryProvider 의 keepPreviousData) 대신 자리를 그린다
+        placeholderData: undefined,
     });
     const refresh = () => queryClient.invalidateQueries({queryKey: ['owner', 'settlements']});
 
@@ -234,7 +236,7 @@ function TrainerSettlement({trainer, onHold, onRelease, isReleasing}) {
     const disputedCount = trainer.lessons.filter(lesson => lesson.state === 'DISPUTED').length;
     const pendingCount = trainer.lessons.filter(lesson => lesson.state === 'PENDING').length;
     const confirmation = disputedCount > 0 ? `이의 ${disputedCount}건` : pendingCount > 0 ? `확인 대기 ${pendingCount}건` : '확인';
-    const scope = trainer.held_count > 0 ? ['일부 보류', true] : trainer.ready_count > 0 ? ['마감 포함', false] : ['확정', false];
+    const scope = trainer.held_count > 0 ? [trainer.ready_count + trainer.confirmed_count > 0 ? '일부 보류' : '전부 보류', true] : trainer.ready_count > 0 ? ['마감 포함', false] : ['확정', false];
 
     return (
         <div role="rowgroup" className={`border-t ${borderColorClassName}`}>
