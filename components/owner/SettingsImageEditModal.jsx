@@ -220,8 +220,9 @@ export default function SettingsImageEditModal({isOpen, onClose, maxFileCount, e
             setCrop(null);
         }, () => {
             if (isCancelled) return;
-            showAlert({title: '사진을 열 수 없어요.', description: currentFile.name});
             setQueuedFiles(files => files.slice(1));
+            showConfirm({title: '이미지를 올리지 못했습니다', description: `파일을 열 수 없습니다. 다른 사진을 선택하거나 다시 시도해 주세요. (${currentFile.name})`, confirmLabel: '다시 선택'})
+                .then(isRetry => isRetry && fileInputRef.current.click());
         });
         return () => {
             isCancelled = true;

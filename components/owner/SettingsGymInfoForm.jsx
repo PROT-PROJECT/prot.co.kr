@@ -21,7 +21,7 @@ import ownerCentersApi from "@/lib/api/owner/ownerCentersApi";
 import ownerCenterHoursApi from "@/lib/api/owner/ownerCenterHoursApi";
 import {CenterHourType} from "@/enums/types";
 import {CENTER_ADDRESS_MAX_LENGTH, CENTER_LOCATION_MISSING_ALERT, CENTER_NAME_MAX_LENGTH} from "@/lib/util/constants";
-import {showAlert} from "@/lib/util/dialog";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {findCenterLocation} from "@/lib/util/kakaoMap";
 import Regex from "@/lib/util/regex";
 import {getNameInitial, getTodayWeekday} from "@/lib/util/utils";
@@ -286,11 +286,11 @@ function GymInfoFields({center, operationHours, onRestart, className}) {
             // 좌표를 찾지 않았으면 키를 빼서 저장된 좌표를 그대로 둔다 (서버는 온 키만 고친다)
             await ownerCentersApi.update({...toCenterParams({values, facilities, logo, photos}), ...(shouldLocate ? location : {})});
 
-            return {isLocationMissing: shouldLocate && location.latitude === null};
+            return {isLocationMissing: shouldLocate && location.latitude === null, hasNewPhoto: photos.some(photo => photo.file !== null)};
         },
-        onSuccess: async ({isLocationMissing}) => {
+        onSuccess: async ({isLocationMissing, hasNewPhoto}) => {
             if (isLocationMissing) showAlert(CENTER_LOCATION_MISSING_ALERT);
-            else showToast('변경 사항을 저장했습니다.');
+            else showToast(hasNewPhoto ? '사진을 등록했습니다.' : '변경 사항을 저장했습니다.');
             await Promise.all([
                 queryClient.invalidateQueries({queryKey: ownerCenterQueryKey}),
                 queryClient.invalidateQueries({queryKey: ownerCentersQueryKey}),
@@ -468,13 +468,23 @@ function GymInfoFields({center, operationHours, onRestart, className}) {
                 actions={(
                     <GymInfoActions
                         onPreview={() => setIsPreviewOpen(true)}
-                        onCancel={onRestart}
+                        onCancel={async () => {
+                            if (await showConfirm({title: '변경한 내용을 취소할까요?', description: '저장하지 않은 항목은 이전 상태로 돌아갑니다.', confirmLabel: '변경 취소', cancelLabel: '계속 편집'})) onRestart();
+                        }}
                         onSave={handleSubmit(values => saveMutation.mutate(values))}
                         isCancelDisabled={saveMutation.isPending}
                         isSaveDisabled={!canSubmit}
                     />
                 )}
             />
+
+            {/* Figma 16 '저장 중' */}
+            {saveMutation.isPending && (
+                <div role="status" className="fixed bottom-[24px] left-1/2 z-20 flex w-[420px] max-w-[calc(100%-32px)] -translate-x-1/2 items-center justify-between gap-[12px] rounded-[14px] bg-[var(--prot-color-surface-default)] py-[10px] pr-[10px] pl-[18px] text-[length:var(--prot-bodysmall-fontsize)] text-[color:var(--prot-color-text-primary)] shadow-[0px_8px_24px_rgba(15,23,42,0.16)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]">
+                    <span>변경 사항을 저장하고 있습니다.</span>
+                    <span className="flex-none rounded-[10px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] px-[12px] py-[6px] font-semibold opacity-60 dark:border-[var(--prot-dark-border-default)]">저장 중...</span>
+                </div>
+            )}
 
             <SettingsPreviewPanel isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} preview={preview}/>
             <SettingsImageEditModal

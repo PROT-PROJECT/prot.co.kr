@@ -52,9 +52,9 @@ function Limits({limits}) {
 function Preview({preview}) {
     return (
         <>
-            <PauseBox title="만료일 변경 예정">
+            {preview.tickets.length > 0 && <PauseBox title="만료일 변경 예정">
                 {preview.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={`${shortDate(ticket.ended_on)} → ${shortDate(ticket.new_ended_on)}`}/>)}
-            </PauseBox>
+            </PauseBox>}
             <PauseBox title={preview.cancellations.length > 0 ? `자동 취소될 PT 예약 ${preview.cancellations.length}건` : '취소할 PT 예약이 없습니다'}>
                 {preview.cancellations.map(row => <PauseRow key={row.scheduled_started_at} label={`${shortDate(row.scheduled_started_at)} ${row.scheduled_started_at.slice(11, 16)}`} value={`${row.trainer_name} 트레이너`}/>)}
                 <p>휴회 기간에는 센터 출입과 수업 이용이 제한됩니다.</p>
@@ -186,7 +186,7 @@ export function HistoryModal({pause, onClose}) {
     const heading = isRejected ? '신청 거절' : isReleased ? `조기 해제 / ${shortDate(pause.released_on)}` : pause.ended_on < todayText() ? '자동 종료' : '휴회';
 
     return (
-        <Modal title="휴회 이력" description={pause.member_name} onClose={onClose} footer={<button type="button" onClick={onClose} className={modalSaveButtonClassName}>확인</button>}>
+        <Modal title="휴회 이력" description={pause.member_name} onClose={onClose} footer={<button type="button" onClick={onClose} className={`${modalSaveButtonClassName} !w-full`}>확인</button>}>
             <PauseBox title={heading}>
                 <PauseRow label="휴회 기간" value={pause.days > 0 ? `${shortDate(pause.started_on)} – ${shortDate(pause.ended_on)} · ${pause.days}일` : '시작한 날 해제'}/>
                 {isReleased && <PauseRow label="반환 일수" value={`${pause.returned_days}일`}/>}

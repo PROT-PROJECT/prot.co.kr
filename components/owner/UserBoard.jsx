@@ -1,7 +1,7 @@
 'use client';
 
 import OwnerEmptyState from "@/components/owner/OwnerEmptyState";
-import {useCallback, useState} from "react";
+import {useCallback, useRef, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import Img from "@/components/Img";
 import ThemeImg from "@/components/ThemeImg";
@@ -156,6 +156,8 @@ export default function UserBoard({className = ''}) {
     // 고른 회원. 표에 행이 보일 때만 고를 수 있고, 탭, 검색어, 페이지가 바뀌면 비운다
     const selection = useTableRowSelection(isListLoading ? null : centerUsers, JSON.stringify(listParams));
 
+    const linkButtonRef = useRef(null);
+
     // 일괄 연동 요청 문자 발송. 실패 문구(연동 요청을 보낼 회원이 없습니다 등)는 axiosInstance 가 알림으로 띄운다
     const linkMutation = useMutation({
         mutationFn: ({ids}) => ownerCenterUsersApi.requestLink({ids}).then(response => response.data.data),
@@ -181,6 +183,7 @@ export default function UserBoard({className = ''}) {
         const isConfirmed = await showConfirm({
             title: '연동 요청 문자를 발송할까요?',
             description: `선택하신 회원 중 연동이 필요한 ${linkNeededCount}명에게 PROT 앱 연동 요청 문자가 발송돼요. 같은 회원에게는 24시간에 한 번만 발송돼요.`,
+            detail: `선택 ${linkNeededCount}명 · ${selection.selectedRows.filter(centerUser => centerUser.user_id === null).map(centerUser => centerUser.name).join(', ')}`,
             confirmLabel: '발송하기',
         });
 
@@ -197,9 +200,9 @@ export default function UserBoard({className = ''}) {
     const confirmDelete = async (centerUser) => {
         const isConfirmed = await showConfirm({
             title: `${centerUser.name} 회원을 삭제할까요?`,
-            description: '회원 목록에서 빠져요. 예정된 수업이 있으면 삭제할 수 없어요.',
+            description: '삭제 전 남은 이용권과 예약 내역을 확인해 주세요.',
             confirmLabel: '삭제하기',
-            isDestructive: true,
+            cancelLabel: '취소',
         });
 
         if (isConfirmed) deleteMutation.mutate(centerUser.id);
@@ -267,6 +270,7 @@ export default function UserBoard({className = ''}) {
                         {/* 일괄 연동 (PROT / Controls Kind=Secondary). 일괄 연동, 회원 추가 글자는 Figma 수정본 대로 Label small SemiBold(12px)이고 글자 양옆이 테두리 포함 16px 다. 보내는 동안은 다시 누를 수 없다
                             대시보드 시작 가이드 코치마크가 회원 등록 단계에서 일괄 연동, 회원 추가 버튼을 함께 짚는다 (data-owner-guide, ownerStartGuide.js) */}
                         <button
+                            ref={linkButtonRef}
                             type="button"
                             data-owner-guide="user-add"
                             aria-haspopup="dialog"
@@ -399,6 +403,7 @@ export default function UserBoard({className = ''}) {
                                 <UserRowMenu
                                     userName={centerUser.name}
                                     pauseHref={`/owner/pauses?center_user_id=${centerUser.id}`}
+                                    onMessage={() => openMessagePanel(centerUser)}
                                     isOpen={menuUserId === centerUser.id}
                                     onOpen={() => setMenuUserId(centerUser.id)}
                                     onClose={closeMenu}
@@ -432,6 +437,8 @@ export default function UserBoard({className = ''}) {
                 onImport={body => ownerCenterUsersApi.importRows(body)}
                 onImported={() => invalidateOwnerCenterUsers(queryClient)}
                 scopeKey="current"
+                // 창이 닫힌 뒤 일괄 연동 버튼을 짚는다
+                onLink={() => setTimeout(() => linkButtonRef.current?.focus({focusVisible: true}), 100)}
                 footer={<MemberImportConsent isOpen={isImportModalOpen}/>}
             />
             <UserDetailPanel isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} centerUser={detailUser} onOpenMessage={openMessagePanel}/>

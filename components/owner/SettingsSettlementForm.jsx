@@ -6,6 +6,7 @@ import Link from "next/link";
 import {useId, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
+import CenterModal from "@/components/app/CenterModal";
 import ThemeImg from "@/components/ThemeImg";
 import OwnerSelect, {selectChevronClassName, selectGroupClassName} from "@/components/owner/OwnerSelect";
 import {employmentTypeLabels} from "@/components/owner/SettlementBoard";
@@ -17,7 +18,15 @@ import {
     borderColorClassName,
     brandTextClassName,
     captionClassName,
+    dialogTitleClassName,
+    modalCancelButtonClassName,
+    modalDescriptionClassName,
+    modalFieldLabelClassName,
+    modalFooterClassName,
+    modalInputClassName,
+    modalPanelClassName,
     modalSaveButtonClassName,
+    modalTitleBarClassName,
     primaryTextClassName,
     secondaryTextClassName,
     settingsCardButtonClassName,
@@ -98,7 +107,7 @@ export default function SettingsSettlementForm({className = ''}) {
                             return (
                                 <li key={trainer.trainer_id}>
                                     <button type="button" aria-pressed={isSelected} onClick={() => setSelectedId(trainer.trainer_id)} className={`flex w-full cursor-pointer items-center gap-[10px] rounded-[14px] border px-[12px] py-[10px] text-left ${bodySmallClassName} ${isSelected ? 'border-[var(--prot-color-brand-primary)] bg-[var(--prot-color-brand-primary-alpha-8)] dark:border-[var(--prot-dark-brand-primary)]' : 'border-transparent'}`}>
-                                        <TrainerInitialCircle name={trainer.name} weightClassName="font-extrabold"/>
+                                        <TrainerInitialCircle name={trainer.name} weightClassName="font-extrabold" isSelected={isSelected}/>
                                         <span className="min-w-0 flex-1">
                                             <span className={`block truncate font-bold ${primaryTextClassName}`}>{trainer.name}</span>
                                             <span className={`block truncate ${captionClassName} ${secondaryTextClassName}`}>{getSubLabel(trainer)}</span>
@@ -176,6 +185,9 @@ function TrainerPanel({trainer}) {
     const isChanged = employmentType !== savedType || payRate !== savedRate;
     const isRateValid = payRate === '' || (Number.isInteger(Number(payRate)) && Number(payRate) >= 0 && Number(payRate) <= 100);
     const cancel = () => setEdits({});
+    // Figma 기본 비율 입력: 비율 칸을 누르면 작은 창에서 입력한다 (null 이면 닫힘)
+    const [rateDraft, setRateDraft] = useState(null);
+    const isDraftValid = rateDraft === null || rateDraft === '' || (Number.isInteger(Number(rateDraft)) && Number(rateDraft) >= 0 && Number(rateDraft) <= 100);
     // Figma 18 정산 조건 / 저장 확인
     const confirmSave = async () => {
         const isConfirmed = await showConfirm({
@@ -188,6 +200,7 @@ function TrainerPanel({trainer}) {
     };
 
     return (
+        <>
         <section aria-labelledby={`${fieldId}-title`} inert={saveMutation.isPending} className={`p-[24px] ${settingsCardClassName}`}>
             <div className="flex flex-wrap items-center gap-[10px]">
                 <h3 id={`${fieldId}-title`} className={settingsCardTitleClassName}>{trainer.name} 트레이너</h3>
@@ -224,7 +237,7 @@ function TrainerPanel({trainer}) {
                     <p className={settingsCardDescriptionClassName}>0~100% 사이로 입력해 주세요.</p>
                 </div>
                 <div className="flex flex-none items-center gap-[6px]">
-                    <input id={`${fieldId}-rate`} type="number" min={0} max={100} placeholder="미설정" value={payRate} onChange={event => setPayRate(event.target.value)} aria-invalid={!isRateValid} className={`h-[40px] !w-[100px] text-right ${fieldClassName} ${isRateValid ? '' : '!border-[var(--prot-color-brand-primary)]'}`}/>
+                    <button id={`${fieldId}-rate`} type="button" aria-haspopup="dialog" onClick={() => setRateDraft(payRate)} className={`h-[40px] !w-[100px] cursor-pointer text-right ${fieldClassName}`}>{payRate === '' ? '미설정' : payRate}</button>
                     <span className={`${bodySmallClassName} ${secondaryTextClassName}`}>%</span>
                 </div>
             </div>
@@ -249,5 +262,27 @@ function TrainerPanel({trainer}) {
                 <button type="button" onClick={confirmSave} disabled={!isChanged || !isRateValid || saveMutation.isPending} className={modalSaveButtonClassName}>조건 저장</button>
             </div>
         </section>
+        {/* 카드의 그림자 필터 안에 두면 창이 카드에 갇혀 밖에 둔다 */}
+            <CenterModal isOpen={rateDraft !== null} onClose={() => setRateDraft(null)} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={`${fieldId}-rate-title`} panelClassName={modalPanelClassName}>
+                <form noValidate onSubmit={event => {
+                    event.preventDefault();
+                    setPayRate(rateDraft);
+                    setRateDraft(null);
+                }}>
+                    <div className={`min-h-[77.324px] pb-[16.903px] ${modalTitleBarClassName}`}>
+                        <h2 id={`${fieldId}-rate-title`} className={`truncate ${dialogTitleClassName}`}>기본 수업료 비율</h2>
+                        <p className={modalDescriptionClassName}>0%부터 100%까지 입력할 수 있어요.</p>
+                    </div>
+                    <div className="pr-[23.81px] pl-[24.02px]">
+                        <label htmlFor={`${fieldId}-rate-draft`} className={`mt-[19.006px] ${modalFieldLabelClassName}`}>비율 (%)</label>
+                        <input id={`${fieldId}-rate-draft`} type="number" min={0} max={100} value={rateDraft ?? ''} onChange={event => setRateDraft(event.target.value)} aria-invalid={!isDraftValid} className={`${modalInputClassName} px-[14px]`}/>
+                    </div>
+                    <div className={modalFooterClassName}>
+                        <button type="button" onClick={() => setRateDraft(null)} className={modalCancelButtonClassName}>취소</button>
+                        <button type="submit" disabled={!isDraftValid} className={modalSaveButtonClassName}>입력 완료</button>
+                    </div>
+                </form>
+            </CenterModal>
+        </>
     );
 }

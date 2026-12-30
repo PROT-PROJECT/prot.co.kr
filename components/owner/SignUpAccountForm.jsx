@@ -12,7 +12,7 @@ import {bodySmallClassName, captionClassName, primaryTextClassName, tertiaryText
 import useAuth from "@/hooks/useAuth";
 import ownerAuthApi from "@/lib/api/owner/ownerAuthApi";
 import {CENTER_LOCATION_MISSING_ALERT, CONTACT_VERIFICATION_REQUIRED_MESSAGE} from "@/lib/util/constants";
-import {showAlert} from "@/lib/util/dialog";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {findCenterLocation} from "@/lib/util/kakaoMap";
 import Regex from "@/lib/util/regex";
 import {addHyphen, isRejectedWith} from "@/lib/util/utils";
@@ -23,6 +23,8 @@ import {addHyphen, isRejectedWith} from "@/lib/util/utils";
 //   이메일 모양은 브라우저 type="email" 검증보다 느슨하지 않은 Regex.EMAIL, 비밀번호 규칙은 백엔드와 같은 Regex.PASSWORD 다
 // 1단계 헬스장 정보 값은 가입 중인 입력값(SignUpDraftProvider, useSignUpDraft 의 gymInfo)으로 읽는다
 //   새로고침이나 주소로 바로 열어 1단계 값이 없으면 가입할 수 없어 1단계로 기록을 바꿔(replace) 보낸다
+
+const EMAIL_TAKEN_MESSAGE = '이미 사용 중인 이메일입니다.';
 
 const emptyValues = {
     name: '',
@@ -78,7 +80,7 @@ export default function SignUpAccountForm() {
                 password: accountValues.password,
                 password_confirmation: accountValues.passwordConfirm,
                 agrees: {terms: 1, privacy: 1},
-            });
+            }, {skipAlert: true});
             return {response, isLocationMissing: location.latitude === null};
         },
         onSuccess: ({response, isLocationMissing}) => {
@@ -88,9 +90,19 @@ export default function SignUpAccountForm() {
         },
         onError: (error) => {
             setIsTermsOpen(false);
+            if (!(error.response?.status < 500)) {
+                showConfirm({title: '가입 결과를 확인하고 있습니다', description: '저장 중 연결이 끊겼습니다. 가입을 다시 신청하기 전에 등록 여부를 확인해 주세요.', confirmLabel: '등록 여부 확인', cancelLabel: '돌아가기'})
+                    .then(isCheck => isCheck && router.push('/owner/login'));
+                return;
+            }
+            if (isRejectedWith(error, EMAIL_TAKEN_MESSAGE)) {
+                showConfirm({title: '이미 등록된 계정입니다', description: '기존 계정으로 로그인하거나 비밀번호를 재설정해 주세요.', confirmLabel: '로그인', cancelLabel: '비밀번호 찾기'})
+                    .then(isLogin => isLogin !== null && router.push(isLogin ? '/owner/login' : '/owner/password-reset'));
+                return;
+            }
+            showAlert({title: error.response.data.message});
             if (!isRejectedWith(error, CONTACT_VERIFICATION_REQUIRED_MESSAGE)) return;
             setVerifiedContact(null);
-            // 계정 만들기는 늘 1단계의 다음으로(push)에서 들어온다 (1단계 값이 없으면 위에서 1단계로 보낸다)
             router.back();
         },
     });
@@ -115,7 +127,12 @@ export default function SignUpAccountForm() {
 
             <p className={`mt-[10px] break-keep ${captionClassName} ${tertiaryTextClassName}`}>가입 약관을 확인해 주세요.</p>
 
-            <button type="submit" disabled={!isFilled || isDraftEmpty} aria-haspopup="dialog" className={`mt-[14px] ${authSubmitClassName}`}>약관 확인하고 계속하기</button>
+            <div onClick={() => {
+                if (values.passwordConfirm === '' || values.passwordConfirm === values.password) return;
+                showAlert({title: '비밀번호가 서로 다릅니다', description: '처음 입력한 비밀번호와 동일하게 입력해 주세요.', buttonLabel: '다시 입력'});
+            }} className="mt-[14px]">
+            <button type="submit" disabled={!isFilled || isDraftEmpty} aria-haspopup="dialog" className={`disabled:pointer-events-none ${authSubmitClassName}`}>약관 확인하고 계속하기</button>
+            </div>
             {/* 1단계는 늘 이 화면 바로 앞 기록이다 (위에서 1단계 값이 없으면 1단계로 보낸다) */}
             <button type="button" onClick={() => router.back()} className={`mt-[14px] block w-full cursor-pointer text-center font-bold ${captionClassName} ${tertiaryTextClassName}`}>헬스장 정보 수정</button>
             {/* 성공한 뒤에도(isSuccess) 코드 발급 완료로 넘어갈 때까지 막는다 */}

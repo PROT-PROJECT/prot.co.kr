@@ -1,5 +1,6 @@
 'use client';
 
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import Img from "@/components/Img";
@@ -9,7 +10,7 @@ import {bodySmallClassName} from "@/components/owner/ownerClassNames";
 import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 import ownerInquiriesApi from "@/lib/api/owner/ownerInquiriesApi";
 import {FormatInquiryType} from "@/enums/types";
-import {formatMonthDayTime, formatReceivedTime, getInquiryAuthorName, getNameInitial} from "@/lib/util/utils";
+import {formatMonthDayTime, formatReceivedTime, getInquiryAuthorName, getNameInitial, isRejectedWith} from "@/lib/util/utils";
 import {showToast} from "@/lib/util/toast";
 
 // 헬스장 문의 내역02_문의 내역에서 선택 or 응답 클릭시(1:2210, 다크 31:34884) 오른쪽의 문의 답변 칸(1:2483, 다크 31:35157)
@@ -40,6 +41,8 @@ const darkGlassClassName = 'dark:shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,
 const answerCardClassName = `flex flex-col rounded-[14.452px] border-[1.032px] border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-[var(--prot-color-surface-default)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] ${darkGlassClassName}`;
 
 // inquiryId: 고른 문의 id (주소의 inquiry_id), isEnabled: 패널이 열려 있는지 (닫힌 동안에는 받지 않는다)
+const INQUIRY_ALREADY_ANSWERED_MESSAGE = '이미 답변한 문의입니다.';
+
 export default function InquiryDetail({inquiryId, isEnabled}) {
     const [replyText, setReplyText] = useState('');
     const queryClient = useQueryClient();
@@ -55,7 +58,7 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
 
     // 다시 받을 때까지 끝나지 않아 그동안 답변 전송이 잠긴다
     const answerMutation = useMutation({
-        mutationFn: () => ownerInquiriesApi.answer(inquiryId, {answer: replyText.trim()}),
+        mutationFn: () => ownerInquiriesApi.answer(inquiryId, {answer: replyText.trim()}, {skipAlert: true}),
         onSuccess: () => {
             showToast('답변을 보냈습니다.');
             return Promise.all([
@@ -63,7 +66,17 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
                 queryClient.invalidateQueries({queryKey: ['owner', 'dashboard', 'kpi']}),
             ]);
         },
-        onError: () => queryClient.invalidateQueries({queryKey: ['owner', 'inquiries']}),
+        onError: async (error) => {
+            queryClient.invalidateQueries({queryKey: ['owner', 'inquiries']});
+            if (isRejectedWith(error, INQUIRY_ALREADY_ANSWERED_MESSAGE)) {
+                const written = replyText.trim();
+                const isShow = await showConfirm({title: '다른 관리자가 먼저 답변했습니다', description: '새 답변을 확인한 뒤 추가 안내가 필요한지 살펴보세요.', confirmLabel: '답변 확인', cancelLabel: '작성 내용 복사'});
+                if (isShow === false) navigator.clipboard.writeText(written);
+            } else if (!(error.response?.status < 500)) {
+                const isRetry = await showConfirm({title: '답변을 보내지 못했습니다', description: '작성한 답변은 유지됩니다. 연결 상태를 확인해 주세요.', detail: inquiry && `${authorName} · ${inquiry.title}`, confirmLabel: '다시 보내기', cancelLabel: '답변 수정'});
+                if (isRetry) answerMutation.mutate();
+            } else showAlert({title: error.response.data.message});
+        },
     });
 
     const isAnswered = isSuccess && inquiry.answered_at !== null;

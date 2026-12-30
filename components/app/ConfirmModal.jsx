@@ -1,6 +1,7 @@
 'use client';
 
 import {useId} from "react";
+import {usePathname} from "next/navigation";
 import Img from "@/components/Img";
 import CenterModal from "@/components/app/CenterModal";
 import {dialogPanelClassName, dialogTitleClassName, modalButtonClassName, modalPrimaryButtonClassName, stateModalButtonRowClassName, stateModalDescriptionClassName, stateModalPanelClassName, stateModalTitleClassName} from "@/components/app/DoneModalParts";
@@ -11,6 +12,8 @@ const primaryButtonClassName = `${modalButtonClassName} ${modalPrimaryButtonClas
 
 export default function ConfirmModal({isOpen, onClose, title, description = null, confirmLabel, onConfirm, isConfirmDisabled = false, cancelLabel, onCancel, isDestructive = false, isStacked = false, isPlain = false, children}) {
     const titleId = useId();
+    // 대표 웹 시안의 확인·알림 창은 아이콘이 없고 버튼 두 개를 글자 폭으로 오른쪽에 둔다
+    const isOwner = usePathname().startsWith('/owner');
     const confirmButton = <button type="button" onClick={onConfirm} disabled={isConfirmDisabled} className={isDestructive ? secondaryButtonClassName : primaryButtonClassName}>{confirmLabel}</button>;
     const cancelButton = cancelLabel === null ? null : <button type="button" onClick={onCancel} className={isDestructive ? primaryButtonClassName : secondaryButtonClassName}>{cancelLabel}</button>;
 
@@ -23,7 +26,7 @@ export default function ConfirmModal({isOpen, onClose, title, description = null
             labelledBy={titleId}
             panelClassName={isPlain ? stateModalPanelClassName : dialogPanelClassName}
         >
-            {!isPlain && (
+            {!isPlain && !isOwner && (
                 <span className="flex size-[48px] items-center justify-center rounded-[var(--prot-shared-cornerradius-48,48px)] bg-[var(--prot-color-brand-primary-alpha-8)] p-[13px] dark:bg-[var(--prot-dark-surface-elevated)]">
                     <Img className="flex-none" src="/images/app-common/icon_alert.svg" width={22} height={22} alt=""/>
                 </span>
@@ -33,7 +36,7 @@ export default function ConfirmModal({isOpen, onClose, title, description = null
                 {description !== null && <p className={isPlain ? `whitespace-pre-line ${stateModalDescriptionClassName}` : "font-normal break-keep whitespace-pre-line text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]"}>{description}</p>}
             </div>
             {children}
-            <div className={isStacked || cancelLabel === null ? 'flex w-full flex-col gap-[8px]' : stateModalButtonRowClassName}>
+            <div className={isStacked || cancelLabel === null ? 'flex w-full flex-col gap-[8px]' : isOwner ? 'flex w-full justify-end gap-[8px] [&>button]:h-[40px] [&>button]:px-[18px]' : stateModalButtonRowClassName}>
                 {isDestructive ? <>{confirmButton}{cancelButton}</> : <>{cancelButton}{confirmButton}</>}
             </div>
         </CenterModal>

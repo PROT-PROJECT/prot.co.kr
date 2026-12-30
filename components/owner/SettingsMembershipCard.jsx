@@ -1,5 +1,6 @@
 'use client';
 
+import {showToast} from "@/lib/util/toast";
 import OwnerEmptyState from "@/components/owner/OwnerEmptyState";
 import {useState} from "react";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
@@ -48,6 +49,7 @@ export default function SettingsMembershipCard({className = ''}) {
 
     const visibilityMutation = useMutation({
         mutationFn: ({productId, isVisible}) => ownerMembershipProductsApi.updateVisibility(productId, {is_visible: isVisible ? 1 : 0}),
+        onSuccess: (_, {isVisible}) => showToast(isVisible ? '상품을 다시 공개했습니다.' : '상품을 숨겼습니다.'),
         onSettled: refreshMemberships,
     });
 
@@ -56,12 +58,12 @@ export default function SettingsMembershipCard({className = ''}) {
         onSuccess: refreshMemberships,
     });
 
-    const confirmDelete = async (productId) => {
+    const confirmDelete = async ({id: productId, name}) => {
         const isConfirmed = await showConfirm({
-            title: '회원권 상품을 삭제할까요?',
-            description: '회원이 가진 회원권은 그대로 남아요.',
+            title: `${name} 상품을 삭제할까요?`,
+            description: '판매만 중단하려면 목록에서 상품을 숨길 수 있습니다. 회원이 가진 회원권은 그대로 남습니다.',
             confirmLabel: '삭제하기',
-            isDestructive: true,
+            cancelLabel: '취소',
         });
 
         if (isConfirmed) deleteMutation.mutate(productId);
@@ -132,7 +134,7 @@ export default function SettingsMembershipCard({className = ''}) {
                             <button type="button" aria-label={`${membership.name} 수정`} aria-haspopup="dialog" onClick={() => openEditModal(membership)} disabled={isDeletingRow(membership.id)} className={`ml-[13.993px] ${iconButtonClassName}`}>
                                 <ThemeImg className="size-[14.009px] max-w-none flex-none" src="/images/owner-settings/icon_row_edit.svg" darkSrc="/images/owner-settings/icon_row_edit_dark.svg" width={14} height={14} alt=""/>
                             </button>
-                            <button type="button" aria-label={`${membership.name} 삭제`} aria-haspopup="dialog" onClick={() => confirmDelete(membership.id)} disabled={deleteMutation.isPending} className={`ml-[6.011px] ${iconButtonClassName}`}>
+                            <button type="button" aria-label={`${membership.name} 삭제`} aria-haspopup="dialog" onClick={() => confirmDelete(membership)} disabled={deleteMutation.isPending} className={`ml-[6.011px] ${iconButtonClassName}`}>
                                 <ThemeImg className="size-[15.005px] max-w-none flex-none" src="/images/owner-common/icon_delete.svg" darkSrc="/images/owner-common/icon_delete_dark.svg" width={15} height={15} alt=""/>
                             </button>
                         </li>
