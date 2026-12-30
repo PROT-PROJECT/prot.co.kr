@@ -1,11 +1,15 @@
 'use client';
 
+import {useEffect} from "react";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import {useQuery} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
+import UserEmptyState from "@/components/user/UserEmptyState";
 import useCurrentMembershipQuery from "@/hooks/useCurrentMembershipQuery";
 import ptTicketsApi from "@/lib/api/ptTicketsApi";
+import {showConfirm} from "@/lib/util/dialog";
 import {countDaysBetween, formatDate} from "@/lib/util/utils";
 
 // 회원권정보_회원(1:5260) 의 잔여 PT 카드와 이용 중인 회원권 카드 (04 화면별 API)
@@ -13,7 +17,7 @@ import {countDaysBetween, formatDate} from "@/lib/util/utils";
 //   이름 name, 큰 숫자 remaining_count, 뒤 글자 / {lesson_count}회, 진행 막대 remaining_count / lesson_count, 기간 started_on ~ expired_on
 // 이용 중인 회원권: GET /api/memberships/current. 시작한 회원권 가운데 종료일이 가장 늦은 하나라 모두 끝났으면 끝난 회원권이 온다 (is_active 0)
 //   설명 center.name 과 months, 이름 name, 뱃지 is_active 로 이용중 또는 만료, 진행 막대 지난 일수 / 전체 일수, 기간 started_on ~ ended_on, remaining_days 일 남음
-// 회원권, PT 이용권이 없으면 응답이 null 이다. 없을 때 모습이 Figma 에 없어 카드 자리에 안내 한 줄을 둔다
+// 회원권, PT 이용권이 없으면 응답이 null 이다. 둘 다 없으면 빈 화면(1837:44324), 하나만 없으면 카드 자리에 안내 한 줄을 둔다
 // 두 API 모두 지금 센터가 없으면 같은 문구('선택한 헬스장이 없습니다.')로 실패해서, 알림이 두 번 뜨지 않게 회원권 쪽은 알림을 띄우지 않는다
 
 // 회원권 상태 뱃지 색. 이용중은 Figma 대로 브랜드 빨강이고, 만료는 Figma 에 없어 같은 모양에 회색으로 그린다 (사용자 지시 11-25, 정해야할것 확정된 것 연동-26 일부)
@@ -42,7 +46,33 @@ const getElapsedPercent = (membership) => {
     return Math.min(100, (totalDays - membership.remaining_days) / totalDays * 100);
 };
 
+const usePtTicketQuery = () => useQuery({
+    queryKey: ['pt-tickets', 'current'],
+    queryFn: () => ptTicketsApi.current().then(res => res.data.data),
+});
+
 export default function MembershipInfo() {
+    const {data: ptTicket} = usePtTicketQuery();
+    const {data: membership} = useCurrentMembershipQuery({skipAlert: true});
+    const router = useRouter();
+    const expiredCenterName = membership && membership.is_active === 0 ? membership.center.name : null;
+
+    // 가장 늦게 끝나는 회원권이 끝났으면 화면을 열 때 알려 준다 (1836:28555 회원권 정보 / 만료)
+    useEffect(() => {
+        if (expiredCenterName === null) return;
+        showConfirm({
+            title: '회원권 이용 기간이 끝났어요',
+            description: `${expiredCenterName} 회원권이 만료됐어요.\n연장을 원하시면 센터에 문의해 주세요.`,
+            cancelLabel: '닫기', confirmLabel: '센터에 문의',
+        }).then(isAsking => {
+            if (isAsking) router.push('/mypage/inquiry');
+        });
+    }, [expiredCenterName, router]);
+
+    if (ptTicket === null && membership === null) {
+        return <UserEmptyState className="mt-[150px]" title="이용 중인 회원권이 없어요" description={'이미 등록한 회원권이 보이지 않는다면\n센터에 문의해 주세요.'} actionLabel="센터에 문의" href="/mypage/inquiry"/>;
+    }
+
     return (
         <main className="px-[20px]">
             <section className="mt-[16.67px]">
@@ -53,17 +83,18 @@ export default function MembershipInfo() {
             <section className="mt-[30.66px]">
                 <h2 className={sectionTitleClassName}>이용 중인 회원권</h2>
                 <MembershipCard/>
-                <Link href="/mypage/pause" className="mt-[12px] flex h-[44px] items-center justify-center rounded-full border border-[var(--prot-color-brand-primary)] font-bold text-[length:var(--prot-bodysmall-fontsize)] text-[color:var(--prot-color-brand-primary)] dark:border-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]">휴회 신청</Link>
+                <div className="mt-[12px] flex gap-[8px]">
+                    {/* 해지·환불 신청은 회원용 API 가 없어 자리만 둔다 */}
+                    <button type="button" disabled className="flex h-[44px] flex-1 items-center justify-center rounded-full border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] font-bold text-[length:var(--prot-bodysmall-fontsize)] text-[color:var(--prot-color-text-primary)] opacity-40 dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]">해지·환불</button>
+                    <Link href="/mypage/pause" className="flex h-[44px] flex-1 items-center justify-center rounded-full border border-[var(--prot-color-brand-primary)] font-bold text-[length:var(--prot-bodysmall-fontsize)] text-[color:var(--prot-color-brand-primary)] dark:border-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]">휴회 신청</Link>
+                </div>
             </section>
         </main>
     );
 }
 
 function PtTicketCard() {
-    const {data: ptTicket, isLoading, isError} = useQuery({
-        queryKey: ['pt-tickets', 'current'],
-        queryFn: () => ptTicketsApi.current().then(res => res.data.data),
-    });
+    const {data: ptTicket, isLoading, isError} = usePtTicketQuery();
 
     if (isLoading) return <PtTicketCardSkeleton/>;
 

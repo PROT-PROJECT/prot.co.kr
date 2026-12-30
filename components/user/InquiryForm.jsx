@@ -169,8 +169,8 @@ export default function InquiryForm() {
     const [isDoneModalOpen, setIsDoneModalOpen] = useState(false);
     // 시트에서 고른 센터. 고르기 전에는 목록 첫 행(지금 센터)이다
     const [selectedCenterId, setSelectedCenterId] = useState(null);
-    // 방금 접수한 문의를 받은 센터 (문의 완료 모달)
-    const [doneCenter, setDoneCenter] = useState(null);
+    // 방금 접수한 문의 (문의 완료 모달의 유형과 센터)
+    const [doneInquiry, setDoneInquiry] = useState(null);
     const photoInputRef = useRef(null);
     const {register, setValue, watch, reset, handleSubmit} = useForm({defaultValues});
     const selectedInquiryType = watch('type');
@@ -194,7 +194,7 @@ export default function InquiryForm() {
             // 문의내역의 숫자 칸과 목록에 방금 접수한 문의가 바로 나오게 한다
             queryClient.invalidateQueries({queryKey: ['inquiries', 'summary']});
             queryClient.invalidateQueries({queryKey: ['inquiries', 'index']});
-            setDoneCenter(inquiry.center);
+            setDoneInquiry(inquiry);
             setIsDoneModalOpen(true);
             reset();
         },
@@ -270,7 +270,10 @@ export default function InquiryForm() {
             <main className="px-[20px] pb-[96px]">
                 <InquiryGymSection isLoading={isCentersLoading} centers={centers} selectedCenter={selectedCenter} isSheetOpen={isGymSheetOpen} onOpenSheet={() => setIsGymSheetOpen(true)}/>
 
-                <p id={typeLabelId} className={`mt-[23.148px] ${fieldLabelClassName}`}>문의 유형</p>
+                <div className="mt-[23.148px] flex items-baseline justify-between">
+                    <p id={typeLabelId} className={fieldLabelClassName}>문의 키워드</p>
+                    {selectedInquiryType !== '' && <span className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>1개 선택</span>}
+                </div>
                 <div role="radiogroup" aria-labelledby={typeLabelId} className="mt-[10.571px] grid grid-cols-3 gap-x-[10px] gap-y-[8px] text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)]">
                     {Object.values(InquiryType).map(inquiryType => {
                         const isSelected = inquiryType === selectedInquiryType;
@@ -348,7 +351,7 @@ export default function InquiryForm() {
                     setIsGymSheetOpen(false);
                 }}/>
             )}
-            <InquiryDoneModal isOpen={isDoneModalOpen} onClose={() => setIsDoneModalOpen(false)} center={doneCenter}/>
+            <InquiryDoneModal isOpen={isDoneModalOpen} onClose={() => setIsDoneModalOpen(false)} center={doneInquiry?.center ?? null} type={doneInquiry?.type}/>
         </form>
     );
 }
