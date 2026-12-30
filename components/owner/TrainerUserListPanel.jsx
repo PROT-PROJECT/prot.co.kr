@@ -3,6 +3,7 @@
 import {useEffect, useId, useRef, useState} from "react";
 import {useInfiniteQuery} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
+import OwnerSortLabel, {getSortParam} from "@/components/owner/OwnerSortLabel";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import EmptyNotice from "@/components/app/EmptyNotice";
@@ -29,7 +30,7 @@ import useDragScroll from "@/hooks/useDragScroll";
 //   받는 동안과 칩, 검색어, 트레이너를 바꿔 새로 받는 동안 칩 숫자, 총 인원, 카드 자리에 스켈레톤을 두고, 받지 못하면 그 자리를 비운다
 //   목록 아래 끝까지 내리면 다음 페이지를 받는다
 // 칩 줄은 Figma 수정본에서 패널 안에 들어가지만(글자 12px), 칩 인원이 API 값이라 늘면 패널 폭을 넘을 수 있어 가로로 밀어 보는 줄로 둔다
-// 이름 검색은 검색 화면이 Figma 에 없어 입력칸으로 두고 Enter 로 검색한다. 정렬은 고르는 목록이 Figma 에 없고 서버 정렬도 최근활동순 하나라 ▾ 를 뺀 누를 수 없는 글자로 둔다 (사용자 지시 12-01)
+// 이름 검색은 검색 화면이 Figma 에 없어 입력칸으로 두고 Enter 로 검색한다. 정렬은 Figma 16 담당 회원 정렬 메뉴이고 서버 sort 를 쓴다
 // 카드: 이름, 상태 뱃지, 아래 줄은 마지막 활동('오늘 19:00', '어제 21:00', '5.21 14:00'), 만료 회원은 '만료 / 재등록 권유' (Figma 가운뎃점 대신 트레이너앱과 같은 /, 대표연동-13). 활동이 없으면 비운다
 // 회원 카드를 누르면 회원별 정보 및 일지 확인 패널을 이 패널 위에 띄운다
 // Figma 는 회원 카드 목록을 높이 574.8px 의 안쪽 스크롤로 그렸다. 띄운 화면이라 안쪽 스크롤로 두고, 창이 낮아도 바깥과 두 겹으로 스크롤되지 않게 목록이 남은 높이를 채운다 (960 높이에서 574.8px 가 되게 아래 여백을 둔다)
@@ -70,11 +71,17 @@ const trainerUserDetailSeparator = ' / ';
 
 // isOpen: 열림, onClose: 닫기 (패널 밖 딤을 누를 때)
 // centerTrainer: 고른 트레이너 행 (CenterTrainer. 처음 열기 전이면 null), onSelectUser(trainerUser): 회원 카드를 누를 때
+const sortOptions = [
+    {value: '', label: '최근 활동순', text: '최근활동순'},
+    {value: 'name', label: '이름순'},
+    {value: 'expiring', label: '만료 임박순'},
+];
+
 export default function TrainerUserListPanel({isOpen, onClose, centerTrainer, onSelectUser}) {
     const dragScrollRef = useDragScroll();
 
     const titleId = useId();
-    const {form, setForm, searchTerm, onWordChange, search, clearForm} = useQueryForm({status: '', word: ''}, {syncUrl: false});
+    const {form, setForm, searchTerm, onWordChange, search, clearForm} = useQueryForm({status: '', word: '', sort: ''}, {syncUrl: false});
     const listRef = useRef(null);
 
     // 패널은 늘 그려져 있어서 다시 열 때 고른 상태, 검색어, 목록 스크롤을 처음 값으로 되돌린다
@@ -87,7 +94,7 @@ export default function TrainerUserListPanel({isOpen, onClose, centerTrainer, on
         if (isOpen) clearForm();
     }
 
-    const params = form;
+    const params = {...form, sort: getSortParam(sortOptions, form.sort)};
     const centerTrainerId = centerTrainer === null ? null : centerTrainer.id;
     const {data, isLoading, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage} = useInfiniteQuery({
         queryKey: ['owner', 'center-trainers', centerTrainerId, 'users', params],
@@ -154,8 +161,7 @@ export default function TrainerUserListPanel({isOpen, onClose, centerTrainer, on
                         {isListLoading && <Skeleton as="span" className="inline-block h-[14px] w-[48px] rounded-[4px]"/>}
                         {isLoaded && `총 ${getTotal(data)}명`}
                     </p>
-                    {/* 정렬은 고르는 목록이 Figma 에 없고 서버 정렬도 최근활동순 하나라 누를 수 없는 글자로 두고 ▾ 는 뺀다 (트레이너앱 회원 목록과 같다, 사용자 지시 12-01) */}
-                    <span className="flex-none whitespace-nowrap">최근활동순</span>
+                    <OwnerSortLabel options={sortOptions} value={form.sort} onChange={sort => setForm({...form, sort})} triggerClassName="flex cursor-pointer items-center gap-[4px] whitespace-nowrap"/>
                 </div>
 
                 {/* 회원 카드 (PROT / Card Kind=Content 109). 이름은 API 값이라 한 줄로 두고 길면 말줄임한다 */}

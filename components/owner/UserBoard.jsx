@@ -11,7 +11,7 @@ import CountSkeleton from "@/components/owner/CountSkeleton";
 import AppWithdrawnBadge from "@/components/owner/AppWithdrawnBadge";
 import OwnerStatusTabs from "@/components/owner/OwnerStatusTabs";
 import OwnerSearchForm from "@/components/owner/OwnerSearchForm";
-import OwnerSortLabel from "@/components/owner/OwnerSortLabel";
+import OwnerSortLabel, {getSortParam} from "@/components/owner/OwnerSortLabel";
 import OwnerDotBadge from "@/components/owner/OwnerDotBadge";
 import OwnerListFooter from "@/components/owner/OwnerListFooter";
 import {OwnerRowCheckbox, OwnerTableHeadRow} from "@/components/owner/OwnerTableParts";
@@ -56,7 +56,7 @@ import {
 // 상태 탭은 Figma 에 고른 모습(전체)과 고르지 않은 모습이 있어 눌러 고를 수 있게 한다
 //   Figma 탭은 글자마다 양옆 간격이 달라(20.69 ~ 35.47px) 첫 탭 값(안쪽 여백 8.985px, 탭 사이 5.015px)으로 맞췄다. 개수가 API 값이라 폭을 고정하지 않는다
 //   탭과 뱃지 이름은 회원 상태 공용 이름(FormatUserStatus)이라 Figma '휴먼' 이 '휴면' 으로 나온다 (설계 11 프론트 연동 1, 대표-6)
-// 가입일 ↓(정렬)은 고르는 목록이 Figma 에 없고 서버 정렬도 하나라 누를 수 없는 표시로 둔다 (사용자 지시 12-01)
+// 정렬(가입일 ↓)은 서버 sort 를 쓴다. 바꾸면 첫 페이지로 가고 고른 회원을 비운다
 // 회원 고르기 칸(머리, 행)은 Figma 에 고른 모습이 없어 시안 A(브랜드 색 바탕에 흰 체크, 고른 행은 옅은 브랜드 색 바탕)로 그린다 (사용자 결정 12-10, OwnerTableParts)
 //   전체 고르기 칸은 지금 페이지 회원을 모두 고르고 풀며, 일부만 고르면 일부 선택 모습이다. 탭, 검색어, 페이지를 바꾸면 고른 회원을 비운다
 // 일괄 연동: 고른 회원 가운데 연동필요(앱 계정과 이어지지 않은) 회원에게 앱 연동 요청 문자를 보낸다. POST /api/owner/center-users/link-requests (ids)
@@ -123,8 +123,15 @@ const getMembershipLabel = (centerUser) => {
 // 담당 트레이너 칸 아래 줄 '18/24 진행', 다 쓰면 '24/24 완료'
 const formatPtProgress = (ptTicket) => `${ptTicket.used_count}/${ptTicket.lesson_count} ${ptTicket.used_count === ptTicket.lesson_count ? '완료' : '진행'}`;
 
+const sortOptions = [
+    {value: '', label: '가입일 최신순', text: '가입일 ↓'},
+    {value: 'oldest', label: '가입일 오래된순', text: '가입일 ↑'},
+    {value: 'name', label: '이름순'},
+    {value: 'expiring', label: '만료 임박순'},
+];
+
 export default function UserBoard({className = ''}) {
-    const {form, setForm, clearForm, searchTerm, onWordChange, search} = useQueryForm({status: '', page: 1});
+    const {form, setForm, clearForm, searchTerm, onWordChange, search} = useQueryForm({status: '', sort: '', page: 1});
     const queryClient = useQueryClient();
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -140,7 +147,7 @@ export default function UserBoard({className = ''}) {
     // 주소에 없는 상태 값이 들어오면 전체를 고른다
     const selectedStatus = statusTabs.some(tab => tab.key === form.status) ? form.status : '';
     const page = Math.max(form.page, 1);
-    const listParams = {...form, status: selectedStatus, page};
+    const listParams = {...form, status: selectedStatus, sort: getSortParam(sortOptions, form.sort), page};
 
     // 불러오기 실패 문구는 axiosInstance 가 알림으로 띄운다
     const summaryQuery = useOwnerCenterUserSummaryQuery();
@@ -256,7 +263,7 @@ export default function UserBoard({className = ''}) {
                     {/* 창이 좁아 검색칸이 눌리면 아래 줄로 내린다 */}
                     <div className="mt-[16.66px] mb-[12px] flex min-w-0 grow basis-[500px] items-center justify-end gap-[var(--prot-shared-itemspacing-6,6px)]">
                         <OwnerSearchForm label="회원 이름 검색" searchTerm={searchTerm} onWordChange={onWordChange} onSubmit={search} maxLength={NAME_SEARCH_WORD_MAX_LENGTH}/>
-                        <OwnerSortLabel options={['가입일 최신순', '가입일 오래된순', '이름순', '만료 임박순']}>가입일 ↓</OwnerSortLabel>
+                        <OwnerSortLabel options={sortOptions} value={form.sort} onChange={sort => setForm({sort, page: 1})}/>
                         {/* 회원 엑셀 일괄 등록. 테두리와 글자는 정렬 표시와 같은 색이다 */}
                         <button
                             type="button"
