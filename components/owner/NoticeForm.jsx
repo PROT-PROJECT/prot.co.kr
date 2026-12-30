@@ -44,7 +44,7 @@ import {bodySmallClassName, captionClassName, errorTextClassName, labelClassName
 //   이미지 추가는 파일을 골라(여러 장) 5장까지 더하고, 첨부 이미지의 ✕ 는 그 이미지를 뺀다. 본문 서식 줄은 공용 InputEditor 의 서식 줄이다
 //     Figma 서식 줄(B, I, U, H1, H2, URL) 대신 InputEditor 를 그대로 쓴다 (사용자 지시 12-10). 본문 안에도 이미지를 넣을 수 있고, 아래 이미지 칸 첨부와 따로다
 // 분류 칩, 게시 상태, 노출 대상은 Figma 에 고른 모습과 고르지 않은 모습이 있어 눌러 고를 수 있게 한다. 상단 배너, 푸시 알림 발송은 스위치다
-//   게시 상태 예약을 고르면 발행 시각 입력칸을 연다. 입력칸은 Figma 에 없어 브라우저 기본 날짜와 시각 입력칸이다 (정해야할것 대표연동-12)
+//   게시 상태 예약을 고르면 발행 날짜, 시각 칸을 따로 연다 (Figma 13 예약 발행). 작성 화면의 버튼 글자는 예약하기가 된다
 //   기간(started_on, ended_on) 입력칸은 Figma 에 없어 분류 칩 아래에 브라우저 기본 날짜 입력칸 두 개(시작일, 종료일)를 둔다 (예약 발행 시각과 같은 방식, 사용자 지시 12-01)
 //     관리자 공지 폼처럼 분류와 상관없이 넣고, 비우면 기간 없이 저장한다. 종료일이 지나면 종료로 바뀐다 (Notice::getStatus). 이 설명은 (i) 툴팁(InfoTip)에 둔다
 //     종료일이 시작일보다 앞이면 칸 아래 안내를 띄우고 저장 버튼을 막는다 (서버 after_or_equal 거절 문구는 영문 칸 이름이 나온다)
@@ -77,7 +77,8 @@ const createValues = {
     title: '',
     description: '',
     status: NoticeStatus.PUBLISHED,
-    publishedAt: '',
+    publishDate: '',
+    publishTime: '',
     startedOn: '',
     endedOn: '',
     isBanner: false,
@@ -85,14 +86,15 @@ const createValues = {
     audiences: [NoticeAudience.ALL],
 };
 
-// 수정은 받은 글 값으로 시작한다. 발행 시각은 날짜 시각 입력칸 값('YYYY-MM-DDTHH:mm')으로 바꾼다
+// 수정은 받은 글 값으로 시작한다. 발행 시각은 날짜 입력칸 값('YYYY-MM-DD')과 시각 입력칸 값('HH:mm')으로 나눈다
 const getEditValues = (notice) => ({
     type: notice.type,
     title: notice.title,
     description: notice.description ?? '',
     status: notice.status === NoticeStatus.ENDED ? NoticeStatus.PUBLISHED : notice.status,
     // 예약 글만 발행 시각으로 시작한다 (이미 게시한 글을 예약으로 바꾸면 지난 게시 시각이 남지 않게 비운다)
-    publishedAt: notice.status === NoticeStatus.SCHEDULED ? formatDateTime(notice.published_at).replace(' ', 'T') : '',
+    publishDate: notice.status === NoticeStatus.SCHEDULED ? formatDateTime(notice.published_at).slice(0, 10) : '',
+    publishTime: notice.status === NoticeStatus.SCHEDULED ? formatDateTime(notice.published_at).slice(11, 16) : '',
     startedOn: notice.started_on ?? '',
     endedOn: notice.ended_on ?? '',
     isBanner: notice.is_banner === 1,
@@ -109,7 +111,7 @@ const toNoticeParams = (values, images, status) => ({
     title: values.title.trim(),
     description: hasEditorContent(values.description) ? values.description : null,
     status,
-    published_at: status === NoticeStatus.SCHEDULED ? `${values.publishedAt.replace('T', ' ')}:00` : null,
+    published_at: status === NoticeStatus.SCHEDULED ? `${values.publishDate} ${values.publishTime}:00` : null,
     started_on: toDateParam(values.startedOn),
     ended_on: toDateParam(values.endedOn),
     is_banner: values.isBanner ? 1 : 0,
@@ -120,7 +122,7 @@ const toNoticeParams = (values, images, status) => ({
 
 const placeholderClassName = 'placeholder:text-[color:var(--prot-color-supporting-757575)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)]';
 
-// 브라우저 기본 날짜, 날짜와 시각 입력칸 (예약 발행 시각, 기간)
+// 브라우저 기본 날짜, 시각 입력칸 (예약 발행, 기간)
 const dateInputClassName = `h-[38px] w-full rounded-[14.33px] border-[1.433px] border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-[var(--prot-color-surface-default)] px-[12px] font-normal outline-none ${bodySmallClassName} ${primaryTextClassName} dark:border-[var(--prot-dark-border-control)] dark:bg-[var(--prot-dark-surface-elevated)] dark:[color-scheme:dark]`;
 
 // 입력 묶음 이름 (분류, 기간, 제목, 본문, 이미지)
@@ -225,7 +227,7 @@ function NoticeFields({notice}) {
     // 기간 종료일이 시작일보다 앞이면 저장 버튼을 막고 칸 아래에 안내한다 (날짜 입력칸 값은 'YYYY-MM-DD' 라 글자 순서가 날짜 순서다)
     const isPeriodReversed = values.startedOn !== '' && values.endedOn !== '' && values.endedOn < values.startedOn;
     const canSaveDraft = !isTitleEmpty && values.audiences.length > 0 && !isPeriodReversed;
-    const canPublish = canSaveDraft && hasEditorContent(values.description) && (values.status !== NoticeStatus.SCHEDULED || values.publishedAt !== '');
+    const canPublish = canSaveDraft && hasEditorContent(values.description) && (values.status !== NoticeStatus.SCHEDULED || (values.publishDate !== '' && values.publishTime !== ''));
 
     // 연달아 눌러도 앞서 바꾼 값 위에서 바꾸도록 지금 폼 값을 읽는다
     const toggleAudience = audience => {
@@ -235,7 +237,7 @@ function NoticeFields({notice}) {
 
     // 미리보기 게시일. 예약은 고른 발행 시각, 이미 게시한 글(게시중, 종료)을 게시중으로 두면 그 게시일(서버가 바꾸지 않는다), 아니면 오늘이다
     const getPreviewDate = () => {
-        if (values.status === NoticeStatus.SCHEDULED && values.publishedAt !== '') return formatDate(values.publishedAt.slice(0, 10), '.');
+        if (values.status === NoticeStatus.SCHEDULED && values.publishDate !== '') return formatDate(values.publishDate, '.');
         const isAlreadyPublished = isEdit && (notice.status === NoticeStatus.PUBLISHED || notice.status === NoticeStatus.ENDED);
         if (values.status === NoticeStatus.PUBLISHED && isAlreadyPublished) return formatDate(notice.published_at, '.');
         return formatDate(new Date(), '.');
@@ -290,7 +292,7 @@ function NoticeFields({notice}) {
                         className={`flex h-[37.988px] w-[99.922px] flex-none cursor-pointer items-center justify-center gap-[10.992px] rounded-[14.33px] bg-[var(--prot-color-brand-primary)] font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-40 ${labelSmallClassName} text-[color:var(--prot-color-surface-default)] drop-shadow-[0px_5.732px_8.598px_rgba(245,67,54,0.2)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none`}
                     >
                         <ThemeImg className="size-[15.992px] flex-none" src="/images/owner-notices/icon_publish.svg" darkSrc="/images/owner-notices/icon_publish_dark.svg" width={16} height={16} alt=""/>
-                        {texts.submitLabel}
+                        {!isEdit && values.status === NoticeStatus.SCHEDULED ? '예약하기' : texts.submitLabel}
                     </button>
                 </div>
             </div>
@@ -413,18 +415,6 @@ function NoticeFields({notice}) {
                                 );
                             })}
                         </div>
-                        {/* 예약 발행 시각. 입력칸이 Figma 에 없어 브라우저 기본 날짜와 시각 입력칸으로 둔다. 이대로 정했다 (사용자 지시 12-01) */}
-                        {values.status === NoticeStatus.SCHEDULED && (
-                            <div className="mt-[8px]">
-                                <input
-                                    type="datetime-local"
-                                    aria-label="예약 발행 시각"
-                                    {...register('publishedAt')}
-                                    className={dateInputClassName}
-                                />
-                            </div>
-                        )}
-
                         <div className="mt-[15px] flex items-start justify-between gap-[12px]">
                             <div className="min-w-0">
                                 <p className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>상단 배너</p>
@@ -445,6 +435,20 @@ function NoticeFields({notice}) {
                             </button>
                         </div>
                     </section>
+
+                    {/* 예약 발행 날짜와 시각 (Figma 13 예약 발행). 브라우저 기본 입력칸이다 */}
+                    {values.status === NoticeStatus.SCHEDULED && (
+                        <section aria-label="예약 발행 시각" className={`flex gap-[8px] p-[16px] dark:drop-shadow-none ${sideCardClassName}`}>
+                            <label className="min-w-0 flex-[145]">
+                                <span className={`mb-[8px] block font-bold ${bodySmallClassName} ${primaryTextClassName}`}>발행 날짜</span>
+                                <input type="date" {...register('publishDate')} className={`${dateInputClassName} px-[8px]!`}/>
+                            </label>
+                            <label className="min-w-0 flex-[132]">
+                                <span className={`mb-[8px] block font-bold ${bodySmallClassName} ${primaryTextClassName}`}>발행 시각</span>
+                                <input type="time" {...register('publishTime')} className={`${dateInputClassName} px-[8px]!`}/>
+                            </label>
+                        </section>
+                    )}
 
                     {/* 노출 대상. 다크 시안은 PROT/Dark/Glass/Surface (아래 그림자와 위쪽 안쪽 밝은 선)이다. 하나 이상 골라야 저장할 수 있다 */}
                     <section aria-labelledby={`${titleInputId}-audience`} className={`px-[18.57px] pt-[16.13px] pb-[14.5px] dark:shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.05)] dark:drop-shadow-[0px_4px_6px_rgba(20,20,20,0.2)] ${sideCardClassName}`}>
