@@ -56,7 +56,7 @@ export default function BookingConfirmSheet({isOpen, onClose, onConfirm, canConf
             </div>
 
             <div className="mt-[17px] flex gap-[8px]">
-                <button type="button" onClick={onClose} className={`${buttonClassName} w-[132px] flex-none border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] text-[color:var(--prot-color-text-muted-contrast)] dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]`}>취소하기</button>
+                <button type="button" onClick={onClose} className={`${buttonClassName} w-[132px] flex-none border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] text-[color:var(--prot-color-text-muted-contrast)] dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]`}>다시 선택</button>
                 <button type="button" aria-haspopup="dialog" onClick={onConfirm} disabled={!canConfirm} className={`${buttonClassName} min-w-0 flex-1 disabled:cursor-default bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]`}>예약 신청</button>
             </div>
         </BottomSheet>

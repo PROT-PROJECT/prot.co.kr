@@ -131,7 +131,7 @@ export default function MembershipPauseForm() {
             <Screen
                 title="휴회 내역" onBack={() => setView('main')}
                 badge={isPausedNow ? '휴회 중' : '이용 중'}
-                heading={isPausedNow ? '휴회하고 있어요' : '이용권을 사용할 수 있어요'}
+                heading={isPausedNow ? '휴회하고 있어요' : pauses[0]?.tickets.length === 2 ? '두 이용권을 다시 사용할 수 있어요' : '이용권을 사용할 수 있어요'}
                 description="취소된 수업은 복구되지 않으니 다시 예약해 주세요."
                 footer={<>
                     <Link href="/mypage/membership" className={flowSecondaryClassName}>이용권 보기</Link>
