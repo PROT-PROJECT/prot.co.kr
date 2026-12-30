@@ -297,7 +297,7 @@ function NoticeFields({notice}) {
 
             <div className="mt-[21.54px] flex items-start gap-[15.56px]">
                 <div className={writeCardClassName}>
-                    <p id={`${titleInputId}-category`} className={fieldLabelClassName}>분류</p>
+                    <p id={`${titleInputId}-category`} className={fieldLabelClassName}>카테고리</p>
                     <div className="mt-[6.71px] -ml-[0.33px] w-fit">
                         <div role="radiogroup" aria-labelledby={`${titleInputId}-category`} className="flex items-center gap-[var(--prot-shared-itemspacing-8,8px)]">
                             {categoryChips.map(type => {
@@ -352,7 +352,7 @@ function NoticeFields({notice}) {
                     <p id={bodyLabelId} className={`mt-[16.99px] ${fieldLabelClassName}`}>본문</p>
                     {/* 본문 에디터 (공용 InputEditor). 높이는 Figma 서식 줄(42.56px)과 글 칸(299.924px)을 더한 값이다. 글자 색은 둘러싼 글을 따른다 */}
                     <div className={`mt-[5.28px] ${primaryTextClassName}`}>
-                        <ControlledInputEditor control={control} name="description" height={342.484} labelledBy={bodyLabelId}/>
+                        <ControlledInputEditor control={control} name="description" height={342.484} labelledBy={bodyLabelId} placeholder="내용을 입력하세요..."/>
                     </div>
 
                     <p className={`mt-[17.13px] ${fieldLabelClassName}`}>이미지({images.length}/{imageMaxCount})</p>
