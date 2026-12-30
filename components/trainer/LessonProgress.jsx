@@ -6,6 +6,7 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import BackButton from "@/components/app/BackButton";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
+import Toast, {useToast} from "@/components/app/Toast";
 import {bottomFadeClassName, fixedBottomClassName, labelClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import {WorkoutSetInputCard, WorkoutSetInputSkeleton} from "@/components/app/WorkoutSetInput";
 import WorkoutSetProgress, {WorkoutSetProgressSkeleton} from "@/components/app/WorkoutSetProgress";
@@ -41,16 +42,19 @@ import {findPreviousSet} from "@/lib/util/utils";
 // 창은 여기에 둔다. 다시 받아 보니 끝난 수업이거나 받기에 실패해 진행 화면이 내려가도 종료 결과, 확인 창이 남는다
 export default function LessonProgress({lessonId}) {
     const {openDialog, dialogProps} = useTrainerDialog();
+    const toast = useToast();
 
     return (
         <>
-            <LessonProgressScreen lessonId={lessonId} openDialog={openDialog}/>
+            <LessonProgressScreen lessonId={lessonId} openDialog={openDialog} showToast={toast.show}/>
             <TrainerDialog {...dialogProps}/>
+            {/* 메모 저장 실패. 수업 종료 창(z-50) 위에도 보이게 둔다 */}
+            <Toast toast={toast} hasCheckIcon={false} className="z-[60] bottom-[calc(136px+env(safe-area-inset-bottom))]"/>
         </>
     );
 }
 
-function LessonProgressScreen({lessonId, openDialog}) {
+function LessonProgressScreen({lessonId, openDialog, showToast}) {
     const {data: lesson, isError, dataUpdatedAt} = useTrainerLessonQuery(lessonId);
 
     // 남의 수업처럼 서버가 거절하면 그 문구가 알림으로 뜨고, 닫기로 나갈 수 있게 머리줄만 둔다
@@ -67,7 +71,7 @@ function LessonProgressScreen({lessonId, openDialog}) {
         );
     }
 
-    return <InProgressLesson lesson={lesson} lessonId={lessonId} measuredAt={dataUpdatedAt} openDialog={openDialog}/>;
+    return <InProgressLesson lesson={lesson} lessonId={lessonId} measuredAt={dataUpdatedAt} openDialog={openDialog} showToast={showToast}/>;
 }
 
 // Figma 제목(수업 진행 중)은 화면 가운데보다 2.29px 오른쪽에 있어 다른 화면처럼 가운데에 둔다
@@ -90,7 +94,7 @@ const getSetStatus = (routineSet, recordedSets, currentRoutineSetId) => {
 };
 
 // measuredAt: 수업 상세를 받은 시각(밀리초, 아래 고정 띠의 수업 시간을 센다)
-function InProgressLesson({lesson, lessonId, measuredAt, openDialog}) {
+function InProgressLesson({lesson, lessonId, measuredAt, openDialog, showToast}) {
     const queryClient = useQueryClient();
     const router = useRouter();
     const {journal} = lesson;
@@ -119,8 +123,10 @@ function InProgressLesson({lesson, lessonId, measuredAt, openDialog}) {
         if (memo !== savedMemoRef.current) {
             const previousMemo = savedMemoRef.current;
             savedMemoRef.current = memo;
-            pendingMemoSaveRef.current = trainerLessonsApi.memo(lessonId, {memo}, {skipErrorPage: true}).catch(() => {
+            pendingMemoSaveRef.current = trainerLessonsApi.memo(lessonId, {memo}, {skipErrorPage: true}).catch((error) => {
                 savedMemoRef.current = previousMemo;
+                // 4xx 는 서버 문구가 알림으로 뜬다
+                if (!(error.response?.status < 500)) showToast('메모를 저장하지 못했어요');
             });
         }
 

@@ -8,6 +8,7 @@ import NetworkErrorNotice from "@/components/app/NetworkErrorNotice";
 import useGoBack from "@/hooks/useGoBack";
 import useOverlayLock from "@/hooks/useOverlayLock";
 import {confirmLeave} from "@/lib/util/overlayStack";
+import {hasBackHistory} from "@/lib/util/utils";
 import {APP_NETWORK_ERROR_EVENT, APP_NETWORK_RETRY_EVENT} from "@/lib/util/constants";
 
 // 회원앱 화면의 회원 API, 트레이너앱 화면의 트레이너 API 가 응답 없이 실패하면(오프라인 등) 보던 화면 위에 네트워크오류 화면을 그린다. axiosInstance 가 이벤트를 보낸다
@@ -29,6 +30,8 @@ export default function NetworkErrorOverlay({homePath = '/home'}) {
     // 저장하지 않은 수정이 있는 화면은 먼저 묻는다. 묻는 창이 오류 화면 뒤에 가려지지 않게 먼저 닫는다
     const leave = async () => {
         setIsStillOffline(false);
+        // 돌아갈 기록이 없는 홈은 갈 곳이 없어 팝업만 닫는다 (오류 화면은 남아 다시 시도할 수 있다)
+        if (!hasBackHistory() && pathname === homePath) return;
         setIsOpen(false);
         if (await confirmLeave()) goBack();
     };
@@ -43,12 +46,14 @@ export default function NetworkErrorOverlay({homePath = '/home'}) {
 
     useOverlayLock(isOpen, panelRef, leave);
 
+    // 팝업은 오류 화면을 올린 다음에 연다. 함께 열면 자식인 팝업이 먼저 올라 뒤로가기가 팝업을 닫지 않는다
+    // 한참 뒤에 새로 끊긴 것은 처음처럼 보여 준다
     useEffect(() => {
-        const open = () => {
-            setIsOpen(true);
-            // 한참 뒤에 새로 끊긴 것은 처음처럼 보여 준다
-            if (Date.now() - retriedAtRef.current < 60_000) setIsStillOffline(true);
-        };
+        if (isOpen && Date.now() - retriedAtRef.current < 60_000) setIsStillOffline(true);
+    }, [isOpen]);
+
+    useEffect(() => {
+        const open = () => setIsOpen(true);
         window.addEventListener(APP_NETWORK_ERROR_EVENT, open);
         return () => window.removeEventListener(APP_NETWORK_ERROR_EVENT, open);
     }, []);
