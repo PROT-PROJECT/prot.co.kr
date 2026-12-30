@@ -13,7 +13,7 @@ export default function AdminTopBar() {
             <div className="flex min-w-0 items-center gap-[12px]">
                 <span className={`whitespace-nowrap ${labelSmallClassName} ${secondaryTextClassName}`}>허용된 지점만 표시</span>
                 {admin !== undefined && (
-                    <span className={`rounded-[8px] bg-[var(--prot-color-surface-brand-subtle)] px-[10px] py-[5px] font-bold whitespace-nowrap text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-background-secondary)] dark:text-[color:var(--prot-dark-brand-primary)] ${captionClassName}`}>
+                    <span className={`rounded-[8px] bg-[var(--prot-color-surface-brand-subtle)] px-[10px] py-[5px] font-bold whitespace-nowrap text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)] ${captionClassName}`}>
                         {FormatAdminRole[admin.role]}
                     </span>
                 )}

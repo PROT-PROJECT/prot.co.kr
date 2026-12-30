@@ -19,7 +19,7 @@ import {formatNumber, isPathUnder} from "@/lib/util/utils";
 export const adminMenuCountQueryKey = 'adminMenuCount';
 
 const menuRowClassName = 'flex w-full items-center gap-[11px] rounded-[12px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] whitespace-nowrap';
-const selectedRowClassName = 'bg-[var(--prot-color-surface-brand-subtle)] font-bold text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-background-secondary)] dark:text-[color:var(--prot-dark-brand-primary)]';
+const selectedRowClassName = 'bg-[var(--prot-color-surface-brand-subtle)] font-bold text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)]';
 
 const countBadgeClassName = 'ml-auto flex h-[17.33px] flex-none items-center rounded-[6px]';
 

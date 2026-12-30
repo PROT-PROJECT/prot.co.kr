@@ -7,7 +7,7 @@ import AdminTopBar from "@/components/admin/AdminTopBar";
 // 본문 최소 폭은 1024 화면의 본문 폭(784)이다. 그보다 좁은 태블릿에서는 표가 잘리지 않게 가로로 스크롤한다
 export default function AdminConsoleLayout({children}) {
     return (
-        <div className="flex min-h-screen">
+        <div className="flex min-h-screen dark:bg-[var(--prot-dark-background-secondary)]">
             <AdminSideNav/>
             <div className="flex min-w-[784px] flex-1 flex-col">
                 <AdminTopBar/>
