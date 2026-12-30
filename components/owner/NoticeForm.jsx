@@ -246,7 +246,9 @@ function NoticeFields({notice}) {
     // 기간 종료일이 시작일보다 앞이면 저장 버튼을 막고 칸 아래에 안내한다 (날짜 입력칸 값은 'YYYY-MM-DD' 라 글자 순서가 날짜 순서다)
     const isPeriodReversed = values.startedOn !== '' && values.endedOn !== '' && values.endedOn < values.startedOn;
     const canSaveDraft = !isTitleEmpty && values.audiences.length > 0 && !isPeriodReversed;
-    const canPublish = canSaveDraft && hasEditorContent(values.description) && (values.status !== NoticeStatus.SCHEDULED || (values.publishDate !== '' && values.publishTime !== ''));
+    // 종료일이 지난 뒤에 발행하면 두 서버 모두 끝난 글로 봐 앱에 나오지 않는다
+    const isPublishAfterEnd = values.status === NoticeStatus.SCHEDULED && values.endedOn !== '' && values.publishDate > values.endedOn;
+    const canPublish = canSaveDraft && !isPublishAfterEnd && hasEditorContent(values.description) && (values.status !== NoticeStatus.SCHEDULED || (values.publishDate !== '' && values.publishTime !== ''));
 
     // 연달아 눌러도 앞서 바꾼 값 위에서 바꾸도록 지금 폼 값을 읽는다
     const toggleAudience = audience => {
@@ -457,7 +459,7 @@ function NoticeFields({notice}) {
 
                     {/* 예약 발행 날짜와 시각 (Figma 13 예약 발행). 브라우저 기본 입력칸이다 */}
                     {values.status === NoticeStatus.SCHEDULED && (
-                        <section aria-label="예약 발행 시각" className={`flex gap-[8px] p-[16px] dark:drop-shadow-none ${sideCardClassName}`}>
+                        <section aria-label="예약 발행 시각" className={`flex flex-wrap gap-[8px] p-[16px] dark:drop-shadow-none ${sideCardClassName}`}>
                             <label className="min-w-0 flex-[145]">
                                 <span className={`mb-[8px] block font-bold ${bodySmallClassName} ${primaryTextClassName}`}>발행 날짜</span>
                                 <input type="date" {...register('publishDate')} className={`${dateInputClassName} px-[8px]!`}/>
@@ -466,6 +468,7 @@ function NoticeFields({notice}) {
                                 <span className={`mb-[8px] block font-bold ${bodySmallClassName} ${primaryTextClassName}`}>발행 시각</span>
                                 <input type="time" {...register('publishTime')} className={`${dateInputClassName} px-[8px]!`}/>
                             </label>
+                            {isPublishAfterEnd && <p className={`basis-full font-normal ${bodySmallClassName} ${errorTextClassName}`}>발행 날짜를 기간 종료일과 같은 날이나 그 전으로 넣어주세요.</p>}
                         </section>
                     )}
 
