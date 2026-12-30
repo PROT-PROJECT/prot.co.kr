@@ -2,13 +2,13 @@
 
 import {useRouter} from "next/navigation";
 import {useMutation} from "@tanstack/react-query";
-import WithdrawConfirmModal from "@/components/app/WithdrawConfirmModal";
+import WithdrawConfirmModal, {getRecoveryDeadline} from "@/components/app/WithdrawConfirmModal";
 import useAuth from "@/hooks/useAuth";
 import useGoBack from "@/hooks/useGoBack";
 import usersApi from "@/lib/api/usersApi";
 import {ONBOARDING_PATH} from "@/lib/util/constants";
 import {showConfirm} from "@/lib/util/dialog";
-import {formatKoreanDate, isNetworkOrServerError} from "@/lib/util/utils";
+import {isNetworkOrServerError} from "@/lib/util/utils";
 
 export default function WithdrawModal({isOpen, onClose, withdrawReason}) {
     const goBack = useGoBack('/mypage');
@@ -21,7 +21,7 @@ export default function WithdrawModal({isOpen, onClose, withdrawReason}) {
             onClose();
             await showConfirm({
                 title: '회원 탈퇴가 접수됐어요',
-                description: `${formatKoreanDate(new Date(Date.now() + 7 * 86400000))}에 계정이 삭제돼요.\n그 전까지 다시 로그인하면 복구할 수 있어요.`,
+                description: `${getRecoveryDeadline()} 이후에 계정이 삭제돼요.\n그 전까지 다시 로그인하면 복구할 수 있어요.`,
                 cancelLabel: null, confirmLabel: '시작 화면으로',
             });
             logout({nextPath: ONBOARDING_PATH, replace: true});
