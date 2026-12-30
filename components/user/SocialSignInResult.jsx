@@ -188,7 +188,7 @@ export default function SocialSignInResult({provider}) {
     }
 
     if (withdrawn) {
-        return <AccountRestoreModal isOpen onClose={() => router.replace(getLoginPath())} withdrawnUser={withdrawn.withdrawn_user} onRestore={() => restoreMutation.mutate()} isRestoring={restoreMutation.isPending || isLeaving}/>;
+        return <AccountRestoreModal closeLabel="돌아가기" restoreLabel="계정 복구하기" isOpen onClose={() => router.replace(getLoginPath())} withdrawnUser={withdrawn.withdrawn_user} onRestore={() => restoreMutation.mutate()} isRestoring={restoreMutation.isPending || isLeaving}/>;
     }
 
     if (!signupTicket) return <p aria-busy="true" className={`px-[24px] pt-[80px] text-center ${textClassName}`}>{isLinking ? '계정을 연결하고 있어요' : '로그인하고 있어요'}</p>;

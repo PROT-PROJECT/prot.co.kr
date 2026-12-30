@@ -114,7 +114,7 @@ export default function SignInForm() {
             </VerificationCodeButton>
 
             <NotRegisteredModal isOpen={isNotRegisteredOpen} onClose={() => setIsNotRegisteredOpen(false)} contact={contact} socialProvider={socialProvider}/>
-            <AccountRestoreModal isOpen={isRestoreOpen} onClose={() => setIsRestoreOpen(false)} withdrawnUser={withdrawnUser} onRestore={() => restoreMutation.mutate()} isRestoring={restoreMutation.isPending || isLeaving}/>
+            <AccountRestoreModal closeLabel="돌아가기" restoreLabel="계정 복구하기" isOpen={isRestoreOpen} onClose={() => setIsRestoreOpen(false)} withdrawnUser={withdrawnUser} onRestore={() => restoreMutation.mutate()} isRestoring={restoreMutation.isPending || isLeaving}/>
         </form>
     );
 }
