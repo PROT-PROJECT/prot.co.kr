@@ -18,7 +18,7 @@ function AdminForbidden({role}) {
         <>
             <AdminPageHeader title="계정 권한" description="소속이나 담당 업무가 바뀌면 기존에 보던 정보는 닫힙니다."/>
             <section className={`flex min-h-[664px] flex-col items-center justify-center p-[24px] pb-[84px] text-center ${cardClassName}`}>
-                <span className="flex size-[64px] items-center justify-center rounded-[16px] bg-[var(--prot-color-surface-brand-subtle)] text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)]">
+                <span className="flex size-[64px] items-center justify-center rounded-[16px] bg-[var(--prot-color-surface-brand-subtle)] text-[color:var(--prot-light-brand-cta-accessible)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[#ff8075]">
                     <AdminNavIcon name="lock" className="size-[36px]"/>
                 </span>
                 <h2 className={`mt-[39px] text-[24px] leading-[32px] font-bold ${primaryTextClassName}`}>담당 업무가 변경됐어요</h2>
