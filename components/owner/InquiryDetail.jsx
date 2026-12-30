@@ -10,6 +10,7 @@ import useOwnerCenterQuery from "@/hooks/useOwnerCenterQuery";
 import ownerInquiriesApi from "@/lib/api/owner/ownerInquiriesApi";
 import {FormatInquiryType} from "@/enums/types";
 import {formatMonthDayTime, formatReceivedTime, getInquiryAuthorName, getNameInitial} from "@/lib/util/utils";
+import {showToast} from "@/lib/util/toast";
 
 // 헬스장 문의 내역02_문의 내역에서 선택 or 응답 클릭시(1:2210, 다크 31:34884) 오른쪽의 문의 답변 칸(1:2483, 다크 31:35157)
 // 고른 문의: GET /api/owner/inquiries/{inquiry} (14 화면별 API 100). 받기 전에는 이름, 접수 줄, 문의 카드, 답변 칸 자리에 스켈레톤을 두고, 받지 못하면 그 자리를 비운다
@@ -55,10 +56,13 @@ export default function InquiryDetail({inquiryId, isEnabled}) {
     // 다시 받을 때까지 끝나지 않아 그동안 답변 전송이 잠긴다
     const answerMutation = useMutation({
         mutationFn: () => ownerInquiriesApi.answer(inquiryId, {answer: replyText.trim()}),
-        onSuccess: () => Promise.all([
-            queryClient.invalidateQueries({queryKey: ['owner', 'inquiries']}),
-            queryClient.invalidateQueries({queryKey: ['owner', 'dashboard', 'kpi']}),
-        ]),
+        onSuccess: () => {
+            showToast('답변을 보냈습니다.');
+            return Promise.all([
+                queryClient.invalidateQueries({queryKey: ['owner', 'inquiries']}),
+                queryClient.invalidateQueries({queryKey: ['owner', 'dashboard', 'kpi']}),
+            ]);
+        },
         onError: () => queryClient.invalidateQueries({queryKey: ['owner', 'inquiries']}),
     });
 

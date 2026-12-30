@@ -20,6 +20,7 @@ import {IMAGE_UPLOAD_ACCEPT, NOTICE_DELETE_CONFIRM} from "@/lib/util/constants";
 import {formatDate, formatDateTime, hasEditorContent} from "@/lib/util/utils";
 import {showConfirm} from "@/lib/util/dialog";
 import {bodySmallClassName, captionClassName, errorTextClassName, labelClassName, labelSmallClassName, primaryTextClassName, secondaryTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
+import {showToast} from "@/lib/util/toast";
 
 // 공지·이벤트 게시글 작성(1:14114, 다크 31:36892)과 수정(1:14263, 다크 31:37041) 화면. 두 시안은 제목, 아래 버튼 문구만 다르다
 //   수정 시안만 임시저장 버튼 글자가 Bold 이고 노출 대상 글자가 Bold 이거나 14px 라서 작성 시안(12px SemiBold)으로 맞췄다
@@ -198,7 +199,10 @@ function NoticeFields({notice}) {
             const params = toNoticeParams(getValues(), images, status);
             return isEdit ? ownerNoticesApi.update(notice.id, params) : ownerNoticesApi.store(params);
         },
-        onSuccess: async () => {
+        onSuccess: async (response, status) => {
+            if (status === NoticeStatus.DRAFT) showToast('게시글을 임시저장했습니다.');
+            else if (status === NoticeStatus.SCHEDULED) showToast('예약 발행을 설정했습니다.');
+            else if (isEdit) showToast('변경 사항을 저장했습니다.');
             await queryClient.invalidateQueries({queryKey: ['owner', 'notices']});
             router.replace('/owner/notices');
         },
@@ -207,6 +211,7 @@ function NoticeFields({notice}) {
     const deleteMutation = useMutation({
         mutationFn: () => ownerNoticesApi.destroy(notice.id),
         onSuccess: async () => {
+            showToast('게시글을 삭제했습니다.');
             await Promise.all([
                 queryClient.invalidateQueries({queryKey: ['owner', 'notices', 'list']}),
                 queryClient.invalidateQueries({queryKey: ['owner', 'notices', 'summary']}),

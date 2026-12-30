@@ -1,5 +1,6 @@
 'use client';
 
+import {showToast} from "@/lib/util/toast";
 import OwnerSortLabel from "@/components/owner/OwnerSortLabel";
 import Link from "next/link";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
@@ -147,7 +148,10 @@ export default function NoticeBoard({className = ''}) {
 
     const deleteMutation = useMutation({
         mutationFn: (noticeId) => ownerNoticesApi.destroy(noticeId),
-        onSuccess: () => queryClient.invalidateQueries({queryKey: ['owner', 'notices']}),
+        onSuccess: () => {
+            showToast('게시글을 삭제했습니다.');
+            return queryClient.invalidateQueries({queryKey: ['owner', 'notices']});
+        },
     });
 
     // 지우기 전에 공용 확인 모달로 한 번 묻는다. 확인 화면은 Figma 에 없다 (사용자 지시 12-01)

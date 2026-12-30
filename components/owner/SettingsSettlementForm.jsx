@@ -1,5 +1,6 @@
 'use client';
 
+import {showToast} from "@/lib/util/toast";
 import Link from "next/link";
 import {useId, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
@@ -40,10 +41,13 @@ const useSettingMutation = mutationFn => {
 
     return useMutation({
         mutationFn,
-        onSuccess: () => Promise.all([
-            queryClient.invalidateQueries({queryKey}),
-            queryClient.invalidateQueries({queryKey: ['owner', 'settlements']}),
-        ]),
+        onSuccess: () => {
+            showToast('변경 사항을 저장했습니다.');
+            return Promise.all([
+                queryClient.invalidateQueries({queryKey}),
+                queryClient.invalidateQueries({queryKey: ['owner', 'settlements']}),
+            ]);
+        },
     });
 };
 

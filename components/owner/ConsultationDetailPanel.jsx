@@ -14,6 +14,7 @@ import {ConsultationStatus, FormatConsultationStatus} from "@/enums/statuses";
 import {FormatConsultationPurpose} from "@/enums/types";
 import {CONSULTATION_ALREADY_ANSWERED_MESSAGE} from "@/lib/util/constants";
 import {formatMinutesOfDay, formatMonthDayWeekday, formatReceivedTime, formatTime, getMinutesOfDay, isRejectedWith} from "@/lib/util/utils";
+import {showToast} from "@/lib/util/toast";
 
 // 상담 신청 확인 패널. Figma 회원 상담 신청 내역04_확인버튼 혹은 해당 상담 신청 클릭시(1:1443) 의 오른쪽 패널(1:1865), 다크(31:34245) 317x960
 // 목록의 확인 버튼과 신청 행, 캘린더의 상담 칸으로 연다. Figma 에 여는 연결은 없고 프레임 이름을 따랐다. 전환은 대표 웹의 다른 오른쪽 패널과 같다 (SidePanel)
@@ -76,6 +77,7 @@ export default function ConsultationDetailPanel({consultation, isOpen, onClose})
     const acceptMutation = useMutation({
         mutationFn: (consultationId) => ownerConsultationsApi.accept(consultationId),
         onSuccess: async (response, consultationId) => {
+            showToast('상담을 수락했습니다.');
             await refreshConsultations();
             closeIfCurrent(consultationId);
         },
@@ -85,6 +87,7 @@ export default function ConsultationDetailPanel({consultation, isOpen, onClose})
     const rejectMutation = useMutation({
         mutationFn: ({consultationId, rejectReason}) => ownerConsultationsApi.reject(consultationId, {reject_reason: rejectReason}),
         onSuccess: async (response, {consultationId}) => {
+            showToast('반려 사유를 보냈습니다.');
             await refreshConsultations();
             closeIfCurrent(consultationId);
         },
