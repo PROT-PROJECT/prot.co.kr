@@ -325,7 +325,7 @@ function LessonNoticeCard({message, trainerName, spacingClassName}) {
         <section className={`${spacingClassName} ml-[0.125px] flex flex-col gap-[16px] rounded-[18px] border-[1.381px] border-[var(--prot-color-supporting-e6e8ec)] bg-[var(--prot-color-surface-default)] p-[16px] dark:border-[#383838] dark:bg-[#202020]`}>
             <div className="flex flex-col gap-[6px] wrap-anywhere">
                 <p className={`font-normal ${captionClassName} ${secondaryTextClassName}`}>{`${trainerName}, PT ${message.lesson_round}회차`}</p>
-                <h2 className={`font-semibold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>{isJournal ? '수업일지가 도착했어요' : '오늘 PT를 마쳤어요'}</h2>
+                <h2 className={`font-semibold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>{isJournal ? '수업일지가 도착했어요' : 'PT를 마쳤어요'}</h2>
                 <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{isJournal ? '수업일지를 확인하고 만족도를 알려주세요.' : '오늘 수업에 대한 느낌을 알려주세요.'}</p>
             </div>
             <div className="flex gap-[8px]">
