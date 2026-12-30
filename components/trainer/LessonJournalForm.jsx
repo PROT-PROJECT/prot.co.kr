@@ -1,6 +1,10 @@
 'use client';
 
-import {useId, useState} from "react";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
+import useAuth from "@/hooks/useAuth";
+import useLeaveConfirm, {askDiscard} from "@/hooks/useLeaveConfirm";
+import {formatTime} from "@/lib/util/utils";
+import {useId, useState, useRef} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
@@ -122,6 +126,14 @@ function LessonJournalFields({lesson, lessonId, mode, journalHref}) {
     const reviewInputId = useId();
     const reviewTitleId = useId();
     const goBackToJournal = useGoBack(journalHref);
+    const {user: me} = useAuth('trainer');
+    const {openDialog, dialogProps} = useTrainerDialog();
+    // 기다리는 나가기의 답. 저장 실패 창이 나가기 창을 덮을 때 '이어서 작성'으로 끝낸다
+    const leaveResolveRef = useRef(null);
+    // '임시저장 후 나가기'로 저장하는 중. 보낸 뒤에 쓴 글이 사라지지 않게 화면을 막는다
+    const [isLeaving, setIsLeaving] = useState(false);
+    // 보내면 회원에게 수업 확인을 요청하는 수업. 이미 보낸 일지를 고치거나 앱과 이어지지 않은 회원이면 아니다
+    const isConfirmRequested = lesson.member_confirm_status === 'PENDING' && (journal === null || journal.written_at === null);
 
     const toggleExercise = (exerciseId) => {
         setExpandedIds(ids => ids.includes(exerciseId) ? ids.filter(id => id !== exerciseId) : [...ids, exerciseId]);
@@ -145,12 +157,45 @@ function LessonJournalFields({lesson, lessonId, mode, journalHref}) {
         link_url: linkUrl,
     });
 
+    const goToJournal = () => {
+        if (mode === 'edit') goBackToJournal();
+        else router.replace(journalHref);
+    };
+
+    // Figma 11 일지 / 임시저장 실패(1836:36877). 연결이 끊겨 저장하지 못한 때다. 서버가 거절한 요청(4xx)은 그 문구가 알림으로 뜬다
+    const openSaveFailedDialog = (error, retry) => {
+        if (error.response && error.response.status < 500) return;
+        leaveResolveRef.current?.(false);
+        openDialog({
+            title: '저장하지 못했어요',
+            description: '이 화면을 닫으면 내용이 사라질 수 있어요.\n연결을 확인한 뒤 다시 저장해 주세요.',
+            confirmLabel: '다시 저장하기',
+            cancelLabel: '이어서 작성',
+            onConfirm: retry,
+        });
+    };
+
     const submitMutation = useMutation({
-        mutationFn: () => trainerLessonsApi.updateJournal(lessonId, toJournalParams()),
+        // 오프라인에서도 요청을 붙잡아 두지 않고 바로 실패시켜 창을 띄운다 (임시저장도 같다)
+        networkMode: 'always',
+        mutationFn: () => trainerLessonsApi.updateJournal(lessonId, toJournalParams(), {skipErrorPage: true}),
+        onError: (error) => openSaveFailedDialog(error, () => submitMutation.mutate()),
         onSuccess: (response) => {
             queryClient.setQueryData(trainerLessonQueryKey(lessonId), response.data.data);
-            if (mode === 'edit') goBackToJournal();
-            else router.replace(journalHref);
+            if (isConfirmRequested) {
+                // Figma 11 일지 / 전송 완료(1836:36895)
+                openDialog({
+                    title: '수업 확인을 요청했어요',
+                    description: `${lesson.center_user.name} 회원에게 일지를 보냈어요.\n회원이 확인하면 1회가 차감돼요.`,
+                    confirmLabel: '수업 확인 현황',
+                    cancelLabel: '홈으로',
+                    onConfirm: () => router.replace('/trainer/mypage/confirmations'),
+                    onCancel: () => router.replace('/trainer/home'),
+                    onDismiss: goToJournal,
+                });
+            } else {
+                goToJournal();
+            }
             return Promise.all([
                 queryClient.invalidateQueries({queryKey: ['trainer', 'lessons']}),
                 queryClient.invalidateQueries({queryKey: ['trainer', 'users']}),
@@ -158,14 +203,23 @@ function LessonJournalFields({lesson, lessonId, mode, journalHref}) {
         },
     });
 
+    // 마지막으로 임시저장한 내용. 지금 내용과 다르면 나갈 때 묻는다
+    const journalSnapshot = JSON.stringify(toJournalParams());
+    const [savedSnapshot, setSavedSnapshot] = useState(journalSnapshot);
+
     const draftMutation = useMutation({
-        mutationFn: () => trainerLessonsApi.storeJournalDraft(lessonId, toJournalParams()),
-        onSuccess: () => {
-            setIsDraftSheetOpen(true);
-            return Promise.all([
-                queryClient.invalidateQueries({queryKey: ['trainer', 'lessons', lessonId, 'journal-drafts']}),
-                queryClient.invalidateQueries({queryKey: trainerLessonQueryKey(lessonId), exact: true}),
-            ]);
+        networkMode: 'always',
+        // 응답이 오기 전에 더 쓸 수 있어 보낸 값을 결과로 돌려준다 (저장한 것으로 기록할 값)
+        mutationFn: async () => {
+            const params = toJournalParams();
+            await trainerLessonsApi.storeJournalDraft(lessonId, params, {skipErrorPage: true, timeout: 15000});
+            return params;
+        },
+        // 다시 받기는 기다리지 않는다 (나가기가 그만큼 늦어지지 않게)
+        onSuccess: (params) => {
+            setSavedSnapshot(JSON.stringify(params));
+            queryClient.invalidateQueries({queryKey: ['trainer', 'lessons', lessonId, 'journal-drafts']});
+            queryClient.invalidateQueries({queryKey: trainerLessonQueryKey(lessonId), exact: true});
         },
     });
 
@@ -183,9 +237,58 @@ function LessonJournalFields({lesson, lessonId, mode, journalHref}) {
     // 저장하고 화면이 바뀌기 전까지 다시 누르지 않게 성공한 뒤에도 막아 둔다
     const canSubmit = review.trim() !== '' && !submitMutation.isPending && !submitMutation.isSuccess;
 
+    // 임시저장 버튼은 저장한 뒤 내역 시트를 연다. 저장에 실패하면 다시 저장할지 묻는다
+    const saveDraft = () => draftMutation.mutate(undefined, {
+        onSuccess: () => setIsDraftSheetOpen(true),
+        onError: (error) => openSaveFailedDialog(error, saveDraft),
+    });
+
+    // Figma 11 일지 / 전송 확인(1836:36913). 수업한 트레이너 바꾸기는 서버가 없어 누를 수 없다
+    const submit = () => {
+        if (!isConfirmRequested || me === null) return submitMutation.mutate();
+        openDialog({
+            title: '일지를 보낼까요?',
+            description: `${lesson.center_user.name} 회원 · ${lesson.round}회차 PT\n수업한 트레이너는 ${me.name} 선생님이에요.`,
+            confirmLabel: '일지와 확인 요청 보내기',
+            cancelLabel: '수업한 트레이너 변경',
+            isCancelDisabled: true,
+            onConfirm: () => submitMutation.mutate(),
+        });
+    };
+
+    // Figma 11 임시저장 / 불러오기(1836:36886)
+    const askLoadDraft = (draft) => openDialog({
+        title: '저장한 일지를 불러올까요?',
+        description: `현재 작성 중인 내용이\n${formatTime(draft.created_at)}에 임시저장한 내용으로 바뀌어요.`,
+        confirmLabel: '불러오기',
+        cancelLabel: '취소',
+        onConfirm: () => loadDraft(draft),
+    });
+
+    // Figma 11 일지 / 작성 중 나가기(1836:36904)
+    //   임시저장하지 못하면 저장하지 않고 나갈지 이어서 묻는다 (저장할 내용이 없어 서버가 거절해도 나갈 수 있어야 한다)
+    useLeaveConfirm(isLeaving || (journalSnapshot !== savedSnapshot && !submitMutation.isPending && !submitMutation.isSuccess), () => new Promise(resolve => {
+        leaveResolveRef.current = resolve;
+        openDialog({
+            title: '작성한 일지를 저장할까요?',
+            description: '지금 임시저장하면\n수업 일지에서 이어서 작성할 수 있어요.',
+            confirmLabel: '임시저장 후 나가기',
+            cancelLabel: '이어서 작성',
+            onConfirm: () => {
+                setIsLeaving(true);
+                draftMutation.mutateAsync().then(() => true, () => askDiscard()).then(isLeft => {
+                    setIsLeaving(false);
+                    resolve(isLeft);
+                });
+            },
+            onCancel: () => resolve(false),
+            onDismiss: () => resolve(false),
+        });
+    }));
+
     return (
         // 하단 버튼 띠는 화면 아래에 고정된다. Figma 에서 오늘 총평 카드 아래로 프레임 끝까지 158px 이 비어 있다
-        <div className="pb-[158px]">
+        <div inert={isLeaving} className="pb-[158px]">
             <JournalHeader title={title} journalHref={journalHref}>
                 <button type="button" aria-label="임시저장 내역" aria-haspopup="dialog" aria-expanded={isDraftSheetOpen} onClick={() => setIsDraftSheetOpen(true)} className="relative mt-[0.56px] mr-[3px] size-[24px] cursor-pointer justify-self-end touch-target">
                     <ThemeImg className="absolute top-[1px] left-[1px]" src="/images/trainer-lessons/icon_history.svg" darkSrc="/images/trainer-lessons/icon_history_dark.svg" width={22} height={22} alt=""/>
@@ -279,16 +382,17 @@ function LessonJournalFields({lesson, lessonId, mode, journalHref}) {
 
             {/* Figma shadow 띠. 밝은 시안은 아래에서 위로 흐려지는 띠, 다크 시안은 단색 띠다 */}
             <div className={`flex h-[calc(88px+env(safe-area-inset-bottom))] items-start gap-[8px] px-[20px] pt-[14px] pb-[env(safe-area-inset-bottom)] ${fixedBottomClassName} ${bottomFadeClassName}`}>
-                <button type="button" aria-haspopup="dialog" aria-expanded={isDraftSheetOpen} disabled={draftMutation.isPending} onClick={() => draftMutation.mutate()} className={`h-[52px] w-[143.28px] flex-none disabled:cursor-default ${secondaryButtonClassName} ${labelClassName}`}>임시저장</button>
+                <button type="button" aria-haspopup="dialog" aria-expanded={isDraftSheetOpen} disabled={draftMutation.isPending} onClick={saveDraft} className={`h-[52px] w-[143.28px] flex-none disabled:cursor-default ${secondaryButtonClassName} ${labelClassName}`}>임시저장</button>
                 {canSubmit ? (
-                    <button type="button" onClick={() => submitMutation.mutate()} className={submitButtonClassName}>{submitLabel}</button>
+                    <button type="button" onClick={submit} className={submitButtonClassName}>{submitLabel}</button>
                 ) : (
                     <button type="button" disabled className={`h-[52px] min-w-0 flex-1 ${disabledPrimaryButtonClassName} ${labelClassName}`}>{submitLabel}</button>
                 )}
             </div>
 
-            <LessonDraftSheet lessonId={lessonId} isOpen={isDraftSheetOpen} onClose={() => setIsDraftSheetOpen(false)} onLoad={loadDraft}/>
+            <LessonDraftSheet lessonId={lessonId} isOpen={isDraftSheetOpen} onClose={() => setIsDraftSheetOpen(false)} onLoad={askLoadDraft}/>
             <JournalLinkSheet isOpen={isLinkSheetOpen} onClose={() => setIsLinkSheetOpen(false)} linkUrl={linkUrl} onAttach={setLinkUrl}/>
+            <TrainerDialog {...dialogProps}/>
         </div>
     );
 }

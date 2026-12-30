@@ -1,5 +1,7 @@
 'use client';
 
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
+import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
@@ -18,7 +20,7 @@ import useAuth from "@/hooks/useAuth";
 import useTrainerLinkPreviewQuery from "@/hooks/useTrainerLinkPreviewQuery";
 import useTrainerLessonQuery, {trainerLessonQueryKey} from "@/hooks/useTrainerLessonQuery";
 import trainerLessonsApi from "@/lib/api/trainer/trainerLessonsApi";
-import {formatHourMinutes, formatMonthDay, formatMonthDayWeekday, getNameInitial} from "@/lib/util/utils";
+import {formatBookingTimeRange, formatHourMinutes, formatMonthDay, formatMonthDayWeekday, getNameInitial} from "@/lib/util/utils";
 
 /*
  * 트레이너앱 수업일지 확인. Figma 수업일지확인(1:12048, 제목 PT 상세 내역), 다크(31:28208)
@@ -29,7 +31,7 @@ import {formatHourMinutes, formatMonthDay, formatMonthDayWeekday, getNameInitial
  * 일지를 아직 작성하지 않은 수업(일지가 없거나 saved_at 이 비어 있음)은 운동 기록과 총평 대신 안내 한 줄을 두고, 연필은 수업일지 작성으로 간다
  *   작성으로는 기록을 바꿔(replace) 가서, 작성완료가 이 화면으로 돌아올 때 같은 화면이 기록에 두 번 쌓이지 않게 한다
  * 지난 수업 기록(Figma 수정본 기록 완료 1005:8380 [확인 후 보내기])에서 저장만 한 일지(saved_at 은 있고 written_at 이 빈 일지)는 내용을 보여 주고 아래에 [회원에게 보내기]를 둔다
- *   POST /api/trainer/lessons/{id}/journal/send 로 회원에게 보이고 수업일지 도착 카드와 알림이 간다. 보낸 뒤에는 알림 '회원에게 보냈어요' 를 띄우고 버튼 줄을 걷는다
+ *   POST /api/trainer/lessons/{id}/journal/send 로 회원에게 보이고 수업일지 도착 카드와 알림이 간다. 확인을 요청하는 수업은 보내기 전에 묻고 보낸 뒤 결과 창을 띄우며, 그 밖에는 알림 '회원에게 보냈어요' 를 띄운다. 보낸 뒤에는 버튼 줄을 걷는다
  *   이 버튼 줄과 문구는 Figma 에 없어 지난 수업 기록 화면들의 아래 작업 줄 모양으로 그린다 (정해야할것 트레이너-18). 작성자 줄 날짜는 보내기 전에는 저장한 날이다
  * 이동
  *   뒤로가기는 Figma 연결이 없다. 이전 화면으로 돌아가고, 기록이 없으면 그 회원의 회원 상세로 간다
@@ -78,6 +80,8 @@ export default function TrainerLessonJournal({lessonId}) {
     const {data: lesson, isError} = useTrainerLessonQuery(lessonId);
     // 보낸 뒤 보내기 줄이 걷혀도 알림이 남게 화면에 둔다
     const toast = useToast();
+    // 보낸 뒤에는 보내기 띠가 사라져서 창은 화면이 들고 있는다
+    const {openDialog, dialogProps} = useTrainerDialog();
 
     // 남의 수업처럼 서버가 거절하면 그 문구가 알림으로 뜨고, 뒤로가기로 나갈 수 있게 머리줄만 둔다
     if (isError) return <JournalHeader fallbackHref="/trainer/users"/>;
@@ -133,7 +137,8 @@ export default function TrainerLessonJournal({lessonId}) {
             )}
 
             {/* 쿼리 키가 주소의 id 라 그 값을 넘긴다 (수업 응답 id 와 글자, 숫자가 다르다) */}
-            {isUnsent && <JournalSendBar lessonId={lessonId} onSent={() => toast.show('회원에게 보냈어요')}/>}
+            {isUnsent && <JournalSendBar lesson={lesson} lessonId={lessonId} trainerName={me.name} openDialog={openDialog} onSent={() => toast.show('회원에게 보냈어요')}/>}
+            <TrainerDialog {...dialogProps}/>
             <Toast toast={toast} className="bottom-[calc(24px+env(safe-area-inset-bottom))]"/>
         </div>
     );
@@ -150,20 +155,59 @@ function JournalAttachment({linkUrl}) {
 }
 
 // 저장만 한 일지를 회원에게 보내는 아래 줄. onSent: 보낸 뒤. 보내는 동안과 보낸 뒤 화면이 바뀌기 전까지 다시 누르지 않게 막는다
-function JournalSendBar({lessonId, onSent}) {
+// 확인을 요청하는 수업은 보내기 전에 묻고 보낸 뒤 결과를 창으로 알린다 (Figma 16 지난 일지 발송, 전송 완료). 앱과 이어지지 않은 회원은 바로 보내고 알림만 띄운다
+function JournalSendBar({lesson, lessonId, trainerName, openDialog, onSent}) {
     const queryClient = useQueryClient();
+    const router = useRouter();
+    const isConfirmRequested = lesson.member_confirm_status === 'PENDING';
+    const userName = lesson.center_user.name;
     const sendMutation = useMutation({
-        mutationFn: () => trainerLessonsApi.sendJournal(lessonId).then(response => response.data.data),
+        // 오프라인에서도 바로 실패시켜 '일지 전달 대기' 창을 띄운다
+        networkMode: 'always',
+        mutationFn: () => trainerLessonsApi.sendJournal(lessonId, {skipErrorPage: true}).then(response => response.data.data),
+        // Figma 11 일지 / 전송 실패(1836:36922). 서버가 거절한 요청(4xx)은 그 문구가 알림으로 뜬다
+        onError: (error) => {
+            if (error.response && error.response.status < 500) return;
+            openDialog({
+                title: '일지 전달 대기 중이에요',
+                description: '전송에 실패해 일지를 저장했어요.\n회원에게 전달된 뒤부터 확인 시간을 계산해요.',
+                confirmLabel: '다시 보내기',
+                cancelLabel: '일지로 돌아가기',
+                onConfirm: () => sendMutation.mutate(),
+            });
+        },
         onSuccess: (sentLesson) => {
-            onSent();
+            if (isConfirmRequested) {
+                openDialog({
+                    title: `${userName} 회원에게 보냈어요`,
+                    description: '수업 확인 전까지는 정산에 반영되지 않아요.',
+                    confirmLabel: '수업 확인 현황',
+                    cancelLabel: '홈으로',
+                    onConfirm: () => router.push('/trainer/mypage/confirmations'),
+                    onCancel: () => router.push('/trainer/home'),
+                });
+            } else {
+                onSent();
+            }
             queryClient.setQueryData(trainerLessonQueryKey(lessonId), sentLesson);
             return queryClient.invalidateQueries({queryKey: ['trainer', 'lessons']});
         },
     });
 
+    const send = () => {
+        if (!isConfirmRequested) return sendMutation.mutate();
+        openDialog({
+            title: `${userName} 회원에게 보낼까요?`,
+            description: `${formatMonthDay(lesson.scheduled_started_at)} ${formatBookingTimeRange(lesson)} · ${trainerName} 트레이너\n일지와 수업 확인 요청을 함께 보내요.`,
+            confirmLabel: '일지 보내기',
+            cancelLabel: '취소',
+            onConfirm: () => sendMutation.mutate(),
+        });
+    };
+
     return (
         <LessonRecordBottomBar>
-            <button type="button" onClick={() => sendMutation.mutate()} disabled={sendMutation.isPending || sendMutation.isSuccess} className={recordPrimaryButtonClassName}>회원에게 보내기</button>
+            <button type="button" onClick={send} disabled={sendMutation.isPending || sendMutation.isSuccess} className={recordPrimaryButtonClassName}>회원에게 보내기</button>
         </LessonRecordBottomBar>
     );
 }
