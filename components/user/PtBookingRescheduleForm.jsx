@@ -28,7 +28,7 @@ import ptBookingsApi from "@/lib/api/ptBookingsApi";
 import {PtBookingStatus} from "@/enums/statuses";
 import {DELETED_PT_BOOKING_NOTICE, PT_BOOKING_NOT_FREE_TIME_MESSAGE, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
-import {formatBookingTimeRange, formatCancelDeadline, formatMinutesOfDay, formatMonthDayWeekday, getMinutesOfDay, getScheduleSelection, invalidatePtBookingSchedules, isNotFoundError, isRejectedWith} from "@/lib/util/utils";
+import {formatBookingTimeRange, formatCancelDeadline, formatMinutesOfDay, formatMonthDayTime, formatMonthDayWeekday, getMinutesOfDay, getScheduleSelection, invalidatePtBookingSchedules, isNotFoundError, isRejectedWith} from "@/lib/util/utils";
 
 const getRescheduleConfirmDescription = (ptBooking, cancelPolicy, slotCancelDeadline) => {
     const onceNotice = '예약 변경은 한 번만 할 수 있어요.';
