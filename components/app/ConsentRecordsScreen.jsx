@@ -7,8 +7,10 @@ import FlowScreen, {FlowRow, FlowSection, flowAccentClassName, flowBoxClassName,
 import Skeleton from "@/components/app/Skeleton";
 import ConsentCenterDialogs from "@/components/user/ConsentCenterDialogs";
 import useConsentMutation from "@/hooks/useConsentMutation";
+import useLocationAgreement from "@/hooks/useLocationAgreement";
 import consentRecordsApi from "@/lib/api/consentRecordsApi";
 import {PROT_EMAIL, PROT_PHONE} from "@/lib/util/constants";
+import {showConfirm} from "@/lib/util/dialog";
 import {pushOverlayClose} from "@/lib/util/overlayStack";
 import {monthDay} from "@/lib/util/pause";
 
@@ -66,11 +68,12 @@ const formatDate = (dateTime) => dateTime.slice(0, 10).replaceAll('-', '.');
 const koreanDate = (dateTime) => `${dateTime.slice(0, 4)}년 ${monthDay(dateTime)}`;
 const versionText = (record) => record.version ? `문서 버전 ${record.version}` : '';
 
-function Note({canWithdraw = false}) {
+// direct: 이 화면에서 바로 철회할 수 있는 동의
+function Note({direct = []}) {
     return (
         <p className={flowSubClassName}>
-            {canWithdraw
-                ? `지점별 개인정보 제공 동의는 지점마다 ‘철회 요청’으로 바로 철회할 수 있어요. 다른 동의는 프로티 고객센터(${PROT_EMAIL}, ${PROT_PHONE})에 요청해 주세요.`
+            {direct.length > 0
+                ? `${direct.join('과 ')} 동의는 여기서 바로 철회할 수 있어요. 다른 동의는 프로티 고객센터(${PROT_EMAIL}, ${PROT_PHONE})에 요청해 주세요.`
                 : `동의를 철회하려면 프로티 고객센터(${PROT_EMAIL}, ${PROT_PHONE}) 또는 해당 지점에 요청해 주세요.`}
         </p>
     );
@@ -126,6 +129,19 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
         retry: false,
     });
     const reagree = useConsentMutation(source.reagree, () => queryClient.invalidateQueries({queryKey: source.queryKey}));
+    const {isLocationAgreed, withdrawMutation} = useLocationAgreement();
+    const withdrawLocation = async () => {
+        const isConfirmed = await showConfirm({
+            title: '위치서비스 동의를 철회할까요?',
+            description: '비콘 자동 출석과 내 주변 헬스장 찾기를 쓸 수 없고, 위치정보 이용 기록이 삭제돼요.',
+            confirmLabel: '동의 철회',
+            isDestructive: true,
+        });
+        if (isConfirmed) withdrawMutation.mutate(undefined, {onSuccess: () => queryClient.invalidateQueries({queryKey: source.queryKey})});
+    };
+    const withdrawLocationButton = isLocationAgreed && (
+        <button type="button" onClick={withdrawLocation} disabled={withdrawMutation.isPending} className={flowAccentClassName}>위치서비스 동의 철회</button>
+    );
 
     // 지점별 화면은 같은 주소의 안쪽 화면이라 안드로이드 뒤로가기는 첫 화면으로 돌린다
     useEffect(() => {
@@ -252,7 +268,7 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
                     </FlowSection>
                 ))}
                 {dialogs}
-                <Note canWithdraw={centerRecords.some(withdrawable)}/>
+                <Note direct={centerRecords.some(withdrawable) ? ['지점별 개인정보 제공'] : []}/>
             </FlowScreen>
         );
     }
@@ -276,7 +292,8 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
                     );
                 })}
                 <Card title="선택 동의" action={<Link href={source.marketingHref} className="relative touch-target">설정 변경 ›</Link>}>
-                    위치서비스 {isAgreed('LOCATION_TERMS') ? '동의' : '미동의'} · 마케팅 수신 {isAgreed('MARKETING') ? '동의' : '거절'}
+                    <p>위치서비스 {isLocationAgreed ? '동의' : '미동의'} · 마케팅 수신 {isAgreed('MARKETING') ? '동의' : '거절'}</p>
+                    {withdrawLocationButton}
                 </Card>
                 {centers.length > 0 && (
                     <button type="button" onClick={() => setView('centers')} className={`${flowBoxClassName} flex cursor-pointer justify-between gap-[12px] text-left font-bold`}>
@@ -287,7 +304,7 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
                 {offered.length > 0 ? pendingCards : <Card title="트레이너 이용약관" action="-">-</Card>}
                 {/* 처리방침은 동의를 받는 문서가 아니라 서버에 개정 예정이 없다 */}
                 <Card title="개인정보 처리방침" action="-">-</Card>
-                <Note/>
+                <Note direct={isLocationAgreed ? ['위치서비스'] : []}/>
             </FlowScreen>
         );
     }
@@ -318,8 +335,9 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
                 {centerRecords.some(record => record.document === 'PT_HEALTH') && <FlowRow label="PT 건강정보" value={<Link href="/mypage/health" className={flowAccentClassName}>동의 관리</Link>}/>}
                 {centers.length > 0 && <FlowRow label="헬스장별 개인정보 제공" value={<button type="button" onClick={() => setView('centers')} className={flowAccentClassName}>지점별로 보기</button>}/>}
                 <OriginalLink records={optional} variant={variant}>위치기반서비스 약관 원문 보기</OriginalLink>
+                {withdrawLocationButton && <div className="py-[3px]">{withdrawLocationButton}</div>}
             </FlowSection>
-            <Note canWithdraw={centerRecords.some(withdrawable)}/>
+            <Note direct={[centerRecords.some(withdrawable) && '지점별 개인정보 제공', isLocationAgreed && '위치서비스'].filter(Boolean)}/>
         </FlowScreen>
     );
 }
