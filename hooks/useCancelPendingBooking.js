@@ -22,7 +22,8 @@ export default function useCancelPendingBooking(ptBookingId, refundNotice = null
     ]);
 
     const cancelMutation = useMutation({
-        mutationFn: () => ptBookingsApi.cancel(ptBookingId, {}, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG),
+        // only_pending: 그사이 승인된 예약은 바로 취소하지 않고 서버가 알려 준다
+        mutationFn: () => ptBookingsApi.cancel(ptBookingId, {only_pending: true}, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG),
         onSuccess: invalidateBookingQueries,
         // 다른 실패 문구(이미 승인된 신청 등)는 axiosInstance 가 알림으로 띄운다
         onError: (error) => {
