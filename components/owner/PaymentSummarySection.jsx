@@ -11,14 +11,15 @@ import useQueryForm from "@/hooks/useQueryForm";
 import ownerPaymentsApi from "@/lib/api/owner/ownerPaymentsApi";
 import {formatChangeRate, formatDate, formatNumber, formatWon} from "@/lib/util/utils";
 
-// 결제 내역(1:3427) 위쪽 기간 버튼과 숫자 카드 4개. GET /api/owner/payments/summary (10 화면별 API 120)
+// 결제 내역(1:3427) 위쪽 기간 버튼과 숫자 카드. GET /api/owner/payments/summary (10 화면별 API 120)
 // 기간은 처음에 이번달 1일 ~ 오늘(서버 기본과 같다)이고 버튼 글자는 '2026.05.01 - 05.20' 이다
 //   오른쪽 위 기간 버튼은 PROT / Controls (Kind=Date range) 하나뿐이고 아래 화살표가 없어 대시보드 기간 버튼(PeriodFilter)과 모양이 달라 따로 그린다
 //   누르면 기간 선택 달력을 펼친다 (PeriodPicker). Figma 에 달력이 없어서 대시보드와 같은 달력으로 정했다 (대표-4, 사용자 지시 12-10)
 //   고른 기간은 주소(?summary_started_at=, ?summary_ended_at=)에 둔다. 아래 표(PaymentBoard)의 기간(?started_at=, ?ended_at=)과 따로 고르므로 키 이름을 나눴다
-//   카드 제목 '이번달 총 매출' 은 Figma 문구 그대로라 다른 기간을 고르면 제목과 값의 기간이 다르다 (정해야할것 대표-4)
-// 카드: 이번달 총 매출 '₩42,650,000' 과 지난달 같은 기간 대비 '+18.2% MoM'(sales_change_rate, 서버 계산. 지난달 매출이 0 이면 '지난달 기록 없음'),
-//   1회 PT 결제 금액과 건수, 정기권 / 1회(회원권 결제) 금액과 건수, 환불 '-₩1,240,000' 과 'N건 처리' (환불이 없으면 '₩0')
+// 맨 위 큰 카드는 총결제액(환불 전, sales_amount)과 지난달 같은 기간 대비 '+18.2% MoM'(sales_change_rate, 서버 계산. 지난달 결제가 0 이면 '지난달 기록 없음')
+//   아래 카드: 1회 PT 결제 금액과 건수, 정기권 / 1회(회원권 결제) 금액과 건수,
+//   환불완료액(기간 안에 환불이 끝난 금액) '-₩1,240,000' 과 'N건 처리' (환불이 없으면 '₩0'), 순매출(총결제액 - 환불완료액)
+//   Figma 에는 총결제액, 순매출을 나눈 시안이 없어 같은 숫자 카드로 그린다
 // 숫자 카드는 회원 관리와 같은 PROT / Card (Kind=Metric) 라 대표 웹 숫자 카드(OwnerMetricCard)를 쓴다
 // 받기 전과 기간을 바꿔 새로 받는 동안 숫자 자리에 스켈레톤을 두고, 받지 못하면 그 자리를 비운다
 
@@ -29,12 +30,17 @@ const getSalesChangeNote = (summary) => {
     return '지난달 기록 없음';
 };
 
+// 순매출은 환불이 결제보다 많은 기간이면 음수다
+const formatSignedWon = amount => (amount < 0 ? `-${formatWon(-amount)}` : formatWon(amount));
+
+const totalItem = {key: 'sales', label: '총결제액', getValue: summary => formatWon(summary.sales_amount), getNote: getSalesChangeNote};
+
 const metricItems = [
-    {key: 'sales', label: '이번달 총 매출', getValue: summary => formatWon(summary.sales_amount), getNote: getSalesChangeNote},
     {key: 'single', label: '1회 PT 결제', getValue: summary => formatWon(summary.single_pt_amount), getNote: summary => `${formatNumber(summary.single_pt_count)}건`},
     {key: 'membership', label: '정기권 / 1회', getValue: summary => formatWon(summary.membership_amount), getNote: summary => `${formatNumber(summary.membership_count)}건`},
     // 환불이 없으면 '-' 없이 '₩0'
-    {key: 'refund', label: '환불', getValue: summary => (summary.refund_amount === 0 ? formatWon(0) : `-${formatWon(summary.refund_amount)}`), getNote: summary => `${formatNumber(summary.refund_count)}건 처리`},
+    {key: 'refund', label: '환불완료액', getValue: summary => formatSignedWon(-summary.refund_amount), getNote: summary => `${formatNumber(summary.refund_count)}건 처리`},
+    {key: 'net', label: '순매출', getValue: summary => formatSignedWon(summary.sales_amount - summary.refund_amount), getNote: () => '총결제액 - 환불완료액'},
 ];
 
 // 기간 (PROT / Controls Kind=Date range). 날짜 형식이 정해져 있어 Figma 폭(168.36px)에 가운데 정렬로 둔다. 해를 넘는 기간은 글자를 따라 늘어난다
@@ -95,19 +101,23 @@ function SummarySectionSkeleton() {
     );
 }
 
-// 숫자 카드 4개. summary: 응답 (받지 못하면 undefined), isLoading: 받는 중
+// 숫자 카드. summary: 응답 (받지 못하면 undefined), isLoading: 받는 중
 function MetricCards({summary, isLoading}) {
+    const renderCard = (item, isLarge = false) => (
+        <OwnerMetricCard
+            key={item.key}
+            isLarge={isLarge}
+            isLoading={isLoading}
+            metric={{label: item.label, value: summary === undefined ? '' : item.getValue(summary), note: summary === undefined ? '' : item.getNote(summary)}}
+        />
+    );
+
     return (
         <>
             {/* 숫자 카드. Figma 는 왼쪽 27.75px, 오른쪽 28.25px 여백으로 그렸다 */}
             <ul className="mt-[18px] mr-[0.25px] -ml-[0.25px] grid grid-cols-4 gap-[14px]">
-                {metricItems.map(item => (
-                    <OwnerMetricCard
-                        key={item.key}
-                        isLoading={isLoading}
-                        metric={{label: item.label, value: summary === undefined ? '' : item.getValue(summary), note: summary === undefined ? '' : item.getNote(summary)}}
-                    />
-                ))}
+                {renderCard(totalItem, true)}
+                {metricItems.map(item => renderCard(item))}
             </ul>
         </>
     );

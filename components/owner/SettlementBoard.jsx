@@ -28,18 +28,25 @@ import {
 
 // 월 정산. Figma 27 / 수업료와 월 정산의 마감 범위 검토(2186-55493), 마감 후 지급 현황(2186-55967). 수업 원장, 보류 내역 탭은 18번 시안(1876-36039, 1876-36277)
 // 수업료는 회당 단가 x 지급률이고 트레이너별 월 합계에서 한 번만 반올림한다 (서버가 계산한 값을 그대로 보인다)
+// 정산표 미확인 트레이너도 마감에 넣고, 수강 확인 대기와 미해결 이의(회원, 트레이너), 대표 보류 수업의 금액만 뺀다
 // 시안에 있지만 서버에 없는 값은 자리만 그리고 0 또는 - 로 보인다: 공제액, 상품, 회당 단가, 적용 비율, 지급 기록과 정정 이력
 
 export const employmentTypeLabels = {EMPLOYEE: '근로계약', FREELANCE: '위탁계약'};
 
 const typeLabels = {NO_SHOW: '노쇼', LATE_CANCEL: '기한 후 취소'};
 
+// 보류(HELD)는 트레이너가 낸 이의와 대표가 직접 한 보류로 나뉜다. 미해결 이의는 회원 이의와 트레이너 이의다
+const isObjected = lesson => lesson.state === 'HELD' && lesson.held_by === 'TRAINER';
+const isDisputed = lesson => lesson.state === 'DISPUTED' || isObjected(lesson);
+const isOwnerHeld = lesson => lesson.state === 'HELD' && !isObjected(lesson);
+const isPending = lesson => lesson.state === 'PENDING';
+
 const lessonStatus = lesson => {
     const typeLabel = typeLabels[lesson.type];
     const withType = label => (typeLabel ? `${typeLabel} · ${label}` : label);
 
-    if (lesson.state === 'HELD') return [withType('보류'), true];
-    if (lesson.state === 'PENDING') return ['확인 대기', false];
+    if (lesson.state === 'HELD') return [withType(isObjected(lesson) ? '트레이너 이의' : '보류'), true];
+    if (lesson.state === 'PENDING') return ['수강 확인 대기', false];
     if (lesson.state === 'DISPUTED') return ['회원 이의', true];
     if (lesson.state === 'CONFIRMED') return [withType('확정'), false];
     if (lesson.type === 'NO_SHOW') return ['노쇼 차감', true];
@@ -143,14 +150,17 @@ export default function SettlementBoard() {
 
     const lessons = data === undefined ? [] : data.trainers.flatMap(trainer => trainer.lessons.map(lesson => ({...lesson, trainer_name: trainer.name})));
     const heldLessons = lessons.filter(lesson => heldStates.includes(lesson.state));
-    // 회원 이의, 대표가 보류한 수업, 회원 확인 대기를 따로 센다
-    const countState = (list, state) => list.filter(lesson => lesson.state === state).length;
     const rows = data?.trainers.map(trainer => ({
         trainer,
-        disputedCount: countState(trainer.lessons, 'DISPUTED'),
-        holdCount: countState(trainer.lessons, 'HELD'),
-        pendingCount: countState(trainer.lessons, 'PENDING'),
+        disputedCount: trainer.lessons.filter(isDisputed).length,
+        holdCount: trainer.lessons.filter(isOwnerHeld).length,
+        pendingCount: trainer.lessons.filter(isPending).length,
     })) ?? [];
+    // 종류별 금액과 정산표 확인 여부는 새 서버만 준다. 없으면 건수만 보인다
+    const sumAmount = (...keys) => data.trainers.every(trainer => keys.every(key => trainer[key] !== undefined))
+        ? data.trainers.reduce((sum, trainer) => sum + keys.reduce((part, key) => part + trainer[key], 0), 0)
+        : null;
+    const hasSheets = data?.trainers.every(trainer => trainer.sheet_confirmed !== undefined) ?? false;
     const summary = data === undefined ? null : {
         trainerCount: data.trainers.length,
         readyCount,
@@ -158,13 +168,22 @@ export default function SettlementBoard() {
         confirmedAmount: data.confirmed_amount,
         heldAmount: data.held_amount,
         totalAmount: data.ready_amount + data.confirmed_amount + data.held_amount,
-        waitingCount: lessons.filter(lesson => lesson.state === 'PENDING' || lesson.state === 'DISPUTED').length,
-        heldCount: lessons.filter(lesson => lesson.state === 'HELD').length,
+        confirmedSheetCount: hasSheets ? data.trainers.filter(trainer => trainer.sheet_confirmed).length : null,
+        unconfirmedNames: hasSheets ? data.trainers.filter(trainer => trainer.ready_count > 0 && !trainer.sheet_confirmed).map(trainer => trainer.name) : [],
+        pending: {count: lessons.filter(isPending).length, amount: sumAmount('pending_amount')},
+        disputes: lessons.filter(isDisputed).map(lesson => ({...lesson, isObjected: isObjected(lesson)})),
+        disputedAmount: sumAmount('disputed_amount', 'objected_amount'),
+        ownerHold: {count: lessons.filter(isOwnerHeld).length, amount: sumAmount('hold_amount')},
     };
     const cards = summary === null ? [] : [
         ['세전 정산액', summary.totalAmount, `${center?.name ? `${center.name} / ` : ''}트레이너 ${summary.trainerCount}명`],
         ['공제액', 0, '고정 공제 0건'],
-        ['보류액', summary.heldAmount, `회원 이의로 보류 ${countState(lessons, 'DISPUTED')}건 / 확인 대기 ${countState(lessons, 'PENDING')}건${summary.heldCount > 0 ? ` / 보류 ${summary.heldCount}건` : ''}`],
+        ['보류액', summary.heldAmount, [
+            `회원 이의로 보류 ${summary.disputes.filter(lesson => !lesson.isObjected).length}건`,
+            `수강 확인 대기 ${summary.pending.count}건`,
+            summary.disputes.some(lesson => lesson.isObjected) && `트레이너 이의 ${summary.disputes.filter(lesson => lesson.isObjected).length}건`,
+            summary.ownerHold.count > 0 && `보류 ${summary.ownerHold.count}건`,
+        ].filter(Boolean).join(' / ')],
         isClosed ? ['확정 지급액', summary.confirmedAmount, '지급 완료 -명 / 미지급 -명'] : ['예상 지급액', summary.readyAmount + summary.confirmedAmount, '보류액과 공제액 제외'],
     ];
 
@@ -186,7 +205,7 @@ export default function SettlementBoard() {
                     </h1>
                     {data !== undefined && (
                         <p className={`mt-[4px] pl-[10px] break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>
-                            {isClosed ? '마감한 금액입니다. 지급 기록 기능은 준비 중이에요.' : '회원 확인 대기·이의·보류 수업은 이번 마감에서 제외합니다.'}
+                            {isClosed ? '마감한 금액입니다. 지급 기록 기능은 준비 중이에요.' : '정산표를 확인하지 않은 트레이너도 마감에 포함합니다. 수강 확인 대기·이의·보류 수업의 금액만 제외합니다.'}
                         </p>
                     )}
                     {data !== undefined && (
@@ -226,7 +245,7 @@ export default function SettlementBoard() {
                             <div key={label} className={`h-[122px] px-[24px] pt-[16px] ${cardClassName}`}>
                                 <dt className={`font-semibold ${bodySmallClassName} ${secondaryTextClassName}`}>{label}</dt>
                                 <dd className={`mt-[7px] truncate font-bold tracking-[-0.03em] text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] ${index === 0 ? 'text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]' : primaryTextClassName}`}>{won(amount)}</dd>
-                                <dd className={`mt-[9px] truncate ${captionClassName} ${secondaryTextClassName}`}>{caption}</dd>
+                                <dd className={`mt-[9px] line-clamp-2 break-keep ${captionClassName} ${secondaryTextClassName}`}>{caption}</dd>
                             </div>
                         ))}
                     </dl>
@@ -266,10 +285,14 @@ export default function SettlementBoard() {
                                                 {!isClosed && trainer.pay_rate === null && <Link href="/owner/settings/settlement" className={`${captionClassName} ${brandTextClassName}`}>지급률 미설정 (100%)</Link>}
                                             </span>
                                             <span role="cell">{trainer.ready_count + trainer.confirmed_count + trainer.held_count}회</span>
-                                            <span role="cell">{disputedCount > 0 ? `이의 ${disputedCount}건` : holdCount > 0 ? `보류 ${holdCount}건` : pendingCount > 0 ? `확인 대기 ${pendingCount}건` : '확인'}</span>
+                                            <span role="cell">{disputedCount > 0 ? `이의 ${disputedCount}건` : trainer.sheet_confirmed === undefined ? '-' : trainer.sheet_confirmed ? '확인' : '미확인'}</span>
                                             <span role="cell">{won(payable + trainer.held_amount)}</span>
                                             <span role="cell">{won(0)}</span>
-                                            <span role="cell">{won(trainer.held_amount)}</span>
+                                            <span role="cell" className="flex flex-col items-center">
+                                                <span>{won(trainer.held_amount)}</span>
+                                                {pendingCount > 0 && <span className={`whitespace-nowrap ${captionClassName} ${secondaryTextClassName}`}>수강 확인 대기 {pendingCount}건</span>}
+                                                {holdCount > 0 && <span className={`${captionClassName} ${secondaryTextClassName}`}>보류 {holdCount}건</span>}
+                                            </span>
                                             <span role="cell" className="flex flex-col items-center">
                                                 <span className="font-bold">{won(isClosed ? trainer.confirmed_amount : payable)}</span>
                                                 {isClosed && trainer.ready_amount > 0 && <span className={`${captionClassName} ${brandTextClassName}`}>추가 확정 {won(trainer.ready_amount)}</span>}
@@ -328,12 +351,12 @@ export default function SettlementBoard() {
 
                     {tab === 'held' && heldLessons.map(lesson => (
                         <article key={lesson.id} className={`mt-[22px] p-[24px] ${cardClassName}`}>
-                            <span className={`${badgeClassName} bg-[var(--prot-color-brand-primary-alpha-4)] ${brandTextClassName}`}>{typeLabels[lesson.type] ? `${typeLabels[lesson.type]} · 정산 보류` : '정산 보류'}</span>
+                            <span className={`${badgeClassName} bg-[var(--prot-color-brand-primary-alpha-4)] ${brandTextClassName}`}>{[typeLabels[lesson.type], isObjected(lesson) ? '트레이너 이의' : null, '정산 보류'].filter(Boolean).join(' · ')}</span>
                             <h2 className={`mt-[14px] font-bold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>
-                                {lesson.state === 'DISPUTED' ? '수업을 받지 않았다고 접수한 회원이 있어요.' : lesson.state === 'PENDING' ? '회원 확인을 기다리는 수업이 있어요.' : '보류한 수업이 있어요.'}
+                                {lesson.state === 'DISPUTED' ? '수업을 받지 않았다고 접수한 회원이 있어요.' : lesson.state === 'PENDING' ? '회원 확인을 기다리는 수업이 있어요.' : isObjected(lesson) ? '트레이너가 이의를 낸 수업이 있어요.' : '보류한 수업이 있어요.'}
                             </h2>
                             <p className={`mt-[6px] break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>
-                                {lesson.state === 'DISPUTED' ? '접수한 수업은 회차 차감과 정산을 보류합니다. 회원과 트레이너의 기록을 확인해 주세요.' : lesson.state === 'PENDING' ? '회원이 확인하거나 자동으로 확인되면 마감 대상이 됩니다.' : lesson.hold_reason}
+                                {lesson.state === 'DISPUTED' ? '접수한 수업은 회차 차감과 정산을 보류합니다. 회원과 트레이너의 기록을 확인해 주세요.' : lesson.state === 'PENDING' ? '회원이 확인하거나 자동으로 확인되면 마감 대상이 됩니다.' : isObjected(lesson) ? `${lesson.hold_reason} (확인한 뒤 보류를 해제하면 마감 대상이 됩니다)` : lesson.hold_reason}
                             </p>
                             <dl className="mt-[20px] grid grid-cols-2 gap-[12px] rounded-[14px] bg-[var(--prot-color-surface-canvas)] p-[18px] sm:grid-cols-5 dark:bg-[var(--prot-dark-background-secondary)]">
                                 {[
@@ -363,7 +386,7 @@ export default function SettlementBoard() {
                 </>
             )}
 
-            <SettlementCloseModal isOpen={isCloseOpen && summary !== null} monthLabel={monthLabel} isClosed={isClosed} summary={summary} blockedReason={blockedReason} isPending={closeMutation.isPending} onConfirm={confirmClose} onClose={() => setIsCloseOpen(false)}/>
+            <SettlementCloseModal isOpen={isCloseOpen && summary !== null} monthLabel={monthLabel} isClosed={isClosed} summary={summary} blockedReason={blockedReason} isPending={closeMutation.isPending} onConfirm={confirmClose} onShowDisputes={() => { setTab('held'); setIsCloseOpen(false); }} onClose={() => setIsCloseOpen(false)}/>
             <SettlementRecordModal lesson={recordLesson} status={recordLesson && lessonStatus(recordLesson)[0]} onClose={() => setRecordLesson(null)}/>
             <SettlementHoldModal lesson={holdLesson} isPending={holdMutation.isPending} onHold={(reason, onSuccess) => holdMutation.mutate({lessonId: holdLesson.id, reason}, {onSuccess})} onClose={() => setHoldLesson(null)}/>
         </>
