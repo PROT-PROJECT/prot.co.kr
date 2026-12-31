@@ -9,6 +9,7 @@ import InfinitePagination from "@/components/InfinitePagination";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import OwnerPanelTitleRow from "@/components/owner/OwnerPanelTitleRow";
+import UpcomingLessonSection from "@/components/owner/UpcomingLessonSection";
 import SidePanel from "@/components/owner/SidePanel";
 import {chevronIcon, panelCardClassName} from "@/components/owner/TrainerUserListPanel";
 import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
@@ -144,6 +145,8 @@ export default function TrainerUserDetailPanel({isOpen, onClose, centerTrainer, 
                         </div>
                     )}
                 </section>
+
+                {detail?.upcoming_lessons?.length > 0 && <UpcomingLessonSection lessons={detail.upcoming_lessons} titleClassName={sectionTitleClassName} cardClassName={panelCardClassName}/>}
 
                 {/* Figma 코칭 메모 묶음 상자는 카드보다 0.76px 아래까지 있어서, 다음 묶음은 카드 아래 끝에서 37.155px 떨어져 있다 */}
                 <section className="mt-[37.155px]">

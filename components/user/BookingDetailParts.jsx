@@ -4,7 +4,7 @@ import Skeleton from "@/components/app/Skeleton";
 import {bottomButtonBarClassName, disabledPrimaryButtonClassName} from "@/components/app/commonClassNames";
 import {LessonStatus, PtBookingStatus} from "@/enums/statuses";
 import {DELETED_PT_BOOKING_NOTICE} from "@/lib/util/constants";
-import {formatWon} from "@/lib/util/utils";
+import {formatMonthDayTime, formatWon} from "@/lib/util/utils";
 
 // 회원앱 PT 예약 화면들이 같이 쓰는 머리줄, 상태 칩과 제목, 섹션 제목, 정보 상자, 아래 버튼 줄
 // Figma PT 예약 · 승인 대기(997:20072), 확정 및 관리(997:20176), 일정 변경(997:20280), 취소 확인(997:20442). 다크는 997:20124, 997:20228, 997:20361, 997:20489
@@ -40,6 +40,21 @@ export const bookingDisabledButtonClassName = `${disabledPrimaryButtonClassName}
 const statusChipClassNames = {
     neutral: 'border border-[var(--prot-color-border-default)] bg-[var(--prot-color-surface-default)] text-[color:var(--prot-color-text-primary)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]',
     brand: 'bg-[var(--prot-color-surface-brand-subtle)] text-[color:var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)]',
+};
+
+// 대표 승인을 기다리는 변경·취소 요청이 있는지. 승인 흐름이 없는 서버는 change_request 를 내려주지 않는다
+export const isChangeRequestPending = (ptBooking) => ptBooking.change_request?.status === 'PENDING';
+
+// 가장 최근 변경·취소 요청의 안내. 승인된 요청은 예약에 반영되어 안내가 없다
+export const getChangeRequestNotice = (ptBooking) => {
+    const request = ptBooking.change_request;
+    if (!request || request.status === 'APPROVED') return null;
+
+    const label = request.type === 'CANCEL' ? '예약 취소' : `일정 변경(${formatMonthDayTime(request.requested_started_at)})`;
+
+    return request.status === 'PENDING'
+        ? `${label} 요청을 보냈어요. 센터에서 승인하면 반영돼요.`
+        : `${label} 요청이 반려됐어요.${request.reject_reason ? ` 사유: ${request.reject_reason}` : ''}`;
 };
 
 /*

@@ -6,7 +6,7 @@ import ThemeImg from "@/components/ThemeImg";
 import InfinitePagination from "@/components/InfinitePagination";
 import UserEmptyState from "@/components/user/UserEmptyState";
 import Skeleton from "@/components/app/Skeleton";
-import {getPtBookingView, getRefundNotice} from "@/components/user/BookingDetailParts";
+import {getPtBookingView, getRefundNotice, isChangeRequestPending} from "@/components/user/BookingDetailParts";
 import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
@@ -228,8 +228,8 @@ function PtBookingAction({ptBooking}) {
 
     return (
         <>
-            {ptBooking.is_reschedulable === 1 && <Link href={`/pt/requests/${ptBooking.id}/reschedule`} className={pendingActionClassName}>변경하기</Link>}
-            {ptBooking.is_cancelable === 1 && (ptBooking.status === PtBookingStatus.ACCEPTED ? (
+            {ptBooking.is_reschedulable === 1 && !isChangeRequestPending(ptBooking) && <Link href={`/pt/requests/${ptBooking.id}/reschedule`} className={pendingActionClassName}>변경하기</Link>}
+            {ptBooking.is_cancelable === 1 && !isChangeRequestPending(ptBooking) && (ptBooking.status === PtBookingStatus.ACCEPTED ? (
                 <Link href={`/pt/requests/${ptBooking.id}/cancel`} className={pendingActionClassName}>취소하기</Link>
             ) : (
                 <button type="button" onClick={cancelPending} disabled={isCanceling} className={pendingActionClassName}>취소하기</button>
