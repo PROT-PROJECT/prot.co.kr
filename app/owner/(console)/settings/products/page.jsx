@@ -1,3 +1,4 @@
+import SettingsCenterPtProductCard from "@/components/owner/SettingsCenterPtProductCard";
 import SettingsHeader, {settingsTabs} from "@/components/owner/SettingsHeader";
 import SettingsMembershipCard from "@/components/owner/SettingsMembershipCard";
 import SettingsPtProductCard from "@/components/owner/SettingsPtProductCard";
@@ -11,6 +12,7 @@ export const metadata = {
 // 왼쪽 메뉴와 머리줄은 (console) 레이아웃이 그린다. 좌표는 머리줄(64px) 아래 본문 기준이다
 // 회원권 추가(1:14977), 회원권 수정(1:14998) 모달도 이 화면에서 띄운다
 // 정기 회원권 카드와 등록된 PT 상품 카드는 API 로 받는다 (SettingsMembershipCard 04 화면별 API 126, 127, SettingsPtProductCard 10 화면별 API 128)
+// 센터 공통 PT 상품 카드가 그 사이에 있고, 트레이너별 PT 상품 카드는 시안에 없지만 남긴다
 
 export default function Page() {
     return (
@@ -26,6 +28,7 @@ export default function Page() {
                 </div>
             </div>
             <SettingsMembershipCard className="mt-[20.002px]"/>
+            <SettingsCenterPtProductCard className="mt-[18.009px]"/>
             <SettingsPtProductCard className="mt-[18.009px]"/>
         </div>
     );
