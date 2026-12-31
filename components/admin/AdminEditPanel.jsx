@@ -32,7 +32,7 @@ import {
 import {borderColorClassName, bodySmallClassName, dialogTitleClassName, labelClassName, labelSmallClassName, primaryTextClassName, secondaryTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
 import useImageAttachments, {toImageParams} from "@/hooks/useImageAttachments";
 import axiosInstance from "@/lib/util/axiosInstance";
-import {showConfirm} from "@/lib/util/dialog";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {IMAGE_UPLOAD_ACCEPT} from "@/lib/util/constants";
 import {editorHtmlToText, formatDate, formatDateTime, hasEditorContent} from "@/lib/util/utils";
 import PasswordInput from "@/components/app/PasswordInput";
@@ -344,11 +344,22 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
         mutationFn: async formValues => {
             // 열어 둔 사이 다른 곳에서 바뀐 값을 되돌리지 않게, 고치지 않은 칸은 저장 직전의 값을 보낸다
             const latest = isCreating ? null : (await axiosInstance.get(`${url}/${itemId}`)).data.data;
+            // 사진은 주소가 받을 때마다 달라질 수 있어 고른 사진의 key 로 비교한다
+            const toCompared = (field, input) => (field.type === 'images' ? input.map(image => image.key) : input);
             const getSentValue = field => {
                 const value = formValues[field.key];
-                if (latest === null || field.type === 'images' || !isSameValue(value, toInputValue(field, getItemValue(field, item)))) return value;
+                if (latest === null) return value;
                 const latestValue = toInputValue(field, getItemValue(field, latest));
-                return isSameValue(latestValue, toInputValue(field, getItemValue(field, openedItemRef.current))) ? value : latestValue;
+                const isChangedElsewhere = !isSameValue(toCompared(field, latestValue), toCompared(field, toInputValue(field, getItemValue(field, openedItemRef.current))));
+                if (isSameValue(toCompared(field, value), toCompared(field, toInputValue(field, getItemValue(field, item))))) {
+                    return isChangedElsewhere ? latestValue : value;
+                }
+                // 사진을 고치는 사이 다른 곳에서 사진이 바뀌었으면, 그 사진이 지워지지 않게 저장을 멈춘다
+                if (field.type === 'images' && isChangedElsewhere) {
+                    showAlert({title: '그사이 사진이 바뀌었어요. 창을 닫았다가 다시 열어 확인해 주세요.'});
+                    throw new Error('images changed');
+                }
+                return value;
             };
             // 다른 칸을 보고 값을 만드는 칸(toPayload)도 같은 최신 값을 본다
             const sent = {...formValues, ...Object.fromEntries(editableFields.map(field => [field.key, getSentValue(field)]))};

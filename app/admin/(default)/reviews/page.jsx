@@ -54,6 +54,14 @@ const panel = {
         {type: 'textarea', key: 'reply', label: '답글', maxLength: REVIEW_MAX_LENGTH, hint: '비우고 저장하면 답글이 지워지고 답글 대기로 돌아가요.'},
         {type: 'switch', key: 'is_private', label: '나만 보기', hint: '켜면 회원앱 트레이너 프로필과 리뷰 전체보기에서 이 리뷰가 빠져요.'},
     ],
+    // 트레이너가 먼저 '나만 보기'를 켠 후기도 관리자 비공개로 확정할 수 있게 한다
+    secondaryAction: {
+        isHidden: review => review.hidden_by_admin !== 0 || review.is_private !== 1,
+        getLabel: () => '관리자 비공개로 확정',
+        getConfirm: () => ({title: '관리자 비공개로 확정할까요?', description: '트레이너가 이 리뷰를 다시 공개할 수 없어요.'}),
+        getUrl: review => `/api/admin/reviews/${review.id}`,
+        getPayload: () => ({hidden_by_admin: 1}),
+    },
     destroy: {
         label: '삭제',
         getConfirm: review => ({title: `${review.author_name} 회원의 리뷰를 삭제할까요?`, description: destroyDescription}),
