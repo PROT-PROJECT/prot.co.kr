@@ -66,7 +66,11 @@ export default function OwnerWithdrawalCard() {
             {isOpen && data && (
                 <>
                     {!data.can_withdraw && <p className={`mt-[16px] font-bold ${bodySmallClassName} ${primaryTextClassName}`}>아직 처리할 일이 있는 지점에서 업무를 마쳐 주세요.</p>}
-                    {data.incoming_transfers > 0 && <p className={`mt-[10px] ${settingsCardDescriptionClassName}`}>받은 지점 이관 요청에 먼저 답해 주세요.</p>}
+                    {data.incoming_transfers > 0 && (
+                        <p className={`mt-[10px] ${settingsCardDescriptionClassName}`}>
+                            받은 지점 이관 요청에 먼저 답해 주세요. <Link href={links.TRANSFER[0]} className={actionClassName}>이관 요청 보기</Link>
+                        </p>
+                    )}
                     <div className="mt-[16px] overflow-x-auto">
                         <div role="table" aria-label="지점별 탈퇴 확인" className="min-w-[420px]">
                             <div role="row" className={`${columnsClassName} h-[44px] items-center rounded-[10px] bg-[rgba(15,23,42,0.03)] dark:bg-[rgba(255,255,255,0.04)]`}>
