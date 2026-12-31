@@ -155,7 +155,7 @@ export default function TrainerUserDetail({centerUserId}) {
                 <div className={memoCardClassName}>
                     {/* 메모는 줄바꿈을 살려 그대로 보여 주고, 띄어 쓰지 않은 긴 글자도 카드 안에서 줄을 바꾼다. 길게 눌러 선택할 수 있다 (AppFrame 은 글자 선택을 막는다) */}
                     {trainerUser.coaching_memo === null ? (
-                        <EmptyNotice>작성한 코칭 메모가 없어요</EmptyNotice>
+                        <EmptyNotice>{trainerUser.is_memo_locked === 1 ? '담당이 끝난 회원이라 메모를 볼 수 없어요' : '작성한 코칭 메모가 없어요'}</EmptyNotice>
                     ) : (
                         <p className={`font-normal whitespace-pre-line wrap-anywhere select-text ${bodySmallClassName} ${primaryTextClassName}`}>{trainerUser.coaching_memo}</p>
                     )}
@@ -164,10 +164,12 @@ export default function TrainerUserDetail({centerUserId}) {
                             {trainerUser.memo_updated_at === null ? '' : `마지막 수정 ${formatMonthDay(trainerUser.memo_updated_at)}`}
                         </p>
                         {/* 수정 화면이 Figma 에 없어 바텀시트로 고친다 (정해야할것 트레이너-6, 11-G) */}
-                        <button type="button" onClick={() => setIsMemoSheetOpen(true)} className={`relative flex flex-none cursor-pointer items-center gap-[var(--prot-shared-itemspacing-4,4px)] font-medium whitespace-nowrap touch-target ${captionClassName} ${secondaryTextClassName}`}>
-                            <ThemeImg className="flex-none" src="/images/trainer-users/icon_pencil_small.svg" darkSrc="/images/trainer-users/icon_pencil_small_dark.svg" width={11} height={11} alt=""/>
-                            수정하기
-                        </button>
+                        {trainerUser.is_memo_locked !== 1 && (
+                            <button type="button" onClick={() => setIsMemoSheetOpen(true)} className={`relative flex flex-none cursor-pointer items-center gap-[var(--prot-shared-itemspacing-4,4px)] font-medium whitespace-nowrap touch-target ${captionClassName} ${secondaryTextClassName}`}>
+                                <ThemeImg className="flex-none" src="/images/trainer-users/icon_pencil_small.svg" darkSrc="/images/trainer-users/icon_pencil_small_dark.svg" width={11} height={11} alt=""/>
+                                수정하기
+                            </button>
+                        )}
                     </div>
                 </div>
                 <CoachingMemoSheet isOpen={isMemoSheetOpen} onClose={() => setIsMemoSheetOpen(false)} centerUserId={centerUserId} memo={trainerUser.coaching_memo}/>

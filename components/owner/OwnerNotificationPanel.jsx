@@ -28,6 +28,8 @@ const typeLabels = {
     OWNER_SUBSCRIPTION_PAID: '센터 이용 요금',
     OWNER_HQ_NOTICE: '본사 공지',
     OWNER_PAUSE_REQUESTED: '휴회',
+    OWNER_SETTLEMENT_OBJECTED: '정산',
+    OWNER_LESSON_REQUESTED: '승인 요청',
 };
 const chipClassName = 'flex h-[36px] cursor-pointer items-center rounded-full border px-[14px] font-bold whitespace-nowrap';
 const selectedChipClassName = 'border-transparent bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]';
@@ -68,6 +70,8 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
         },
         onSuccess: (_, notification) => {
             refresh();
+            // 같은 지점이면 대시보드의 승인 요청 카드를 다시 받아야 새 요청이 보인다
+            queryClient.invalidateQueries({queryKey: ['owner', 'lesson-requests']});
             setIsHistoryOpen(false);
             onClose();
             if (notification.url !== null) router.push(notification.url);

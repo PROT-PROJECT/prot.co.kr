@@ -169,12 +169,12 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
     const noShowMutation = useMutation({
         // 붙잡아 둔 요청이 나중에 '진행한 수업' 확인과 겹치지 않게 바로 보낸다
         networkMode: 'always',
-        mutationFn: () => trainerLessonConfirmationsApi.noShow(lesson.id).then(response => response.data.data),
+        mutationFn: (isLateCancel) => trainerLessonConfirmationsApi[isLateCancel ? 'lateCancel' : 'noShow'](lesson.id).then(response => response.data.data),
         onMutate: () => lesson.pt_ticket?.remaining_count,
-        onSuccess: (noShowLesson, variables, remainingBefore) => {
+        onSuccess: (noShowLesson, isLateCancel, remainingBefore) => {
             queryClient.invalidateQueries({queryKey: ['trainer']});
             openDialog({
-                title: '노쇼로 기록했어요',
+                title: isLateCancel ? '기한 후 취소로 기록했어요' : '노쇼로 기록했어요',
                 // 트레이너 응답으로는 앱 연결 여부를 알 수 없어 알림을 보냈다고 단정하지 않는다
                 description: `남은 PT ${remainingBefore ?? '-'}회 → ${noShowLesson.pt_ticket?.remaining_count ?? '-'}회\n앱을 쓰는 회원에게는 차감 알림이 가요.`,
                 confirmLabel: '차감 내역 보기',
@@ -191,7 +191,19 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
             title: '노쇼로 처리할까요?',
             description: `${lesson.center_user.name} 회원의 이용권에서 1회를 차감해요.\n앱을 쓰는 회원에게는 알림이 가요.`,
             confirmLabel: '노쇼 처리하기',
-            onConfirm: () => noShowMutation.mutate(),
+            onConfirm: () => noShowMutation.mutate(false),
+            cancelLabel: '취소',
+            onCancel: () => setSheet('choice'),
+            onDismiss: () => setSheet('choice'),
+        });
+    };
+    const confirmLateCancel = () => {
+        setSheet(null);
+        openDialog({
+            title: '기한 후 취소로 처리할까요?',
+            description: `${lesson.center_user.name} 회원의 이용권에서 1회를 차감해요.\n앱을 쓰는 회원에게는 알림이 가요.`,
+            confirmLabel: '기한 후 취소 처리하기',
+            onConfirm: () => noShowMutation.mutate(true),
             cancelLabel: '취소',
             onCancel: () => setSheet('choice'),
             onDismiss: () => setSheet('choice'),
@@ -291,6 +303,7 @@ function LessonRecordForm({lesson, stepLabel, notice, isLast, onSkip, onSaved}) 
                 onClose={() => setSheet(null)}
                 lesson={lesson}
                 onRecord={() => setSheet('time')}
+                onLateCancel={confirmLateCancel}
                 onNoShow={confirmNoShow}
             />
             <LessonRecordConfirmSheet

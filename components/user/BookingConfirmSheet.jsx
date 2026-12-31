@@ -1,6 +1,6 @@
 'use client';
 
-import {useId} from "react";
+import {useEffect, useId, useState} from "react";
 import BottomSheet from "@/components/app/BottomSheet";
 import SheetHandle from "@/components/app/SheetHandle";
 import BookingLessonCard from "@/components/user/BookingLessonCard";
@@ -14,8 +14,13 @@ const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading
 
 const buttonClassName = 'flex h-[48px] cursor-pointer items-center justify-center rounded-[100px] px-[8px] text-center font-semibold whitespace-nowrap text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)]';
 
-export default function BookingConfirmSheet({isOpen, onClose, onConfirm, canConfirm, initial, trainerName, centerName, dateLabel, timeLabel, productName, periodNotice, allowsReschedule, cancelPolicyLabel, cancelDeadlineLabel, isCancelDeadlinePassed}) {
+export default function BookingConfirmSheet({isOpen, onClose, onConfirm, canConfirm, initial, trainerName, centerName, dateLabel, timeLabel, productName, periodNotice, agreementRows = null, allowsReschedule, cancelPolicyLabel, cancelDeadlineLabel, isCancelDeadlinePassed}) {
     const titleId = useId();
+    // 결제하는 신청은 이용 조건과 취소 규정에 동의해야 넘어간다. 시트를 닫으면 다시 받는다
+    const [isAgreed, setIsAgreed] = useState(false);
+    useEffect(() => {
+        if (!isOpen) setIsAgreed(false);
+    }, [isOpen]);
 
     return (
         <BottomSheet
@@ -58,9 +63,19 @@ export default function BookingConfirmSheet({isOpen, onClose, onConfirm, canConf
 
             <p className={`mt-[8px] break-keep font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{periodNotice && <>{periodNotice}<br/></>}{PT_ENTRY_NOTICE}</p>
 
+            {agreementRows !== null && (
+                <label className={`mt-[12px] flex cursor-pointer items-start gap-[8px] font-medium ${bodySmallClassName} ${primaryTextClassName}`}>
+                    <input type="checkbox" checked={isAgreed} onChange={event => setIsAgreed(event.target.checked)} className="mt-[3px] size-[16px] flex-none accent-[var(--prot-color-brand-primary)]"/>
+                    <span className="min-w-0 break-keep">
+                        {agreementRows.map(row => <span key={row} className={`block font-normal ${secondaryTextClassName}`}>{row}</span>)}
+                        위 이용 조건과 취소 기준을 확인했고 동의해요
+                    </span>
+                </label>
+            )}
+
             <div className="mt-[17px] flex gap-[8px]">
                 <button type="button" onClick={onClose} className={`${buttonClassName} w-[132px] flex-none border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] text-[color:var(--prot-color-text-muted-contrast)] dark:border-[var(--prot-dark-surface-selected)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]`}>다시 선택</button>
-                <button type="button" aria-haspopup="dialog" onClick={onConfirm} disabled={!canConfirm} className={`${buttonClassName} min-w-0 flex-1 disabled:cursor-default bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]`}>예약 신청</button>
+                <button type="button" aria-haspopup="dialog" onClick={onConfirm} disabled={!canConfirm || (agreementRows !== null && !isAgreed)} className={`${buttonClassName} min-w-0 flex-1 disabled:cursor-default bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]`}>예약 신청</button>
             </div>
         </BottomSheet>
     );

@@ -6,7 +6,7 @@ import ThemeImg from "@/components/ThemeImg";
 import InfinitePagination from "@/components/InfinitePagination";
 import UserEmptyState from "@/components/user/UserEmptyState";
 import Skeleton from "@/components/app/Skeleton";
-import {getPtBookingView} from "@/components/user/BookingDetailParts";
+import {getPtBookingView, getRefundNotice, isChangeRequestPending} from "@/components/user/BookingDetailParts";
 import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
@@ -185,7 +185,10 @@ const noActionViewKinds = [...canceledViewKinds, 'start_passed', 'expired'];
 // ptBooking: 신청 한 건
 function PtBookingCard({ptBooking}) {
     const bookingView = getPtBookingView(ptBooking);
-    const statusLabel = statusBadgeLabels[bookingView.kind] ?? bookingView.chip.label;
+    // 승인을 기다리는 변경·취소 요청이 있으면 목록에서도 알린다
+    const statusLabel = isChangeRequestPending(ptBooking)
+        ? `${ptBooking.change_request.type === 'CANCEL' ? '취소' : '변경'} 요청 대기`
+        : statusBadgeLabels[bookingView.kind] ?? bookingView.chip.label;
 
     return (
         <li className={cardClassName}>
@@ -215,7 +218,7 @@ function PtBookingCard({ptBooking}) {
 // ptBooking: 신청 한 건
 function PtBookingAction({ptBooking}) {
     // 대기 카드 취소하기는 예약 상세 [신청 취소]와 같은 확인 모달 뒤 취소다 (useCancelPendingBooking). 승인 카드는 예약 취소 화면이 늦은 취소인지(is_cancel_penalized)를 다시 받아 알린다
-    const {cancel: cancelPending, isCanceling} = useCancelPendingBooking(ptBooking.id);
+    const {cancel: cancelPending, isCanceling} = useCancelPendingBooking(ptBooking.id, getRefundNotice(ptBooking));
 
     // 반려 카드 [문의하기] 가 그 트레이너와의 대화를 연다. 대화 화면으로 옮겨 가기 전까지 다시 누르지 않게 막아 둔다
     const openConversation = useOpenUserConversation();
@@ -228,8 +231,8 @@ function PtBookingAction({ptBooking}) {
 
     return (
         <>
-            {ptBooking.is_reschedulable === 1 && <Link href={`/pt/requests/${ptBooking.id}/reschedule`} className={pendingActionClassName}>변경하기</Link>}
-            {ptBooking.is_cancelable === 1 && (ptBooking.status === PtBookingStatus.ACCEPTED ? (
+            {ptBooking.is_reschedulable === 1 && !isChangeRequestPending(ptBooking) && <Link href={`/pt/requests/${ptBooking.id}/reschedule`} className={pendingActionClassName}>변경하기</Link>}
+            {ptBooking.is_cancelable === 1 && !isChangeRequestPending(ptBooking) && (ptBooking.status === PtBookingStatus.ACCEPTED ? (
                 <Link href={`/pt/requests/${ptBooking.id}/cancel`} className={pendingActionClassName}>취소하기</Link>
             ) : (
                 <button type="button" onClick={cancelPending} disabled={isCanceling} className={pendingActionClassName}>취소하기</button>
