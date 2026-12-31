@@ -185,7 +185,10 @@ const noActionViewKinds = [...canceledViewKinds, 'start_passed', 'expired'];
 // ptBooking: 신청 한 건
 function PtBookingCard({ptBooking}) {
     const bookingView = getPtBookingView(ptBooking);
-    const statusLabel = statusBadgeLabels[bookingView.kind] ?? bookingView.chip.label;
+    // 승인을 기다리는 변경·취소 요청이 있으면 목록에서도 알린다
+    const statusLabel = isChangeRequestPending(ptBooking)
+        ? `${ptBooking.change_request.type === 'CANCEL' ? '취소' : '변경'} 요청 대기`
+        : statusBadgeLabels[bookingView.kind] ?? bookingView.chip.label;
 
     return (
         <li className={cardClassName}>
