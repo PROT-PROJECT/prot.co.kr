@@ -24,7 +24,7 @@ const PUBLISHED_VERSION = '2027-01-06';
 
 const rows = [
     {label: '지점 구독 관리', href: OWNER_BILLING_PATH},
-    {label: '대표자 변경', href: '/owner/settings'},
+    {label: '대표자 변경 · 이관 내역', href: '/owner/settings#center-transfer'},
     {label: '대표 계정 탈퇴', href: '#withdrawal'},
     {label: '대표 고객센터', href: '/owner/settings/support'},
 ];

@@ -109,7 +109,7 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
     };
 
     return (
-        <div className={`flex flex-col gap-[20px] ${className}`}>
+        <div id="center-transfer" className={`flex flex-col gap-[20px] ${className}`}>
             {!receivedOnly && (
                 <section aria-labelledby={titleId} className={`max-w-[560px] p-[24px] ${settingsCardClassName}`}>
                     <h2 id={titleId} className={settingsCardTitleClassName}>대표자 변경</h2>

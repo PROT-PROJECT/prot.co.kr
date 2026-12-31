@@ -63,7 +63,7 @@ export default function SignInForm() {
                 setIsNotRegisteredOpen(true);
                 return;
             }
-            setWithdrawnUser(signInData.withdrawn_user);
+            setWithdrawnUser({...signInData.withdrawn_user, restorable_until: signInData.restorable_until});
             setIsRestoreOpen(true);
         },
     });

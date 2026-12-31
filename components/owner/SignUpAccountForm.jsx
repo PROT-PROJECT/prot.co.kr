@@ -91,6 +91,12 @@ export default function SignUpAccountForm() {
                     .then(isCheck => isCheck && router.push('/owner/login'));
                 return;
             }
+            // Figma '센터 가입 / 사업자번호 중복' (1836:24812). 정보 수정은 1단계(입력값은 남는다)로 돌아간다
+            if (error.response.data.message === '이미 등록된 센터입니다.') {
+                showConfirm({title: '이미 등록된 센터입니다', description: '기존 대표 계정으로 로그인해 센터 정보를 확인해 주세요. 사업자등록번호를 잘못 입력했다면 수정할 수 있습니다.', cancelLabel: '정보 수정', confirmLabel: '로그인'})
+                    .then(isLogin => (isLogin ? router.push('/owner/login') : router.back()));
+                return;
+            }
             showAlert({title: error.response.data.message});
             if (!isRejectedWith(error, CONTACT_VERIFICATION_REQUIRED_MESSAGE)) return;
             setVerifiedContact(null);

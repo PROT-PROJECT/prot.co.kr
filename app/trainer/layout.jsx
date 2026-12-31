@@ -11,6 +11,7 @@ import AppTokenRenewal from "@/components/app/AppTokenRenewal";
 import DialogHost from "@/components/app/DialogHost";
 import NetworkErrorOverlay from "@/components/app/NetworkErrorOverlay";
 import SessionExpiredOverlay from "@/components/app/SessionExpiredOverlay";
+import TrainerCenterAccessNotice from "@/components/trainer/TrainerCenterAccessNotice";
 import TrainerUserSync from "@/components/trainer/TrainerUserSync";
 import {AUTH_GUARDS} from "@/lib/util/constants";
 
@@ -45,6 +46,7 @@ export default function TrainerLayout({children}) {
             <TrainerUserSync>
                 {children}
                 <AppPushNotifications guard="trainer"/>
+                <TrainerCenterAccessNotice/>
             </TrainerUserSync>
             <AppSelectLayer/>
             <NetworkErrorOverlay homePath={AUTH_GUARDS.trainer.homePath}/>
