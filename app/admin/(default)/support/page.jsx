@@ -75,12 +75,8 @@ export default function Page() {
                 <AdminCard title="대표 웹 미리보기" description="설정한 채널만 표시됩니다." className="min-h-[700px] p-[24px]! pt-[22px]!">
                     <p className={`mt-[59px] text-[24px] leading-[32px] font-bold ${primaryTextClassName}`}>무엇을 도와드릴까요?</p>
                     <AdminNote className="mt-[46px] min-h-[97px]">{hasChannel ? <>이용 중인 센터와 문의 유형을 선택해 주세요.<br/>답변은 대표 고객센터에서 확인할 수 있어요.</> : '연결한 문의 채널이 없어요.'}</AdminNote>
-                    {form.inquiry_enabled === 1 && (
-                        <>
-                            <button type="button" disabled className={`mt-[46px] w-full ${casePrimaryButtonClassName}`}>문의 등록</button>
-                            <button type="button" disabled className={`mt-[21px] w-full ${caseCancelButtonClassName} h-[40px]!`}>내 문의 내역</button>
-                        </>
-                    )}
+                    {form.inquiry_enabled === 1 && <button type="button" disabled className={`mt-[46px] w-full ${casePrimaryButtonClassName}`}>문의 등록</button>}
+                    <button type="button" disabled className={`mt-[21px] w-full ${caseCancelButtonClassName} h-[40px]!`}>내 문의 내역</button>
                     {form.phone_enabled === 1 && <p className={`mt-[21px] ${bodySmallClassName} ${primaryTextClassName}`}>전화 상담 {PROT_PHONE}</p>}
                     {form.email_enabled === 1 && <p className={`mt-[12px] ${bodySmallClassName} ${primaryTextClassName}`}>이메일 상담 {PROT_EMAIL}</p>}
                 </AdminCard>
