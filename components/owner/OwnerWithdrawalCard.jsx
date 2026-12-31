@@ -23,7 +23,7 @@ import {
 } from "@/components/owner/ownerClassNames";
 
 // 대표 계정 탈퇴 (Figma 2186-49346). 남은 업무가 있는 지점을 알려 주고, 다 정리되면 비밀번호와 확인을 받아 탈퇴한다
-// 자료를 받았는지는 서버에 기록이 없어 본인 확인으로 받는다
+// 자료를 받았는지는 서버에 기록이 없어 본인 확인으로 받는다. 개인정보는 회원과 같이 7일 뒤에 지운다
 const links = {
     IN_USE: [OWNER_BILLING_PATH, '구독 관리'],
     MEMBERS: ['/owner/users', '회원 보기'],
@@ -95,7 +95,7 @@ export default function OwnerWithdrawalCard() {
                                 <input type="checkbox" required checked={hasData} onChange={event => setHasData(event.target.checked)}/>필요한 지점 자료를 내려받았어요.
                             </label>
                             <label className={`flex items-center gap-[10px] ${bodySmallClassName} ${primaryTextClassName}`}>
-                                <input type="checkbox" required checked={isConfirmed} onChange={event => setConfirmed(event.target.checked)}/>탈퇴하면 이 계정으로 로그인할 수 없고, 같은 번호로는 7일 뒤에 다시 가입할 수 있어요.
+                                <input type="checkbox" required checked={isConfirmed} onChange={event => setConfirmed(event.target.checked)}/>탈퇴하면 바로 로그인할 수 없고, 7일 뒤 개인정보를 삭제해요(거래 기록은 따로 보관). 같은 번호로는 7일 뒤에 다시 가입할 수 있어요.
                             </label>
                             <div>
                                 <label htmlFor={passwordId} className={modalFieldLabelClassName}>비밀번호 확인</label>
