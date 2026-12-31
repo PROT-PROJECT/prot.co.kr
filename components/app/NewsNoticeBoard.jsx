@@ -5,7 +5,8 @@ import {parseAsString, useQueryState} from "nuqs";
 import InfiniteList from "@/components/InfiniteList";
 import InfinitePagination from "@/components/InfinitePagination";
 import {NewsBannerSkeleton, NewsBannerSlider} from "@/components/app/NewsBanner";
-import {NewsTabList, newsLayouts, useNewsTab} from "@/components/app/NewsBoard";
+import {FAQ_TAB, NewsTabList, newsLayouts, useNewsTab} from "@/components/app/NewsBoard";
+import NewsFaq from "@/components/app/NewsFaq";
 import {NewsPostRows, NewsPostRowsSkeleton, NewsPostSection} from "@/components/app/NewsPostList";
 import NewsSearchPanel from "@/components/app/NewsSearchPanel";
 import {NoticeEmptyNotice, NoticeRow} from "@/components/app/NoticeRows";
@@ -52,7 +53,7 @@ const toBanner = (notice, source) => ({
 });
 
 export default function NewsNoticeBoard({variant, enabled = true}) {
-    const {form, selectedType, selectTab} = useNewsTab();
+    const {form, selectedType, selectTab} = useNewsTab(variant);
     const layout = newsLayouts[variant];
     const source = noticeSources[variant];
     const [searchWord, setSearchWord] = useQueryState('search_word', parseAsString);
@@ -80,6 +81,8 @@ export default function NewsNoticeBoard({variant, enabled = true}) {
                     </NewsPostSection>
                 </>
             )}
+
+            {selectedType === FAQ_TAB && <NewsFaq/>}
 
             {selectedType === NoticeType.NOTICE && (
                 <>
