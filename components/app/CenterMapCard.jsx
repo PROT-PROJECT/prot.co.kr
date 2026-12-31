@@ -114,7 +114,13 @@ export default function CenterMapCard({fallbackHref, selectHref, flowPath}) {
     const [isJoined, setIsJoined] = useState(false);
     // [센터 정보] 는 흐름을 벗어나지 않고 상세 시트를 보여 준다. 닫으면 완료 창으로 돌아온다
     const [isJoinedInfoOpen, setIsJoinedInfoOpen] = useState(false);
-    const finishSelect = () => {
+    // already_linked: 이미 연결해 둔 센터를 또 등록한 때 (Figma '센터 등록 / 이미 등록' 1837:44847)
+    const finishSelect = async (data) => {
+        if (data?.already_linked) {
+            setIsAgreementOpen(false);
+            const isHome = await showConfirm({title: '이미 등록된 센터예요', description: '이 센터에서 이용 중인 계정이 있어요.\n홈에서 회원권을 확인할 수 있어요.', cancelLabel: '센터 변경', confirmLabel: '홈으로'});
+            return isHome ? exitFlow('/home') : router.replace(fallbackHref);
+        }
         if (selectHref !== '/home') return exitFlow(selectHref);
         setIsAgreementOpen(false);
         setIsJoined(true);

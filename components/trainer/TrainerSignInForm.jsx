@@ -54,7 +54,7 @@ export default function TrainerSignInForm() {
             }
             if (signInData.result === SIGN_IN_NOT_REGISTERED) return setIsNotRegisteredOpen(true);
             // 나머지는 탈퇴한 계정이다
-            setWithdrawnTrainer(signInData.withdrawn_trainer);
+            setWithdrawnTrainer({...signInData.withdrawn_trainer, restorable_until: signInData.restorable_until});
             setIsRestoreOpen(true);
         },
     });

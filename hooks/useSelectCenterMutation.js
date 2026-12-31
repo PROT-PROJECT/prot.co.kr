@@ -20,7 +20,7 @@ export default function useSelectCenterMutation(onSuccess, requestConfig, mutati
         onSuccess: (response) => {
             updateUser(response.data.data.user);
             queryClient.invalidateQueries({predicate: query => query.queryKey[0] !== 'centers'});
-            onSuccess();
+            onSuccess(response.data.data);
         },
     });
 }

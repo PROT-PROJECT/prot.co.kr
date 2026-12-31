@@ -2,6 +2,7 @@
 
 import {useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import AdminOwnerInquiries from "./AdminOwnerInquiries";
 import {AdminCard, AdminNote, bodySmallClassName, caseCancelButtonClassName, caseCheckboxClassName, caseLabelClassName, casePrimaryButtonClassName, caseSelectClassName} from "@/components/admin/AdminCaseParts";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import {primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
@@ -9,7 +10,7 @@ import axiosInstance from "@/lib/util/axiosInstance";
 import {PROT_EMAIL, PROT_PHONE} from "@/lib/util/constants";
 
 // 본사 고객센터 채널 설정 (Figma 본사 '공식 문의 채널 관리'). GET, PUT /api/admin/support-channels 는 Spring 에만 있다
-// 대표 웹에는 아직 고객센터 화면이 없어 저장한 설정은 여기 미리보기에서만 보인다
+// 저장한 설정은 대표 웹 고객센터(/owner/settings/support)에 반영된다. 아래에서 대표 문의에 답한다
 const url = '/api/admin/support-channels';
 
 const DEPARTMENTS = {CENTER_SUPPORT: '센터 운영지원팀'};
@@ -74,17 +75,13 @@ export default function Page() {
                 <AdminCard title="대표 웹 미리보기" description="설정한 채널만 표시됩니다." className="min-h-[700px] p-[24px]! pt-[22px]!">
                     <p className={`mt-[59px] text-[24px] leading-[32px] font-bold ${primaryTextClassName}`}>무엇을 도와드릴까요?</p>
                     <AdminNote className="mt-[46px] min-h-[97px]">{hasChannel ? <>이용 중인 센터와 문의 유형을 선택해 주세요.<br/>답변은 대표 고객센터에서 확인할 수 있어요.</> : '연결한 문의 채널이 없어요.'}</AdminNote>
-                    {form.inquiry_enabled === 1 && (
-                        <>
-                            <button type="button" disabled className={`mt-[46px] w-full ${casePrimaryButtonClassName}`}>문의 등록</button>
-                            <button type="button" disabled className={`mt-[21px] w-full ${caseCancelButtonClassName} h-[40px]!`}>내 문의 내역</button>
-                        </>
-                    )}
+                    {form.inquiry_enabled === 1 && <button type="button" disabled className={`mt-[46px] w-full ${casePrimaryButtonClassName}`}>문의 등록</button>}
+                    <button type="button" disabled className={`mt-[21px] w-full ${caseCancelButtonClassName} h-[40px]!`}>내 문의 내역</button>
                     {form.phone_enabled === 1 && <p className={`mt-[21px] ${bodySmallClassName} ${primaryTextClassName}`}>전화 상담 {PROT_PHONE}</p>}
                     {form.email_enabled === 1 && <p className={`mt-[12px] ${bodySmallClassName} ${primaryTextClassName}`}>이메일 상담 {PROT_EMAIL}</p>}
-                    <p className={`mt-[32px] ${bodySmallClassName} ${secondaryTextClassName}`}>대표 웹의 고객센터 화면은 아직 없어 저장해도 대표에게는 보이지 않아요.</p>
                 </AdminCard>
             </div>
+            <AdminOwnerInquiries/>
         </>
     );
 }

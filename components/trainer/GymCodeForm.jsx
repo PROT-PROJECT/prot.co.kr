@@ -18,7 +18,7 @@ import {showAlert} from "@/lib/util/dialog";
 // 트레이너앱 헬스장 추가 · 코드 입력. Figma 09a 센터 초대 코드 · 입력 중, 오류, 등록 중과 09 의 결과 창
 // 센터를 먼저 고르고 그 센터의 초대 코드를 넣는다. 고른 센터는 헬스장 추가 · 검색이 주소에 붙인 center_id 다
 // 코드 확인을 누르거나 5칸을 다 채우면 지점 개인정보 제공 동의를 받고, 동의하면 등록한다 (POST /api/trainer/center-trainers, 코드 검사와 등록이 요청 하나다)
-// Figma 의 '초대 코드가 만료됐어요' 창은 서버에 코드 만료가 없어 없다
+// 초대 기간(7일)이 지난 코드는 '초대 코드가 만료됐어요' 창을 띄운다
 
 // PROT / Controls / Patterns (Kind=Primary, Size=Large). 그림자가 PROT / Button 묶음(primaryButtonClassName)과 달리 회색(Elevation Level 10)이고 글자는 LabelLarge Bold 다
 // 이 세트에는 Disabled 변형이 없어 비활성 모습은 PROT / Button 의 Disabled(disabledPrimaryButtonClassName)를 쓴다
@@ -83,6 +83,17 @@ export default function GymCodeForm({centerId}) {
                 cancelLabel: '센터 다시 선택',
                 onConfirm: () => form.setFocus('codes.0'),
                 onCancel: goBackToSearch,
+            });
+        } else if (message === '초대 코드가 만료됐어요. 센터 관리자에게 새 코드를 요청해 주세요.') {
+            openDialog({
+                title: '초대 코드가 만료됐어요',
+                description: '센터 관리자에게 새 코드를 요청한 뒤\n다시 입력해 주세요.',
+                confirmLabel: '새 코드 입력',
+                cancelLabel: '닫기',
+                onConfirm: () => {
+                    form.reset(codeDefaultValues);
+                    form.setFocus('codes.0');
+                },
             });
         } else if (message === '이미 근무 중인 헬스장입니다.') {
             openDialog({

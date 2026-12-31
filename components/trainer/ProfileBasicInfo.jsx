@@ -64,7 +64,7 @@ export default function ProfileBasicInfo({profile, career, onCareerChange, speci
     const {data: centerTrainers, isLoading: isCenterTrainersLoading} = useTrainerCenterTrainersQuery(openSheetKey === 'center');
 
     // 지금 센터에 딸린 트레이너앱 값을 모두 다시 받는다 (이 화면의 내 프로필도 지금 센터가 바뀐다)
-    const selectCenterMutation = useSelectTrainerCenterMutation({onSelected: closeSheet});
+    const selectCenterMutation = useSelectTrainerCenterMutation({onSelected: closeSheet, onRemoved: closeSheet});
 
     const saveCareer = (selectedCareer) => {
         onCareerChange(selectedCareer);

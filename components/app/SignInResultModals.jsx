@@ -80,6 +80,9 @@ export function AccountRestoreModal({isOpen, onClose, withdrawnUser, onRestore, 
                     <p className={`-mt-[1px] truncate font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>
                         {`${formatKoreanDate(withdrawnUser.created_at)} 가입${withdrawnUser.center_name ? `, ${withdrawnUser.center_name}` : ''}`}
                     </p>
+                    {withdrawnUser.restorable_until && (
+                        <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{`복구 기한 ${formatKoreanDate(withdrawnUser.restorable_until)}`}</p>
+                    )}
                 </div>
             )}
 
