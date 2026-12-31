@@ -70,6 +70,7 @@ function useInquirySave(id, onSaved) {
     });
 }
 
+// 제목은 원문을 연 뒤에만 보이고 고친다 (form 에 title 이 있을 때)
 function TypeAndTitleFields({form, setForm, idPrefix}) {
     return (
         <>
@@ -77,8 +78,12 @@ function TypeAndTitleFields({form, setForm, idPrefix}) {
             <select id={`${idPrefix}-type`} value={form.type} onChange={event => setForm({...form, type: event.target.value})} className={`mt-[8px] ${caseSelectClassName}`}>
                 {Object.values(InquiryType).map(type => <option key={type} value={type}>{FormatInquiryType[type]}</option>)}
             </select>
-            <label htmlFor={`${idPrefix}-title`} className={`mt-[14px] ${caseLabelClassName}`}>제목</label>
-            <input id={`${idPrefix}-title`} value={form.title} maxLength={50} onChange={event => setForm({...form, title: event.target.value})} className={`mt-[8px] ${caseInputClassName}`}/>
+            {form.title !== undefined && (
+                <>
+                    <label htmlFor={`${idPrefix}-title`} className={`mt-[14px] ${caseLabelClassName}`}>제목</label>
+                    <input id={`${idPrefix}-title`} value={form.title} maxLength={50} onChange={event => setForm({...form, title: event.target.value})} className={`mt-[8px] ${caseInputClassName}`}/>
+                </>
+            )}
         </>
     );
 }
@@ -113,13 +118,13 @@ function OpenedInquiry({inquiry, onClose}) {
     );
 }
 
-// 원문을 열지 않고도 할 수 있는 일: 유형, 제목 고치기와 삭제
+// 원문을 열지 않고도 할 수 있는 일: 유형 고치기와 삭제
 function InquiryManage({inquiry}) {
     const router = useRouter();
     const queryClient = useQueryClient();
     // 고치기 전에는 방금 받은 값을 그대로 보여준다. 답변 저장처럼 다른 곳에서 바뀐 값을 옛 값으로 되돌리지 않는다
     const [draft, setDraft] = useState(null);
-    const form = draft ?? {type: inquiry.type, title: inquiry.title};
+    const form = draft ?? {type: inquiry.type};
     const saveMutation = useInquirySave(inquiry.id, () => setDraft(null));
     const destroyMutation = useMutation({
         mutationFn: () => axiosInstance.delete(url, {params: {ids: [inquiry.id]}}),
@@ -129,17 +134,17 @@ function InquiryManage({inquiry}) {
         },
     });
     const destroy = async () => {
-        const isConfirmed = await showConfirm({title: `${inquiry.title} 문의를 삭제할까요?`, description: '삭제한 문의와 첨부 사진은 되돌릴 수 없어요.', confirmLabel: '삭제', isDestructive: true});
+        const isConfirmed = await showConfirm({title: `${caseNumber('INQUIRY', inquiry.id)} 문의를 삭제할까요?`, description: '삭제한 문의와 첨부 사진은 되돌릴 수 없어요.', confirmLabel: '삭제', isDestructive: true});
         if (isConfirmed) destroyMutation.mutate();
     };
 
     return (
         <details className="min-w-0 px-[4px]">
-            <summary className={`cursor-pointer truncate font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>제목: {inquiry.title}<MetaSlash/>유형·제목 수정, 삭제</summary>
+            <summary className={`cursor-pointer truncate font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>유형 수정, 삭제</summary>
             <TypeAndTitleFields form={form} setForm={setDraft} idPrefix="manage"/>
             <div className="mt-[14px] flex justify-end gap-[10px]">
                 <button type="button" onClick={destroy} disabled={destroyMutation.isPending} className={caseCancelButtonClassName}>삭제</button>
-                <button type="button" onClick={() => saveMutation.mutate(form)} disabled={saveMutation.isPending || form.title.trim() === ''} className={casePrimaryButtonClassName}>저장</button>
+                <button type="button" onClick={() => saveMutation.mutate(form)} disabled={saveMutation.isPending} className={casePrimaryButtonClassName}>저장</button>
             </div>
         </details>
     );

@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useId, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
 import {Controller, useForm, useWatch} from "react-hook-form";
 import {useMutation, useQuery} from "@tanstack/react-query";
 import {useDispatch, useSelector} from "react-redux";
@@ -32,7 +32,7 @@ import {
 import {borderColorClassName, bodySmallClassName, dialogTitleClassName, labelClassName, labelSmallClassName, primaryTextClassName, secondaryTextClassName, tertiaryTextClassName} from "@/components/owner/ownerClassNames";
 import useImageAttachments, {toImageParams} from "@/hooks/useImageAttachments";
 import axiosInstance from "@/lib/util/axiosInstance";
-import {showConfirm} from "@/lib/util/dialog";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {IMAGE_UPLOAD_ACCEPT} from "@/lib/util/constants";
 import {editorHtmlToText, formatDate, formatDateTime, hasEditorContent} from "@/lib/util/utils";
 import PasswordInput from "@/components/app/PasswordInput";
@@ -48,6 +48,8 @@ const flattenFields = fields => fields.flatMap(field => (field.type === 'pair' ?
 const toKeptImages = images => images.map(image => ({key: `kept-${image.id}`, id: image.id, url: image.url, file: null}));
 
 const getItemValue = (field, item) => (field.getItemValue ? field.getItemValue(item) : item[field.key]);
+
+const isSameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const toInputValue = (field, value) => {
     if (field.toInput) return field.toInput(value);
@@ -279,6 +281,8 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
     const [openSequence, setOpenSequence] = useState(0);
     const [openedAt, setOpenedAt] = useState(0);
     const [shownItem, setShownItem] = useState(null);
+    // 패널을 열며 받은 값. 저장 직전의 값과 견줘 그사이 바뀐 칸을 가려낸다
+    const openedItemRef = useRef(null);
 
     const itemQuery = useQuery({
         queryKey: getAdminItemQueryKey(url, itemId),
@@ -298,7 +302,10 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
 
     useEffect(() => {
         if (!isOpen || isCreating || shownItem !== null || openedAt === 0) return;
-        if (itemQuery.isSuccess && !itemQuery.isPlaceholderData && itemQuery.dataUpdatedAt >= openedAt) setShownItem(itemQuery.data);
+        if (itemQuery.isSuccess && !itemQuery.isPlaceholderData && itemQuery.dataUpdatedAt >= openedAt) {
+            openedItemRef.current = itemQuery.data;
+            setShownItem(itemQuery.data);
+        }
     }, [isOpen, isCreating, shownItem, openedAt, itemQuery.isSuccess, itemQuery.isPlaceholderData, itemQuery.dataUpdatedAt, itemQuery.data]);
 
     const item = isCreating ? null : shownItem;
@@ -334,10 +341,31 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
     };
 
     const saveMutation = useMutation({
-        mutationFn: formValues => {
+        mutationFn: async formValues => {
+            // 열어 둔 사이 다른 곳에서 바뀐 값을 되돌리지 않게, 고치지 않은 칸은 저장 직전의 값을 보낸다
+            const latest = isCreating ? null : (await axiosInstance.get(`${url}/${itemId}`)).data.data;
+            // 사진은 주소가 받을 때마다 달라질 수 있어 고른 사진의 key 로 비교한다
+            const toCompared = (field, input) => (field.type === 'images' ? input.map(image => image.key) : input);
+            const getSentValue = field => {
+                const value = formValues[field.key];
+                if (latest === null) return value;
+                const latestValue = toInputValue(field, getItemValue(field, latest));
+                const isChangedElsewhere = !isSameValue(toCompared(field, latestValue), toCompared(field, toInputValue(field, getItemValue(field, openedItemRef.current))));
+                if (isSameValue(toCompared(field, value), toCompared(field, toInputValue(field, getItemValue(field, item))))) {
+                    return isChangedElsewhere ? latestValue : value;
+                }
+                // 사진을 고치는 사이 다른 곳에서 사진이 바뀌었으면, 그 사진이 지워지지 않게 저장을 멈춘다
+                if (field.type === 'images' && isChangedElsewhere) {
+                    showAlert({title: '그사이 사진이 바뀌었어요. 창을 닫았다가 다시 열어 확인해 주세요.'});
+                    throw new Error('images changed');
+                }
+                return value;
+            };
+            // 다른 칸을 보고 값을 만드는 칸(toPayload)도 같은 최신 값을 본다
+            const sent = {...formValues, ...Object.fromEntries(editableFields.map(field => [field.key, getSentValue(field)]))};
             const payload = Object.fromEntries(editableFields
                 .filter(field => isCreating || !field.isSentOnlyWhenChanged || formValues[field.key] !== toInputValue(field, getItemValue(field, item)))
-                .map(field => [field.key, toPayloadValue(field, formValues[field.key], formValues)]));
+                .map(field => [field.key, toPayloadValue(field, sent[field.key], sent)]));
             return isCreating ? axiosInstance.post(url, payload) : axiosInstance.patch(config.save?.getUrl?.(item) ?? `${url}/${itemId}`, payload);
         },
         onSuccess: finishChange,

@@ -46,6 +46,10 @@ const hintClassName = `mt-[10px] ${bodySmallClassName} ${secondaryTextClassName}
 const toServerDateTime = (value, seconds = '00') => `${value.replace('T', ' ')}:${seconds}`;
 const toInputDateTime = date => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 const getDefaultUntil = () => toInputDateTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
+// 담당자가 처음 확인한 시각 (신고 중 가장 이른 것)
+const getFirstCheckedAt = reports => reports.map(report => report.first_checked_at).filter(Boolean).sort()[0];
+const hasPendingAppeal = reports => reports.some(report => report.handled_at === null && report.appealed_at);
+const RESULT_MAX_LENGTH = 1000;
 
 // 승인받은(또는 요청한) 항목
 const getItems = request => request.approved_items ?? request.items ?? [];
@@ -80,7 +84,12 @@ function MessageContent({message}) {
 function useHandleReports(conversation, onHandled) {
     const queryClient = useQueryClient();
     const mutation = useMutation({
-        mutationFn: () => axiosInstance.patch(`${url}/${conversation.id}/reports/handle`, {last_report_id: conversation.reports[0].id}),
+        mutationFn: message => axiosInstance.patch(`${url}/${conversation.id}/reports/handle`, {
+            last_report_id: conversation.reports[0].id,
+            // 화면에 보인 이의제기만 종결한다. 그사이 들어온 것이 있으면 서버가 거절한다
+            appealed_report_ids: conversation.reports.filter(report => report.handled_at === null && report.appealed_at).map(report => report.id),
+            ...(message && {result_message: message}),
+        }),
         onSuccess: () => onHandled?.(),
         // 실패해도 다시 받는다. 승인이 끝났거나 다른 관리자가 먼저 처리했을 수 있다
         onSettled: () => Promise.all([
@@ -89,9 +98,9 @@ function useHandleReports(conversation, onHandled) {
             queryClient.invalidateQueries({queryKey: [adminMenuCountQueryKey]}),
         ]),
     });
-    const handle = async () => {
+    const handle = async message => {
         const isConfirmed = await showConfirm({title: '이 대화의 신고를 처리 완료로 바꿀까요?', description: '대화를 확인하고 필요한 조치를 마친 뒤 눌러주세요. 처리하면 원문을 다시 열람할 수 없어요. 이용 정지와 탈퇴 처리는 회원, 트레이너 메뉴에서 할 수 있어요.', confirmLabel: '처리 완료'});
-        if (isConfirmed) mutation.mutate();
+        if (isConfirmed) mutation.mutate(message.trim());
     };
     return {handle, isPending: mutation.isPending};
 }
@@ -215,6 +224,8 @@ function AssigneeField({conversation}) {
 function HistoryCard({conversation, latest, isUnknown}) {
     const router = useRouter();
     const {handle, isPending} = useHandleReports(conversation);
+    const [message, setMessage] = useState('');
+    const checkedAt = getFirstCheckedAt(conversation.reports);
     const due = getFirstCheckDue(conversation.reports);
     const contact = conversation.center_user && formatNullableContact((conversation.center_user.user ?? conversation.center_user).contact);
     const needsAssignee = conversation.assigned_admin === null && conversation.reports.some(report => report.handled_at === null);
@@ -227,8 +238,7 @@ function HistoryCard({conversation, latest, isUnknown}) {
             <div className="mt-[22px] [&>div]:min-h-[61px]">
                 <AdminInfoRow label="요청 범위">{latest ? getRangeLabel(latest) ?? (latest.approved_items ? '-' : latest.scope) : '-'}</AdminInfoRow>
                 <AdminInfoRow label="요청 항목">{getItems(latest ?? {}).map(item => FormatAdminAccessItem[item]).join(', ') || '-'}</AdminInfoRow>
-                {/* 처음 확인한 시각은 서버에 기록이 없다 */}
-                <AdminInfoRow label="최초 확인">-</AdminInfoRow>
+                <AdminInfoRow label="최초 확인">{checkedAt ? formatShortDateTime(checkedAt) : '-'}</AdminInfoRow>
                 <AdminInfoRow label="진행 상태">{getReportStatus(conversation)}</AdminInfoRow>
             </div>
             <AdminNote className="mt-[55px] py-[23px]!">원문 열람 승인은 신고 처리와 별도로 진행됩니다.</AdminNote>
@@ -246,11 +256,20 @@ function HistoryCard({conversation, latest, isUnknown}) {
                         <li key={report.id} className={`${bodySmallClassName} ${primaryTextClassName}`}>
                             <p className="font-bold break-words">{report.is_urgent && <span className={`mr-[6px] ${accentTextClassName}`}>긴급</span>}{FormatConversationReportReason[report.reason]}</p>
                             <p className={secondaryTextClassName}>{report.reporter_name} {senderTitles[report.reporter_type]} · {formatDateTime(report.created_at, '.')} · {report.handled_at === null ? '처리 전' : '처리 완료'}</p>
+                            {report.result_message && <p className="break-words whitespace-pre-line">안내: {report.result_message}</p>}
+                            {report.appeal_reason && <p className={`break-words whitespace-pre-line ${accentTextClassName}`}>이의제기: {report.appeal_reason}</p>}
+                            {report.appeal_result_message && <p className="break-words whitespace-pre-line">이의제기 답: {report.appeal_result_message}</p>}
                         </li>
                     ))}
                 </ul>
                 <AssigneeField key={`${conversation.id}-${conversation.assigned_admin?.id}`} conversation={conversation}/>
-                {conversation.can_view_original === 1 && <button type="button" onClick={handle} disabled={isPending} className={`mt-[10px] w-full ${caseCancelButtonClassName}`}>열람 없이 처리 완료</button>}
+                {conversation.can_view_original === 1 && (
+                    <>
+                        <label htmlFor="quick-result-message" className={`mt-[10px] ${caseLabelClassName}`}>안내 내용{hasPendingAppeal(conversation.reports) ? '' : ' (선택)'}</label>
+                        <textarea id="quick-result-message" value={message} maxLength={RESULT_MAX_LENGTH} onChange={event => setMessage(event.target.value)} className={`mt-[8px] ${caseTextareaClassName} h-[72px]! flex-none`}/>
+                        <button type="button" onClick={() => handle(message)} disabled={isPending || (hasPendingAppeal(conversation.reports) && message.trim() === '')} className={`mt-[10px] w-full ${caseCancelButtonClassName}`}>열람 없이 처리 완료</button>
+                    </>
+                )}
             </details>
 
             <div className="mt-auto mb-[6px] pt-[24px]">
@@ -299,22 +318,24 @@ function MessagesCard({opened, approvals, onClose}) {
     );
 }
 
-// 서버에는 결과 안내 발송이 없어 안내 내용과 이의제기 경로는 자리만 둔다
+// 안내 내용을 적으면 신고한 사람에게 알리고, 받은 사람은 7일 안에 한 번 이의를 제기할 수 있다. 이의제기가 있으면 안내 내용이 필수다
 // 처리 대상은 열람한 시점의 신고까지다. 그 뒤에 들어온 신고는 보지 않았으니 처리 전으로 남는다
 function ResultCard({opened, onClose}) {
     const {handle, isPending} = useHandleReports(opened, onClose);
+    const [message, setMessage] = useState('');
+    const needsMessage = hasPendingAppeal(opened.reports);
 
     return (
         <AdminCard title="조치 결과 안내" description="신고자에게 전달할 내용만 작성하세요." className="flex flex-col pb-[33px]!">
             <label htmlFor="result-status" className={`mt-[49px] ${caseLabelClassName}`}>처리 상태</label>
             <select id="result-status" disabled className={`mt-[8px] ${caseSelectClassName}`}><option>조치 완료</option></select>
             <label htmlFor="result-message" className={`mt-[44px] ${caseLabelClassName}`}>안내 내용</label>
-            <textarea id="result-message" disabled placeholder="-" className={`mt-[8px] ${caseTextareaClassName} h-[153px]! flex-none`}/>
-            <label className={`mt-[67px] flex items-center gap-[10px] font-bold opacity-40 ${bodySmallClassName}`}><input type="checkbox" disabled className={caseCheckboxClassName}/>이의제기 경로 포함</label>
-            <p className={hintClassName}>결과 안내 발송은 아직 없어 처리 상태만 바뀌어요.</p>
+            <textarea id="result-message" value={message} maxLength={RESULT_MAX_LENGTH} onChange={event => setMessage(event.target.value)} className={`mt-[8px] ${caseTextareaClassName} h-[153px]! flex-none`}/>
+            <label className={`mt-[67px] flex items-center gap-[10px] font-bold opacity-40 ${bodySmallClassName}`}><input type="checkbox" checked disabled readOnly className={caseCheckboxClassName}/>이의제기 경로 포함</label>
+            <p className={hintClassName}>{needsMessage ? '이의제기가 있는 신고는 안내 내용을 적어야 처리할 수 있어요.' : '이번에 처리하는 신고를 한 사람 모두에게 같은 내용을 보내요. 비워 두면 처리 상태만 바뀌어요.'}</p>
             <div className="mt-auto flex gap-[10px] pt-[24px]">
                 <button type="button" onClick={onClose} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
-                <button type="button" onClick={handle} disabled={isPending} className={`flex-1 ${casePrimaryButtonClassName}`}>신고 처리 완료</button>
+                <button type="button" onClick={() => handle(message)} disabled={isPending || (needsMessage && message.trim() === '')} className={`flex-1 ${casePrimaryButtonClassName}`}>신고 처리 완료</button>
             </div>
         </AdminCard>
     );
@@ -326,7 +347,8 @@ export default function Page() {
     const [opened, setOpened] = useState(null);
     const itemQuery = useQuery({
         queryKey: [url, 'detail', id],
-        queryFn: async () => (await axiosInstance.get(`${url}/${id}`)).data.data,
+        // opened=1 일 때만 서버가 담당자의 최초 확인 시각을 남긴다
+        queryFn: async () => (await axiosInstance.get(`${url}/${id}`, {params: {opened: 1}})).data.data,
     });
     const requestsQuery = useConversationAccessRequests();
 
@@ -351,7 +373,7 @@ export default function Page() {
         <>
             {isOpened
                 ? <AdminPageHeader title="신고 처리" description={<>{number}<MetaSlash/>승인한 대화 구간만 확인할 수 있어요.</>}/>
-                : <AdminPageHeader title="신고 상세" description={conversation ? <>{number}<MetaSlash/>최초 확인 -<MetaSlash/>{getReportStatus(conversation)}</> : ' '}/>}
+                : <AdminPageHeader title="신고 상세" description={conversation ? <>{number}<MetaSlash/>최초 확인 {getFirstCheckedAt(conversation.reports) ? formatShortDateTime(getFirstCheckedAt(conversation.reports)) : '-'}<MetaSlash/>{getReportStatus(conversation)}</> : ' '}/>}
             {itemQuery.isError && <p className={`py-[60px] text-center ${bodySmallClassName} ${secondaryTextClassName}`}>신고를 불러오지 못했어요.</p>}
             {itemQuery.isLoading && <Skeleton className="h-[690px] w-full rounded-[18px]"/>}
             {conversation && (

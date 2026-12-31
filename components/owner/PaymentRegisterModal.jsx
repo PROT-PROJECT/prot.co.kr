@@ -6,6 +6,7 @@ import CenterModal from "@/components/app/CenterModal";
 import OwnerSelect from "@/components/owner/OwnerSelect";
 import ownerCenterUsersApi from "@/lib/api/owner/ownerCenterUsersApi";
 import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
+import ownerPaymentsApi from "@/lib/api/owner/ownerPaymentsApi";
 import {invalidateOwnerCenterUsers} from "@/hooks/useOwnerCenterUserSummaryQuery";
 import useOwnerPtProductsQuery from "@/hooks/useOwnerPtProductsQuery";
 import {CenterTrainerStatus} from "@/enums/statuses";
@@ -31,7 +32,8 @@ import {
 import {PT_ENTRY_NOTICE, formatPtPeriod} from "@/lib/util/ptPeriod";
 
 // 현장 결제 등록. Figma 25 / 현장 결제와 전자계약 (2186-41865)의 회원 검색 → 새 이용권 판매 → 완료 순서다. POST /api/owner/center-users/{id}/pt-sales
-// 서버에 없는 것은 시안 자리에 비활성으로 두고 값은 '-' 다: 기존 이용권 수납(미수납), 이용 시작일·만료일 고르기, 전자계약·서명
+// '기존 이용권에 결제 기록'은 회원의 지금 PT 이용권에 결제가 없을 때만 고를 수 있다. POST /api/owner/payments (판매·발급은 하지 않는다)
+// 서버에 없는 것은 시안 자리에 비활성으로 두고 값은 '-' 다: 이용 시작일·만료일 고르기, 전자계약·서명
 // 회원권 판매는 이 창이 쓰는 API 에 없어 비활성이다. 시안의 '서명을 마치면 이용할 수 있어요' 안내는 사실이 아니라 두지 않는다
 
 const trainerListParams = {status: CenterTrainerStatus.ACTIVE, per_page: 100};
@@ -92,6 +94,8 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
     const [productId, setProductId] = useState('');
     const [sellerId, setSellerId] = useState('');
     const [method, setMethod] = useState('');
+    const [isRecord, setIsRecord] = useState(false);
+    const unpaidTicket = member?.pt_ticket && member.pt_ticket.payment === null && member.pt_ticket.price > 0 ? member.pt_ticket : null;
 
     const searchParams = {word: word.trim(), per_page: 5};
     const membersQuery = useQuery({
@@ -115,7 +119,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
     const product = products.find(item => String(item.id) === productId);
 
     const saveMutation = useMutation({
-        mutationFn: ({memberId, values}) => ownerCenterUsersApi.sellPt(memberId, values),
+        mutationFn: ({memberId, values}) => (memberId === null ? ownerPaymentsApi.record(values) : ownerCenterUsersApi.sellPt(memberId, values)),
         onSuccess: () => Promise.all([
             invalidateOwnerCenterUsers(queryClient),
             queryClient.invalidateQueries({queryKey: ['owner', 'payments']}),
@@ -133,10 +137,12 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
         setProductId('');
         setSellerId('');
         setMethod('');
+        setIsRecord(false);
         resetSale();
     }, [isOpen, resetSale]);
 
-    const canSave = member !== null && product !== undefined && sellerId !== '' && method !== '' && !saveMutation.isPending;
+    const isRecordStep = isRecord && unpaidTicket !== null;
+    const canSave = member !== null && (isRecordStep || (product !== undefined && sellerId !== '')) && method !== '' && !saveMutation.isPending;
     // 확인창의 답을 기다리는 동안 뒤 버튼(키보드)으로 확인창이 겹치거나 결제 창이 닫혀 두 번 등록되지 않게 막는다
     const isConfirmingRef = useRef(false);
     const closeModal = () => {
@@ -146,10 +152,13 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
     const confirmSale = async () => {
         if (isConfirmingRef.current) return;
         isConfirmingRef.current = true;
-        const request = {memberId: member.id, values: {pt_product_id: Number(productId), seller_trainer_id: Number(sellerId), method}};
+        const request = isRecordStep
+            ? {memberId: null, values: {pt_ticket_id: unpaidTicket.id, method}}
+            : {memberId: member.id, values: {pt_product_id: Number(productId), seller_trainer_id: Number(sellerId), method}};
+        const item = isRecordStep ? unpaidTicket : product;
         const isConfirmed = await showConfirm({
             title: '이 내역으로 결제를 등록할까요?',
-            description: `${member.name} 회원 · ${product.name} · ${formatWon(product.price)} · ${FormatPaymentMethod[method]}`,
+            description: `${member.name} 회원 · ${item.name} · ${formatWon(item.price)} · ${FormatPaymentMethod[method]}`,
             confirmLabel: '결제 등록',
         });
         isConfirmingRef.current = false;
@@ -158,8 +167,8 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
     };
 
     const memberLabel = member === null ? '' : `${member.name} · ${formatNullableContact(member.contact)}`;
-    const title = sold !== null ? '결제가 완료됐습니다' : isSaleStep ? '새 이용권 판매' : '현장 결제 등록';
-    const description = sold !== null ? `${member?.name} 회원의 ${sold.product_name} 이용권을 발급했습니다.`
+    const title = sold !== null ? '결제가 완료됐습니다' : isSaleStep ? (isRecordStep ? '기존 이용권에 결제 기록' : '새 이용권 판매') : '현장 결제 등록';
+    const description = sold !== null ? `${member?.name} 회원의 ${sold.product_name} ${isRecordStep ? '결제를 기록했습니다.' : '이용권을 발급했습니다.'}`
         : isSaleStep ? memberLabel
         : '외부 단말기에서 결제한 내역을 기록합니다. 카드 승인은 진행되지 않습니다.';
 
@@ -197,7 +206,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                                 className={`${modalInputClassName} px-[14px]`}
                             />
                         ) : (
-                            <button id={`${fieldId}-member`} type="button" onClick={() => setMember(null)} className={`${selectClassName} cursor-pointer gap-[8px]`}>
+                            <button id={`${fieldId}-member`} type="button" onClick={() => { setMember(null); setIsRecord(false); }} className={`${selectClassName} cursor-pointer gap-[8px]`}>
                                 <span className="min-w-0 truncate">{memberLabel}</span>
                                 <span className={`flex-none ${secondaryTextClassName}`}>다시 검색</span>
                             </button>
@@ -217,9 +226,32 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                     </div>
                 )}
 
-                {sold === null && !isSaleStep && member !== null && <OnlyChoice label="등록 유형" choices={[['기존 이용권에 결제 기록', false], ['새 이용권 판매', true]]}/>}
+                {sold === null && !isSaleStep && member !== null && (unpaidTicket === null
+                    ? <OnlyChoice label="등록 유형" choices={[['기존 이용권에 결제 기록', false], ['새 이용권 판매', true]]}/>
+                    : (
+                        <div role="group" aria-label="등록 유형">
+                            <span className={modalFieldLabelClassName}>등록 유형</span>
+                            <div className="mt-[4px] grid grid-cols-2 gap-[8px]">
+                                {[['기존 이용권에 결제 기록', true], ['새 이용권 판매', false]].map(([text, value]) => (
+                                    <button key={text} type="button" aria-pressed={isRecord === value} onClick={() => setIsRecord(value)} className={`${choiceClassName} cursor-pointer ${isRecord === value ? 'border-transparent bg-[var(--prot-color-brand-primary)] text-white' : `border-[var(--prot-color-supporting-0f172a-alpha-13)] dark:border-[var(--prot-dark-border-control)] ${primaryTextClassName}`}`}>{text}</button>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
 
-                {sold === null && isSaleStep && (
+                {sold === null && isSaleStep && isRecordStep && (
+                    <>
+                        <Card title="결제를 기록할 이용권" rows={[
+                            ['상품', unpaidTicket.name],
+                            ['결제 금액', formatWon(unpaidTicket.price), true],
+                            ['수업', `${unpaidTicket.lesson_count}회`],
+                            ['담당 트레이너', unpaidTicket.trainer?.name ?? '-'],
+                        ]}/>
+                        <Field id={`${fieldId}-method`} label="결제 방식" value={method} options={methodOptions} onChange={setMethod}/>
+                    </>
+                )}
+
+                {sold === null && isSaleStep && !isRecordStep && (
                     <>
                         <OnlyChoice label="이용권 종류" choices={[['회원권', false], ['PT', true]]}/>
                         <Field id={`${fieldId}-product`} label="상품" value={productId} options={productOptions} onChange={setProductId} actionLabel="상품 선택"/>
@@ -268,7 +300,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                 {sold === null && isSaleStep && (
                     <>
                         <button type="button" onClick={() => { if (!isConfirmingRef.current) setIsSaleStep(false); }} disabled={saveMutation.isPending} className={`${modalCancelButtonClassName} disabled:cursor-default`}>이전</button>
-                        <button type="button" onClick={confirmSale} disabled={!canSave} className={modalSaveButtonClassName}>판매 내역 확인</button>
+                        <button type="button" onClick={confirmSale} disabled={!canSave} className={modalSaveButtonClassName}>{isRecordStep ? '결제 내역 확인' : '판매 내역 확인'}</button>
                     </>
                 )}
             </div>
