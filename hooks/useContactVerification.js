@@ -60,7 +60,13 @@ const networkDialogs = {
     signUp: {title: '연결이 끊겼어요', description: '입력한 정보는 이 화면에 남아 있어요.\n연결을 확인하고 다시 시도해 주세요.', cancelLabel: '돌아가기', confirmLabel: '다시 시도'},
 };
 
-export default function useContactVerification({contact, code, onResetCode, submitMutation, verificationApi = contactVerificationsApi, submitDialog = null, initialVerifiedContact = null, autoAdvance = false, getSubmitVariables, onHandedOverContact, onSendError, onVerifyError, onExpire}) {
+// 서버가 거절한 문구를 시안 창으로 바꾼다 (Figma 1836:24136, 1837:44811). 열쇠는 서버 문구 그대로다. 회원앱 로그인, 가입만 쓴다
+const rejectionDialogs = {
+    '잠시 후 다시 시도해주세요.': {title: '요청이 너무 많아요', description: '잠시 후 다시 요청해 주세요.\n문자 차단 설정도 확인해 주세요.', cancelLabel: '번호 변경', confirmLabel: '확인'},
+    '입력 횟수를 초과했습니다. 인증번호를 다시 발송해주세요.': {title: '다시 인증해 주세요', description: '잘못된 번호를 여러 번 입력했어요.\n새 인증번호를 받아 다시 시도해 주세요.', cancelLabel: '번호 변경', confirmLabel: '인증번호 받기', isResend: true},
+};
+
+export default function useContactVerification({contact, code, onResetCode, submitMutation, verificationApi = contactVerificationsApi, submitDialog = null, onChangeContact, initialVerifiedContact = null, autoAdvance = false, getSubmitVariables, onHandedOverContact, onSendError, onVerifyError, onExpire}) {
     const [sentContact, setSentContact] = useState(null);
     const [verifiedContact, setVerifiedContact] = useState(initialVerifiedContact);
     // 로그인에서 넘겨받은 인증을 마친 번호 (onHandedOverContact)
@@ -76,17 +82,39 @@ export default function useContactVerification({contact, code, onResetCode, subm
     const hasSentCode = sentContact !== null && sentContact === contact;
     const isHandedOver = isVerified && handedOverContact === contact && !hasSentCode;
     // submitDialog 를 준 화면(회원앱)은 오류 화면 대신 창을 띄우고 같은 요청을 다시 보낼 수 있게 한다
-    const requestConfig = submitDialog === null ? {} : {skipErrorPage: true};
+    const requestConfig = submitDialog === null ? {} : {skipErrorPage: true, skipAlertMessages: Object.keys(rejectionDialogs)};
     const offerRetry = (error, kind, retry) => {
-        if (submitDialog === null || (error.response && error.response.status < 500)) return;
-        showConfirm(networkDialogs[kind]).then(isRetry => isRetry && retry());
+        if (submitDialog === null) return;
+        const rejection = rejectionDialogs[error.response?.data?.message];
+        if (rejection) {
+            showConfirm(rejection).then(answer => {
+                if (answer === false) onChangeContact?.();
+                if (answer && rejection.isResend) sendCode();
+            });
+            return;
+        }
+        if (error.response && error.response.status < 500) return;
+        showConfirm(networkDialogs[kind]).then(answer => {
+            if (answer) retry();
+            if (answer === false && kind === 'send') onChangeContact?.();
+        });
     };
 
     // 같은 번호로 다시 보내면 서버가 앞서 보낸 인증번호와 확인한 인증을 새 인증번호로 바꾼다
+    // 실패 창이 있는 화면은 기기가 끊긴 것을 알아도 멈추지 않고 보낸다
+    const networkMode = submitDialog !== null || onSendError ? 'always' : 'online';
+    // 화면을 나간 뒤에 실패하면 창을 띄우지 않는다
+    const isMountedRef = useRef(true);
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => { isMountedRef.current = false; };
+    }, []);
     const sendMutation = useMutation({
+        networkMode,
         // 대표 웹은 onSendError 로, 회원앱은 submitDialog 로 실패 창을 띄운다
         mutationFn: (sendingContact) => verificationApi.store({contact: sendingContact}, onSendError ? {skipAlert: true} : requestConfig),
         onError: (error, sendingContact) => {
+            if (!isMountedRef.current) return;
             const retry = () => sendMutation.mutate(sendingContact);
             if (onSendError) onSendError(error, retry);
             else offerRetry(error, 'send', retry);
@@ -100,8 +128,10 @@ export default function useContactVerification({contact, code, onResetCode, subm
 
     // 틀린 번호, 만료, 입력 횟수 초과는 서버 문구가 알림으로 뜨고 인증번호 칸에 머문다
     const verifyMutation = useMutation({
+        networkMode,
         mutationFn: ({contact: verifyingContact, code: verifyingCode}) => verificationApi.verify({contact: verifyingContact, code: verifyingCode}, onVerifyError ? {skipAlert: true} : requestConfig),
         onError: (error, variables) => {
+            if (!isMountedRef.current) return;
             if (onVerifyError) onVerifyError(error, {resend: () => sendCode(), retry: () => verifyAndSubmit(lastVariablesRef.current)});
             else offerRetry(error, 'verify', () => verifyAndSubmit(lastVariablesRef.current));
         },

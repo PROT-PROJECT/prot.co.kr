@@ -67,6 +67,8 @@ const statusColorClassNames = {
 const statusBadgeLabels = {
     pending: FormatPtBookingStatus[PtBookingStatus.PENDING],
     confirmed: FormatPtBookingStatus[PtBookingStatus.ACCEPTED],
+    rejected: FormatPtBookingStatus[PtBookingStatus.REJECTED],
+    canceled: FormatPtBookingStatus[PtBookingStatus.CANCELED],
 };
 const statusBadgeColorStatuses = {
     start_passed: PtBookingStatus.CANCELED,

@@ -7,8 +7,8 @@ import BottomSheet from "@/components/app/BottomSheet";
 import SheetHandle from "@/components/app/SheetHandle";
 import Skeleton from "@/components/app/Skeleton";
 import {disabledPrimaryButtonClassName, labelClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
-import {TOSS_USER_CANCEL_CODE} from "@/lib/util/constants";
-import {showAlert} from "@/lib/util/dialog";
+import {TOSS_CARD_REJECTED_CODE, TOSS_USER_CANCEL_CODE} from "@/lib/util/constants";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {formatPtProductPrice} from "@/lib/util/utils";
 import {PT_ENTRY_NOTICE} from "@/lib/util/ptPeriod";
 
@@ -17,6 +17,9 @@ const agreementSelector = 'toss-payment-agreement';
 
 const IOS_APP_SCHEME = 'protuser://';
 
+// Figma '앱 결제 / 결제 취소', '승인 실패' (1836:39501, 39512). 결제 실패 주소로 돌아온 때(BookingScheduleForm)도 같은 문구를 쓴다
+export const paymentCanceledNotice = {title: '결제 창을 닫았어요', description: '결제를 마치지 않았어요.\n결제할 내용을 확인하고 다시 진행해 주세요.', confirmLabel: '결제 화면으로'};
+export const paymentRejectedNotice = {title: '결제가 승인되지 않았어요', description: '선택한 결제 수단을 확인하거나\n다른 수단으로 결제해 주세요.', confirmLabel: '다시 결제'};
 const PAYMENT_METHOD_VARIANT_KEY = 'DEFAULT';
 const AGREEMENT_VARIANT_KEY = 'AGREEMENT';
 
@@ -109,7 +112,13 @@ export default function TossPaymentSheet({isOpen, onClose, order, productPriceLa
 
             await widgetsRef.current.requestPayment(paymentRequest);
         } catch (error) {
-            if (error.code !== TOSS_USER_CANCEL_CODE) showAlert({title: '결제를 진행하지 못했어요', description: error.message});
+            if (error.code === TOSS_USER_CANCEL_CODE) {
+                showConfirm(paymentCanceledNotice)
+                    .then(answer => answer === false && onClose());
+            } else if (error.code === TOSS_CARD_REJECTED_CODE) {
+                showConfirm(paymentRejectedNotice)
+                    .then(answer => answer && requestPayment());
+            } else showAlert({title: '결제를 진행하지 못했어요', description: error.message});
         } finally {
             setIsRequesting(false);
         }

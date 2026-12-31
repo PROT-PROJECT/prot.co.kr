@@ -11,9 +11,10 @@ import {AccountRestoreModal, NotRegisteredModal} from "@/components/app/SignInRe
 import useAuth from "@/hooks/useAuth";
 import useContactVerification from "@/hooks/useContactVerification";
 import authApi from "@/lib/api/authApi";
+import {showConfirm} from "@/lib/util/dialog";
 import {SIGN_IN_NOT_REGISTERED, SIGN_IN_SIGNED_IN} from "@/lib/util/constants";
 import {LAST_PROVIDER_KEY, SOCIAL_PROVIDERS} from "@/lib/util/socialLogin";
-import {getSignedInPath} from "@/lib/util/utils";
+import {getSafeRedirectPath, getSignedInPath} from "@/lib/util/utils";
 
 // 로그인 휴대폰 번호 입력과 인증. Figma 로그인 · 기존 회원 프레임(1:4790), 다크(31:21582) 기준
 // 입력칸은 비어 있는 상태로 시작한다. Figma 에 그려진 번호는 입력 예시라 초기값으로 넣지 않는다
@@ -50,6 +51,7 @@ export default function SignInForm() {
 
     const signInMutation = useMutation({
         mutationFn: () => authApi.signIn({contact}, {skipErrorPage: true}),
+        networkMode: 'always',
         onSuccess: (response) => {
             const signInData = response.data.data;
 
@@ -66,13 +68,31 @@ export default function SignInForm() {
         },
     });
 
-    // 복구할 수 없는 계정, 요청이 많아 거절된 경우는 서버 문구가 알림으로 뜨고 모달에 머문다
+    // 복구할 수 없는 계정, 요청이 많아 거절된 경우는 서버 문구가 알림으로 뜨고 모달에 머문다. 복구 완료, 실패 창은 Figma 1836:24160, 24172
     const restoreMutation = useMutation({
-        mutationFn: () => authApi.restore({contact}),
-        onSuccess: (response) => signIn(response.data.data.user, response.data.data.token),
+        mutationFn: () => authApi.restore({contact}, {skipErrorPage: true}),
+        networkMode: 'always',
+        onSuccess: async (response) => {
+            const {user, token} = response.data.data;
+            setIsLeaving(true);
+            // signIn 이 실제로 가는 화면 (센터가 없으면 센터 선택, 있으면 로그인 전에 보던 화면이나 홈)
+            const isHome = (getSignedInPath(user, null) ?? getSafeRedirectPath(new URLSearchParams(window.location.search).get('redirect'), '/home')) === '/home';
+            await showConfirm({
+                title: '계정을 복구했어요',
+                description: isHome ? '기존 계정으로 로그인했어요.\n홈에서 센터 정보를 확인해 주세요.' : '기존 계정으로 로그인했어요.',
+                confirmLabel: isHome ? '홈으로' : '확인',
+                cancelLabel: null,
+            });
+            signIn(user, token);
+        },
+        onError: (error) => {
+            if (error.response && error.response.status < 500) return;
+            showConfirm({title: '계정을 복구하지 못했어요', description: '연결 상태를 확인하고 다시 시도해 주세요.', cancelLabel: '돌아가기', confirmLabel: '다시 시도'})
+                .then(isRetry => isRetry && restoreMutation.mutate());
+        },
     });
 
-    const verification = useContactVerification({contact, code, submitDialog: 'verify', onResetCode: () => resetField('code'), submitMutation: signInMutation, autoAdvance: true});
+    const verification = useContactVerification({contact, code, submitDialog: 'verify', onChangeContact: () => clearContact(), onResetCode: () => resetField('code'), submitMutation: signInMutation, autoAdvance: true});
 
     const clearContact = () => {
         setValue('contact', '');
@@ -97,7 +117,7 @@ export default function SignInForm() {
             </VerificationCodeButton>
 
             <NotRegisteredModal isOpen={isNotRegisteredOpen} onClose={() => setIsNotRegisteredOpen(false)} contact={contact} socialProvider={socialProvider}/>
-            <AccountRestoreModal isOpen={isRestoreOpen} onClose={() => setIsRestoreOpen(false)} withdrawnUser={withdrawnUser} onRestore={() => restoreMutation.mutate()} isRestoring={restoreMutation.isPending || isLeaving}/>
+            <AccountRestoreModal closeLabel="돌아가기" restoreLabel="계정 복구하기" isOpen={isRestoreOpen} onClose={() => setIsRestoreOpen(false)} withdrawnUser={withdrawnUser} onRestore={() => restoreMutation.mutate()} isRestoring={restoreMutation.isPending || isLeaving}/>
         </form>
     );
 }

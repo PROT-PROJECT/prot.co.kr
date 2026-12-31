@@ -85,13 +85,14 @@ const getPendingCancelRows = (ptBooking) => [
     },
 ];
 
-const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', expired: '신청 종료'};
+const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', expired: '신청 종료', rejected: '반려'};
 const getProgressRows = (view) => [
     {key: 'request', label: '예약 신청', value: '접수 완료'},
     {key: 'approval', label: '트레이너 승인', value: progressApprovalValues[view.kind], isHighlighted: view.kind !== 'start_passed' && view.kind !== 'expired'},
 ];
 
-const progressViewKinds = Object.keys(progressApprovalValues);
+// 반려는 신청 결과 아래에 따로 그린다
+const progressViewKinds = Object.keys(progressApprovalValues).filter(kind => kind !== 'rejected');
 
 export default function PtBookingDetail({ptBookingId}) {
     const {data: ptBooking, isLoading, isError, error} = usePtBookingQuery(ptBookingId, () => SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG);
@@ -147,9 +148,16 @@ export default function PtBookingDetail({ptBookingId}) {
                     </BookingSection>
                 )}
                 {view.kind === 'rejected' && (
-                    <BookingSection title="신청 결과">
-                        <BookingInfoRows rows={[{key: 'status', label: '예약 상태', value: '미확정', isHighlighted: true}]}/>
-                    </BookingSection>
+                    <>
+                        <BookingSection title="신청 결과">
+                            <BookingInfoRows rows={[{key: 'status', label: '예약 상태', value: '미확정', isHighlighted: true}]}/>
+                        </BookingSection>
+                        {/* 피그마에 없는 예비 시안: 시안에 맞추기 전의 진행 상황과 신청 내역 링크를 아래에 남긴다 */}
+                        <BookingSection title="예약 진행 상황">
+                            <BookingInfoRows rows={getProgressRows(view)}/>
+                        </BookingSection>
+                        <Link href="/pt/requests" className="mt-[16px] block text-center font-semibold underline text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">신청 내역</Link>
+                    </>
                 )}
                 {view.kind === 'canceled' && (
                     <BookingSection title="처리 내역">

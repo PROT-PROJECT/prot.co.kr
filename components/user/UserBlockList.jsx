@@ -39,8 +39,10 @@ export default function UserBlockList() {
 
     const unblockMutation = useMutation({
         mutationFn: (blockId) => blocksApi.destroy(blockId, {}, {skipErrorPage: true}),
+        networkMode: 'always',
         onError: (error, blockId) => {
-            if (error.response && error.response.status < 500) return;
+            // 이미 해제된 항목(404 등)은 목록을 다시 받아 지운다
+            if (error.response && error.response.status < 500) return Promise.all([queryClient.invalidateQueries({queryKey: ['blocks']}), queryClient.invalidateQueries({queryKey: ['conversations']})]);
             askUnblockRetry().then(isRetry => isRetry && unblockMutation.mutate(blockId));
         },
         onSuccess: () => Promise.all([

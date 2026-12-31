@@ -26,26 +26,28 @@ export default function LessonConfirmPrompt() {
     const lesson = lessons?.[0];
 
     const confirmMutation = useMutation({
-        mutationFn: isReceived => lessonsApi.confirm(lesson.id, {is_received: isReceived}),
-        onSuccess: (_, isReceived) => setAnswer(isReceived ? 'received' : 'disputed'),
+        mutationFn: ({id, isReceived}) => lessonsApi.confirm(id, {is_received: isReceived}),
+        onSuccess: (_, {id, isReceived}) => setAnswer({id, type: isReceived ? 'received' : 'disputed'}),
         // 자동 완료처럼 먼저 처리돼 거절되면 목록을 다시 받는다
         onError: () => queryClient.invalidateQueries({queryKey: ['lesson-confirmations']}),
     });
 
     // Figma '미수강 / 확인 요청' (1876:55740). 되돌릴 수 없어 한 번 더 묻는다
     const dispute = async () => {
+        // 창을 띄운 사이 목록이 바뀌어도 물었던 수업에 답한다
+        const {id} = lesson;
         const isConfirmed = await showConfirm({
             title: '수업을 받지 않으셨나요?',
             description: `${formatMonthDay(lesson.scheduled_started_at)} ${lesson.trainer.name} 트레이너의 수업을\n센터에서 다시 확인하도록 요청합니다.`,
             cancelLabel: '돌아가기',
             confirmLabel: '확인 요청',
         });
-        if (isConfirmed) confirmMutation.mutate(false);
+        if (isConfirmed) confirmMutation.mutate({id, isReceived: false});
     };
 
     const closeDone = () => {
         // 다시 받기 전에 답한 수업이 잠깐 다시 뜨지 않게 캐시에서 먼저 뺀다
-        queryClient.setQueryData(['lesson-confirmations'], list => list?.filter(item => item.id !== lesson.id));
+        queryClient.setQueryData(['lesson-confirmations'], list => list?.filter(item => item.id !== answer.id));
         setAnswer(null);
         queryClient.invalidateQueries({queryKey: ['lesson-confirmations']});
     };
@@ -64,18 +66,18 @@ export default function LessonConfirmPrompt() {
                     </div>
                     <div className={stateModalButtonRowClassName}>
                         <button type="button" onClick={dispute} disabled={confirmMutation.isPending} className={secondaryButtonClassName}>받지 않았어요</button>
-                        <button type="button" onClick={() => confirmMutation.mutate(true)} disabled={confirmMutation.isPending} className={primaryButtonClassName}>수업을 받았어요</button>
+                        <button type="button" onClick={() => confirmMutation.mutate({id: lesson.id, isReceived: true})} disabled={confirmMutation.isPending} className={primaryButtonClassName}>수업을 받았어요</button>
                     </div>
                 </>
             )}
             {answer !== null && (
                 <>
                     <div className="flex flex-col gap-[8px]">
-                        <h2 id={titleId} className={dialogTitleClassName}>{answer === 'received' ? '직접 수강을 확인했어요' : '센터 확인 중이에요'}</h2>
-                        <p className={descriptionClassName}>{answer === 'received' ? 'PT 1회가 차감됐어요. 수업 내역이 다르면 센터에 문의해 주세요.' : '센터가 확인할 때까지 차감하지 않아요.'}</p>
+                        <h2 id={titleId} className={dialogTitleClassName}>{answer.type === 'received' ? '직접 수강을 확인했어요' : '센터 확인 중이에요'}</h2>
+                        <p className={descriptionClassName}>{answer.type === 'received' ? 'PT 1회가 차감됐어요. 수업 내역이 다르면 센터에 문의해 주세요.' : '센터가 확인할 때까지 차감하지 않아요.'}</p>
                     </div>
                     <div className={stateModalButtonRowClassName}>
-                        <Link href={answer === 'received' ? '/messages' : '/mypage/inquiry'} className={`flex items-center justify-center ${secondaryButtonClassName}`}>{answer === 'received' ? '메시지 보기' : '센터에 문의'}</Link>
+                        <Link href={answer.type === 'received' ? '/messages' : '/mypage/inquiry'} className={`flex items-center justify-center ${secondaryButtonClassName}`}>{answer.type === 'received' ? '메시지 보기' : '센터에 문의'}</Link>
                         <button type="button" onClick={closeDone} className={primaryButtonClassName}>확인</button>
                     </div>
                 </>

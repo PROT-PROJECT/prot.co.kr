@@ -3,6 +3,8 @@
 import UserEmptyState from "@/components/user/UserEmptyState";
 import {useState} from "react";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
+import {showConfirm} from "@/lib/util/dialog";
 import Skeleton from "@/components/app/Skeleton";
 import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassName, labelClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import useBookingOptionsQuery from "@/hooks/useBookingOptionsQuery";
@@ -93,6 +95,7 @@ export default function BookingOptionForm({trainerId}) {
     const [selectedOptionKey, setSelectedOptionKey] = useState('');
     const {data: bookingOptions, isLoading, isError} = useBookingOptionsQuery(trainerId);
     const openConversation = useOpenUserConversation();
+    const router = useRouter();
 
     if (isError) return null;
 
@@ -101,6 +104,12 @@ export default function BookingOptionForm({trainerId}) {
         .filter(group => group.options.length > 0);
     // 다시 받은 옵션에 고른 상품이 없으면(그 사이 무료 체험을 신청한 경우) 고르지 않은 것으로 본다
     const selectedOption = groups.flatMap(group => group.options).find(option => option.key === selectedOptionKey);
+
+    // Figma '예약 / 수업 선택 안내'(1879:32067). 보유 이용권을 고르면 차감을 알리고 일정 화면으로 간다
+    const confirmTicket = async () => {
+        const isConfirmed = await showConfirm({title: '이용권으로 예약할까요?', description: '보유한 이용권을 사용하면 수업을 확인한 뒤\nPT 잔여 횟수에서 1회가 차감돼요.', confirmLabel: '일정 선택', cancelLabel: '취소'});
+        if (isConfirmed) router.push(`/trainers/${trainerId}/booking/schedule?${selectedOption.query}`);
+    };
 
     return (
         <>
@@ -138,7 +147,9 @@ export default function BookingOptionForm({trainerId}) {
 
             {/* 하단 버튼 띠. 밝은 시안은 아래에서 위로 흐려지는 띠, 다크 시안은 단색 띠다. Figma 띠는 본문과 같이 스크롤되게 놓여 있지만 버튼 뒤 바탕이라 버튼과 같이 고정한다 */}
             <div className={`${fixedBottomClassName} ${bottomFadeClassName} pt-[44.67px] pr-[19.81px] pb-[calc(22px+env(safe-area-inset-bottom))] pl-[20.19px]`}>
-                {selectedOption ? (
+                {selectedOption?.key.startsWith('ticket-') ? (
+                    <button type="button" onClick={confirmTicket} className={`${nextButtonClassName} ${primaryButtonClassName}`}>다음으로</button>
+                ) : selectedOption ? (
                     <Link href={`/trainers/${trainerId}/booking/schedule?${selectedOption.query}`} className={`${nextButtonClassName} ${primaryButtonClassName}`}>다음으로</Link>
                 ) : (
                     <button type="button" disabled className={`${nextButtonClassName} ${disabledPrimaryButtonClassName}`}>다음으로</button>

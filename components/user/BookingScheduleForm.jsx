@@ -16,17 +16,17 @@ import ScheduleRequestInput from "@/components/user/ScheduleRequestInput";
 import ScheduleSubmitBar from "@/components/user/ScheduleSubmitBar";
 import ScheduleTimeSelect from "@/components/user/ScheduleTimeSelect";
 import PaymentCouponSheet, {getAppliedCouponId, PaymentCouponSummary} from "@/components/user/PaymentCouponSheet";
-import TossPaymentSheet from "@/components/user/TossPaymentSheet";
+import TossPaymentSheet, {paymentCanceledNotice, paymentRejectedNotice} from "@/components/user/TossPaymentSheet";
 import useBookingOptionsQuery from "@/hooks/useBookingOptionsQuery";
 import useTrainerQuery from "@/hooks/useTrainerQuery";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
 import trainersApi from "@/lib/api/trainersApi";
 import userCouponsApi from "@/lib/api/userCouponsApi";
 import {FormatPtPurpose, PtPurpose} from "@/enums/types";
-import {PT_BOOKING_NOT_FREE_TIME_MESSAGE, TOSS_PAYMENT_CANCELED_CODES} from "@/lib/util/constants";
+import {PT_BOOKING_NOT_FREE_TIME_MESSAGE, TOSS_CARD_REJECTED_CODE, TOSS_PAYMENT_CANCELED_CODES} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {formatPtPeriodNotice} from "@/lib/util/ptPeriod";
-import {findCurrentCenterTrainer, formatCancelDeadline, formatCancelPolicy, formatCareerYears, formatMinutesOfDay, formatMonthDayWeekday, formatPtProductPrice, getGivenNameInitial, getMinutesOfDay, getScheduleSelection, isRejectedWith, toggleEnumValue} from "@/lib/util/utils";
+import {findCurrentCenterTrainer, formatCancelDeadline, formatCancelPolicy, formatCareerYears, formatMinutesOfDay, formatMonthDayWeekday, formatPtProductPrice, getGivenNameInitial, getMinutesOfDay, getScheduleSelection, isRejectedWith, toggleEnumValue, isNetworkOrServerError} from "@/lib/util/utils";
 
 const purposes = Object.values(PtPurpose);
 
@@ -113,10 +113,22 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
 
     const bookingRequestConfig = {skipAlertMessages: [PT_BOOKING_NOT_FREE_TIME_MESSAGE]};
 
+    // 새로고침을 눌렀는데 못 받으면 고른 날짜를 둔 채 다시 시도할 수 있게 한다 (Figma 'PT / 일정 새로고침 오류' 1836:26239)
+    const refreshSlots = async () => {
+        isQuietSlotsFetchRef.current = true;
+        const {isError} = await refetchSlots();
+        isQuietSlotsFetchRef.current = false;
+        if (isError && await showConfirm({title: '시간표를 불러오지 못했어요', description: '연결 상태를 확인한 후 다시 시도해 주세요.\n선택한 날짜와 수업은 그대로 남아 있어요.', confirmLabel: '다시 시도'})) refreshSlots();
+    };
+
     const bookingMutation = useMutation({
-        mutationFn: (params) => ptBookingsApi.store(params, bookingRequestConfig).then(response => response.data.data),
+        mutationFn: (params) => ptBookingsApi.store(params, {...bookingRequestConfig, skipErrorPage: true}).then(response => response.data.data),
         onSuccess: invalidateAfterBooking,
-        onError: handleBookingError,
+        onError: async (error) => {
+            handleBookingError(error);
+            // 응답을 못 받으면 신청이 됐는지 알 수 없다 (Figma '예약 / 응답 지연' 1836:26384)
+            if (isNetworkOrServerError(error) && await showConfirm({title: '신청 여부를 확인해 주세요', description: '센터의 응답이 늦어지고 있어요.\n다시 신청하기 전에 신청 내역을 확인해 주세요.', confirmLabel: '신청 내역'})) router.push('/pt/requests');
+        },
     });
 
     const orderMutation = useMutation({
@@ -150,7 +162,11 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
 
         if (paymentReturn.isSuccess) {
             confirmMutation.mutate({payment_key: paymentReturn.paymentKey, order_id: paymentReturn.orderId, amount: paymentReturn.amount});
-        } else if (!TOSS_PAYMENT_CANCELED_CODES.includes(paymentReturn.code)) {
+        } else if (TOSS_PAYMENT_CANCELED_CODES.includes(paymentReturn.code)) {
+            showConfirm({...paymentCanceledNotice, cancelLabel: null});
+        } else if (paymentReturn.code === TOSS_CARD_REJECTED_CODE) {
+            showConfirm({...paymentRejectedNotice, cancelLabel: null});
+        } else {
             showAlert({title: '결제하지 못했어요', description: paymentReturn.message});
         }
 
@@ -187,8 +203,12 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
 
     // Figma '예약 / 가능 시간 없음' (1838:16362). 예약할 수 있는 날이 하나도 없을 때 한 번만 알린다
     const isAllClosed = bookableDays.length > 0 && bookableDays.every(day => day.slots.length === 0);
+    const hasNoticedAllClosedRef = useRef(false);
     useEffect(() => {
-        if (!isAllClosed) return;
+        // 다시 받는 중인 예전 값이나 신청 중, 완료 창 위로는 띄우지 않는다
+        // 시간 충돌 창이 떠 있으면 닫은 뒤에 알린다
+        if (!isAllClosed || isSlotsFetching || isSubmitting || isTimeConflictOpen || hasNoticedAllClosedRef.current) return;
+        hasNoticedAllClosedRef.current = true;
 
         showConfirm({
             title: '예약 가능한 시간이 없어요',
@@ -196,7 +216,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
             cancelLabel: '다른 날짜',
             confirmLabel: '메시지 보내기',
         }).then(isConfirmed => isConfirmed && openConversationRef.current(Number(trainerId)));
-    }, [isAllClosed, trainerId]);
+    }, [isAllClosed, isSlotsFetching, isSubmitting, isTimeConflictOpen, trainerId]);
 
     if (isFirstLoadFailed) return null;
 
@@ -289,7 +309,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
                 ) : (
                     <ScheduleDateSelect dates={bookableDays.map(day => ({date: day.date, isClosed: day.slots.length === 0}))} selectedDate={selectedDay ? selectedDay.date : null} onSelect={selectDate}/>
                 )}
-                <ScheduleTimeSelect times={times} selectedTime={availableTime} onSelect={time => setValue('time', time)} onRefresh={() => refetchSlots()} isRefreshing={isSlotsPending || isSlotsFetching}/>
+                <ScheduleTimeSelect times={times} selectedTime={availableTime} onSelect={time => setValue('time', time)} onRefresh={refreshSlots} isRefreshing={isSlotsPending || isSlotsFetching}/>
 
                 <section>
                     <h2 className={sectionTitleClassName}>운동 목적</h2>

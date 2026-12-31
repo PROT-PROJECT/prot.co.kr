@@ -1,5 +1,6 @@
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {useRouter} from "next/navigation";
+import useAuth from "@/hooks/useAuth";
 import {growthQueryKey} from "@/hooks/useGrowthQuery";
 import {pointSummaryQueryKey} from "@/hooks/usePointSummaryQuery";
 import {todayWorkoutQueryKey} from "@/hooks/useTodayWorkoutQuery";
@@ -7,6 +8,8 @@ import checkInsApi from "@/lib/api/checkInsApi";
 import {BACKGROUND_REQUEST_CONFIG, CHECK_IN_NO_MEMBERSHIP_MESSAGE, CHECK_IN_PATH} from "@/lib/util/constants";
 import {showConfirm} from "@/lib/util/dialog";
 import {isNetworkOrServerError, isRejectedWith} from "@/lib/util/utils";
+
+const QR_MISMATCH_MESSAGE = '지금 헬스장의 체크인 QR 코드가 아닙니다.';
 
 // 서버가 이 문구로 거절하면 알림 대신 시안의 창을 띄운다. cancel 은 왼쪽, confirm 은 오른쪽 버튼이 가는 곳 (바깥을 눌러 닫으면 어디도 안 간다)
 const REJECTION_DIALOGS = {
@@ -18,7 +21,7 @@ const REJECTION_DIALOGS = {
         title: '회원권이 일시 정지 상태예요', description: '휴회 중에는 체크인할 수 없어요.\n휴회를 해제하면 바로 이용할 수 있어요.',
         cancelLabel: '센터에 문의', cancelPath: '/mypage/inquiry', confirmLabel: '회원권 확인', confirmPath: '/mypage/membership',
     },
-    '지금 헬스장의 체크인 QR 코드가 아닙니다.': {
+    [QR_MISMATCH_MESSAGE]: {
         title: '선택한 센터가 달라요', description: '지금 헬스장의 체크인 QR 코드가 아니에요.\n방문한 지점으로 바꾼 뒤 다시 시도해 주세요.',
         cancelLabel: '닫기', confirmLabel: '센터 변경', confirmPath: '/mypage',
     },
@@ -41,6 +44,7 @@ const UNKNOWN_RESULT_DIALOG = {
 export default function useCheckIn({onCheckedIn = () => {}, onNoMembership = () => {}, requestConfig = {}}) {
     const queryClient = useQueryClient();
     const router = useRouter();
+    const {user} = useAuth();
     // 화면 뒤에서 보내는 비콘 체크인은 창을 띄우지 않는다
     const isBackground = requestConfig === BACKGROUND_REQUEST_CONFIG;
 
@@ -70,7 +74,9 @@ export default function useCheckIn({onCheckedIn = () => {}, onNoMembership = () 
             if (isRejectedWith(error, CHECK_IN_NO_MEMBERSHIP_MESSAGE)) onNoMembership();
             if (isBackground) return;
             const message = Object.keys(REJECTION_DIALOGS).find(rejected => isRejectedWith(error, rejected));
-            if (message !== undefined) showRejection(REJECTION_DIALOGS[message]);
+            if (message === QR_MISMATCH_MESSAGE && user?.center?.name)
+                showRejection({...REJECTION_DIALOGS[message], description: `현재 선택한 센터는 ${user.center.name}이에요.\n방문한 지점으로 변경한 후 다시 시도해 주세요.`});
+            else if (message !== undefined) showRejection(REJECTION_DIALOGS[message]);
             else if (isNetworkOrServerError(error)) showRejection(UNKNOWN_RESULT_DIALOG);
         },
     });

@@ -167,7 +167,7 @@ export default function UserConversation({conversationId}) {
             }} confirmLabel="다시 보내기" onConfirm={() => {
                 setFailedSend(null);
                 messageSender.retryFailed(failedSend);
-            }}>연결 상태를 확인하고 다시 보내거나 대화로 돌아가 내용을 수정할 수 있어요.</StateModal>
+            }}>연결 상태를 확인하고 다시 보내거나<br/>대화로 돌아가 내용을 수정할 수 있어요.</StateModal>
         </div>
     );
 }
@@ -193,9 +193,11 @@ function BlockButton({conversation, conversationId, isBar = false}) {
 
     const unblockMutation = useMutation({
         mutationFn: () => blocksApi.destroy(conversation.block_id, {}, {skipErrorPage: true}),
+        networkMode: 'always',
         onSuccess: invalidateBlockState,
         onError: (error) => {
             if (!error.response || error.response.status >= 500) askUnblockRetry().then(isRetry => isRetry && unblockMutation.mutate());
+            else invalidateBlockState();
         },
     });
 
@@ -205,7 +207,7 @@ function BlockButton({conversation, conversationId, isBar = false}) {
         if (isBlocked) {
             const isUnblockConfirmed = await showConfirm({
                 title: '차단을 해제할까요?',
-                description: `${formatUserConversationName(conversation)}와 다시 메시지를 주고받을 수 있어요.`,
+                description: `${formatUserConversationName(conversation)}와 다시\n메시지를 주고받을 수 있어요.`,
                 confirmLabel: '차단 해제',
                 cancelLabel: '취소',
             });
@@ -215,7 +217,7 @@ function BlockButton({conversation, conversationId, isBar = false}) {
 
         const isConfirmed = await showConfirm({
             title: `${formatUserConversationName(conversation)}를 차단할까요?`,
-            description: '차단하면 메시지를 주고받을 수 없어요. 마이의 채팅 설정에서 해제할 수 있어요.',
+            description: '차단하면 메시지를 주고받을 수 없어요.\n마이의 채팅 설정에서 해제할 수 있어요.',
             confirmLabel: '차단하기',
             cancelLabel: '취소',
         });
@@ -361,10 +363,16 @@ function MessageInputBar({isHidden, onSend, onBodyErased, handleRef}) {
     const photoInputRef = useRef(null);
     const sendPhoto = (photo) => onSend({type: MessageType.PHOTO, photo_img: photo});
     const camera = useConversationCamera({appName: 'PROT', onPhoto: sendPhoto});
+    // 고른 사진을 확인하는 동안 보낸 글이 사진보다 먼저 가지 않게 고른 순서대로 보낸다
+    const sendQueueRef = useRef(Promise.resolve());
+    const sendInOrder = (send) => {
+        sendQueueRef.current = sendQueueRef.current.then(send).catch(console.error);
+    };
 
     const handleSubmit = (event) => {
         event.preventDefault();
-        onSend({type: MessageType.TEXT, body});
+        const message = {type: MessageType.TEXT, body};
+        sendInOrder(() => onSend(message));
         setBody('');
         // 보내기 버튼을 눌러도 키보드가 내려가지 않게 입력칸에 다시 둔다
         inputRef.current.focus();
@@ -375,7 +383,20 @@ function MessageInputBar({isHidden, onSend, onBodyErased, handleRef}) {
         const photo = event.target.files[0];
         event.target.value = '';
 
-        if (photo) sendPhoto(photo);
+        if (photo) sendInOrder(() => checkAndSendPhoto(photo));
+    };
+
+    // 읽지 못하는 사진은 보내기 전에 알린다 (Figma '메시지 / 첨부 실패' 1836:28411). createImageBitmap 이 없는 웹뷰는 그대로 보낸다
+    const checkAndSendPhoto = async (photo) => {
+        try {
+            if (typeof createImageBitmap === 'function') (await createImageBitmap(photo)).close();
+        } catch {
+            // 창의 답을 기다리지 않아야 뒤에 보낸 글이 막히지 않는다
+            showConfirm({title: '사진을 첨부하지 못했어요', description: '사진을 불러올 수 없어요.\n다른 사진을 선택하거나 다시 시도해 주세요.', cancelLabel: '닫기', confirmLabel: '다시 선택'})
+                .then(isReselecting => isReselecting && photoInputRef.current?.click());
+            return;
+        }
+        sendPhoto(photo);
     };
 
     return (

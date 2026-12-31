@@ -24,6 +24,8 @@ const subClassName = `mt-[4px] ${flowSubClassName}`;
 const canEnter = (membership, tickets) => Boolean(membership?.is_active) && membership.bundle_id != null && membership.bundle_id !== membership.id
     && !tickets.some(ticket => ticket.kind === 'membership' && ticket.new_started_on == null);
 
+const countPaused = (tickets) => tickets?.filter(ticket => ticket.new_started_on == null).length;
+
 function Screen(props) {
     return <FlowScreen fallbackHref="/mypage/membership" {...props}/>;
 }
@@ -97,6 +99,8 @@ export default function MembershipPauseForm() {
     const pending = pauses.find(pause => pause.status === 'PENDING');
     const approved = pauses.find(pause => pause.status === 'APPROVED' && pause.ended_on >= today);
     const isPausedNow = Boolean(approved) && approved.started_on <= today;
+    // 끝났거나 조기 해제한 휴회에만 '다시 사용할 수 있어요'라고 한다
+    const isLatestOver = pauses[0]?.status === 'APPROVED' && (pauses[0].is_released === 1 || pauses[0].ended_on < today);
 
     // 확인 화면은 고른 기간, 승인 대기 화면은 신청한 기간으로 미리보기를 받는다
     const period = pending ? {started_on: pending.started_on, ended_on: pending.ended_on} : {started_on: startedOn, ended_on: endedOn};
@@ -131,7 +135,7 @@ export default function MembershipPauseForm() {
             <Screen
                 title="휴회 내역" onBack={() => setView('main')}
                 badge={isPausedNow ? '휴회 중' : '이용 중'}
-                heading={isPausedNow ? '휴회하고 있어요' : pauses[0]?.tickets.length === 2 ? '두 이용권을 다시 사용할 수 있어요' : '이용권을 사용할 수 있어요'}
+                heading={isPausedNow ? '휴회하고 있어요' : isLatestOver && countPaused(pauses[0].tickets) === 2 ? '두 이용권을 다시 사용할 수 있어요' : '이용권을 사용할 수 있어요'}
                 description="취소된 수업은 복구되지 않으니 다시 예약해 주세요."
                 footer={<>
                     <Link href="/mypage/membership" className={flowSecondaryClassName}>이용권 보기</Link>
@@ -227,7 +231,7 @@ export default function MembershipPauseForm() {
         return (
             <Screen
                 title="휴회 신청" onBack={() => setView('main')} badge="신청 전 확인"
-                heading={preview?.tickets.length === 1 ? '이용권을 멈출까요?' : preview?.tickets.length === 2 ? '두 이용권을 함께 멈출까요?' : '이용권을 함께 멈출까요?'}
+                heading={countPaused(preview?.tickets) === 1 ? '이용권을 멈출까요?' : countPaused(preview?.tickets) === 2 ? '두 이용권을 함께 멈출까요?' : '이용권을 함께 멈출까요?'}
                 description={`${monthDay(startedOn)} – ${monthDay(endedOn)} · ${countDays(startedOn, endedOn)}일 동안`}
                 footer={<>
                     <button type="button" onClick={() => setView('main')} className={flowSecondaryClassName}>기간 변경</button>
