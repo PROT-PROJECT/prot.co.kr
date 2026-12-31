@@ -1,7 +1,6 @@
 'use client';
 
 import Link from "next/link";
-import OwnerWithdrawalCard from "@/components/owner/OwnerWithdrawalCard";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 import useOwnerTermsPending, {ownerTermsPendingKey} from "@/hooks/useOwnerTermsPending";
 import useConsentMutation from "@/hooks/useConsentMutation";
@@ -25,7 +24,6 @@ const PUBLISHED_VERSION = '2027-01-06';
 const rows = [
     {label: '지점 구독 관리', href: OWNER_BILLING_PATH},
     {label: '대표자 변경 · 이관 내역', href: '/owner/settings#center-transfer'},
-    {label: '대표 계정 탈퇴', href: '#withdrawal'},
     {label: '대표 고객센터', href: '/owner/settings/support'},
 ];
 
@@ -44,7 +42,6 @@ export default function OwnerAccount() {
     const agreed = records.data?.find(record => record.document === 'OWNER_TERMS');
 
     return (
-        <>
         <div className="mt-[20px] grid grid-cols-2 items-start gap-[20px]">
             <section className={`p-[24px] ${settingsCardClassName}`}>
                 <h2 className={settingsCardTitleClassName}>내 약관 및 동의</h2>
@@ -81,7 +78,5 @@ export default function OwnerAccount() {
                 </div>
             </section>
         </div>
-        <OwnerWithdrawalCard/>
-        </>
     );
 }
