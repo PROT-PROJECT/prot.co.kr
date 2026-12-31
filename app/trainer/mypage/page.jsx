@@ -40,7 +40,7 @@ export default function Page() {
 
                 {/* Figma 고객센터 행은 관리 목록 아래 233.45px 떨어져 스크롤해야 보이는 자리에 있다. 같은 메뉴 행 모양이라 넣고, 간격은 카드와 관리 묶음 사이 간격(26.56px)으로 둔다 */}
                 <div className="mt-[26.56px] flex flex-col gap-[8px]">
-                    <SupportMenuButton/>
+                    <SupportMenuButton isTrainer/>
                     <Link href={TRAINER_POLICY_PATH} className={menuRowClassName}>
                         <MenuRowContent label="약관 및 정책"/>
                     </Link>
