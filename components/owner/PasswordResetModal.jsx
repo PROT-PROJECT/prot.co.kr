@@ -31,7 +31,7 @@ import {addHyphen, extractNumber, formatRemainingTime, isRejectedWith, limitStri
 // 요청: 인증번호 받기 POST /api/owner/contact-verifications, 확인 /verify, 비밀번호 변경 POST /api/owner/password-reset (code, contact, password, password_confirmation)
 // 코드와 휴대폰이 맞는지는 마지막 요청에서만 알 수 있다. 맞지 않으면 시안의 '입력한 정보를 확인해 주세요' 창을 띄우고, 다시 입력하면 첫 창에서 코드만 고치면 된다 (인증은 남아 있어 문자를 다시 받지 않는다)
 //   인증이 만료됐으면 서버 문구 알림 뒤 첫 창에서 인증번호를 다시 받는다
-// 시안의 코드 찾기(헬스장 코드를 잊은 경우)는 서버에 없어 버튼만 두고 누를 수 없다
+// 코드를 잊은 경우는 코드 찾기(/owner/find-code, FindCodeModal)
 
 const serverMismatchMessage = '헬스장 코드와 대표자 휴대폰이 맞지 않습니다.';
 
@@ -69,6 +69,7 @@ function StepHeading({titleId, title, description}) {
 
 function PasswordResetSteps({titleId, onClose}) {
     const fieldId = useId();
+    const router = useRouter();
     const {register, handleSubmit, control, setValue} = useForm({defaultValues: {gymCode: '', contact: '', verifyCode: '', password: '', passwordConfirm: ''}});
     const values = useWatch({control});
     // 첫 창으로 돌아온 까닭. 'mismatch': 불일치 안내 창, 'account': 코드나 번호 고치기, 'expired': 인증 만료라 다시 받기
@@ -112,7 +113,7 @@ function PasswordResetSteps({titleId, onClose}) {
             <>
                 <StepHeading titleId={titleId} title="입력한 정보를 확인해 주세요" description="헬스장 코드와 대표자 휴대폰 번호가 일치하지 않습니다. 코드를 잊었다면 먼저 코드를 찾아 주세요."/>
                 <div className={buttonRowClassName}>
-                    <button type="button" disabled className={secondaryButtonClassName}>코드 찾기</button>
+                    <button type="button" onClick={() => router.replace('/owner/find-code')} className={secondaryButtonClassName}>코드 찾기</button>
                     <button type="button" onClick={() => setEditing('account')} className={primaryButtonClassName}>다시 입력</button>
                 </div>
             </>
