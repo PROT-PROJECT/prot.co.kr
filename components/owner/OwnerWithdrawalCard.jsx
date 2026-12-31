@@ -22,7 +22,8 @@ import {
     tableHeaderLabelClassName,
 } from "@/components/owner/ownerClassNames";
 
-// 대표 계정 탈퇴 (Figma 2186-49346). 남은 업무가 있는 지점을 알려 주고, 다 정리되면 비밀번호와 확인을 받아 탈퇴한다
+// 대표 계정 탈퇴 (Figma 2186-49346). 지점 표에는 상태만 두고, 남은 업무는 표 아래에 지점별 목록으로 보여 준다. 다 정리되면 비밀번호와 확인을 받아 탈퇴한다
+// 바로가기는 지금 고른 지점의 화면으로 간다. 자료 줄은 해지 예정이거나 끝난 지점에만 둔다 (자료 내려받기가 그 지점의 요금 화면에만 있다)
 // 자료를 받았는지는 서버에 기록이 없어 본인 확인으로 받는다. 개인정보는 회원과 같이 7일 뒤에 지운다
 const links = {
     IN_USE: [OWNER_BILLING_PATH, '구독 관리'],
@@ -32,7 +33,9 @@ const links = {
     SETTLEMENT: ['/owner/settlements', '정산 내역 보기'],
     TRANSFER: ['/owner/settings', '이관 내역 보기'],
 };
-const columnsClassName = 'grid min-w-[640px] grid-cols-[minmax(0,1fr)_110px_90px_minmax(0,2fr)] items-start gap-[10px] px-[16px]';
+const columnsClassName = 'grid min-w-[420px] grid-cols-4 items-center gap-[10px] px-[16px] text-center';
+const actionClassName = 'flex-none font-bold text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]';
+const workRowClassName = 'flex min-h-[44px] items-center justify-between gap-[16px] py-[6px]';
 
 export default function OwnerWithdrawalCard() {
     const titleId = useId();
@@ -63,29 +66,40 @@ export default function OwnerWithdrawalCard() {
                     {!data.can_withdraw && <p className={`mt-[16px] font-bold ${bodySmallClassName} ${primaryTextClassName}`}>아직 처리할 일이 있는 지점에서 업무를 마쳐 주세요.</p>}
                     {data.incoming_transfers > 0 && <p className={`mt-[10px] ${settingsCardDescriptionClassName}`}>받은 지점 이관 요청에 먼저 답해 주세요.</p>}
                     <div className="mt-[16px] overflow-x-auto">
-                        <div role="table" aria-label="지점별 탈퇴 확인" className="min-w-[640px]">
+                        <div role="table" aria-label="지점별 탈퇴 확인" className="min-w-[420px]">
                             <div role="row" className={`${columnsClassName} h-[44px] items-center rounded-[10px] bg-[rgba(15,23,42,0.03)] dark:bg-[rgba(255,255,255,0.04)]`}>
                                 {['지점', '이용 종료일', '남은 수업', '처리 상태'].map(label => <span key={label} role="columnheader" className={tableHeaderLabelClassName}>{label}</span>)}
                             </div>
                             {data.branches.map(branch => (
-                                <div key={branch.center_id} role="row" className={`${columnsClassName} border-b py-[12px] last:border-b-0 ${borderColorClassName} ${bodySmallClassName} ${primaryTextClassName}`}>
+                                <div key={branch.center_id} role="row" className={`${columnsClassName} min-h-[52px] border-b py-[12px] ${borderColorClassName} ${bodySmallClassName} ${primaryTextClassName}`}>
                                     <span role="cell" className="truncate font-bold">{branch.name}</span>
                                     <span role="cell">{branch.ended_on?.replaceAll('-', '.') ?? '-'}</span>
                                     <span role="cell">{branch.remaining_lessons}회</span>
-                                    <span role="cell">
-                                        <b>{branch.reasons.length > 0 ? '탈퇴 보류' : '정리 완료'}</b>
-                                        {branch.reasons.map(reason => (
-                                            <span key={reason.code} className="mt-[6px] flex flex-wrap items-center gap-x-[8px]">
-                                                <span className={secondaryTextClassName}>{reason.message}</span>
-                                                {links[reason.code] && <Link href={links[reason.code][0]} className="font-semibold underline">{links[reason.code][1]}</Link>}
-                                            </span>
-                                        ))}
-                                    </span>
+                                    <b role="cell" className={branch.reasons.length > 0 ? 'text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]' : ''}>{branch.reasons.length > 0 ? '탈퇴 보류' : '정리 완료'}</b>
                                 </div>
                             ))}
                         </div>
                     </div>
-                    <p className={`mt-[10px] ${settingsCardDescriptionClassName}`}>지점을 고른 뒤에 각 화면에서 처리해 주세요. 이용이 끝난 지점의 남은 업무는 프로티 고객센터에 요청해 주세요.</p>
+                    {data.branches.filter(branch => branch.reasons.length > 0).map(branch => (
+                        <div key={branch.center_id} className={`mt-[20px] ${bodySmallClassName}`}>
+                            <h3 className={`font-extrabold ${primaryTextClassName}`}>{branch.name}</h3>
+                            <ul className="mt-[4px]">
+                                {branch.reasons.map(reason => (
+                                    <li key={reason.code} className={workRowClassName}>
+                                        <span className={`break-keep ${secondaryTextClassName}`}>{reason.message}</span>
+                                        {links[reason.code] && <Link href={links[reason.code][0]} className={actionClassName}>{links[reason.code][1]}</Link>}
+                                    </li>
+                                ))}
+                                {branch.ended_on && (
+                                    <li className={workRowClassName}>
+                                        <span className={`break-keep ${secondaryTextClassName}`}>지점 자료 (이용 종료 후 30일까지)</span>
+                                        <Link href={OWNER_BILLING_PATH} className={actionClassName}>자료 다운로드</Link>
+                                    </li>
+                                )}
+                            </ul>
+                        </div>
+                    ))}
+                    <p className={`mt-[10px] ${settingsCardDescriptionClassName}`}>지점을 고른 뒤에 각 화면에서 처리해 주세요. 이용이 끝난 지점도 정산과 환불은 직접 처리할 수 있어요. 남은 회원권과 수업은 기간이 끝나거나 환불하면 없어져요. 처리하기 어려우면 프로티 고객센터에 요청해 주세요.</p>
                     {data.can_withdraw ? (
                         <form className="mt-[20px] flex max-w-[420px] flex-col gap-[14px]" onSubmit={event => {
                             event.preventDefault();
