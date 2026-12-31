@@ -19,6 +19,7 @@ import {
     bookingPrimaryButtonClassName,
     bookingSecondaryButtonClassName,
     getPtBookingView,
+    getRefundNotice,
 } from "@/components/user/BookingDetailParts";
 import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
@@ -164,6 +165,11 @@ export default function PtBookingDetail({ptBookingId}) {
                         <BookingInfoRows rows={[{key: 'status', label: '예약 상태', value: '취소 완료'}]}/>
                     </BookingSection>
                 )}
+                {getRefundNotice(ptBooking) && (
+                    <BookingSection title="결제 환불">
+                        <p className={`${bookingInfoBoxClassName} break-keep text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]`}>{getRefundNotice(ptBooking)}</p>
+                    </BookingSection>
+                )}
                 {view.kind === 'pending' && ptBooking.approval_deadline_at && (
                     <div className={`flex flex-col gap-[8px] ${bookingInfoBoxClassName}`}>
                         <div className="flex items-center justify-between gap-[12px] font-semibold text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]">
@@ -183,7 +189,7 @@ export default function PtBookingDetail({ptBookingId}) {
 }
 
 function PtBookingDetailActions({ptBooking, viewKind}) {
-    const {cancel: cancelPending, isCanceling} = useCancelPendingBooking(ptBooking.id);
+    const {cancel: cancelPending, isCanceling} = useCancelPendingBooking(ptBooking.id, getRefundNotice(ptBooking));
     const openConversation = useOpenUserConversation();
 
     const requestsLink = <Link href="/pt/requests" className={bookingPrimaryButtonClassName}>신청 내역</Link>;

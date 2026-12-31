@@ -16,6 +16,7 @@ import {
     bookingPrimaryButtonClassName,
     bookingSecondaryButtonClassName,
     getPtBookingView,
+    getRefundNotice,
     primaryTextClassName,
 } from "@/components/user/BookingDetailParts";
 import useGoBack from "@/hooks/useGoBack";
@@ -116,7 +117,7 @@ export default function PtBookingCancel({ptBookingId}) {
                 </BookingSection>
 
                 <BookingSection title="취소 전 확인">
-                    <p className={`font-medium text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${primaryTextClassName} ${bookingInfoBoxClassName}`}>{getCancelNotice(ptBooking)}</p>
+                    <p className={`font-medium whitespace-pre-line text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${primaryTextClassName} ${bookingInfoBoxClassName}`}>{[getCancelNotice(ptBooking), ptBooking.is_cancelable === 1 && getRefundNotice(ptBooking)].filter(Boolean).join('\n')}</p>
                 </BookingSection>
             </main>
 
