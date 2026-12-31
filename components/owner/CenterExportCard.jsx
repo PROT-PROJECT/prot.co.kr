@@ -5,6 +5,7 @@ import {useMutation} from "@tanstack/react-query";
 import {billingDialogPrimaryClassName} from "@/components/owner/BillingDialog";
 import {getLastUsedOn} from "@/components/owner/ownerBilling";
 import ownerCenterExportApi from "@/lib/api/owner/ownerCenterExportApi";
+import {showAlert} from "@/lib/util/dialog";
 import parseCsv from "@/lib/util/parseCsv";
 import {SubscriptionStatus} from "@/enums/statuses";
 import {PROT_EMAIL} from "@/lib/util/constants";
@@ -53,10 +54,13 @@ export default function CenterExportCard({subscription, className = ''}) {
     // 조회 중인 자료 {title, header, rows}
     const [view, setView] = useState(null);
     const [visibleCount, setVisibleCount] = useState(viewPageSize);
-    const fetchCsv = ([type]) => ownerCenterExportApi.download({type}, password).then(response => response.data);
+    // 거절(403)을 공통 처리에 맡기면 '접근할 수 없어요, 대시보드로' 창이 뜬다. 비밀번호가 틀렸을 때 이 화면에 남도록 직접 알린다
+    const fetchCsv = ([type]) => ownerCenterExportApi.download({type}, password, {skipAlert: true}).then(response => response.data);
+    const alertFailure = error => showAlert({title: error.response?.data?.message ?? '자료를 불러오지 못했어요'});
     const download = useMutation({
         mutationFn: fetchCsv,
         onSuccess: (csv, [, label]) => save(csv, `PROT_${label}.csv`),
+        onError: alertFailure,
     });
     const show = useMutation({
         mutationFn: fetchCsv,
@@ -65,6 +69,7 @@ export default function CenterExportCard({subscription, className = ''}) {
             setView({title, header, rows});
             setVisibleCount(viewPageSize);
         },
+        onError: alertFailure,
     });
 
     const isEnded = subscription.status === SubscriptionStatus.ENDED;

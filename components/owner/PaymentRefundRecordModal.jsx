@@ -154,28 +154,28 @@ export default function PaymentRefundRecordModal({payment, isOpen, onClose}) {
                 {isExtended && (
                     <div className="mt-[12px] grid grid-cols-2 gap-x-[16px] gap-y-[12px]">
                         <label className={`min-w-0 ${modalFieldLabelClassName}`}>접수일
-                            <input type="date" value={details.received_on} onChange={setDetail('received_on')} className={`px-[8px] ${modalInputClassName}`}/>
+                            <input type="date" value={details.received_on} onChange={setDetail('received_on')} className={`block px-[8px] ${modalInputClassName}`}/>
                         </label>
                         <label className={`min-w-0 ${modalFieldLabelClassName}`}>담당 지점
-                            <select value={details.charge_center_id} onChange={setDetail('charge_center_id')} className={`px-[8px] ${modalInputClassName}`}>
+                            <select value={details.charge_center_id} onChange={setDetail('charge_center_id')} className={`block px-[8px] ${modalInputClassName}`}>
                                 <option value="">선택 안 함</option>
                                 {(centersQuery.data ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                             </select>
                         </label>
                         <label className={`min-w-0 ${modalFieldLabelClassName}`}>검토 결과
-                            <input value={details.review_result} maxLength={500} onChange={setDetail('review_result')} className={`px-[8px] ${modalInputClassName}`}/>
+                            <input value={details.review_result} maxLength={500} onChange={setDetail('review_result')} className={`block px-[8px] ${modalInputClassName}`}/>
                         </label>
                         <label className={`min-w-0 ${modalFieldLabelClassName}`}>사용분
-                            <input value={details.used_portion} maxLength={500} onChange={setDetail('used_portion')} className={`px-[8px] ${modalInputClassName}`}/>
+                            <input value={details.used_portion} maxLength={500} onChange={setDetail('used_portion')} className={`block px-[8px] ${modalInputClassName}`}/>
                         </label>
                         <label className={`min-w-0 ${modalFieldLabelClassName}`}>실제 반환액 (원)
-                            <input type="number" min="0" step="1" inputMode="numeric" value={details.refund_amount} onChange={setDetail('refund_amount')} className={`px-[8px] ${modalInputClassName}`}/>
+                            <input type="number" min="0" step="1" inputMode="numeric" value={details.refund_amount} onChange={setDetail('refund_amount')} className={`block px-[8px] ${modalInputClassName}`}/>
                         </label>
                         <label className={`min-w-0 ${modalFieldLabelClassName}`}>반환일
-                            <input type="date" value={details.processed_on} onChange={setDetail('processed_on')} className={`px-[8px] ${modalInputClassName}`}/>
+                            <input type="date" value={details.processed_on} onChange={setDetail('processed_on')} className={`block px-[8px] ${modalInputClassName}`}/>
                         </label>
                         <label className={`col-span-2 min-w-0 ${modalFieldLabelClassName}`}>산정 근거
-                            <textarea value={details.deduction_basis} maxLength={1000} rows={2} onChange={setDetail('deduction_basis')} className={`h-auto! px-[11.863px] py-[8px] ${modalInputClassName}`}/>
+                            <textarea value={details.deduction_basis} maxLength={1000} rows={2} onChange={setDetail('deduction_basis')} className={`block h-auto! px-[11.863px] py-[8px] ${modalInputClassName}`}/>
                         </label>
                     </div>
                 )}
