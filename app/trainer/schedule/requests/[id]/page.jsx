@@ -1,5 +1,5 @@
 import BackButton from "@/components/app/BackButton";
-import TrainerBookingApproval from "@/components/trainer/TrainerBookingApproval";
+import TrainerBookingApproval, {TrainerApprovalTitle} from "@/components/trainer/TrainerBookingApproval";
 
 // 트레이너앱 수업 예약 승인. Figma 수업 예약 승인 · 승인 대기(997:19968), 다크(997:20020) 390x844 기준
 // 좌표는 상태바(47px) 아래 본문 컨테이너(y 47) 기준이다. 탭바가 없는 화면이다
@@ -12,7 +12,7 @@ export default async function Page(props) {
             {/* 뒤로가기는 Figma 24px 아이콘 자리(x 18, y 14) 가운데에 22px 공용 버튼 가운데를 맞춘다. 제목은 화면 가운데에 있다 */}
             <header className="relative pt-[15px] pl-[19px]">
                 <BackButton fallbackHref="/trainer/schedule/requests"/>
-                <h1 className="pointer-events-none absolute inset-x-0 top-[12px] text-center font-bold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">수업 예약 승인</h1>
+                <h1 className="pointer-events-none absolute inset-x-0 top-[12px] text-center font-bold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]"><TrainerApprovalTitle bookingId={params.id}/></h1>
             </header>
 
             <TrainerBookingApproval bookingId={params.id}/>

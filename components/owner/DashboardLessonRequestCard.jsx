@@ -14,7 +14,7 @@ const getRequestDetail = (request) => [
     request.reason,
 ].filter(Boolean).join(' · ');
 
-// 대시보드의 승인 요청. 기다리는 요청이 있을 때만 그린다. 시안이 없어 수업 확인 보류 카드를 본떴다 (예비 시안)
+// 대시보드의 승인 요청. 기다리는 요청이 있을 때만 그린다. 수업 확인 보류 카드를 본떴다 (예비 시안). Figma 회차 복구 / 월 마감 후 승인(2186:51789) 창은 차감 내역과 수업료를 보여 주는데 서버가 내려주지 않는다
 export default function DashboardLessonRequestCard() {
     const queryClient = useQueryClient();
     const [rejecting, setRejecting] = useState(null);

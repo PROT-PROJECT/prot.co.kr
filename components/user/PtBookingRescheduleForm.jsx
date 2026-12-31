@@ -1,6 +1,7 @@
 'use client';
 
 import {useRef, useState} from "react";
+import {useRouter} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import {BookingTimeConflictModal} from "@/components/app/ExceptionModals";
@@ -28,7 +29,7 @@ import ptBookingsApi from "@/lib/api/ptBookingsApi";
 import {PtBookingStatus} from "@/enums/statuses";
 import {DELETED_PT_BOOKING_NOTICE, PT_BOOKING_NOT_FREE_TIME_MESSAGE, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
-import {formatBookingTimeRange, formatCancelDeadline, formatMinutesOfDay, formatMonthDayTime, formatMonthDayWeekday, getMinutesOfDay, getScheduleSelection, invalidatePtBookingSchedules, isNotFoundError, isRejectedWith} from "@/lib/util/utils";
+import {formatBookingTimeRange, formatCancelDeadline, formatMinutesOfDay, formatMonthDayFullWeekdayMeridiem, formatMonthDayTime, formatMonthDayWeekday, getMinutesOfDay, getScheduleSelection, invalidatePtBookingSchedules, isNotFoundError, isRejectedWith} from "@/lib/util/utils";
 
 const getRescheduleConfirmDescription = (ptBooking, cancelPolicy, slotCancelDeadline) => {
     const onceNotice = '예약 변경은 한 번만 할 수 있어요.';
@@ -58,6 +59,7 @@ const getApprovalNotice = (ptBooking, requestedStartedAt) => {
 
 export default function PtBookingRescheduleForm({ptBookingId}) {
     const queryClient = useQueryClient();
+    const router = useRouter();
     const goBack = useGoBack(`/pt/requests/${ptBookingId}`);
     const [selectedDate, setSelectedDate] = useState(null);
     const [selectedTime, setSelectedTime] = useState(null);
@@ -128,16 +130,29 @@ export default function PtBookingRescheduleForm({ptBookingId}) {
     const submit = async () => {
         const slotCancelDeadline = selectedDay.cancel_deadlines.find(cancelDeadline => cancelDeadline.start_time === availableTime);
         const description = getRescheduleConfirmDescription(ptBooking, selectedDay.cancel_policy, slotCancelDeadline);
-        // Figma '일정 변경 / 최종 확인' (1836:26428). 누르면 서버가 시각을 바로 바꾸므로 "신청" 대신 "바꾼다" 로 적는다
-        const change = `기존: ${formatMonthDayWeekday(ptBooking.scheduled_started_at)} ${ptBooking.scheduled_started_at.slice(11, 16)}\n변경: ${dateTimeLabel}`;
+        // Figma '일정 변경 / 최종 확인' (1836:26428). 승인이 필요 없는 예약은 서버가 시각을 바로 바꾸므로 "신청" 대신 "바꾼다" 로 적는다
+        const change = needsApproval
+            ? `기존  ${formatMonthDayFullWeekdayMeridiem(ptBooking.scheduled_started_at)}\n변경  ${formatMonthDayFullWeekdayMeridiem(`${selectedDay.date} ${availableTime}`)}`
+            : `기존: ${formatMonthDayWeekday(ptBooking.scheduled_started_at)} ${ptBooking.scheduled_started_at.slice(11, 16)}\n변경: ${dateTimeLabel}`;
         const approvalNotice = needsApproval && getApprovalNotice(ptBooking, `${selectedDay.date} ${availableTime}`);
         const isConfirmed = await showConfirm({
-            title: needsApproval ? '시간 변경을 요청할까요?' : '일정을 바꿀까요?',
+            title: needsApproval ? '일정 변경을 신청할까요?' : '일정을 바꿀까요?',
             description: [change, approvalNotice, description].filter(Boolean).join('\n\n'),
             confirmLabel: needsApproval ? '변경 요청 보내기' : '변경하기',
             cancelLabel: needsApproval ? '현재 예약 유지' : '다시 선택',
         });
-        if (isConfirmed) rescheduleMutation.mutate({date: selectedDay.date, start_time: availableTime}, {onSuccess: goBack});
+        if (isConfirmed) rescheduleMutation.mutate({date: selectedDay.date, start_time: availableTime}, {onSuccess: needsApproval ? showSentRequest : goBack});
+    };
+
+    // Figma '일정 변경 / 승인 대기'(1836:26439). [예약 확인]은 목록에서 들어왔어도 예약 상세로 간다
+    const showSentRequest = async () => {
+        await showAlert({title: '변경 신청을 보냈어요', description: '트레이너가 변경할 시간을 확인하고 있어요.\n승인 전에는 기존 예약이 유지돼요.', buttonLabel: '예약 확인'});
+        // 창이 떠 있는 동안 다른 화면으로 갔으면 옮기지 않는다
+        if (window.location.pathname !== `/pt/requests/${ptBookingId}/reschedule`) return;
+
+        const previous = window.navigation?.entries()[window.navigation.currentEntry.index - 1];
+        if (previous && new URL(previous.url).pathname === `/pt/requests/${ptBookingId}`) router.back();
+        else router.replace(`/pt/requests/${ptBookingId}`);
     };
 
     const canSubmit = isReschedulable && hasSchedule && !isSubmitting;

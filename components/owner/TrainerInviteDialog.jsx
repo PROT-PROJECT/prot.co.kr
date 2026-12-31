@@ -30,7 +30,7 @@ export default function TrainerInviteDialog({isOpen, onClose}) {
             showToast('복사하지 못했어요. 코드를 직접 복사해 주세요.');
             return;
         }
-        showToast('초대 문구를 복사했어요.');
+        showToast('초대 코드를 복사했습니다.');
         onClose();
     };
     const issue = async () => {

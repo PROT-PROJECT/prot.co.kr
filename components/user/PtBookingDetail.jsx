@@ -30,7 +30,7 @@ import usePtBookingQuery, {ptBookingQueryKey} from "@/hooks/usePtBookingQuery";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
 import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
-import {formatCancelDeadline, formatCancelPolicy, formatMonthDayTime, getCancelDeadlineChunks, invalidatePtBookingSchedules, isNotFoundError} from "@/lib/util/utils";
+import {formatCancelDeadline, formatCancelPolicy, formatMonthDayFullWeekdayMeridiem, formatMonthDayTime, formatMonthDayWeekday, formatTime, getCancelDeadlineChunks, invalidatePtBookingSchedules, isNotFoundError} from "@/lib/util/utils";
 
 function LineChunks({chunks}) {
     return chunks.map((chunk, index) => (
@@ -91,11 +91,19 @@ const getPendingCancelRows = (ptBooking) => [
 ];
 
 const getChangeRequestRows = (ptBooking) => [
-    {key: 'current', label: '현재 예약', value: formatMonthDayTime(ptBooking.scheduled_started_at)},
-    {key: 'requested', label: '희망 시간', value: formatMonthDayTime(ptBooking.change_request.requested_started_at)},
-    {key: 'approval', label: '승인 기한', value: formatMonthDayTime(ptBooking.change_request.approval_deadline_at), isHighlighted: true},
+    {key: 'requested', label: '변경할 일정', value: `${formatMonthDayWeekday(ptBooking.change_request.requested_started_at)} ${formatTime(ptBooking.change_request.requested_started_at)}`},
+    {key: 'trainer', label: '트레이너 승인', value: '확인 대기', isHighlighted: true},
+    {key: 'approval', label: '승인 기한', value: formatMonthDayTime(ptBooking.change_request.approval_deadline_at)},
     {key: 'cancel', label: '취소 기한', value: ptBooking.cancel_deadline_at === null ? '시작 24시간 전까지 차감 없음' : formatCancelDeadline(ptBooking.cancel_deadline_at, ptBooking.cancel_policy)},
 ];
+
+// Figma 일정 변경 / 반려(1836:26461) 의 글자. 시안은 창이지만 언제 뜨는지 정해지지 않아 상세의 요청 구역에 적는다
+const getRejectedChangeText = (ptBooking) => {
+    const current = formatMonthDayFullWeekdayMeridiem(ptBooking.scheduled_started_at);
+    const reason = ptBooking.change_request.reject_reason;
+
+    return `변경하려는 시간에 수업이 어려워요.\n기존 수업은 ${current}${current.endsWith('분') ? '이에요' : '예요'}.${reason ? `\n사유: ${reason}` : ''}`;
+};
 
 const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', expired: '신청 종료', rejected: '반려'};
 const getProgressRows = (view) => [
@@ -122,23 +130,43 @@ export default function PtBookingDetail({ptBookingId}) {
     }
 
     const view = getPtBookingView(ptBooking);
+    // 시간 변경 요청을 기다리는 동안은 Figma 일정 변경 / 요청 상세(1836:37709) 모양이다. 목록, 취소 화면도 view 를 쓰므로 여기서만 바꾼다
+    const isChangeWaiting = view.kind === 'confirmed' && isChangeRequestPending(ptBooking);
+    const isChangeRejected = view.kind === 'confirmed' && ptBooking.change_request?.status === 'REJECTED';
+    const intro = isChangeWaiting
+        ? {chip: {label: '변경 승인 대기', tone: 'neutral'}, title: '일정 변경을 신청했어요', description: '승인될 때까지 기존 수업을 유지해요.'}
+        : view;
     // 승인 없이 끝난 신청이 보유 이용권이면 잡아 둔 회차가 풀린다 (Figma 2186:47190)
     const isReturned = view.kind === 'expired' && Boolean(ptBooking.pt_ticket_id);
 
     return (
         <div className={bookingBottomSpaceClassName}>
-            <BookingPageHeader title={view.pageTitle} fallbackHref="/pt/requests"/>
+            <BookingPageHeader title={isChangeWaiting ? '예약 상세' : view.pageTitle} fallbackHref="/pt/requests"/>
 
             <main className={bookingContentClassName}>
-                <BookingStatusIntro chip={view.chip} title={isReturned ? 'PT 1회가 돌아왔어요' : view.title} description={view.description}/>
+                <BookingStatusIntro chip={intro.chip} title={isReturned ? 'PT 1회가 돌아왔어요' : intro.title} description={intro.description}/>
 
-                <BookingSection title={view.sectionTitle}>
+                <BookingSection title={isChangeWaiting ? '현재 예약' : view.sectionTitle}>
                     <PtBookingLessonCard ptBooking={ptBooking}/>
                 </BookingSection>
 
-                {view.kind === 'confirmed' && getChangeRequestNotice(ptBooking) && (
+                {isChangeWaiting && (
+                    <>
+                        <BookingSection title="변경 신청 내역">
+                            <BookingInfoRows rows={getChangeRequestRows(ptBooking)}/>
+                        </BookingSection>
+                        {/* 피그마에 없는 예비 시안: 시안의 아래 버튼은 문의하기, 신청 내역이라 철회와 취소는 여기 둔다 */}
+                        <ChangeWaitingActions ptBooking={ptBooking}/>
+                    </>
+                )}
+                {isChangeRejected && (
+                    <BookingSection title="기존 예약을 유지해요">
+                        <p className={`${bookingInfoBoxClassName} break-keep whitespace-pre-line wrap-anywhere text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]`}>{getRejectedChangeText(ptBooking)}</p>
+                        <div className="grid"><InquiryButton trainerId={ptBooking.trainer_id}/></div>
+                    </BookingSection>
+                )}
+                {view.kind === 'confirmed' && !isChangeWaiting && !isChangeRejected && getChangeRequestNotice(ptBooking) && (
                     <BookingSection title="시간 변경 요청">
-                        {isChangeRequestPending(ptBooking) && <BookingInfoRows rows={getChangeRequestRows(ptBooking)}/>}
                         <p className={`${bookingInfoBoxClassName} break-keep wrap-anywhere text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]`}>{getChangeRequestNotice(ptBooking)}</p>
                     </BookingSection>
                 )}
@@ -205,9 +233,14 @@ export default function PtBookingDetail({ptBookingId}) {
     );
 }
 
-function PtBookingDetailActions({ptBooking, viewKind}) {
-    const {cancel: cancelPending, isCanceling} = useCancelPendingBooking(ptBooking.id, getRefundNotice(ptBooking));
+function InquiryButton({trainerId}) {
     const openConversation = useOpenUserConversation();
+
+    return <button type="button" onClick={() => openConversation.mutate(trainerId)} disabled={openConversation.isPending || openConversation.isSuccess} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>문의하기</button>;
+}
+
+// 시간 변경 요청을 기다리는 동안의 철회와 수업 취소. 취소는 마감 안이면 그대로 바로 한다
+function ChangeWaitingActions({ptBooking}) {
     const queryClient = useQueryClient();
     const withdrawMutation = useMutation({
         mutationFn: () => ptBookingsApi.withdrawChange(ptBooking.id, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG),
@@ -222,6 +255,21 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
         if (isConfirmed) withdrawMutation.mutate();
     };
 
+    return (
+        <div className="grid gap-[8px]">
+            <button type="button" onClick={withdrawChange} disabled={withdrawMutation.isPending} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>변경 요청 철회</button>
+            {ptBooking.is_cancelable === 1 ? (
+                <Link href={`/pt/requests/${ptBooking.id}/cancel`} className={bookingSecondaryButtonClassName}>수업 예약 취소</Link>
+            ) : (
+                <button type="button" disabled className={bookingDisabledButtonClassName}>수업 예약 취소</button>
+            )}
+        </div>
+    );
+}
+
+function PtBookingDetailActions({ptBooking, viewKind}) {
+    const {cancel: cancelPending, isCanceling} = useCancelPendingBooking(ptBooking.id, getRefundNotice(ptBooking));
+
     const requestsLink = <Link href="/pt/requests" className={bookingPrimaryButtonClassName}>신청 내역</Link>;
 
     if (viewKind === 'pending' || viewKind === 'start_passed') {
@@ -233,16 +281,11 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
         );
     }
 
-    // 시간 변경 요청을 기다리는 동안에는 '일정 변경' 자리에 철회를 둔다. 취소는 마감 안이면 그대로 바로 한다
     if (viewKind === 'confirmed' && isChangeRequestPending(ptBooking)) {
         return (
             <>
-                {ptBooking.is_cancelable === 1 ? (
-                    <Link href={`/pt/requests/${ptBooking.id}/cancel`} className={bookingSecondaryButtonClassName}>수업 예약 취소</Link>
-                ) : (
-                    <button type="button" disabled className={bookingDisabledButtonClassName}>수업 예약 취소</button>
-                )}
-                <button type="button" onClick={withdrawChange} disabled={withdrawMutation.isPending} className={`${bookingPrimaryButtonClassName} disabled:cursor-default`}>변경 요청 철회</button>
+                <InquiryButton trainerId={ptBooking.trainer_id}/>
+                {requestsLink}
             </>
         );
     }
@@ -277,7 +320,7 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
     if (viewKind === 'rejected') {
         return (
             <>
-                <button type="button" onClick={() => openConversation.mutate(ptBooking.trainer_id)} disabled={openConversation.isPending || openConversation.isSuccess} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>문의하기</button>
+                <InquiryButton trainerId={ptBooking.trainer_id}/>
                 <Link href={`/trainers/${ptBooking.trainer_id}/booking`} className={bookingPrimaryButtonClassName}>다시 신청</Link>
             </>
         );
