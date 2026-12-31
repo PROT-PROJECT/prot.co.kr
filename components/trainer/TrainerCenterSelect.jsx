@@ -40,7 +40,7 @@ function ProtLogo() {
 function CenterMenu({currentCenter, onClose}) {
     // 받기에 실패하면 실패 안내는 axiosInstance 가 띄우고, 목록에는 지금 센터만 남긴다 (헬스장 관리, 프로필 편집 소속센터 시트와 같은 쿼리)
     const {data: centerTrainers, isLoading} = useTrainerCenterTrainersQuery();
-    const selectCenterMutation = useSelectTrainerCenterMutation({onSelected: onClose});
+    const selectCenterMutation = useSelectTrainerCenterMutation({onSelected: onClose, onRemoved: onClose});
     const workingCenters = centerTrainers === undefined ? [] : centerTrainers.map(centerTrainer => centerTrainer.center);
     const centers = workingCenters.some(center => center.id === currentCenter.id) ? workingCenters : [currentCenter, ...workingCenters];
 

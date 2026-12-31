@@ -427,7 +427,7 @@ export default function TrainerBoard({className = ''}) {
                 openParams={messageTrainer === null ? null : {trainer_id: messageTrainer.trainer_id}}
                 title={`${messageTrainerName} 트레이너`}
                 emptyText={`${messageTrainerName} 트레이너와 주고받은 메시지가 없어요`}
-                getSendBlockedText={getTrainerSendBlockedText}
+                getSendBlockedText={conversation => messageTrainer?.status === CenterTrainerStatus.RESIGNED ? '퇴사한 트레이너에게는 보낼 수 없어요' : getTrainerSendBlockedText(conversation)}
             />
         </>
     );

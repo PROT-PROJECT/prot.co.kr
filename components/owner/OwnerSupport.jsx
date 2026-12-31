@@ -45,14 +45,16 @@ export default function OwnerSupport() {
     const inquiries = useQuery({
         queryKey: listKey,
         queryFn: () => ownerSupportApi.index({center_id: centerId}).then(response => response.data.data),
-        enabled: canInquire && centerId !== undefined,
+        enabled: centerId !== undefined,
         retry: false,
+        // 지점을 바꾸면 이전 지점의 문의를 보여 주지 않는다
+        placeholderData: undefined,
     });
     const sendMutation = useMutation({
-        mutationFn: () => ownerSupportApi.store({center_id: centerId, ...form}),
-        onSuccess: () => {
+        mutationFn: (inquiry) => ownerSupportApi.store(inquiry),
+        onSuccess: (response, inquiry) => {
             setForm(previous => ({...previous, title: '', content: ''}));
-            queryClient.invalidateQueries({queryKey: listKey});
+            queryClient.invalidateQueries({queryKey: ['owner', 'support-inquiries', inquiry.center_id]});
             showAlert({title: '문의를 보냈어요', description: '답변은 이 화면의 문의 내역에서 확인할 수 있어요.'});
         },
     });
@@ -68,47 +70,54 @@ export default function OwnerSupport() {
                 </p>
             )}
             {(channels.isError || channels.data?.inquiry_enabled === 0) && (
-                <p className={`mt-[12px] ${settingsCardDescriptionClassName}`}>지금은 여기에서 문의를 등록할 수 없어요. {PROT_EMAIL} 또는 {PROT_PHONE} 로 문의해 주세요.</p>
+                <p className={`mt-[12px] ${settingsCardDescriptionClassName}`}>지금은 여기에서 문의를 등록할 수 없어요.{channels.isError && ` ${PROT_EMAIL} 또는 ${PROT_PHONE} 로 문의해 주세요.`}</p>
             )}
-            {canInquire && (
-                <div className="mt-[20px] grid grid-cols-2 items-start gap-[20px]">
+            <div className="mt-[20px] grid grid-cols-2 items-start gap-[20px]">
+                {canInquire && (
                     <section className={`p-[24px] ${settingsCardClassName}`}>
                         <h2 className={settingsCardTitleClassName}>문의 등록</h2>
                         <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>회원 문의와 구분해 본사에 전달해요.</p>
                         <form className="mt-[20px] flex flex-col gap-[16px]" onSubmit={event => {
                             event.preventDefault();
-                            if (!sendMutation.isPending) sendMutation.mutate();
+                            if (!sendMutation.isPending) sendMutation.mutate({center_id: centerId, ...form});
                         }}>
-                            <div>
-                                <label htmlFor={ids.center} className={modalFieldLabelClassName}>문의할 지점</label>
-                                <select id={ids.center} value={centerId ?? ''} onChange={event => { setChosenCenterId(Number(event.target.value)); setOpenId(null); }} className={inputClassName}>
-                                    {centers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                                </select>
-                            </div>
-                            <div>
-                                <label htmlFor={ids.type} className={modalFieldLabelClassName}>문의 유형</label>
-                                <select id={ids.type} value={form.type} onChange={set('type')} className={inputClassName}>
-                                    {TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                                </select>
-                            </div>
-                            <div>
-                                <label htmlFor={ids.title} className={modalFieldLabelClassName}>제목</label>
-                                <input id={ids.title} required maxLength={100} value={form.title} onChange={set('title')} className={inputClassName}/>
-                            </div>
-                            <div>
-                                <label htmlFor={ids.content} className={modalFieldLabelClassName}>내용</label>
-                                <textarea id={ids.content} required maxLength={2000} rows={6} value={form.content} onChange={set('content')} className={`${inputClassName} h-auto py-[10px]`}/>
-                            </div>
+                            <fieldset disabled={sendMutation.isPending} className="flex flex-col gap-[16px]">
+                                <div>
+                                    <label htmlFor={ids.center} className={modalFieldLabelClassName}>문의할 지점</label>
+                                    <select id={ids.center} value={centerId ?? ''} onChange={event => { setChosenCenterId(Number(event.target.value)); setOpenId(null); }} className={inputClassName}>
+                                        {centers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label htmlFor={ids.type} className={modalFieldLabelClassName}>문의 유형</label>
+                                    <select id={ids.type} value={form.type} onChange={set('type')} className={inputClassName}>
+                                        {TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label htmlFor={ids.title} className={modalFieldLabelClassName}>제목</label>
+                                    <input id={ids.title} required maxLength={100} value={form.title} onChange={set('title')} className={inputClassName}/>
+                                </div>
+                                <div>
+                                    <label htmlFor={ids.content} className={modalFieldLabelClassName}>내용</label>
+                                    <textarea id={ids.content} required maxLength={2000} rows={6} value={form.content} onChange={set('content')} className={`${inputClassName} h-auto py-[10px]`}/>
+                                </div>
+                            </fieldset>
                             <button type="submit" disabled={sendMutation.isPending || centerId === undefined} className={`${modalSaveButtonClassName} w-full`}>문의 보내기</button>
                         </form>
                     </section>
+                )}
 
+                {(canInquire || inquiries.data?.length > 0 || (channels.isSuccess && inquiries.isError)) && (
                     <section className={`p-[24px] ${settingsCardClassName}`}>
                         <h2 className={settingsCardTitleClassName}>문의 내역</h2>
                         <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>이 지점에서 본사로 보낸 문의입니다.</p>
                         <div className={`mt-[16px] ${columnsClassName} h-[44px] rounded-[10px] bg-[rgba(15,23,42,0.03)] dark:bg-[rgba(255,255,255,0.04)]`}>
                             {['제목', '접수일', '상태'].map(label => <span key={label} className={tableHeaderLabelClassName}>{label}</span>)}
                         </div>
+                        {inquiries.isError && (
+                            <p role="alert" className={`py-[16px] text-center ${settingsCardDescriptionClassName}`}>문의 내역을 불러오지 못했어요. <button type="button" onClick={() => inquiries.refetch()} className={`cursor-pointer font-bold ${brandTextClassName}`}>다시 불러오기</button></p>
+                        )}
                         {inquiries.data?.length === 0 && <p className={`py-[16px] text-center ${settingsCardDescriptionClassName}`}>보낸 문의가 없어요.</p>}
                         {inquiries.data?.map(item => (
                             <button key={item.id} type="button" aria-current={item.id === opened?.id} onClick={() => setOpenId(item.id)} className={`${columnsClassName} min-h-[52px] cursor-pointer border-b ${borderColorClassName} ${bodySmallClassName} ${primaryTextClassName}`}>
@@ -130,8 +139,8 @@ export default function OwnerSupport() {
                             </div>
                         )}
                     </section>
-                </div>
-            )}
+                )}
+            </div>
         </div>
     );
 }

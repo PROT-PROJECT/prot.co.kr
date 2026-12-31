@@ -66,13 +66,14 @@ export const getChangeRequestNotice = (ptBooking) => {
  *     Figma 에 없는 상태라 같은 방식으로 칩과 제목만 바꾸고, 신청은 취소할 수 있다 (정해야할것 회원-17)
  */
 // 앱에서 결제한 신청의 환불 안내. payment 는 새 서버만 준다 (없으면 null)
-// 대기 중이면 취소하면 돌려준다는 안내, 반려·마감·취소면 환불을 처리한 뒤에만 말한다. 승인된 예약에는 넣지 않는다
+// 대기 중이면 취소하면 돌려준다는 안내, 반려·마감·취소면 환불을 처리한 뒤에만 말한다. 수업이 남아 있는 승인 예약에는 넣지 않는다
 export const getRefundNotice = (ptBooking) => {
     const payment = ptBooking.payment;
 
     if (!payment) return null;
     if (ptBooking.status === PtBookingStatus.PENDING) return payment.status === 'PAID' ? '승인 전에 신청을 취소하면 결제한 금액 전액이 환불돼요.' : null;
-    if (ptBooking.status === PtBookingStatus.ACCEPTED || payment.status !== 'REFUNDED') return null;
+    // 승인 뒤 대표 환불 등으로 수업이 취소된 예약도 환불 금액을 알린다
+    if (payment.status !== 'REFUNDED' || (ptBooking.status === PtBookingStatus.ACCEPTED && ptBooking.lesson_status !== LessonStatus.CANCELED)) return null;
 
     return payment.refund_amount === payment.amount ? '결제한 금액 전액을 환불 처리했어요.' : `결제한 금액 중 ${formatWon(payment.refund_amount ?? 0)}을 환불 처리했어요.`;
 };

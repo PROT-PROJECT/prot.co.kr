@@ -193,7 +193,8 @@ export default function TrainerWeekSchedule({trainerId}) {
     const nowTime = formatTime(new Date());
     const getColumnClassName = (date) => weekdayColumns[weekDates.indexOf(date)].columnClassName;
 
-    const closedCells = mergeClosedCells(schedule.closed).filter(isVisibleCell);
+    // 아직 열리지 않은 날의 마감 칸은 그리지 않는다. '접수 전' 안내를 가린다
+    const closedCells = mergeClosedCells(schedule.closed).filter(cell => cell.date <= lastBookableDate && isVisibleCell(cell));
     const availabilities = schedule.availabilities.filter(availability => availability.date <= lastBookableDate);
     const fullyClosedAvailabilities = availabilities.filter(availability => isFullyClosed(availability, closedCells));
     const openAvailabilities = availabilities.filter(availability => !fullyClosedAvailabilities.includes(availability) && isVisibleCell(availability));

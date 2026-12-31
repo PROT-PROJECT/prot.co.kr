@@ -84,7 +84,12 @@ function MessageContent({message}) {
 function useHandleReports(conversation, onHandled) {
     const queryClient = useQueryClient();
     const mutation = useMutation({
-        mutationFn: message => axiosInstance.patch(`${url}/${conversation.id}/reports/handle`, {last_report_id: conversation.reports[0].id, ...(message && {result_message: message})}),
+        mutationFn: message => axiosInstance.patch(`${url}/${conversation.id}/reports/handle`, {
+            last_report_id: conversation.reports[0].id,
+            // 화면에 보인 이의제기만 종결한다. 그사이 들어온 것이 있으면 서버가 거절한다
+            appealed_report_ids: conversation.reports.filter(report => report.handled_at === null && report.appealed_at).map(report => report.id),
+            ...(message && {result_message: message}),
+        }),
         onSuccess: () => onHandled?.(),
         // 실패해도 다시 받는다. 승인이 끝났거나 다른 관리자가 먼저 처리했을 수 있다
         onSettled: () => Promise.all([
@@ -342,7 +347,8 @@ export default function Page() {
     const [opened, setOpened] = useState(null);
     const itemQuery = useQuery({
         queryKey: [url, 'detail', id],
-        queryFn: async () => (await axiosInstance.get(`${url}/${id}`)).data.data,
+        // opened=1 일 때만 서버가 담당자의 최초 확인 시각을 남긴다
+        queryFn: async () => (await axiosInstance.get(`${url}/${id}`, {params: {opened: 1}})).data.data,
     });
     const requestsQuery = useConversationAccessRequests();
 
