@@ -34,6 +34,15 @@ function Appeal({report, onAppeal, queryKey}) {
         onSettled: () => queryClient.invalidateQueries({queryKey}),
     });
 
+    // 접수는 됐는데 내역을 다시 받지 못하면 예전 값이 남는다. 다시 보내지 못하게 한다
+    if (mutation.isSuccess && report.can_appeal) {
+        return (
+            <p role="status" className={`mt-[8px] ${flowSubClassName}`}>
+                이의제기를 접수했어요. <button type="button" onClick={() => queryClient.invalidateQueries({queryKey})} className={flowAccentClassName}>다시 불러오기</button>
+            </p>
+        );
+    }
+
     if (!report.can_appeal) {
         return report.result_notified_at && !report.appealed_at
             ? <p className={`mt-[8px] ${flowSubClassName}`}>더 확인이 필요하면 고객센터로 문의해 주세요.</p>

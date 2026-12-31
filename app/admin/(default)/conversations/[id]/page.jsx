@@ -342,7 +342,8 @@ export default function Page() {
     const [opened, setOpened] = useState(null);
     const itemQuery = useQuery({
         queryKey: [url, 'detail', id],
-        queryFn: async () => (await axiosInstance.get(`${url}/${id}`)).data.data,
+        // opened=1 일 때만 서버가 담당자의 최초 확인 시각을 남긴다
+        queryFn: async () => (await axiosInstance.get(`${url}/${id}`, {params: {opened: 1}})).data.data,
     });
     const requestsQuery = useConversationAccessRequests();
 
