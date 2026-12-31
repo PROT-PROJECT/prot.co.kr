@@ -133,11 +133,13 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
     const withdrawLocation = async () => {
         const isConfirmed = await showConfirm({
             title: '위치서비스 동의를 철회할까요?',
-            description: '비콘 자동 출석과 내 주변 헬스장 찾기를 쓸 수 없고, 위치정보 이용 기록이 삭제돼요.',
+            description: isTrainer
+                ? '주변 헬스장 찾기, 거리 표시, 길찾기에서 현재 위치를 쓸 수 없고, 위치정보 이용 기록이 삭제돼요.'
+                : '비콘 자동 출석과 내 주변 헬스장 찾기를 쓸 수 없고, 위치정보 이용 기록이 삭제돼요.',
             confirmLabel: '동의 철회',
             isDestructive: true,
         });
-        if (isConfirmed) withdrawMutation.mutate(undefined, {onSuccess: () => queryClient.invalidateQueries({queryKey: source.queryKey})});
+        if (isConfirmed) withdrawMutation.mutate();
     };
     const withdrawLocationButton = isLocationAgreed && (
         <button type="button" onClick={withdrawLocation} disabled={withdrawMutation.isPending} className={flowAccentClassName}>위치서비스 동의 철회</button>

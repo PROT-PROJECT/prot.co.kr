@@ -1,5 +1,5 @@
 import {usePathname} from "next/navigation";
-import {useMutation} from "@tanstack/react-query";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
 import useAuth from "@/hooks/useAuth";
 import usersApi from "@/lib/api/usersApi";
 import trainerAuthApi from "@/lib/api/trainer/trainerAuthApi";
@@ -9,6 +9,12 @@ import {getGuardByPathname} from "@/lib/util/utils";
 const GUARD_ACCOUNT_API = {
     api: usersApi,
     trainer: trainerAuthApi,
+};
+
+// 동의 내역 화면(ConsentRecordsScreen)이 받는 쿼리
+const GUARD_CONSENT_QUERY_KEY = {
+    api: ['consent-records'],
+    trainer: ['trainer', 'consent-records'],
 };
 
 /*
@@ -26,9 +32,16 @@ export default function useLocationAgreement() {
         onSuccess: (response) => updateUser(response.data.data),
     });
 
+    // 응답 전에 화면을 나가도 내 정보와 동의 내역이 함께 바뀌게 둘 다 여기서 한다
+    const queryClient = useQueryClient();
     const withdrawMutation = useMutation({
         mutationFn: () => GUARD_ACCOUNT_API[guard].withdrawLocation(),
-        onSuccess: (response) => updateUser(response.data.data),
+        onSuccess: (response) => {
+            updateUser(response.data.data);
+            return queryClient.invalidateQueries({queryKey: GUARD_CONSENT_QUERY_KEY[guard]});
+        },
+        // 오프라인에서도 요청을 보내 실패를 알린다
+        networkMode: 'always',
     });
 
     // 저장된 내 정보가 없을 수 있다 (로그아웃한 직후, 서버 렌더)
