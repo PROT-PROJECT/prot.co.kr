@@ -83,7 +83,8 @@ function ConversationIndex() {
     // ponytail: 유형과 최초 확인 기한은 목록 응답에 없어 줄마다 상세를 받는다 (한 쪽 10건). 목록 응답에 들어가면 지운다
     const reportsById = new Map(useQueries({
         queries: rows.map(row => ({
-            queryKey: [url, 'detail', String(row.id)],
+            // 상세 화면과 다른 키로 받는다. 목록이 받은 값은 최초 확인으로 남지 않는다
+            queryKey: [url, 'summary', String(row.id)],
             queryFn: async () => (await axiosInstance.get(`${url}/${row.id}`, silentRequestConfig)).data.data,
         })),
     }).filter(query => query.data).map(query => [query.data.id, query.data.reports]));
