@@ -17,6 +17,9 @@ const GUARD_ME_API = {
     admin: adminAuthApi,
 };
 
+// 가드별로 updateUser 가 센터가 담긴 내 정보를 저장한 횟수. 그보다 먼저 시작한 refreshUser 의 늦은 응답은 저장하지 않는다 (지점을 바꾼 뒤 이전 지점이 덮지 않게)
+const centerWrites = {};
+
 // 로그인 정보는 쿠키와 localStorage 에 있어서 서버 렌더에서는 항상 비로그인이다.
 // 하이드레이션이 끝나기 전까지는 서버와 같게 비로그인으로 보고, 서버 HTML 과 어긋나지 않게 한다 (React 의 isHydrated 관용구, 마리오부킹 useAuth 와 같은 방식)
 const emptySubscribe = () => () => {};
@@ -33,6 +36,8 @@ export default function useAuth(guard = 'api') {
     const dispatch = useDispatch();
     const hydrated = useHydrated();
     const isAuthenticated = hydrated && !!user?.id && !!token;
+    // 토큰만 있고 저장된 내 정보가 비었을 수 있다 (다른 탭이 localStorage 를 덮어쓴 경우 등). 내 정보 맞추기는 이 값을 본다
+    const hasToken = hydrated && !!token;
 
     // nextPath: 로그인 정보를 지운 뒤 갈 화면 (기본은 로그인 화면)
     // replace: 기록을 바꿔(replace) 간다. 탈퇴처럼 뒤로가기로 끝난 흐름에 돌아오면 안 될 때 준다 (퍼블리싱 결정 흐름을 끝내는 이동)
@@ -55,8 +60,9 @@ export default function useAuth(guard = 'api') {
         if (!meApi) {
             throw new Error(`'${guard}' 가드에는 사용자 정보 조회 API 가 없습니다`);
         }
+        const writesBefore = centerWrites[guard];
         const response = await meApi.me(options);
-        dispatch(actions.setUser({guard, user: response.data.data}));
+        if (centerWrites[guard] === writesBefore) dispatch(actions.setUser({guard, user: response.data.data}));
         return response.data.data;
     }
     const updateUser = (params) => {
@@ -64,10 +70,12 @@ export default function useAuth(guard = 'api') {
             console.warn('사용자 데이터 변경 실패: 유효하지 않은 매개변수');
             return;
         }
-        if(!user) {
+        // 저장된 내 정보가 비어 있어도 통째로 받은 내 정보(id 있음)는 저장한다
+        if(!user && !params?.id) {
             console.warn('사용자 데이터 변경 실패');
             return;
         }
+        if (params?.center_id !== undefined) centerWrites[guard] = (centerWrites[guard] ?? 0) + 1;
         dispatch(actions.setUser({
             guard,
             user: {
@@ -98,6 +106,7 @@ export default function useAuth(guard = 'api') {
     }
     return {
         isAuthenticated,
+        hasToken,
         user,
         login,
         logout,
