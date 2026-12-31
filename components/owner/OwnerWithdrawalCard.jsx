@@ -33,6 +33,8 @@ const links = {
     SETTLEMENT: ['/owner/settlements', '정산 내역 보기'],
     TRANSFER: ['/owner/settings', '이관 내역 보기'],
 };
+// 이용이 끝난 지점(IN_USE 사유가 없다)은 회원 관리가 열리지 않아, 남은 회원권과 수업은 환불하는 결제 내역으로 보낸다
+const endedLinks = {...links, MEMBERS: ['/owner/payments', '결제 내역 보기'], LESSONS: ['/owner/payments', '결제 내역 보기']};
 const columnsClassName = 'grid min-w-[420px] grid-cols-4 items-center gap-[10px] px-[16px] text-center';
 const actionClassName = 'flex-none font-bold text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]';
 const workRowClassName = 'flex min-h-[44px] items-center justify-between gap-[16px] py-[6px]';
@@ -80,25 +82,29 @@ export default function OwnerWithdrawalCard() {
                             ))}
                         </div>
                     </div>
-                    {data.branches.filter(branch => branch.reasons.length > 0).map(branch => (
-                        <div key={branch.center_id} className={`mt-[20px] ${bodySmallClassName}`}>
-                            <h3 className={`font-extrabold ${primaryTextClassName}`}>{branch.name}</h3>
-                            <ul className="mt-[4px]">
-                                {branch.reasons.map(reason => (
-                                    <li key={reason.code} className={workRowClassName}>
-                                        <span className={`break-keep ${secondaryTextClassName}`}>{reason.message}</span>
-                                        {links[reason.code] && <Link href={links[reason.code][0]} className={actionClassName}>{links[reason.code][1]}</Link>}
-                                    </li>
-                                ))}
-                                {branch.ended_on && (
-                                    <li className={workRowClassName}>
-                                        <span className={`break-keep ${secondaryTextClassName}`}>지점 자료 (이용 종료 후 30일까지)</span>
-                                        <Link href={OWNER_BILLING_PATH} className={actionClassName}>자료 다운로드</Link>
-                                    </li>
-                                )}
-                            </ul>
-                        </div>
-                    ))}
+                    {data.branches.filter(branch => branch.reasons.length > 0).map(branch => {
+                        const branchLinks = branch.reasons.some(reason => reason.code === 'IN_USE') ? links : endedLinks;
+
+                        return (
+                            <div key={branch.center_id} className={`mt-[20px] ${bodySmallClassName}`}>
+                                <h3 className={`font-extrabold ${primaryTextClassName}`}>{branch.name}</h3>
+                                <ul className="mt-[4px]">
+                                    {branch.reasons.map(reason => (
+                                        <li key={reason.code} className={workRowClassName}>
+                                            <span className={`break-keep ${secondaryTextClassName}`}>{reason.message}</span>
+                                            {branchLinks[reason.code] && <Link href={branchLinks[reason.code][0]} className={actionClassName}>{branchLinks[reason.code][1]}</Link>}
+                                        </li>
+                                    ))}
+                                    {branch.ended_on && (
+                                        <li className={workRowClassName}>
+                                            <span className={`break-keep ${secondaryTextClassName}`}>지점 자료 (이용 종료 후 30일까지)</span>
+                                            <Link href={OWNER_BILLING_PATH} className={actionClassName}>자료 다운로드</Link>
+                                        </li>
+                                    )}
+                                </ul>
+                            </div>
+                        );
+                    })}
                     <p className={`mt-[10px] ${settingsCardDescriptionClassName}`}>지점을 고른 뒤에 각 화면에서 처리해 주세요. 이용이 끝난 지점도 정산과 환불은 직접 처리할 수 있어요. 남은 회원권과 수업은 기간이 끝나거나 환불하면 없어져요. 처리하기 어려우면 프로티 고객센터에 요청해 주세요.</p>
                     {data.can_withdraw ? (
                         <form className="mt-[20px] flex max-w-[420px] flex-col gap-[14px]" onSubmit={event => {
