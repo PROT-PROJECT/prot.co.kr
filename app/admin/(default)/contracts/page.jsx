@@ -90,6 +90,34 @@ export default function Page() {
         placeholderData: undefined,
     });
     const isContractLoading = center !== undefined && isContractPending;
+    // 처리위탁 합의. 전자서명이 생기기 전까지는 여기서 표시해야 새 지점이 회원을 등록할 수 있다. 모르는 예전 서버에서는 '-' 로 둔다
+    const agreementKey = ['/api/admin/centers', center?.id, 'processing-agreement'];
+    const {data: agreement = null} = useQuery({
+        queryKey: agreementKey,
+        queryFn: () => axiosInstance.get(`/api/admin/centers/${center.id}/processing-agreement`, {skipErrorPage: true, skipAlert: true}).then(response => response.data.data),
+        enabled: center !== undefined,
+        retry: false,
+        placeholderData: undefined,
+    });
+    const isAgreementWaiting = agreement?.processing_agreement_required && !agreement.processing_agreed_at;
+    const agreementMutation = useMutation({
+        mutationFn: ({id, agreed}) => axiosInstance.put(`/api/admin/centers/${id}/processing-agreement`, {agreed}),
+        onSuccess: () => Promise.all([
+            queryClient.invalidateQueries({queryKey: ['/api/admin/centers']}),
+            queryClient.invalidateQueries({queryKey: ['/api/admin/processing-agreements']}),
+        ]),
+    });
+    const changeAgreement = async (agreed) => {
+        const id = center.id;
+        const isConfirmed = await showConfirm({
+            title: agreed ? `${center.name} 센터를 합의 완료로 표시할까요?` : `${center.name} 센터의 합의 표시를 취소할까요?`,
+            description: agreed ? '처리위탁 합의를 받은 지점만 표시해 주세요. 표시하면 바로 회원을 등록할 수 있어요.' : agreement.processing_agreement_required ? '취소하면 이 지점은 새 회원을 등록할 수 없어요.' : null,
+            confirmLabel: agreed ? '합의 완료' : '표시 취소',
+            isDestructive: !agreed,
+        });
+
+        if (isConfirmed) agreementMutation.mutate({id, agreed});
+    };
     const savedTerms = contract === null ? null : toTerms(contract);
     const termsForm = terms ?? savedTerms;
     const isContractMode = termsForm !== null;
@@ -285,7 +313,13 @@ export default function Page() {
                         )}
                     </AdminNote>
                     <h3 className={`mt-[49px] text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] font-bold ${primaryTextClassName}`}>개인정보 처리위탁 부속합의서</h3>
-                    <p className={`mt-[15px] ${bodySmallClassName} ${secondaryTextClassName}`}>-<MetaSlash/>- 체결</p>
+                    <p className={`mt-[15px] ${bodySmallClassName} ${secondaryTextClassName}`}>{center?.name ?? '-'}<MetaSlash/>{agreement?.processing_agreed_at ? formatDate(agreement.processing_agreed_at, '.') : '-'} 체결</p>
+                    {isAgreementWaiting && <p className={`mt-[6px] ${bodySmallClassName} ${secondaryTextClassName}`}>합의 전이라 이 지점은 회원을 등록할 수 없어요.</p>}
+                    {agreement !== null && (
+                        <button type="button" onClick={() => changeAgreement(!agreement.processing_agreed_at)} disabled={agreementMutation.isPending} className={`mt-[12px] ${caseCancelButtonClassName} h-[40px]!`}>
+                            {agreement.processing_agreed_at ? '합의 표시 취소' : '합의 완료로 표시'}
+                        </button>
+                    )}
                     <div className="mt-[49px] grid grid-cols-2 gap-[13px]">
                         <button type="button" disabled className={`${caseCancelButtonClassName} h-[40px]!`}>서명본 보기</button>
                         <button type="button" disabled className={`${caseCancelButtonClassName} h-[40px]!`}>다운로드</button>
