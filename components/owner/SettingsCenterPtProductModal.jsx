@@ -38,7 +38,7 @@ const maxUnitPrice = 100000000;
 
 export const eventStatusLabels = {SCHEDULED: '예정', ACTIVE: '진행 중', ENDED: '이벤트 종료'};
 
-const emptyValues = {name: '', validMonths: '', lessonCount: '', unitPrice: '', eventEnabled: false, startedOn: '', endedOn: '', bonusCount: ''};
+const emptyValues = {name: '', validMonths: '', lessonCount: '', unitPrice: '', lessonMinutes: '', eventEnabled: false, startedOn: '', endedOn: '', bonusCount: ''};
 
 const getFormValues = product => {
     if (!product) return emptyValues;
@@ -48,6 +48,7 @@ const getFormValues = product => {
         validMonths: String(product.valid_months),
         lessonCount: String(product.lesson_count),
         unitPrice: String(product.unit_price),
+        lessonMinutes: String(product.lesson_minutes ?? ''),
         eventEnabled: event !== null && event.status !== 'ENDED',
         startedOn: event?.started_on ?? '',
         endedOn: event?.ended_on ?? '',
@@ -61,6 +62,7 @@ const toParams = (values, product) => {
         valid_months: Number(values.validMonths),
         lesson_count: Number(values.lessonCount),
         unit_price: Number(values.unitPrice),
+        lesson_minutes: Number(values.lessonMinutes),
     };
     if (values.eventEnabled) {
         return {...params, event_enabled: 1, event_started_on: values.startedOn, event_ended_on: values.endedOn, bonus_count: Number(values.bonusCount)};
@@ -141,6 +143,11 @@ export default function SettingsCenterPtProductModal({isOpen, onClose, product})
             focusField('unitPrice');
             return;
         }
+        if (!(Number(formValues.lessonMinutes) >= 1)) {
+            await showAlert({title: '1회 수업 시간을 입력해 주세요', description: '수업 한 번이 몇 분인지 분 단위로 입력해 주세요.', buttonLabel: '시간 입력'});
+            focusField('lessonMinutes');
+            return;
+        }
         if (formValues.eventEnabled && (formValues.startedOn === '' || formValues.endedOn === '' || formValues.endedOn < formValues.startedOn || !(Number(formValues.bonusCount) >= 1))) {
             await showAlert({title: '기간과 추가 횟수를 확인해 주세요', description: '종료일은 시작일보다 빠를 수 없습니다. 추가 횟수는 1회 이상 입력해 주세요.', buttonLabel: '이벤트 수정'});
             return;
@@ -201,12 +208,14 @@ export default function SettingsCenterPtProductModal({isOpen, onClose, product})
                     </div>
                     {countField('validMonths', '이용 기간', '개월', 3)}
                 </div>
-                <div className="mt-[13px] grid grid-cols-[120px_minmax(0,1fr)] gap-[12px]">
+                {/* 1회 수업 시간은 시안에 없는 예비 시안 */}
+                <div className="mt-[13px] grid grid-cols-[120px_minmax(0,1fr)_120px] gap-[12px]">
                     {countField('lessonCount', '기본 횟수', '회', 3)}
                     <div className="min-w-0">
                         <label htmlFor={`${fieldId}-unitPrice`} className={modalFieldLabelClassName}>회당 단가</label>
                         <OwnerPriceInput control={control} name="unitPrice" id={`${fieldId}-unitPrice`}/>
                     </div>
+                    {countField('lessonMinutes', '1회 수업 시간', '분', 3)}
                 </div>
 
                 <div className={`mt-[18px] border-t pt-[14px] ${borderColorClassName}`}>
