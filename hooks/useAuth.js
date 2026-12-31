@@ -17,6 +17,9 @@ const GUARD_ME_API = {
     admin: adminAuthApi,
 };
 
+// 가드별로 updateUser 가 센터가 담긴 내 정보를 저장한 횟수. 그보다 먼저 시작한 refreshUser 의 늦은 응답은 저장하지 않는다 (지점을 바꾼 뒤 이전 지점이 덮지 않게)
+const centerWrites = {};
+
 // 로그인 정보는 쿠키와 localStorage 에 있어서 서버 렌더에서는 항상 비로그인이다.
 // 하이드레이션이 끝나기 전까지는 서버와 같게 비로그인으로 보고, 서버 HTML 과 어긋나지 않게 한다 (React 의 isHydrated 관용구, 마리오부킹 useAuth 와 같은 방식)
 const emptySubscribe = () => () => {};
@@ -57,8 +60,9 @@ export default function useAuth(guard = 'api') {
         if (!meApi) {
             throw new Error(`'${guard}' 가드에는 사용자 정보 조회 API 가 없습니다`);
         }
+        const writesBefore = centerWrites[guard];
         const response = await meApi.me(options);
-        dispatch(actions.setUser({guard, user: response.data.data}));
+        if (centerWrites[guard] === writesBefore) dispatch(actions.setUser({guard, user: response.data.data}));
         return response.data.data;
     }
     const updateUser = (params) => {
@@ -66,10 +70,12 @@ export default function useAuth(guard = 'api') {
             console.warn('사용자 데이터 변경 실패: 유효하지 않은 매개변수');
             return;
         }
-        if(!user) {
+        // 저장된 내 정보가 비어 있어도 통째로 받은 내 정보(id 있음)는 저장한다
+        if(!user && !params?.id) {
             console.warn('사용자 데이터 변경 실패');
             return;
         }
+        if (params?.center_id !== undefined) centerWrites[guard] = (centerWrites[guard] ?? 0) + 1;
         dispatch(actions.setUser({
             guard,
             user: {
