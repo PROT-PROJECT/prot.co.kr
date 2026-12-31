@@ -38,6 +38,7 @@ export function ConversationReportSheet({isOpen, onClose, api, conversationId}) 
         mutationFn: () => api.report(conversationId, {reason}),
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: ['trainer', 'conversation-reports']});
+            queryClient.invalidateQueries({queryKey: ['user', 'conversation-reports']});
             onClose();
             showAlert({title: '신고를 접수했어요', description: '일반 신고는 영업일 기준 24시간 이내에 먼저 확인해요.'});
         },
