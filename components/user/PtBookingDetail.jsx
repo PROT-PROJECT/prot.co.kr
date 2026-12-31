@@ -18,7 +18,10 @@ import {
     bookingInfoBoxClassName,
     bookingPrimaryButtonClassName,
     bookingSecondaryButtonClassName,
+    getChangeRequestNotice,
     getPtBookingView,
+    getRefundNotice,
+    isChangeRequestPending,
 } from "@/components/user/BookingDetailParts";
 import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
@@ -124,6 +127,11 @@ export default function PtBookingDetail({ptBookingId}) {
                     <PtBookingLessonCard ptBooking={ptBooking}/>
                 </BookingSection>
 
+                {view.kind === 'confirmed' && getChangeRequestNotice(ptBooking) && (
+                    <BookingSection title="변경·취소 요청">
+                        <p className={`${bookingInfoBoxClassName} break-keep wrap-anywhere text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]`}>{getChangeRequestNotice(ptBooking)}</p>
+                    </BookingSection>
+                )}
                 {view.kind === 'confirmed' && (
                     <BookingSection title="예약 변경·취소 안내">
                         <BookingInfoRows rows={getPolicyRows(ptBooking)}/>
@@ -164,6 +172,11 @@ export default function PtBookingDetail({ptBookingId}) {
                         <BookingInfoRows rows={[{key: 'status', label: '예약 상태', value: '취소 완료'}]}/>
                     </BookingSection>
                 )}
+                {getRefundNotice(ptBooking) && (
+                    <BookingSection title="결제 환불">
+                        <p className={`${bookingInfoBoxClassName} break-keep text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]`}>{getRefundNotice(ptBooking)}</p>
+                    </BookingSection>
+                )}
                 {view.kind === 'pending' && ptBooking.approval_deadline_at && (
                     <div className={`flex flex-col gap-[8px] ${bookingInfoBoxClassName}`}>
                         <div className="flex items-center justify-between gap-[12px] font-semibold text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]">
@@ -183,7 +196,7 @@ export default function PtBookingDetail({ptBookingId}) {
 }
 
 function PtBookingDetailActions({ptBooking, viewKind}) {
-    const {cancel: cancelPending, isCanceling} = useCancelPendingBooking(ptBooking.id);
+    const {cancel: cancelPending, isCanceling} = useCancelPendingBooking(ptBooking.id, getRefundNotice(ptBooking));
     const openConversation = useOpenUserConversation();
 
     const requestsLink = <Link href="/pt/requests" className={bookingPrimaryButtonClassName}>신청 내역</Link>;
@@ -210,12 +223,12 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
     if (viewKind === 'confirmed') {
         return (
             <>
-                {ptBooking.is_cancelable === 1 ? (
+                {ptBooking.is_cancelable === 1 && !isChangeRequestPending(ptBooking) ? (
                     <Link href={`/pt/requests/${ptBooking.id}/cancel`} className={bookingSecondaryButtonClassName}>예약 취소</Link>
                 ) : (
                     <button type="button" disabled className={bookingDisabledButtonClassName}>예약 취소</button>
                 )}
-                {ptBooking.is_reschedulable === 1 ? (
+                {ptBooking.is_reschedulable === 1 && !isChangeRequestPending(ptBooking) ? (
                     <Link href={`/pt/requests/${ptBooking.id}/reschedule`} className={bookingPrimaryButtonClassName}>일정 변경</Link>
                 ) : (
                     <button type="button" disabled className={bookingDisabledButtonClassName}>일정 변경</button>

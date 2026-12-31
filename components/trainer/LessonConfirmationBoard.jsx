@@ -56,6 +56,15 @@ const getCardDetail = lesson => {
     return `${lesson.pt_ticket?.name ?? 'PT'} · 정산 반영 -원`;
 };
 
+// 마감 전 수업은 바로 복구하고, 마감한 수업은 대표에게 요청한다
+const canRestore = lesson => lesson?.is_restorable === 1 || lesson?.can_request_restore === 1;
+
+const getRestoreRequestNotice = lesson => {
+    if (lesson.restore_request?.status === 'PENDING') return '회차 복구를 요청했어요 · 센터 승인 대기 중';
+    if (lesson.restore_request?.status === 'REJECTED') return `회차 복구 요청이 반려됐어요${lesson.restore_request.reject_reason ? ` · ${lesson.restore_request.reject_reason}` : ''}`;
+    return null;
+};
+
 const isOpenable = lesson => isMissed(lesson) || (lesson.restored_at === null && (lesson.is_late_canceled === 1 || lesson.member_confirm_status === 'DISPUTED' || lesson.member_confirm_status === 'PENDING'));
 
 const getCancelRuleLabel = center => {
@@ -137,10 +146,17 @@ export default function LessonConfirmationBoard() {
     const restoreMutation = useMutation({
         // 붙잡아 둔 요청이 나중에 그때 열린 다른 수업을 복구하지 않게, 바로 보내고 누른 순간의 값만 쓴다
         networkMode: 'always',
-        mutationFn: ({target, reason}) => trainerLessonConfirmationsApi.restore(target.id, {reason}).then(response => response.data.data),
+        mutationFn: ({target, reason}) => (target.can_request_restore === 1
+            ? trainerLessonConfirmationsApi.requestRestore(target.id, {reason})
+            : trainerLessonConfirmationsApi.restore(target.id, {reason})
+        ).then(response => response.data.data),
         onSuccess: (restoredLesson, {target}) => {
             queryClient.invalidateQueries({queryKey: ['trainer']});
             if (lesson?.id === target.id) setSheet(null);
+            if (target.can_request_restore === 1) {
+                openDialog({title: '복구를 요청했어요', description: '센터에서 승인하면 1회가 복구돼요.\n마감한 정산 금액은 바뀌지 않아요.', confirmLabel: '확인'});
+                return;
+            }
             openDialog({
                 title: '1회를 복구했어요',
                 // 트레이너 응답으로는 앱 연결 여부를 알 수 없어 알림을 보냈다고 단정하지 않는다
@@ -228,8 +244,11 @@ export default function LessonConfirmationBoard() {
                                         </span>
                                         <span className={`mt-[6px] block wrap-anywhere ${bodySmallClassName} ${secondaryTextClassName}`}>{getCardDetail(item)}</span>
                                     </button>
-                                    {item.is_restorable === 1 && (
-                                        <button type="button" onClick={() => openSheet('restore', item)} className={`mt-[10px] !h-[40px] w-full ${recordSecondaryButtonClassName}`}>회차 복구</button>
+                                    {getRestoreRequestNotice(item) && (
+                                        <p className={`mt-[8px] wrap-anywhere ${bodySmallClassName} ${secondaryTextClassName}`}>{getRestoreRequestNotice(item)}</p>
+                                    )}
+                                    {canRestore(item) && (
+                                        <button type="button" onClick={() => openSheet('restore', item)} className={`mt-[10px] !h-[40px] w-full ${recordSecondaryButtonClassName}`}>{item.can_request_restore === 1 ? '회차 복구 요청' : '회차 복구'}</button>
                                     )}
                                 </li>
                             ))}
@@ -256,20 +275,22 @@ export default function LessonConfirmationBoard() {
                     )}
                 </div>
                 <div className={sheetButtonRowClassName}>
-                    <button type="button" disabled={lesson?.is_restorable !== 1} onClick={() => setSheet('restore')} className={`${recordPrimaryButtonClassName} disabled:opacity-40`}>1회 복구</button>
+                    <button type="button" disabled={!canRestore(lesson)} onClick={() => setSheet('restore')} className={`${recordPrimaryButtonClassName} disabled:opacity-40`}>{lesson?.can_request_restore === 1 ? '복구 요청' : '1회 복구'}</button>
                 </div>
             </TitledBottomSheet>
 
-            <TitledBottomSheet isOpen={sheet === 'restore'} onClose={() => setSheet(null)} title="회차 복구" description={lesson === null ? '' : `${lesson.center_user.name} 회원 · ${restoredCountLabel}`}>
+            <TitledBottomSheet isOpen={sheet === 'restore'} onClose={() => setSheet(null)} title={lesson?.can_request_restore === 1 ? '회차 복구 요청' : '회차 복구'} description={lesson === null ? '' : `${lesson.center_user.name} 회원 · ${restoredCountLabel}`}>
                 <div className="flex flex-col gap-[10px] px-[22px] pt-[19px]">
                     <div className={`flex flex-col gap-[8px] ${recordCardClassName}`}>
                         <label htmlFor="restore-reason" className={`font-bold ${bodySmallClassName} ${primaryTextClassName}`}>복구 사유 (필수)</label>
                         <textarea ref={reasonRef} id="restore-reason" value={reason} maxLength={200} rows={2} placeholder="복구 사유를 입력해 주세요." onChange={event => setReason(event.target.value)} className={`w-full resize-none bg-transparent outline-none select-text ${bodySmallClassName} ${primaryTextClassName} placeholder:text-[color:var(--prot-color-text-secondary)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)]`}/>
                     </div>
-                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{`센터에 복구 사유를 기록하고 앱을 쓰는 회원에게는 알려드려요. 마감 전이면 ${isNoShow ? '노쇼 ' : ''}정산 기록도 함께 취소돼요.`}</p>
+                    <p className={`font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>{lesson?.can_request_restore === 1
+                        ? '정산을 마감한 수업이라 센터에서 승인해야 1회가 복구돼요. 마감한 정산 금액은 바뀌지 않아요.'
+                        : `센터에 복구 사유를 기록하고 앱을 쓰는 회원에게는 알려드려요. 마감 전이면 ${isNoShow ? '노쇼 ' : ''}정산 기록도 함께 취소돼요.`}</p>
                 </div>
                 <div className={sheetButtonRowClassName}>
-                    <button type="button" onClick={submitRestore} disabled={restoreMutation.isPending} className={recordPrimaryButtonClassName}>1회 복구하기</button>
+                    <button type="button" onClick={submitRestore} disabled={restoreMutation.isPending} className={recordPrimaryButtonClassName}>{lesson?.can_request_restore === 1 ? '복구 요청하기' : '1회 복구하기'}</button>
                 </div>
             </TitledBottomSheet>
 

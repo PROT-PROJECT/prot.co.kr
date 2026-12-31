@@ -16,6 +16,7 @@ import ScheduleRequestInput from "@/components/user/ScheduleRequestInput";
 import ScheduleSubmitBar from "@/components/user/ScheduleSubmitBar";
 import ScheduleTimeSelect from "@/components/user/ScheduleTimeSelect";
 import PaymentCouponSheet, {getAppliedCouponId, PaymentCouponSummary} from "@/components/user/PaymentCouponSheet";
+import {formatPauseRule} from "@/lib/util/pauseRule";
 import TossPaymentSheet, {paymentCanceledNotice, paymentRejectedNotice} from "@/components/user/TossPaymentSheet";
 import useBookingOptionsQuery from "@/hooks/useBookingOptionsQuery";
 import useTrainerQuery from "@/hooks/useTrainerQuery";
@@ -56,6 +57,8 @@ const findBookingChoice = (bookingOptions, choiceParams) => {
         lessonMinutes: product.lesson_minutes,
         priceLabel: formatPtProductPrice(product.price),
         periodNotice: formatPtPeriodNotice(product),
+        lessonCountNotice: `PT ${product.lesson_count}회 · ${product.lesson_minutes}분`,
+        pauseNotice: formatPauseRule(product.pause_rule),
         requiresPayment: product.requires_payment === 1,
         isTrial: bookingOptions.trial_products.includes(product),
     };
@@ -342,6 +345,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
                     timeLabel={timeLabel}
                     productName={choice.name}
                     periodNotice={choice.periodNotice}
+                    agreementRows={choice.requiresPayment ? [choice.lessonCountNotice, choice.pauseNotice].filter(Boolean) : null}
                     allowsReschedule={trainerValues.allowsReschedule}
                     cancelPolicyLabel={hasSchedule ? formatCancelPolicy(selectedDay.cancel_policy, selectedDay.cancel_hours) : ''}
                     cancelDeadlineLabel={hasSchedule ? formatCancelDeadline(slotCancelDeadline.cancel_deadline_at, selectedDay.cancel_policy) : ''}

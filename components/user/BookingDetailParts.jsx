@@ -4,6 +4,7 @@ import Skeleton from "@/components/app/Skeleton";
 import {bottomButtonBarClassName, disabledPrimaryButtonClassName} from "@/components/app/commonClassNames";
 import {LessonStatus, PtBookingStatus} from "@/enums/statuses";
 import {DELETED_PT_BOOKING_NOTICE} from "@/lib/util/constants";
+import {formatMonthDayTime, formatWon} from "@/lib/util/utils";
 
 // 회원앱 PT 예약 화면들이 같이 쓰는 머리줄, 상태 칩과 제목, 섹션 제목, 정보 상자, 아래 버튼 줄
 // Figma PT 예약 · 승인 대기(997:20072), 확정 및 관리(997:20176), 일정 변경(997:20280), 취소 확인(997:20442). 다크는 997:20124, 997:20228, 997:20361, 997:20489
@@ -41,6 +42,21 @@ const statusChipClassNames = {
     brand: 'bg-[var(--prot-color-surface-brand-subtle)] text-[color:var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)]',
 };
 
+// 대표 승인을 기다리는 변경·취소 요청이 있는지. 승인 흐름이 없는 서버는 change_request 를 내려주지 않는다
+export const isChangeRequestPending = (ptBooking) => ptBooking.change_request?.status === 'PENDING';
+
+// 가장 최근 변경·취소 요청의 안내. 승인된 요청은 예약에 반영되어 안내가 없다
+export const getChangeRequestNotice = (ptBooking) => {
+    const request = ptBooking.change_request;
+    if (!request || request.status === 'APPROVED') return null;
+
+    const label = request.type === 'CANCEL' ? '예약 취소' : `일정 변경(${formatMonthDayTime(request.requested_started_at)})`;
+
+    return request.status === 'PENDING'
+        ? `${label} 요청을 보냈어요. 센터에서 승인하면 반영돼요.`
+        : `${label} 요청이 반려됐어요.${request.reject_reason ? ` 사유: ${request.reject_reason}` : ''}`;
+};
+
 /*
  * PT 예약 한 건을 어떤 모습으로 그릴지 (예약 상세, 예약 관리, 예약 취소 화면). 화면 제목, 상태 칩, 큰 제목과 설명, 카드 섹션 제목과 모습(kind)
  *   pending: 승인 대기 (Figma 997:20072), confirmed: 확정이고 수업 전 (997:20176)
@@ -49,6 +65,18 @@ const statusChipClassNames = {
  *   start_passed: 트레이너가 응답하지 않은 채 예약 시각이 지난 대기 신청(is_start_passed). 트레이너가 더 수락할 수 없어 승인 대기 대신 미승인으로 그린다.
  *     Figma 에 없는 상태라 같은 방식으로 칩과 제목만 바꾸고, 신청은 취소할 수 있다 (정해야할것 회원-17)
  */
+// 앱에서 결제한 신청의 환불 안내. payment 는 새 서버만 준다 (없으면 null)
+// 대기 중이면 취소하면 돌려준다는 안내, 반려·마감·취소면 환불을 처리한 뒤에만 말한다. 승인된 예약에는 넣지 않는다
+export const getRefundNotice = (ptBooking) => {
+    const payment = ptBooking.payment;
+
+    if (!payment) return null;
+    if (ptBooking.status === PtBookingStatus.PENDING) return payment.status === 'PAID' ? '승인 전에 신청을 취소하면 결제한 금액 전액이 환불돼요.' : null;
+    if (ptBooking.status === PtBookingStatus.ACCEPTED || payment.status !== 'REFUNDED') return null;
+
+    return payment.refund_amount === payment.amount ? '결제한 금액 전액을 환불 처리했어요.' : `결제한 금액 중 ${formatWon(payment.refund_amount ?? 0)}을 환불 처리했어요.`;
+};
+
 export const getPtBookingView = (ptBooking) => {
     const trainerName = `${ptBooking.trainer.name} 트레이너`;
 

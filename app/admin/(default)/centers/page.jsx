@@ -133,7 +133,7 @@ const panel = {
             type: 'switch', key: 'is_exempt', label: '결제 없이 이용',
             getItemValue: ({subscription}) => subscription.is_exempt,
             isSentOnlyWhenChanged: true,
-            hint: '이용 중인 센터에 이용요금을 받으시려면 끄지 말고 월 이용요금만 입력해주세요. 대표가 첫 결제를 마치면 자동으로 꺼져요.',
+            hint: '이용 중인 센터에 이용요금을 받으시려면 끄지 말고 월 이용요금만 입력해주세요. 대표가 첫 결제를 마치면 자동으로 꺼져요. 대표 웹에 요금 결제 화면을 표시하지 않으려면 결제 없이 이용을 켜고 월 이용요금 칸을 비워주세요.',
         },
         {type: 'info', label: '구독 정보', rows: subscriptionRows},
         {

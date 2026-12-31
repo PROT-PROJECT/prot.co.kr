@@ -28,6 +28,8 @@ const typeLabels = {
     OWNER_SUBSCRIPTION_PAID: '센터 이용 요금',
     OWNER_HQ_NOTICE: '본사 공지',
     OWNER_PAUSE_REQUESTED: '휴회',
+    OWNER_SETTLEMENT_OBJECTED: '정산',
+    OWNER_LESSON_REQUESTED: '승인 요청',
 };
 const chipClassName = 'flex h-[36px] cursor-pointer items-center rounded-full border px-[14px] font-bold whitespace-nowrap';
 const selectedChipClassName = 'border-transparent bg-[var(--prot-color-brand-primary)] text-[color:var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]';

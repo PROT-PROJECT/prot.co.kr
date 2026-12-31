@@ -63,6 +63,10 @@ export const getConversationRow = (conversation, reports, requests, me) => {
     const isPending = conversation.pending_report_count > 0;
     const isUrgent = isPending ? conversation.is_urgent : !!reports?.some(report => report.is_urgent);
     const due = getFirstCheckDue(reports);
+    const pendingReports = reports?.filter(report => report.handled_at === null) ?? [];
+    const isAppealed = isPending && pendingReports.some(report => report.appealed_at);
+    // 처리 전 신고를 담당자가 모두 열어 봤으면 최초 확인 기한은 지난 일이다
+    const isChecked = isPending && pendingReports.length > 0 && pendingReports.every(report => report.first_checked_at);
     // 긴급 줄은 그 긴급 신고의 사유를 보여준다
     const shownReport = (isUrgent && reports?.find(report => report.is_urgent && (!isPending || report.handled_at === null))) || reports?.[0];
     const remaining = due === null ? null : getRemaining(due);
@@ -70,6 +74,8 @@ export const getConversationRow = (conversation, reports, requests, me) => {
     let remainingLabel = '-';
     if (hasReport && !isPending) remainingLabel = '확인 완료';
     else if (isPending && isUrgent) remainingLabel = '우선 처리';
+    else if (isAppealed) remainingLabel = '이의제기';
+    else if (isChecked) remainingLabel = '확인 완료';
     else if (due !== null) remainingLabel = remaining ?? '기한 지남';
 
     let dueLabel = '-';
@@ -85,7 +91,7 @@ export const getConversationRow = (conversation, reports, requests, me) => {
         reason: shownReport ? shortReportReasons[shownReport.reason] : '-',
         due: dueLabel,
         remaining: remainingLabel,
-        isHurry: isPending && (isUrgent || (due !== null && remaining === null)),
+        isHurry: isPending && (isUrgent || (!isChecked && due !== null && remaining === null)),
         status: getReportStatus(conversation),
         original: hasReport ? getOriginalLabel(requests, conversation, me, !isPending) : '-',
     };

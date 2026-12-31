@@ -155,7 +155,7 @@ export default function TrainerWeekSchedule({trainerId}) {
         if (canGoNext) setSelectedMonday(addDays(monday, 7));
     };
     const swipeHandlers = useSwipe(showPreviousWeek, showNextWeek);
-    const {data: schedule, isLoading, isPlaceholderData, isError, error} = useQuery({
+    const {data: schedule, isLoading, isPlaceholderData, isError, error, refetch} = useQuery({
         queryKey: ['availabilities', Number(trainerId), monday],
         queryFn: () => trainersApi.availabilities(trainerId, {date: monday}, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG).then(response => response.data.data),
         staleTime: 0,
@@ -179,7 +179,15 @@ export default function TrainerWeekSchedule({trainerId}) {
     if (isError && isNotFoundError(error)) return <EmptyNotice className="mx-[20px] mt-[24px]">탈퇴한 트레이너예요</EmptyNotice>;
 
     // 주 이동 줄은 남겨 다른 주로 돌아갈 수 있게 한다
-    if (isError) return weekNavigation;
+    if (isError) {
+        return (
+            <>
+                {weekNavigation}
+                <EmptyNotice className="mx-[20px] mt-[24px] text-center">시간표를 불러오지 못했어요</EmptyNotice>
+                <button type="button" onClick={() => refetch()} className={`mx-auto mt-[4px] block h-[44px] cursor-pointer font-extrabold ${bodySmallClassName} ${highlightedTextClassName}`}>다시 시도</button>
+            </>
+        );
+    }
 
     const weekDates = weekdayColumns.map((_, index) => addDays(schedule.started_on, index));
     const nowTime = formatTime(new Date());
@@ -214,6 +222,10 @@ export default function TrainerWeekSchedule({trainerId}) {
                 <HourRows highlightedIndex={weekDates.indexOf(today)}/>
 
                 <div className={overlayClassName}>
+                    {/* 예약이 아직 열리지 않은 날은 빈칸과 구분되게 '접수 전' 을 적는다 */}
+                    {weekDates.filter(date => date > lastBookableDate).map(date => (
+                        <span key={`unopened-${date}`} className={`row-start-1 mt-[8px] self-start text-center font-normal text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)] ${captionClassName} ${getColumnClassName(date)}`}>접수<br/>전</span>
+                    ))}
                     {/* 지난 요일의 가능 칸은 바탕이 불투명한 회색이라, 그 안의 마감 칸이 가려지지 않게 마감 칸보다 먼저(아래에) 그린다 */}
                     {pastAvailabilities.map(cell => (
                         <div key={`available-${cell.date}-${cell.start_time}`} style={getCellStyle(cell)} className={`${availabilityCellBaseClassName} ${pastAvailabilityClassName} ${getColumnClassName(cell.date)}`}/>

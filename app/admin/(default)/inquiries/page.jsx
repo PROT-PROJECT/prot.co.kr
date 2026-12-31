@@ -189,7 +189,7 @@ function InquiryIndex() {
 
                     <div className="mt-[14px] flex flex-wrap items-center gap-[6px]">
                         {filters.map(filter => <AdminFilterSelect key={filter.key} filter={filter} value={form[filter.key]} onChange={value => setForm({[filter.key]: value, page: 1})}/>)}
-                        <OwnerSearchForm label="제목 검색" searchTerm={searchTerm} onWordChange={onWordChange} onSubmit={search} maxLength={ADMIN_SEARCH_WORD_MAX_LENGTH}/>
+                        <OwnerSearchForm label="사건번호 검색" searchTerm={searchTerm} onWordChange={onWordChange} onSubmit={search} maxLength={ADMIN_SEARCH_WORD_MAX_LENGTH}/>
                         <AdminToolSelect
                             label="정렬"
                             value={form.order_by ? `${form.order_by}:${form.order_direction}` : ''}

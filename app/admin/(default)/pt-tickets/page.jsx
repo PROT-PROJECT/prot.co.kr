@@ -6,6 +6,7 @@ import {tableMainTextClassName} from "@/components/owner/ownerClassNames";
 import {FormatPtProductType} from "@/enums/types";
 import {addHyphen, formatCenterUserWithContact, formatDate, formatDateTime, formatWon} from "@/lib/util/utils";
 import {adminCenterFilter, adminTrainerFilter} from "@/components/admin/adminFilters";
+import {hasNoEnd} from "@/lib/util/ptPeriod";
 
 /*
  * 관리자 PT 이용권 (회원이 가진 PT 이용권. 고객이 고른 시안 A 의 목록과 수정 패널)
@@ -23,8 +24,7 @@ import {adminCenterFilter, adminTrainerFilter} from "@/components/admin/adminFil
 const destroyDescription = '예정된 수업이 있는 이용권은 삭제할 수 없어요. 지난 수업과 결제 기록은 남고, 결제는 환불되지 않아요.';
 
 // 기간 없는 이용권은 서버가 만료일 9999-12-31 로 준다
-// ponytail: lib/util/ptPeriod.js(PT 기간 작업)가 머지되면 그 hasNoEnd 로 바꾼다
-const formatPeriod = ptTicket => `${formatDate(ptTicket.started_on, '.')} ~ ${String(ptTicket.expired_on).startsWith('9999') ? '기간 없음' : formatDate(ptTicket.expired_on, '.')}`;
+const formatPeriod = ptTicket => `${formatDate(ptTicket.started_on, '.')} ~ ${hasNoEnd(ptTicket.expired_on) ? '기간 없음' : formatDate(ptTicket.expired_on, '.')}`;
 
 const getRefundLabel = ptTicket => (ptTicket.refunded_at === null ? null : `${formatDate(ptTicket.refunded_at, '.')} 환불`);
 
@@ -44,7 +44,7 @@ const panel = {
         {
             type: 'pair', fields: [
                 {type: 'date', key: 'started_on', label: '시작일', required: true},
-                {type: 'date', key: 'expired_on', label: '만료일', required: true, hint: '예정된 수업이 기간 밖으로 나가면 바꿀 수 없어요.'},
+                {type: 'date', key: 'expired_on', label: '만료일', required: true, hint: '예정된 수업이 기간 밖으로 나가면 바꿀 수 없어요. 9999-12-31 은 기간 없음이에요.'},
             ],
         },
         {
