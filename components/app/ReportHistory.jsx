@@ -10,9 +10,11 @@ import {confirmLeave, pushOverlayClose} from "@/lib/util/overlayStack";
 import {formatDate, formatMonthDayOrFullDate, formatTime} from "@/lib/util/utils";
 
 const reasonLabels = {ABUSE: '욕설·비방', SEXUAL: '성적인 내용', SPAM: '광고성 전송', FRAUD: '사기 의심', ETC: '기타'};
+// '조사 중' 은 따로 저장하지 않는다. 처리 전인데 담당자의 최초 확인 시각이 있으면 조사 중이다
 const statuses = {
-    RECEIVED: {label: '확인 대기', description: '신고를 접수했어요.'},
-    HANDLED: {label: '처리 완료', description: '확인과 처리를 마쳤어요.'},
+    RECEIVED: {label: '확인 대기', description: '신고를 접수했어요. 결과는 따로 알려 드려요.'},
+    CHECKED: {label: '조사 중', description: '최초 확인을 마쳤어요. 조치 여부를 검토하고 있어요.'},
+    HANDLED: {label: '조치 완료', description: '콘텐츠 운영정책에 따라 조치했어요.'},
 };
 const appealedStatus = {label: '이의제기 확인 중', description: '이의제기를 접수했어요. 다시 확인해요.'};
 const REASON_MAX_LENGTH = 1000;
@@ -31,7 +33,7 @@ function Result({title, message}) {
 }
 
 // 안내를 받고 7일 안이면 한 번 이의를 제기할 수 있다. 그 뒤의 문의는 고객센터로 안내한다
-function Appeal({report, onAppeal, queryKey, isOpen, onOpenChange, hasOpenButton = true}) {
+function Appeal({report, onAppeal, queryKey, isOpen, onOpenChange}) {
     const queryClient = useQueryClient();
     const [reason, setReason] = useState('');
     const mutation = useMutation({
@@ -57,14 +59,7 @@ function Appeal({report, onAppeal, queryKey, isOpen, onOpenChange, hasOpenButton
             : null;
     }
 
-    if (!isOpen) {
-        return (
-            <>
-                <p className={`mt-[8px] ${flowSubClassName}`}>{formatMonthDayTime(report.appeal_until)}까지 한 번 이의를 제기할 수 있어요. {NEW_RISK_HINT}</p>
-                {hasOpenButton && <button type="button" onClick={() => onOpenChange(true)} className={`mt-[4px] ${flowAccentClassName}`}>이의제기</button>}
-            </>
-        );
-    }
+    if (!isOpen) return <p className={`mt-[8px] ${flowSubClassName}`}>{formatMonthDayTime(report.appeal_until)}까지 한 번 이의를 제기할 수 있어요. {NEW_RISK_HINT}</p>;
 
     return (
         <form
@@ -74,18 +69,21 @@ function Appeal({report, onAppeal, queryKey, isOpen, onOpenChange, hasOpenButton
                 mutation.mutate();
             }}
         >
-            <textarea aria-label="이의 사유" placeholder="다시 확인이 필요한 이유를 적어 주세요" value={reason} maxLength={REASON_MAX_LENGTH} onChange={event => setReason(event.target.value)} className={`w-full min-h-[96px] resize-none field-sizing-content outline-none select-text ${flowBoxClassName}`}/>
+            <label className="block font-bold">
+                이의제기 사유
+                <textarea placeholder="다시 확인이 필요한 이유를 적어 주세요" value={reason} maxLength={REASON_MAX_LENGTH} onChange={event => setReason(event.target.value)} className={`mt-[6px] block w-full font-normal min-h-[96px] resize-none field-sizing-content outline-none select-text ${flowBoxClassName}`}/>
+            </label>
             <div className="mt-[8px] flex justify-end gap-[20px]">
                 <button type="button" onClick={() => onOpenChange(false)} className={`cursor-pointer ${flowSubClassName}`}>취소</button>
-                <button type="submit" disabled={reason.trim() === '' || mutation.isPending} className={`${flowAccentClassName} disabled:opacity-40`}>보내기</button>
+                <button type="submit" disabled={reason.trim() === '' || mutation.isPending} className={`${flowAccentClassName} disabled:opacity-40`}>이의제기 보내기</button>
             </div>
         </form>
     );
 }
 
-function ReportCard({report, title, onAppeal, queryKey, onOpenDetail}) {
-    const [isAppealing, setIsAppealing] = useState(false);
-    const status = isReopened(report) ? appealedStatus : statuses[report.status];
+// 목록 카드는 시안처럼 상태만 보여 주고, 결과·사유·이의제기는 상세에서 본다
+function ReportCard({report, title, onOpenDetail}) {
+    const status = isReopened(report) ? appealedStatus : statuses[report.status === 'RECEIVED' && report.first_checked_at ? 'CHECKED' : report.status];
 
     return (
         <article className={flowBoxClassName}>
@@ -94,15 +92,8 @@ function ReportCard({report, title, onAppeal, queryKey, onOpenDetail}) {
                 <p className="flex-none">{status?.label}</p>
             </div>
             <p className={`mt-[4px] ${flowSubClassName}`}>{status?.description}</p>
-            {report.result_message && <Result title="조치 결과" message={report.result_message}/>}
-            {report.result_reason && <Result title="처리 사유" message={report.result_reason}/>}
-            {report.result_notified_at && <p className={`mt-[4px] ${flowSubClassName}`}>{formatMonthDayTime(report.result_notified_at)} 안내</p>}
-            {report.appeal_reason && <Result title="내 이의제기" message={report.appeal_reason}/>}
-            {report.appeal_result_message && <Result title="이의제기 답변" message={report.appeal_result_message}/>}
-            {report.appeal_result_reason && <Result title="답변 사유" message={report.appeal_result_reason}/>}
-            <Appeal report={report} onAppeal={onAppeal} queryKey={queryKey} isOpen={isAppealing} onOpenChange={setIsAppealing}/>
-            {onOpenDetail && (report.status === 'HANDLED' || report.result_notified_at) && (
-                <button type="button" onClick={onOpenDetail} className={`mt-[8px] block ${flowAccentClassName}`}>처리 결과 자세히 보기</button>
+            {(report.status === 'HANDLED' || report.result_notified_at) && (
+                <button type="button" onClick={onOpenDetail} className={`mt-[4px] block ${flowAccentClassName}`}>{report.can_appeal ? '처리 결과에 이의제기 ›' : '처리 결과 자세히 보기 ›'}</button>
             )}
         </article>
     );
@@ -139,15 +130,17 @@ function ReportDetail({report, onAppeal, queryKey, backHref, onClose}) {
             {reason && <FlowSection title="처리 사유"><p className="break-words whitespace-pre-line">{reason}</p></FlowSection>}
             <FlowSection title="검토 결과에 이견이 있나요?">
                 <p className={flowSubClassName}>{report.can_appeal ? '이의 사유를 작성해 고객센터에 보내면 다시 검토해 드려요.' : '검토 결과에 대한 문의는 고객센터로 보내 주세요.'}</p>
+                {report.appeal_result_message && report.result_message && <Result title="처음 안내" message={report.result_message}/>}
+                {report.appeal_result_message && report.result_reason && <Result title="처음 처리 사유" message={report.result_reason}/>}
                 {report.appeal_reason && <Result title="내 이의제기" message={report.appeal_reason}/>}
-                <Appeal report={report} onAppeal={onAppeal} queryKey={queryKey} isOpen={isAppealing} onOpenChange={setIsAppealing} hasOpenButton={false}/>
+                <Appeal report={report} onAppeal={onAppeal} queryKey={queryKey} isOpen={isAppealing} onOpenChange={setIsAppealing}/>
             </FlowSection>
         </FlowScreen>
     );
 }
 
-// '신고 처리 내역' (트레이너 Figma 2186:60509). 회원앱 목록은 시안이 없어 같은 틀을 쓴다. 대화 신고와 후기 신고를 최근 순으로 함께 보여 준다
-export default function ReportHistory({query, queryKey, onAppeal, backHref, backLabel, getReviewTitle, hasDetail = false}) {
+// '신고 처리 내역' (트레이너 Figma 2186:60509). 회원앱 목록과 트레이너 상세는 시안이 없어 서로의 틀을 쓴다. 대화 신고와 후기 신고를 최근 순으로 함께 보여 준다
+export default function ReportHistory({query, queryKey, onAppeal, backHref, backLabel, getReviewTitle}) {
     const {data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage} = query;
     const [openedKey, setOpenedKey] = useState(null);
     // 후기 신고는 첫 쪽에만 온다. 예전 서버에는 없다
@@ -182,9 +175,7 @@ export default function ReportHistory({query, queryKey, onAppeal, backHref, back
                     key={report.key}
                     report={report}
                     title={report.type === 'REVIEW' ? getReviewTitle(report) : reasonLabels[report.reason] ?? '기타'}
-                    onAppeal={onAppeal}
-                    queryKey={queryKey}
-                    onOpenDetail={hasDetail ? () => confirmLeave().then(isConfirmed => isConfirmed && setOpenedKey(report.key)) : null}
+                    onOpenDetail={() => setOpenedKey(report.key)}
                 />
             ))}
             {hasNextPage && <button type="button" disabled={isFetchingNextPage} onClick={() => fetchNextPage()} className={`self-center ${flowAccentClassName}`}>이전 내역 더 보기</button>}

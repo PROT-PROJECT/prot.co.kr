@@ -112,8 +112,8 @@ function TitleList({titles, representativeTitle, selectedTitle, onSelect, onSele
                 >
                     <TitleNameplate title={title.title}/>
                     <span className={`flex min-w-0 flex-1 flex-col items-end gap-[3px] text-right whitespace-nowrap ${captionClassName}`}>
-                        <TitleStatus isEarned={title.is_earned === 1} isSelected={isSelected}/>
-                        <span className={`font-medium ${secondaryTextClassName}`}>{`${formatNumber(getRequiredDays(title))}일`}</span>
+                        <TitleStatus isEarned={isEarned} isSelected={isSelected} isRepresentative={isRepresentative}/>
+                        <span className={`font-medium ${secondaryTextClassName}`}>{`${formatNumber(getRequiredDays(title))}일 출석`}</span>
                     </span>
                 </button>
             </li>
@@ -123,10 +123,12 @@ function TitleList({titles, representativeTitle, selectedTitle, onSelect, onSele
     return <ul className="mt-[6px] flex flex-col gap-[6px]">{rows}</ul>;
 }
 
-function TitleStatus({isEarned, isSelected}) {
-    if (isSelected) return <span className={accentTextClassName}>선택됨</span>;
+// 고른 줄과 지금 대표 칭호 줄만 굵게 (Figma 칭호 보관함 1030:3289)
+function TitleStatus({isEarned, isSelected, isRepresentative}) {
+    const weightClassName = isSelected || isRepresentative ? 'font-semibold' : 'font-normal';
+    const label = isSelected ? '선택됨' : isEarned ? '획득' : '미획득';
 
-    return <span className={`font-normal ${secondaryTextClassName}`}>{isEarned ? '획득' : '미획득'}</span>;
+    return <span className={`${weightClassName} ${secondaryTextClassName}`}>{label}</span>;
 }
 
 function TitleVaultSkeleton() {
