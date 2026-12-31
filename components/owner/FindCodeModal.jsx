@@ -114,7 +114,7 @@ function FindCodeSteps({titleId, onClose, onRestart}) {
         );
     }
 
-    if (isRejectedWith(findMutation.error, notRegisteredMessage)) {
+    if (findMutation.isError && isRejectedWith(findMutation.error, notRegisteredMessage)) {
         return (
             <>
                 <StepHeading titleId={titleId} title="등록된 센터가 없습니다" description="인증한 휴대폰 번호로 등록된 센터를 찾지 못했습니다. 가입할 때 사용한 번호를 확인해 주세요."/>
