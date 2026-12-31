@@ -7,7 +7,7 @@ import InfinitePagination from "@/components/InfinitePagination";
 import EmptyNoticeLink from "@/components/app/EmptyNoticeLink";
 import {lessonRecordsQueryKey} from "@/components/trainer/LessonRecordSelect";
 import LessonDetailSheet from "@/components/trainer/LessonDetailSheet";
-import ScheduleRow, {ScheduleRowSkeleton, toScheduleRow} from "@/components/trainer/ScheduleRow";
+import ScheduleRow, {ScheduleRowSkeleton, toScheduleRow, getJournalAction} from "@/components/trainer/ScheduleRow";
 import {LessonStatus} from "@/enums/statuses";
 import useLessonDetailSheet from "@/hooks/useLessonDetailSheet";
 import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
@@ -45,17 +45,19 @@ const listClassName = 'mt-[11.23px] flex flex-col gap-[8px] px-[20px]';
  *   강조(Selected)는 다음 수업 카드의 수업(next_lesson)이다. 진행 중인 수업이 있으면 그 수업, 없으면 다음 예정 수업이다
  *   진행 중인 수업은 내용 앞에 '수업 중' 을 붙인다 ('수업 중 · 하체 · 11회차')
  *   예약 시간이 끝나도록 시작하지 않은 수업(is_start_missed)은 NEW 대신 '일지 작성' 뱃지를 단다
+ *   끝났는데 일지를 보내지 않은 수업은 전체일정과 같이 할 일 뱃지를 단다
  * nextLessonId: 다음 수업 카드의 수업 id (없으면 null)
  */
 const toTodayScheduleRow = (lesson, nextLessonId) => {
     const scheduleRow = toScheduleRow(lesson);
     const isStartMissed = lesson.is_start_missed === 1;
+    const journalAction = lesson.status === LessonStatus.COMPLETED ? getJournalAction(lesson) : null;
 
     return {
         ...scheduleRow,
         detail: lesson.status === LessonStatus.IN_PROGRESS ? `수업 중 · ${scheduleRow.detail}` : scheduleRow.detail,
         isNew: scheduleRow.isNew && !isStartMissed,
-        alertBadge: isStartMissed ? '일지 작성' : null,
+        alertBadge: isStartMissed ? '일지 작성' : journalAction?.isUnsent ? journalAction.label : null,
         state: lesson.id === nextLessonId ? 'selected' : scheduleRow.state,
     };
 };

@@ -27,7 +27,7 @@ import {addDays, formatDate, formatMonthDayWeekday, getMonthDayWeekday, getTotal
 // 다음 수업(홈의 next_lesson)은 강조하고, 시작하지 않고 지난 수업은 '확인 필요' 를 단다
 // 행은 홈 오늘의 일정과 같은 일정 행이다 (ScheduleRow, toScheduleRow, 정해야할것 트레이너연동-5). 누르면 그 수업의 수업 상세 시트(LessonDetailSheet)를 띄운다 (Figma 에 없음, 사용자 지시 12-11)
 // Figma 는 목록을 506px 높이의 안쪽 스크롤로 그렸고 첫 행(08:00)이 위로 77.58px 스크롤된 모습이다. 문서 스크롤로 바꾸고 모든 행을 그린다
-// 끝났는데 일지를 보내지 않은 수업은 날짜 칸 아래에 '미발송 N건', 행에 할 일(일지 작성, 이어서 작성, 다시 보내기)을 단다. 건수는 응답 unsent 다
+// 끝났는데 일지를 보내지 않은 수업은 날짜 칸 아래에 '미발송 N건', 행에 할 일(일지 작성, 이어서 작성, 회원에게 보내기)을 단다. 건수는 응답 unsent 다
 // Figma 목록 아래(y 719.58)에 겹쳐 놓인 21:00 카드(PROT / Card Kind=Content 100, 예정 칩)는 목록의 21:00 행과 같은 일정을 다른 카드 모양으로 23:00 뒤에 그린 것이라 넣지 않는다
 
 const dayCount = 7;

@@ -74,7 +74,8 @@ export const getJournalAction = (lesson) => {
     const {journal} = lesson;
     if (journal === undefined) return {label: '수업일지 보기', href, isUnsent: false};
     if (journal?.written_at) return {label: '보낸 일지 보기', href, isUnsent: false};
-    if (journal?.saved_at) return {label: '다시 보내기', href, isUnsent: true};
+    // 저장만 했거나 보내지 못한 일지. 서버는 둘을 구분해 남기지 않는다
+    if (journal?.saved_at) return {label: '회원에게 보내기', href, isUnsent: true};
 
     return {label: journal?.drafts_count > 0 ? '이어서 작성' : '일지 작성', href: `${href}/new`, isUnsent: true};
 };

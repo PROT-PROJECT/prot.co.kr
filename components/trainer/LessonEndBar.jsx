@@ -121,7 +121,9 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
     useEffect(() => {
         askAtEndRef.current = () => {
             const key = `prot:lesson-end-asked:${lesson.id}`;
-            if (isOpen || endMutation.isPending || endMutation.isSuccess || getMinutesUntil(lesson.scheduled_ended_at) > 0 || localStorage.getItem(key) !== null) return;
+            // 예정 종료 시각이 지난 뒤에 시작한 수업은 시작하자마자 묻지 않는다
+            const isStartedLate = Boolean(lesson.started_at) && lesson.started_at >= lesson.scheduled_ended_at;
+            if (isStartedLate || isOpen || endMutation.isPending || endMutation.isSuccess || getMinutesUntil(lesson.scheduled_ended_at) > 0 || localStorage.getItem(key) !== null) return;
             localStorage.setItem(key, '1');
             openDialog({
                 title: '예약한 수업 시간이 끝났어요',
