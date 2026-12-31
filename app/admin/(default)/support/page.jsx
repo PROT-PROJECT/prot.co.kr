@@ -2,6 +2,7 @@
 
 import {useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import AdminOwnerInquiries from "./AdminOwnerInquiries";
 import {AdminCard, AdminNote, bodySmallClassName, caseCancelButtonClassName, caseCheckboxClassName, caseLabelClassName, casePrimaryButtonClassName, caseSelectClassName} from "@/components/admin/AdminCaseParts";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import {primaryTextClassName, secondaryTextClassName} from "@/components/owner/ownerClassNames";
@@ -9,7 +10,7 @@ import axiosInstance from "@/lib/util/axiosInstance";
 import {PROT_EMAIL, PROT_PHONE} from "@/lib/util/constants";
 
 // 본사 고객센터 채널 설정 (Figma 본사 '공식 문의 채널 관리'). GET, PUT /api/admin/support-channels 는 Spring 에만 있다
-// 대표 웹에는 아직 고객센터 화면이 없어 저장한 설정은 여기 미리보기에서만 보인다
+// 저장한 설정은 대표 웹 고객센터(/owner/settings/support)에 반영된다. 아래에서 대표 문의에 답한다
 const url = '/api/admin/support-channels';
 
 const DEPARTMENTS = {CENTER_SUPPORT: '센터 운영지원팀'};
@@ -82,9 +83,9 @@ export default function Page() {
                     )}
                     {form.phone_enabled === 1 && <p className={`mt-[21px] ${bodySmallClassName} ${primaryTextClassName}`}>전화 상담 {PROT_PHONE}</p>}
                     {form.email_enabled === 1 && <p className={`mt-[12px] ${bodySmallClassName} ${primaryTextClassName}`}>이메일 상담 {PROT_EMAIL}</p>}
-                    <p className={`mt-[32px] ${bodySmallClassName} ${secondaryTextClassName}`}>대표 웹의 고객센터 화면은 아직 없어 저장해도 대표에게는 보이지 않아요.</p>
                 </AdminCard>
             </div>
+            <AdminOwnerInquiries/>
         </>
     );
 }

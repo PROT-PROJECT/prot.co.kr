@@ -2,6 +2,7 @@ import AppRealtimeMessages from "@/components/app/AppRealtimeMessages";
 import OwnerBillingBanner from "@/components/owner/OwnerBillingBanner";
 import OwnerGuideProvider from "@/components/owner/OwnerGuideProvider";
 import OwnerSideNav from "@/components/owner/OwnerSideNav";
+import OwnerTermsNotice from "@/components/owner/OwnerTermsNotice";
 import OwnerTopBar from "@/components/owner/OwnerTopBar";
 import OwnerUsageGuard from "@/components/owner/OwnerUsageGuard";
 import OwnerUserSync from "@/components/owner/OwnerUserSync";
@@ -28,6 +29,7 @@ export default function OwnerConsoleLayout({children}) {
                     </div>
                 </div>
                 <AppRealtimeMessages guard="owner"/>
+                <OwnerTermsNotice/>
             </OwnerGuideProvider>
         </OwnerUserSync>
     );
