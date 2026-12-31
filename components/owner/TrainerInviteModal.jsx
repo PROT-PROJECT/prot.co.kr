@@ -44,7 +44,7 @@ export default function TrainerInviteModal({isOpen, onClose, title = '트레이�
                     {center !== undefined && getDescription(center)}
                 </p>
                 {isLoading && <Skeleton className="h-[171.33px] rounded-[var(--prot-shared-cornerradius-20,20px)]"/>}
-                {center !== undefined && <SignUpCodeCard code={center.code} issuedDate={formatDate(center.created_at, '.')} label="헬스장 가입 코드" className=""/>}
+                {center !== undefined && <SignUpCodeCard code={center.code} issuedDate={formatDate(center.created_at, '.')} label="헬스장 코드" className=""/>}
             </div>
         </CenterModal>
     );

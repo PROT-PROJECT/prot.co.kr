@@ -21,7 +21,7 @@ export default function SignUpHero() {
                 헬스장 운영을<br/><span className={brandTextClassName}>PROT</span>으로 한 화면에.
             </h2>
             <p className={`mt-[27px] text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] font-normal ${secondaryTextClassName}`}>
-                가입 즉시 발급되는 <strong className={`font-bold ${primaryTextClassName}`}>헬스장 코드</strong>로 소속 트레이너를 초대하고,<br/>회원 문의·PT 등록·매출까지 한 곳에서 관리하세요.
+                <strong className={`font-bold ${primaryTextClassName}`}>초대 코드</strong>로 소속 트레이너를 초대하고,<br/>회원 문의·PT 등록·매출까지 한 곳에서 관리하세요.
             </p>
             <ul className="mt-[32.72px] flex flex-col gap-[14px]">
                 {features.map(feature => (

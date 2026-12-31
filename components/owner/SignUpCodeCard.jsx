@@ -30,7 +30,7 @@ export default function SignUpCodeCard({code, issuedDate, label = 'HEALTH CLUB J
                 {/* PROT / Controls (Kind=Copy). 발급일 글자보다 1.15px 위에서 시작한다 */}
                 <button
                     type="button"
-                    aria-label="헬스장 가입 코드 복사"
+                    aria-label="헬스장 코드 복사"
                     onClick={async () => {
                         if (await copyToClipboard(code)) showToast('헬스장 코드를 복사했습니다.');
                     }}
