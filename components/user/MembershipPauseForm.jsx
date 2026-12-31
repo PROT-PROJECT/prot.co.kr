@@ -8,6 +8,7 @@ import FlowScreen, {FlowRow, FlowSection, StateModal, flowPrimaryClassName, flow
 import {PauseRow} from "@/components/app/PauseParts";
 import useCurrentMembershipQuery from "@/hooks/useCurrentMembershipQuery";
 import membershipPausesApi from "@/lib/api/membershipPausesApi";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {pushOverlayClose} from "@/lib/util/overlayStack";
 import {addDays, countDays, daysLabel, countLabel, getMaxDays, isBlocked, kindLabel, monthDay, shortDate, todayText} from "@/lib/util/pause";
 
@@ -73,6 +74,8 @@ function Cancellations({title, rows, isPreview = false, isDone = false}) {
     );
 }
 
+const HELD_PREFIX = '휴회를 끝내기 전에 예약을 확인해 주세요.';
+
 export default function MembershipPauseForm() {
     const queryClient = useQueryClient();
     const [view, setView] = useState('main');
@@ -125,6 +128,17 @@ export default function MembershipPauseForm() {
         onSuccess: async () => {
             await refresh();
             setView('history');
+        },
+        onError: async (error) => {
+            const message = error.response?.data?.message;
+            if (!message || ![403, 422].includes(error.response.status)) return;
+            // 새 만료일을 넘는 예약이 있어 해제를 미룬 때. 첫 문장을 제목으로 쓴다
+            if (!message.startsWith(HELD_PREFIX)) {
+                showAlert({title: message});
+                return;
+            }
+            const isChecking = await showConfirm({title: HELD_PREFIX, description: message.slice(HELD_PREFIX.length).trim(), confirmLabel: '예약 확인하기', cancelLabel: '휴회 유지하기'});
+            if (isChecking) router.push('/pt/requests');
         },
     });
 
