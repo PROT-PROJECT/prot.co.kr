@@ -88,7 +88,7 @@ export default function GymCodeForm({centerId}) {
         } else if (message?.startsWith('초대 코드가 만료됐어요.')) {
             openDialog({
                 title: '초대 코드가 만료됐어요',
-                description: '센터 관리자에게 새 코드를 요청한 뒤\n다시 입력해 주세요.',
+                description: '헬스장 대표에게 새 코드를 요청한 뒤\n다시 입력해 주세요.',
                 confirmLabel: '새 코드 입력',
                 cancelLabel: '닫기',
                 onConfirm: () => {
