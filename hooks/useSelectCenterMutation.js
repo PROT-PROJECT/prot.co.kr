@@ -10,11 +10,12 @@ import centerUsersApi from "@/lib/api/centerUsersApi";
  *   다음 요청부터 지금 센터 헤더(X-Center-Id)도 바뀐 내 정보의 센터로 간다 (axiosInstance)
  * onSuccess: 바꾼 뒤 할 일 (다음 화면으로 이동, 시트 닫기)
  */
-export default function useSelectCenterMutation(onSuccess, requestConfig) {
+export default function useSelectCenterMutation(onSuccess, requestConfig, mutationOptions) {
     const {updateUser} = useAuth();
     const queryClient = useQueryClient();
 
     return useMutation({
+        ...mutationOptions,
         mutationFn: (params) => centerUsersApi.store(params, requestConfig),
         onSuccess: (response) => {
             updateUser(response.data.data.user);
