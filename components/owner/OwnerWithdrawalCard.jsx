@@ -95,7 +95,7 @@ export default function OwnerWithdrawalCard() {
                                 <input type="checkbox" required checked={hasData} onChange={event => setHasData(event.target.checked)}/>필요한 지점 자료를 내려받았어요.
                             </label>
                             <label className={`flex items-center gap-[10px] ${bodySmallClassName} ${primaryTextClassName}`}>
-                                <input type="checkbox" required checked={isConfirmed} onChange={event => setConfirmed(event.target.checked)}/>탈퇴하면 바로 로그인할 수 없고, 7일 뒤 개인정보를 삭제해요(거래 기록은 따로 보관). 같은 번호로는 7일 뒤에 다시 가입할 수 있어요.
+                                <input type="checkbox" required checked={isConfirmed} onChange={event => setConfirmed(event.target.checked)}/>탈퇴하면 바로 로그인할 수 없고, 7일이 지나면 개인정보를 삭제해요(거래 기록은 따로 보관). 처리 중인 신고와 관련된 메시지와 연락처는 처리가 끝난 뒤 삭제해요. 같은 번호로는 7일 뒤에 다시 가입할 수 있어요.
                             </label>
                             <div>
                                 <label htmlFor={passwordId} className={modalFieldLabelClassName}>비밀번호 확인</label>
