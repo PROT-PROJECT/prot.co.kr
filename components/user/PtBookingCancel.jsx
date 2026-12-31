@@ -24,6 +24,7 @@ import {
 import useGoBack from "@/hooks/useGoBack";
 import usePtBookingQuery from "@/hooks/usePtBookingQuery";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
+import {PtBookingStatus} from "@/enums/statuses";
 import {formatCancelDeadline, invalidatePtBookingSchedules, formatMonthDayTime} from "@/lib/util/utils";
 import {useRouter} from "next/navigation";
 import {showConfirm} from "@/lib/util/dialog";
@@ -55,7 +56,7 @@ export default function PtBookingCancel({ptBookingId}) {
     const cancelMutation = useMutation({
         mutationFn: () => (needsApproval
             ? ptBookingsApi.requestChange(ptBookingId, {type: 'CANCEL'}, {skipErrorPage: true})
-            : ptBookingsApi.cancel(ptBookingId, {}, {skipErrorPage: true})),
+            : ptBookingsApi.cancel(ptBookingId, ptBooking.status === PtBookingStatus.PENDING ? {only_pending: true} : {}, {skipErrorPage: true})),
         networkMode: 'always',
         onSuccess: () => invalidatePtBookingSchedules(queryClient),
     });
