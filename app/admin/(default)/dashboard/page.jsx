@@ -18,7 +18,7 @@ import useAdminMe from "@/hooks/useAdminMe";
 import axiosInstance from "@/lib/util/axiosInstance";
 import {formatKoreanDate, formatNumber} from "@/lib/util/utils";
 
-// 관리자 대시보드 (Figma 본사 대시보드 2186:52372). 서버에 없는 값(지점별 첫 실행과 가입, 대표자 변경, 위탁계약)은 '-' 로 둔다
+// 관리자 대시보드 (Figma 본사 대시보드 2186:52372). 서버에 없는 값(지점별 첫 실행과 가입, 대표자 변경)은 '-' 로 둔다
 const PAGE_SIZE = 5;
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
@@ -65,7 +65,7 @@ function SummaryCard({label, value, unit, href, isAccent = false}) {
     return href ? <Link href={href} className={className}>{content}</Link> : <div className={className}>{content}</div>;
 }
 
-// 서버에 없는 일(대표자 변경, 위탁계약)은 href 없이 흐리게 둔다
+// 서버에 없는 일(대표자 변경)은 href 없이 흐리게 둔다
 function TodoRow({title, description, badge, href, isUrgent = false}) {
     const content = (
         <>
@@ -173,6 +173,12 @@ function OperationDashboard({role}) {
     const urgentCount = sumMetric('urgent_report_count');
     const otherReportCount = sumMetric('unhandled_report_count') - urgentCount;
     // 삭제한 지점에 남은 문의도 눌러서 가는 목록과 같게 세도록 목록의 전체 건수를 쓴다
+    const pendingAgreements = useQuery({
+        queryKey: ['/api/admin/processing-agreements'],
+        queryFn: () => axiosInstance.get('/api/admin/processing-agreements', silentConfig).then(response => response.data.data),
+        enabled: canOpenAdminPath(role, '/admin/contracts'),
+        retry: false,
+    }).data;
     const unassignedCount = useQuery({
         queryKey: ['admin', 'dashboard', 'unassigned-inquiries', centerId],
         queryFn: async () => (await axiosInstance.get('/api/admin/inquiries', {params: {status: 'PENDING', assignee: 'unassigned', per_page: 1, ...(isAll ? {} : {center_id: centerId})}, ...silentConfig})).data.meta.total,
@@ -220,7 +226,7 @@ function OperationDashboard({role}) {
                     <TodoRow title="긴급 신고" description={`대화 신고 ${formatCount(urgentCount)}건${otherReportCount > 0 ? ` · 일반 ${otherReportCount}건` : ''}`} badge="긴급" href={reportsHref} isUrgent/>
                     <TodoRow title="문의 배정" description={`담당자 미지정 ${formatCount(unassignedCount)}건`} badge="배정 전" href={inquiriesHref}/>
                     <TodoRow title="대표자 변경" description="사업자 변경 -건" badge="승인 대기"/>
-                    <TodoRow title="위탁계약" description="전자서명 대기 -건" badge="서명 대기"/>
+                    <TodoRow title="위탁계약" description={`합의 대기 ${formatCount(pendingAgreements?.length)}곳`} badge="합의 대기" href={pendingAgreements === undefined ? undefined : '/admin/contracts'}/>
                 </section>
             </div>
 
