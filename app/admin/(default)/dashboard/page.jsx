@@ -172,13 +172,15 @@ function OperationDashboard({role}) {
     const sumMetric = key => metrics?.filter(metric => isAll || String(metric.center_id) === centerId).reduce((sum, metric) => sum + metric[key], 0);
     const urgentCount = sumMetric('urgent_report_count');
     const otherReportCount = sumMetric('unhandled_report_count') - urgentCount;
-    // 삭제한 지점에 남은 문의도 눌러서 가는 목록과 같게 세도록 목록의 전체 건수를 쓴다
     const pendingAgreements = useQuery({
         queryKey: ['/api/admin/processing-agreements'],
         queryFn: () => axiosInstance.get('/api/admin/processing-agreements', silentConfig).then(response => response.data.data),
         enabled: canOpenAdminPath(role, '/admin/contracts'),
         retry: false,
     }).data;
+    const pendingAgreementCount = pendingAgreements?.filter(center => isAll || String(center.id) === centerId).length;
+    const contractsHref = pendingAgreements === undefined ? undefined : isAll ? '/admin/contracts' : `/admin/contracts?center=${centerId}`;
+    // 삭제한 지점에 남은 문의도 눌러서 가는 목록과 같게 세도록 목록의 전체 건수를 쓴다
     const unassignedCount = useQuery({
         queryKey: ['admin', 'dashboard', 'unassigned-inquiries', centerId],
         queryFn: async () => (await axiosInstance.get('/api/admin/inquiries', {params: {status: 'PENDING', assignee: 'unassigned', per_page: 1, ...(isAll ? {} : {center_id: centerId})}, ...silentConfig})).data.meta.total,
@@ -226,7 +228,7 @@ function OperationDashboard({role}) {
                     <TodoRow title="긴급 신고" description={`대화 신고 ${formatCount(urgentCount)}건${otherReportCount > 0 ? ` · 일반 ${otherReportCount}건` : ''}`} badge="긴급" href={reportsHref} isUrgent/>
                     <TodoRow title="문의 배정" description={`담당자 미지정 ${formatCount(unassignedCount)}건`} badge="배정 전" href={inquiriesHref}/>
                     <TodoRow title="대표자 변경" description="사업자 변경 -건" badge="승인 대기"/>
-                    <TodoRow title="위탁계약" description={`합의 대기 ${formatCount(pendingAgreements?.length)}곳`} badge="합의 대기" href={pendingAgreements === undefined ? undefined : '/admin/contracts'}/>
+                    <TodoRow title="위탁계약" description={`합의 대기 ${formatCount(pendingAgreementCount)}곳`} badge="합의 대기" href={contractsHref}/>
                 </section>
             </div>
 
