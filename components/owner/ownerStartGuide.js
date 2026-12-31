@@ -44,14 +44,14 @@ export const startGuideTasks = [
     {
         key: 'trainer',
         title: '트레이너 초대',
-        description: '트레이너에게 가입 코드를 공유해주세요',
+        description: '트레이너에게 초대 코드를 공유해주세요',
         href: '/owner/trainers',
         guide: {
             path: '/owner/trainers',
             target: 'trainer-invite',
             placement: 'bottom',
             spotlightRadius: 20,
-            body: '트레이너 초대 버튼을 누르면 헬스장 가입 코드가 표시돼요. 트레이너가 트레이너앱의 헬스장 추가에서 이 센터를 검색하고 코드를 입력하면 바로 등록돼요.',
+            body: '트레이너 초대 버튼에서 초대 코드를 확인해 보내 주세요. 트레이너가 트레이너앱의 헬스장 추가에서 이 센터를 검색하고 코드를 입력하면 바로 등록돼요.',
         },
     },
     {

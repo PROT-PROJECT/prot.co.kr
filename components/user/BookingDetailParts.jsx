@@ -46,9 +46,9 @@ const statusChipClassNames = {
 export const isChangeRequestPending = (ptBooking) => ptBooking.change_request?.status === 'PENDING';
 
 const changeRequestResults = {
-    REJECTED: '거절됐어요. 원래 시간에 수업해요.',
-    WITHDRAWN: '철회했어요. 원래 시간에 수업해요.',
-    EXPIRED: '승인 기한이 지나 끝났어요. 원래 시간에 수업해요.',
+    REJECTED: '이 거절됐어요. 원래 시간에 수업해요.',
+    WITHDRAWN: '을 철회했어요. 원래 시간에 수업해요.',
+    EXPIRED: '은 승인 기한이 지나 끝났어요. 원래 시간에 수업해요.',
 };
 
 // 가장 최근 시간 변경 요청의 안내. 승인된 요청은 예약에 반영되어 안내가 없다
@@ -60,7 +60,7 @@ export const getChangeRequestNotice = (ptBooking) => {
     if (request.status === 'PENDING') return `${label}을 보냈어요. 트레이너가 승인하기 전까지는 지금 예약이 유지돼요.`;
     if (!changeRequestResults[request.status]) return null;
 
-    return `${label}이 ${changeRequestResults[request.status]}${request.reject_reason ? ` 사유: ${request.reject_reason}` : ''}`;
+    return `${label}${changeRequestResults[request.status]}${request.reject_reason ? ` 사유: ${request.reject_reason}` : ''}`;
 };
 
 /*

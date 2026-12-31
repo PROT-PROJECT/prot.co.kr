@@ -147,7 +147,7 @@ export default function PtBookingRescheduleForm({ptBookingId}) {
             <BookingPageHeader title="일정 변경" fallbackHref={`/pt/requests/${ptBookingId}`}/>
 
             <main className={bookingContentClassName}>
-                <BookingStatusIntro title="언제로 변경할까요?" description={needsApproval ? '예약 후 24시간 이내에 한 번 요청할 수 있고, 트레이너가 승인하면 바뀌어요.' : '예약 후 24시간 이내에 한 번 변경할 수 있어요.'}/>
+                <BookingStatusIntro title="언제로 변경할까요?" description={needsApproval ? '예약 후 24시간 이내에 요청할 수 있어요. 트레이너가 승인하면 바뀌고, 변경은 한 번만 돼요.' : '예약 후 24시간 이내에 한 번 변경할 수 있어요.'}/>
 
                 {isBookingLoading ? <CurrentLessonSkeleton/> : <CurrentLesson ptBooking={ptBooking}/>}
 

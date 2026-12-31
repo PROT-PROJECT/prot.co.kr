@@ -26,7 +26,7 @@ import {
 } from "@/components/user/BookingDetailParts";
 import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
-import usePtBookingQuery from "@/hooks/usePtBookingQuery";
+import usePtBookingQuery, {ptBookingQueryKey} from "@/hooks/usePtBookingQuery";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
 import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
@@ -211,7 +211,11 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
     const queryClient = useQueryClient();
     const withdrawMutation = useMutation({
         mutationFn: () => ptBookingsApi.withdrawChange(ptBooking.id, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG),
-        onSettled: () => invalidatePtBookingSchedules(queryClient),
+        // 이 화면에 머물러 상세(['pt-booking', id])도 다시 받는다
+        onSettled: () => Promise.all([
+            invalidatePtBookingSchedules(queryClient),
+            queryClient.invalidateQueries({queryKey: ptBookingQueryKey(ptBooking.id)}),
+        ]),
     });
     const withdrawChange = async () => {
         const isConfirmed = await showConfirm({title: '변경 요청을 철회할까요?', description: '지금 예약한 시간에 수업해요.', confirmLabel: '변경 요청 철회'});

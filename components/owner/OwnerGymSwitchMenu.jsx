@@ -52,8 +52,8 @@ const currentNameClassName = `font-bold whitespace-nowrap ${bodySmallClassName} 
 
 // 지점 추가 뒤 코드 안내 모달 글자 (트레이너 초대 모달 틀). 이용요금을 결제해야 하는 지점은 이용하기 전까지 트레이너가 코드로 들어올 수 없다 (고객 답 12-14)
 const getAddedCenterDescription = center => (center.is_usable === 1
-    ? `트레이너에게 이 코드를 공유하면 ${center.name} 소속으로 등록돼요.`
-    : `${getFirstPaymentGuide(center.subscription)} 이용을 시작하신 뒤 트레이너에게 이 코드를 공유하면 ${center.name} 소속으로 등록돼요.`);
+    ? `트레이너는 트레이너 관리의 ‘트레이너 초대’에서 ${center.name} 초대 코드를 보내 주세요.`
+    : `${getFirstPaymentGuide(center.subscription)} 이용을 시작하신 뒤 트레이너 관리의 ‘트레이너 초대’에서 초대 코드를 보내 주세요.`);
 
 export default function OwnerGymSwitchMenu() {
     const [isOpen, setIsOpen] = useState(false);

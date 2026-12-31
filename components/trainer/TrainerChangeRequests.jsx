@@ -1,6 +1,7 @@
 'use client';
 
-import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import useTrainerChangeRequestsQuery from "@/hooks/useTrainerChangeRequestsQuery";
 import trainerChangeRequestsApi from "@/lib/api/trainer/trainerChangeRequestsApi";
 import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
 import {showConfirm} from "@/lib/util/dialog";
@@ -28,12 +29,7 @@ const approveButtonClassName = `${buttonClassName} min-w-0 flex-1 bg-[var(--prot
  */
 export default function TrainerChangeRequests({bookingId = null, className = ''}) {
     const queryClient = useQueryClient();
-    const {data: requests, error, refetch} = useQuery({
-        queryKey: ['trainer', 'change-requests'],
-        queryFn: () => trainerChangeRequestsApi.index({skipAlert: true, skipErrorPage: true}).then(response => response.data.data),
-        retry: false,
-        staleTime: 0,
-    });
+    const {data: requests, error, refetch} = useTrainerChangeRequestsQuery();
     const answerMutation = useMutation({
         mutationFn: ({id, isApproval}) => trainerChangeRequestsApi[isApproval ? 'approve' : 'reject'](id, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG),
         // 거절 문구(시간이 찼어요 등)는 axiosInstance 가 알린다. 성공, 실패 모두 다시 받는다

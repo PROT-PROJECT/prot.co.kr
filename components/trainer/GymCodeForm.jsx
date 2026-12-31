@@ -84,7 +84,8 @@ export default function GymCodeForm({centerId}) {
                 onConfirm: () => form.setFocus('codes.0'),
                 onCancel: goBackToSearch,
             });
-        } else if (message === '초대 코드가 만료됐어요. 센터 관리자에게 새 코드를 요청해 주세요.') {
+        // 뒤의 안내 문구는 서버 버전마다 다르다
+        } else if (message?.startsWith('초대 코드가 만료됐어요.')) {
             openDialog({
                 title: '초대 코드가 만료됐어요',
                 description: '센터 관리자에게 새 코드를 요청한 뒤\n다시 입력해 주세요.',
