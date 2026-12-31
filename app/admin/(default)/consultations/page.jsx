@@ -17,9 +17,12 @@ const statusBadgeTones = {
     [ConsultationStatus.PENDING]: badgeTones.warning,
     [ConsultationStatus.ACCEPTED]: badgeTones.success,
     [ConsultationStatus.REJECTED]: badgeTones.inactive,
+    [ConsultationStatus.CANCELED]: badgeTones.inactive,
 };
 
-const statusOptions = toSelectOptions(Object.values(ConsultationStatus), FormatConsultationStatus);
+// 관리자 서버는 CANCELED 로 거르거나 저장하지 않아 탭과 수정 선택지에서는 빼고, 취소된 상담은 고치지 못하게 읽기 전용으로 둔다
+const statusOptions = toSelectOptions(Object.values(ConsultationStatus).filter(status => status !== ConsultationStatus.CANCELED), FormatConsultationStatus);
+const isCanceled = consultation => consultation?.status === ConsultationStatus.CANCELED;
 
 const purposeOptions = toSelectOptions(Object.values(ConsultationPurpose), FormatConsultationPurpose);
 
@@ -41,6 +44,7 @@ const columns = [
 const panel = {
     title: '상담 신청 정보',
     getSubtitle: consultation => `${consultation.center_user.name} 회원`,
+    isReadonly: isCanceled,
     fields: [
         {
             type: 'info', rows: [
@@ -49,7 +53,8 @@ const panel = {
                 {label: '응답일', getValue: consultation => formatNullableDateTime(consultation.answered_at)},
             ],
         },
-        {type: 'select', key: 'status', label: '상태', required: true, options: statusOptions, hint: '상태를 바꿔도 회원에게 알림이 가지 않고 응답일은 바뀌지 않아요.'},
+        {type: 'select', key: 'status', label: '상태', required: true, options: statusOptions, isHidden: isCanceled, hint: '상태를 바꿔도 회원에게 알림이 가지 않고 응답일은 바뀌지 않아요.'},
+        {type: 'readonly', label: '상태', getValue: consultation => FormatConsultationStatus[consultation.status], isHidden: consultation => !isCanceled(consultation)},
         {type: 'select', key: 'purpose', label: '방문 목적', required: true, options: purposeOptions},
         {type: 'datetime', key: 'visited_at', label: '방문 일시', required: true, hint: '상담 시간이나 다른 신청과 겹쳐도 저장돼요.'},
         {type: 'textarea', key: 'description', label: '요청 사항', maxLength: 200},

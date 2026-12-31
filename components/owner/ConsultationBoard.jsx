@@ -5,7 +5,7 @@ import {useQuery} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
 import CountSkeleton from "@/components/owner/CountSkeleton";
 import OwnerPagination from "@/components/owner/OwnerPagination";
-import OwnerSortLabel from "@/components/owner/OwnerSortLabel";
+import OwnerSortLabel, {getSortParam} from "@/components/owner/OwnerSortLabel";
 import ConsultationList from "@/components/owner/ConsultationList";
 import ConsultationCalendar, {getWeekRange} from "@/components/owner/ConsultationCalendar";
 import ConsultationTimeModal from "@/components/owner/ConsultationTimeModal";
@@ -35,7 +35,7 @@ import OwnerStatusTabs from "@/components/owner/OwnerStatusTabs";
 //   캘린더: GET /api/owner/consultations/calendar (탭 값, word, 고른 주의 월 ~ 일). 페이지가 없어 페이지 번호를 그리지 않는다
 //   받기 전과 탭, 검색어, 페이지, 주, 기간을 바꿔 새로 받는 동안 탭 숫자와 목록, 캘린더 자리에 스켈레톤을 둔다
 //   받지 못하면 탭 숫자, 목록, 캘린더 자리를 비운다 (불러오기 실패 문구는 axiosInstance 가 알림으로 띄운다)
-// 정렬(최신순)은 고르는 목록이 Figma 에 없고 서버 정렬도 하나라 누를 수 없는 표시로 둔다 (사용자 지시 12-01)
+// 정렬(최신순)은 목록 보기에만 있고 서버 sort 를 쓴다. 바꾸면 첫 페이지로 간다
 // 목록 행, 캘린더 칸을 누르면 그 상담 신청을 상담 신청 확인 패널로 띄운다
 
 const views = {
@@ -54,8 +54,14 @@ const tabs = [
 // 기간 목록 (첫 값이 처음 값이다). 전체는 기간으로 거르지 않는다
 const periodPresetKeys = ['all', 'this_month', 'last_month', 'last_7_days', 'last_30_days'];
 
+const sortOptions = [
+    {value: '', label: '신청 최신순', text: '최신순 ↓'},
+    {value: 'oldest', label: '오래된순'},
+    {value: 'visit', label: '방문 희망일순'},
+];
+
 export default function ConsultationBoard() {
-    const {form, setForm, searchTerm, onWordChange, search} = useQueryForm({view: views.list, tab: '', page: 1, week: '', ...getInitialPeriodForm(periodPresetKeys)});
+    const {form, setForm, searchTerm, onWordChange, search} = useQueryForm({view: views.list, tab: '', sort: '', page: 1, week: '', ...getInitialPeriodForm(periodPresetKeys)});
     const [isTimeModalOpen, setIsTimeModalOpen] = useState(false);
     const [isDetailPanelOpen, setIsDetailPanelOpen] = useState(false);
     // 패널에 띄운 상담 신청. 닫히는 동안에도 내용이 남게 닫을 때 비우지 않는다
@@ -74,7 +80,7 @@ export default function ConsultationBoard() {
         queryFn: () => ownerConsultationsApi.counts(countsParams).then(response => response.data.data),
     });
     const isCountsLoading = countsQuery.isLoading || countsQuery.isPlaceholderData;
-    const listParams = {...selectedTab.params, word: form.word, ...periodRange, page};
+    const listParams = {...selectedTab.params, word: form.word, ...periodRange, sort: getSortParam(sortOptions, form.sort), page};
     const listQuery = useQuery({
         queryKey: ['owner', 'consultations', 'list', listParams],
         queryFn: () => ownerConsultationsApi.index(listParams).then(response => response.data),
@@ -142,7 +148,7 @@ export default function ConsultationBoard() {
                         {/* 회원 이름으로 찾는다. 검색하면 첫 페이지로 간다 */}
                         <OwnerSearchForm label="회원 이름 검색" searchTerm={searchTerm} onWordChange={onWordChange} onSubmit={search}/>
                         {/* 정렬. 캘린더 보기에는 없다 */}
-                        {!isCalendar && <OwnerSortLabel options={['신청 최신순', '오래된순', '방문 희망일순']}>최신순 ↓</OwnerSortLabel>}
+                        {!isCalendar && <OwnerSortLabel options={sortOptions} value={form.sort} onChange={sort => setForm({sort, page: 1})}/>}
                         {/* 상담 시간 설정. PROT / Badge (Kind=Primary, Size=Small). Figma 수정본은 글자가 Label small SemiBold(12px)이고 폭이 글자를 따른다 (89px, 테두리 포함 양옆 8px) */}
                         <button
                             type="button"
