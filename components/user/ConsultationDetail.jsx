@@ -96,7 +96,9 @@ export default function ConsultationDetail({consultationId}) {
     if (consultation === undefined) return header;
 
     const isPassed = isVisitPassed(consultation);
-    const view = isPassed ? passedView : consultation.completed_at ? completedView : views[consultation.status];
+    // 결과를 나중에 적기로 한 상담은 아직 읽을 내용이 없다
+    const finishedView = consultation.result ? completedView : {...completedView, description: '센터가 아직 상담 결과를 적지 않았어요.'};
+    const view = isPassed ? passedView : consultation.completed_at ? finishedView : views[consultation.status];
     // 아래 버튼은 모두 지금 센터 화면이라, 다른 센터의 상담(알림으로 열 수 있다)에는 두지 않는다
     const isCurrentCenter = consultation.center.id === me?.center?.id;
     const isCancelable = consultation.status === ConsultationStatus.PENDING && !isPassed;

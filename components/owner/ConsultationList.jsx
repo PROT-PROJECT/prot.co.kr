@@ -80,7 +80,7 @@ export default function ConsultationList({consultations, isLoading, isUnanswered
             <ul className="mt-[2px] flex flex-col gap-[var(--prot-shared-itemspacing-4,4px)] pr-[20px] pb-[13px] pl-[19px]">
                 {consultations.map(consultation => {
                     const isUnanswered = consultation.status === ConsultationStatus.PENDING;
-                    const actionLabel = consultation.status === ConsultationStatus.ACCEPTED && consultation.completed_at && consultation.result === null
+                    const actionLabel = consultation.status === ConsultationStatus.ACCEPTED && consultation.completed_at && consultation.result === null && !consultation.member_withdrawn
                         ? missingResultLabel : actionLabels[consultation.status];
                     return (
                     // Figma 는 두 번째 행만 69px 이라 다른 행(68px)과 같게 맞췄다

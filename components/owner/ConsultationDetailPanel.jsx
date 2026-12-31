@@ -35,6 +35,7 @@ import {showConfirm, showAlert} from "@/lib/util/dialog";
 // 상담 완료와 결과 (completed_at, result 는 Spring 응답에만 있다. 없으면 아래 버튼과 줄은 예전 그대로다). Figma 에 시안이 없는 예비 시안이다
 //   수락한 상담은 방문일부터 아래 버튼이 '상담 완료'이고, 누르면 결과 입력 모달이 한 번 뜬다. 완료한 상담은 '결과 입력' 또는 '결과 수정'이다
 //   방문 시각이 지나거나 수락, 반려할 때는 모달을 열지 않는다
+//   탈퇴한 회원(member_withdrawn)은 결과를 적지 않는다. 서버도 거절한다
 
 // 상담 한 건의 길이 (분). 상담 신청 시간 칸은 정각에 시작하는 1시간이다
 const consultationMinutes = 60;
@@ -49,7 +50,7 @@ const getDetails = (consultation) => {
         {label: '방문 목적', value: FormatConsultationPurpose[consultation.purpose]},
         ...(consultation.description === null ? [] : [{label: '요청사항', value: consultation.description}]),
         ...(consultation.status === ConsultationStatus.PENDING ? [] : [{label: '상태', value: consultation.completed_at ? '상담 완료' : FormatConsultationStatus[consultation.status]}]),
-        ...(consultation.completed_at ? [{label: '상담 결과', value: consultation.result ?? '결과 미입력'}] : []),
+        ...(consultation.completed_at ? [{label: '상담 결과', value: consultation.result ?? (consultation.member_withdrawn ? '탈퇴한 회원' : '결과 미입력')}] : []),
         ...(consultation.status === ConsultationStatus.REJECTED ? [{label: '반려 사유', value: consultation.reject_reason}] : []),
     ];
 };
@@ -109,26 +110,29 @@ export default function ConsultationDetailPanel({consultation: selected, isOpen,
 
     const completeMutation = useMutation({
         mutationFn: (consultationId) => ownerConsultationsApi.complete(consultationId),
-        onSuccess: (response) => {
-            setSaved(response.data.data);
-            setIsResultOpen(true);
+        onSuccess: (response, consultationId) => {
             refreshConsultations();
+            // 응답을 기다리는 동안 닫았거나 다른 신청을 열었으면 그 화면에 입력창을 열지 않는다
+            if (!isOpen || consultation?.id !== consultationId) return;
+            setSaved(response.data.data);
+            setIsResultOpen(!response.data.data.member_withdrawn);
         },
     });
 
     const resultMutation = useMutation({
         mutationFn: ({consultationId, result}) => ownerConsultationsApi.saveResult(consultationId, {result}),
-        onSuccess: (response) => {
-            setSaved(response.data.data);
-            setIsResultOpen(false);
+        onSuccess: (response, {consultationId}) => {
             showToast('상담 결과를 저장했어요.');
             refreshConsultations();
+            if (consultation?.id !== consultationId) return;
+            setSaved(response.data.data);
+            setIsResultOpen(false);
         },
     });
 
     const isAccepted = consultation !== null && consultation.status === ConsultationStatus.ACCEPTED;
     const canComplete = isAccepted && consultation.completed_at === null && isTodayOrPast(consultation.visited_at);
-    const canWriteResult = isAccepted && Boolean(consultation.completed_at);
+    const canWriteResult = isAccepted && Boolean(consultation.completed_at) && !consultation.member_withdrawn;
 
     // 지금 띄운 신청을 처리하는 중인지. 다른 신청을 처리하는 중이면 이 패널의 버튼은 막지 않는다
     const isAccepting = acceptMutation.isPending && consultation !== null && acceptMutation.variables === consultation.id;
