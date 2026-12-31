@@ -17,6 +17,7 @@ import ownerMembershipPausesApi from "@/lib/api/owner/ownerMembershipPausesApi";
 import {EMPTY_CELL_LABEL} from "@/lib/util/constants";
 import {countLabel, daysLabel, todayText} from "@/lib/util/pause";
 import {showAlert} from "@/lib/util/dialog";
+import {hasNoEnd} from "@/lib/util/ptPeriod";
 import {formatDate, formatLastVisit} from "@/lib/util/utils";
 
 // 회원 관리의 회원 상세 패널. Figma 28 / 회원과 문의 관리의 회원 상세 / 이용권과 출석 (2186-59324) 틀이다
@@ -125,7 +126,7 @@ export default function UserDetailPanel({isOpen, onClose, centerUser, onOpenMess
                                 <Row label="방문 수" value={`${centerUser.check_in_count}회`}/>
                                 {membership !== null && <Row label="회원권 시작일" value={toDate(membership.started_on)}/>}
                                 {ptTicket !== null && <Row label="PT 진행" value={`${ptTicket.used_count}/${ptTicket.lesson_count}회`}/>}
-                                {ptTicket !== null && <Row label="PT 만료일" value={toDate(ptTicket.expired_on)}/>}
+                                {ptTicket !== null && <Row label="PT 만료일" value={hasNoEnd(ptTicket.expired_on) ? '기간 없음' : toDate(ptTicket.expired_on)}/>}
                             </dl>
                         </section>
 

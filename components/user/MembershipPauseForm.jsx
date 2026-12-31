@@ -19,7 +19,7 @@ const pausesQueryKey = ['membership-pauses'];
 
 const subClassName = `mt-[4px] ${flowSubClassName}`;
 
-// 통합 회원권의 이용 지점 행(bundle_id 가 자기 id 와 다름)을 지금 쓰는 중이면 PT 이용권만 멈춰도 센터 출입은 된다. 서버 체크인 규칙과 같다
+// 통합 회원권의 이용 지점에서 예전에 승인한 PT 만의 휴회는 센터 출입을 막지 않는다. 서버 체크인 규칙과 같다
 // 회원권 항목은 new_started_on 이 없는 것만 멈춘 것이다 (날짜만 밀린 항목은 멈춘 것이 아니다). PHP 응답에는 bundle_id 가 없어 항상 출입 제한으로 안내한다
 const canEnter = (membership, tickets) => Boolean(membership?.is_active) && membership.bundle_id != null && membership.bundle_id !== membership.id
     && !tickets.some(ticket => ticket.kind === 'membership' && ticket.new_started_on == null);
@@ -172,7 +172,7 @@ export default function MembershipPauseForm() {
                 footer={<button type="button" onClick={() => releaseMutation.mutate()} disabled={releaseMutation.isPending} className={flowPrimaryClassName}>휴회 해제하고 바로 이용하기</button>}
             >
                 <FlowSection title={`실제로 쉰 ${usedDays}일만 연장해요`}>
-                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={`${shortDate(ticket.ended_on)} → ${shortDate(addDays(ticket.new_ended_on, -Math.min(returnedDays, ticket.pushed_days ?? returnedDays)))}`}/>)}
+                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={ticket.partner ? '해제 후 확정' : `${shortDate(ticket.ended_on)} → ${shortDate(addDays(ticket.new_ended_on, -Math.min(returnedDays, ticket.pushed_days ?? ticket.days ?? returnedDays)))}`}/>)}
                 </FlowSection>
                 <FlowSection title="남은 휴회 한도">
                     <PauseRow label="돌려받는 일수" value={`${returnedDays}일`} isAccent/>
@@ -286,7 +286,7 @@ export default function MembershipPauseForm() {
         <Screen
             title="휴회 신청" badge={centerName}
             heading={maxDays === null ? '원하는 기간만큼 쉴 수 있어요' : `최대 ${maxDays}일 동안 쉴 수 있어요`}
-            description="같은 헬스장의 회원권과 PT는 함께 휴회해요."
+            description="회원권을 휴회하면 기간형 PT도 함께 멈춰요. PT만 따로 휴회할 수는 없어요."
             footer={<button type="button" onClick={() => setView('confirm')} disabled={!hasPeriod} className={flowPrimaryClassName}>휴회 일정 확인하기</button>}
         >
             <FlowSection title="이용권별 남은 한도">

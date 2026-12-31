@@ -11,6 +11,7 @@ import useCurrentMembershipQuery from "@/hooks/useCurrentMembershipQuery";
 import ptTicketsApi from "@/lib/api/ptTicketsApi";
 import {showConfirm} from "@/lib/util/dialog";
 import {countDaysBetween, formatDate} from "@/lib/util/utils";
+import {hasNoEnd} from "@/lib/util/ptPeriod";
 
 // 회원권정보_회원(1:5260) 의 잔여 PT 카드와 이용 중인 회원권 카드 (04 화면별 API)
 // 잔여 PT: GET /api/pt-tickets/current. 기간 안이고 남은 횟수가 있는 이용권 가운데 먼저 끝나는 하나다 (정해야할것 04-C)
@@ -119,7 +120,7 @@ function PtTicketCard() {
             <div className="mt-[13.67px] h-[6px] overflow-clip rounded-[6px] bg-[var(--prot-color-surface-default-alpha-18)] dark:bg-[var(--prot-dark-surface-elevated)]">
                 <div className="h-full rounded-[6px] bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-surface-elevated)]" style={{width: `${ptTicket.remaining_count / ptTicket.lesson_count * 100}%`}}/>
             </div>
-            <p className={`mt-[7px] font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:opacity-90 ${ptTextClassName}`}>{formatPeriod(ptTicket.started_on, ptTicket.expired_on)}{ptTicket.bookable_count !== undefined && ` · 예약 가능 ${ptTicket.bookable_count}회`}</p>
+            <p className={`mt-[7px] font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:opacity-90 ${ptTextClassName}`}>{hasNoEnd(ptTicket.expired_on) ? '기간 없음' : formatPeriod(ptTicket.started_on, ptTicket.expired_on)}{ptTicket.bookable_count !== undefined && ` · 예약 가능 ${ptTicket.bookable_count}회`}</p>
         </div>
     );
 }
