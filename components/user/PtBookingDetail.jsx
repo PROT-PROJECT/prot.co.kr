@@ -2,6 +2,7 @@
 
 import {Fragment} from "react";
 import Link from "next/link";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
 import Skeleton from "@/components/app/Skeleton";
 import {BookingLessonCardSkeleton, PtBookingLessonCard} from "@/components/user/BookingLessonCard";
 import {
@@ -26,9 +27,10 @@ import {
 import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
 import usePtBookingQuery from "@/hooks/usePtBookingQuery";
+import ptBookingsApi from "@/lib/api/ptBookingsApi";
 import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
-import {showAlert} from "@/lib/util/dialog";
-import {formatCancelPolicy, formatMonthDayTime, getCancelDeadlineChunks, isNotFoundError} from "@/lib/util/utils";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
+import {formatCancelDeadline, formatCancelPolicy, formatMonthDayTime, getCancelDeadlineChunks, invalidatePtBookingSchedules, isNotFoundError} from "@/lib/util/utils";
 
 function LineChunks({chunks}) {
     return chunks.map((chunk, index) => (
@@ -88,6 +90,13 @@ const getPendingCancelRows = (ptBooking) => [
     },
 ];
 
+const getChangeRequestRows = (ptBooking) => [
+    {key: 'current', label: '현재 예약', value: formatMonthDayTime(ptBooking.scheduled_started_at)},
+    {key: 'requested', label: '희망 시간', value: formatMonthDayTime(ptBooking.change_request.requested_started_at)},
+    {key: 'approval', label: '승인 기한', value: formatMonthDayTime(ptBooking.change_request.approval_deadline_at), isHighlighted: true},
+    {key: 'cancel', label: '취소 기한', value: ptBooking.cancel_deadline_at === null ? '시작 24시간 전까지 차감 없음' : formatCancelDeadline(ptBooking.cancel_deadline_at, ptBooking.cancel_policy)},
+];
+
 const progressApprovalValues = {pending: '확인 대기', start_passed: '미승인', expired: '신청 종료', rejected: '반려'};
 const getProgressRows = (view) => [
     {key: 'request', label: '예약 신청', value: '접수 완료'},
@@ -128,7 +137,8 @@ export default function PtBookingDetail({ptBookingId}) {
                 </BookingSection>
 
                 {view.kind === 'confirmed' && getChangeRequestNotice(ptBooking) && (
-                    <BookingSection title="변경·취소 요청">
+                    <BookingSection title="시간 변경 요청">
+                        {isChangeRequestPending(ptBooking) && <BookingInfoRows rows={getChangeRequestRows(ptBooking)}/>}
                         <p className={`${bookingInfoBoxClassName} break-keep wrap-anywhere text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]`}>{getChangeRequestNotice(ptBooking)}</p>
                     </BookingSection>
                 )}
@@ -198,6 +208,15 @@ export default function PtBookingDetail({ptBookingId}) {
 function PtBookingDetailActions({ptBooking, viewKind}) {
     const {cancel: cancelPending, isCanceling} = useCancelPendingBooking(ptBooking.id, getRefundNotice(ptBooking));
     const openConversation = useOpenUserConversation();
+    const queryClient = useQueryClient();
+    const withdrawMutation = useMutation({
+        mutationFn: () => ptBookingsApi.withdrawChange(ptBooking.id, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG),
+        onSettled: () => invalidatePtBookingSchedules(queryClient),
+    });
+    const withdrawChange = async () => {
+        const isConfirmed = await showConfirm({title: '변경 요청을 철회할까요?', description: '지금 예약한 시간에 수업해요.', confirmLabel: '변경 요청 철회'});
+        if (isConfirmed) withdrawMutation.mutate();
+    };
 
     const requestsLink = <Link href="/pt/requests" className={bookingPrimaryButtonClassName}>신청 내역</Link>;
 
@@ -206,6 +225,20 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
             <>
                 {viewKind === 'pending' && <button type="button" onClick={cancelPending} disabled={isCanceling} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>신청 철회</button>}
                 {requestsLink}
+            </>
+        );
+    }
+
+    // 시간 변경 요청을 기다리는 동안에는 '일정 변경' 자리에 철회를 둔다. 취소는 마감 안이면 그대로 바로 한다
+    if (viewKind === 'confirmed' && isChangeRequestPending(ptBooking)) {
+        return (
+            <>
+                {ptBooking.is_cancelable === 1 ? (
+                    <Link href={`/pt/requests/${ptBooking.id}/cancel`} className={bookingSecondaryButtonClassName}>수업 예약 취소</Link>
+                ) : (
+                    <button type="button" disabled className={bookingDisabledButtonClassName}>수업 예약 취소</button>
+                )}
+                <button type="button" onClick={withdrawChange} disabled={withdrawMutation.isPending} className={`${bookingPrimaryButtonClassName} disabled:cursor-default`}>변경 요청 철회</button>
             </>
         );
     }
@@ -223,12 +256,12 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
     if (viewKind === 'confirmed') {
         return (
             <>
-                {ptBooking.is_cancelable === 1 && !isChangeRequestPending(ptBooking) ? (
+                {ptBooking.is_cancelable === 1 ? (
                     <Link href={`/pt/requests/${ptBooking.id}/cancel`} className={bookingSecondaryButtonClassName}>예약 취소</Link>
                 ) : (
                     <button type="button" disabled className={bookingDisabledButtonClassName}>예약 취소</button>
                 )}
-                {ptBooking.is_reschedulable === 1 && !isChangeRequestPending(ptBooking) ? (
+                {ptBooking.is_reschedulable === 1 ? (
                     <Link href={`/pt/requests/${ptBooking.id}/reschedule`} className={bookingPrimaryButtonClassName}>일정 변경</Link>
                 ) : (
                     <button type="button" disabled className={bookingDisabledButtonClassName}>일정 변경</button>

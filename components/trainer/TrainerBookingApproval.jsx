@@ -3,6 +3,7 @@
 import {useQuery} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import {getTrainerBookingStatusLabel} from "@/components/trainer/BookingRequestList";
+import TrainerChangeRequests from "@/components/trainer/TrainerChangeRequests";
 import TrainerDialog from "@/components/trainer/TrainerDialog";
 import {formatApprovalDeadlineNotice, formatTrainerProduct, formatTrainerTimeRange} from "@/components/trainer/trainerBookingFormat";
 import Skeleton from "@/components/app/Skeleton";
@@ -88,6 +89,7 @@ export default function TrainerBookingApproval({bookingId}) {
     return (
         <div className={isPending ? 'pb-[126px]' : 'pb-[24px]'}>
             <main className={contentClassName}>
+                {booking.is_current_center === 1 && <TrainerChangeRequests bookingId={bookingId}/>}
                 <section className={cardClassName}>
                     <div className="flex items-center justify-between gap-[12px]">
                         <span className="flex-none rounded-[8px] bg-[var(--prot-color-surface-brand-subtle)] px-[9px] py-[4px] font-bold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)]">{getTrainerBookingStatusLabel(booking)}</span>

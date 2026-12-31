@@ -8,6 +8,7 @@ import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import BookingRequestSheet from "@/components/trainer/BookingRequestSheet";
 import NoCenterNotice from "@/components/trainer/NoCenterNotice";
+import TrainerChangeRequests from "@/components/trainer/TrainerChangeRequests";
 import useTrainerCenterStatus from "@/hooks/useTrainerCenterStatus";
 import trainerPtBookingsApi from "@/lib/api/trainer/trainerPtBookingsApi";
 import {FormatPtBookingStatus, LessonStatus, PtBookingStatus} from "@/enums/statuses";
@@ -123,6 +124,7 @@ export default function BookingRequestList() {
 
     return (
         <main className="px-[20px]">
+            {canLoadCenterData && <TrainerChangeRequests className="mt-[24px]"/>}
             <section className="mt-[30.99px]">
                 <h2 className={`${sectionTitleClassName} text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]`}>{pending.data === undefined ? '승인 대기' : `승인 대기 ${getTotal(pending.data)}`}</h2>
                 {isPendingListLoading && <RequestListSkeleton rowCount={2} className={pendingListClassName}/>}

@@ -8,11 +8,8 @@ import ownerLessonRequestsApi from "@/lib/api/owner/ownerLessonRequestsApi";
 import {showConfirm} from "@/lib/util/dialog";
 import {formatDateTime} from "@/lib/util/utils";
 
-const typeLabels = {CANCEL: '예약 취소', RESCHEDULE: '일정 변경', RESTORE: '회차 복구'};
-
 const getRequestDetail = (request) => [
-    `${typeLabels[request.type]} 요청`,
-    request.type === 'RESCHEDULE' && `${formatDateTime(request.requested_started_at, '.')} 로 변경`,
+    '회차 복구 요청',
     request.is_settled === 1 && '정산 마감한 수업 (금액은 바뀌지 않아요)',
     request.reason,
 ].filter(Boolean).join(' · ');
@@ -36,7 +33,7 @@ export default function DashboardLessonRequestCard() {
 
     const approve = async (request) => {
         const isConfirmed = await showConfirm({
-            title: `${typeLabels[request.type]} 요청을 승인할까요?`,
+            title: '회차 복구 요청을 승인할까요?',
             description: `${request.member_name} 회원 · ${formatDateTime(request.scheduled_started_at, '.')}\n승인하면 바로 반영돼요.`,
             confirmLabel: '승인',
         });

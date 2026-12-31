@@ -187,7 +187,7 @@ function PtBookingCard({ptBooking}) {
     const bookingView = getPtBookingView(ptBooking);
     // 승인을 기다리는 변경·취소 요청이 있으면 목록에서도 알린다
     const statusLabel = isChangeRequestPending(ptBooking)
-        ? `${ptBooking.change_request.type === 'CANCEL' ? '취소' : '변경'} 요청 대기`
+        ? '변경 요청 대기'
         : statusBadgeLabels[bookingView.kind] ?? bookingView.chip.label;
 
     return (
@@ -232,7 +232,7 @@ function PtBookingAction({ptBooking}) {
     return (
         <>
             {ptBooking.is_reschedulable === 1 && !isChangeRequestPending(ptBooking) && <Link href={`/pt/requests/${ptBooking.id}/reschedule`} className={pendingActionClassName}>변경하기</Link>}
-            {ptBooking.is_cancelable === 1 && !isChangeRequestPending(ptBooking) && (ptBooking.status === PtBookingStatus.ACCEPTED ? (
+            {ptBooking.is_cancelable === 1 && (ptBooking.status === PtBookingStatus.ACCEPTED ? (
                 <Link href={`/pt/requests/${ptBooking.id}/cancel`} className={pendingActionClassName}>취소하기</Link>
             ) : (
                 <button type="button" onClick={cancelPending} disabled={isCanceling} className={pendingActionClassName}>취소하기</button>
