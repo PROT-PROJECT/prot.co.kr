@@ -49,11 +49,12 @@ const iconButtonClassName = `flex size-[30px] flex-none cursor-pointer items-cen
 
 export default function SettingsCenterPtProductCard({className = ''}) {
     const queryClient = useQueryClient();
-    const {data: products, error, refetch} = useQuery({
+    const {data: payload, error, refetch} = useQuery({
         queryKey: centerPtProductsQueryKey,
-        queryFn: () => ownerCenterPtProductsApi.index({}, {skipAlert: true}).then(response => response.data.data),
+        queryFn: () => ownerCenterPtProductsApi.index({}, {skipAlert: true}).then(response => response.data),
         retry: false,
     });
+    const products = payload?.data;
     const [modal, setModal] = useState({isOpen: false, product: null});
 
     const refresh = () => queryClient.invalidateQueries({queryKey: centerPtProductsQueryKey});
@@ -153,7 +154,7 @@ export default function SettingsCenterPtProductCard({className = ''}) {
                 </ul>
             </section>
 
-            <SettingsCenterPtProductModal isOpen={modal.isOpen} onClose={() => setModal(current => ({...current, isOpen: false}))} product={modal.product}/>
+            <SettingsCenterPtProductModal isOpen={modal.isOpen} onClose={() => setModal(current => ({...current, isOpen: false}))} product={modal.product} hasLessonMinutes={Boolean(payload.extended)}/>
         </>
     );
 }

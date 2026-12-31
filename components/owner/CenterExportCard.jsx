@@ -77,7 +77,9 @@ export default function CenterExportCard({subscription, className = ''}) {
     const isExpired = isEnded && formatDate(new Date()) > deadline;
 
     const lastUsed = formatMonthDayOrFullDate(endedOn);
-    const isLocked = isEnded && password === '';
+    // 해지 예약이어도 결제한 기간이 지났으면 서버가 끝난 지점으로 본다
+    const needsPassword = isEnded || endedOn < formatDate(new Date());
+    const isLocked = needsPassword && password === '';
     const isBusy = download.isPending || show.isPending;
     const actionClassName = `cursor-pointer px-[8px] py-[6px] font-semibold disabled:cursor-default disabled:opacity-50 ${brandTextClassName}`;
 
@@ -111,7 +113,7 @@ export default function CenterExportCard({subscription, className = ''}) {
                 <section aria-labelledby={`${titleId}-files`} className={`p-[24px] ${settingsCardClassName}`}>
                     <h2 id={`${titleId}-files`} className={settingsCardTitleClassName}>센터 자료</h2>
                     <p className={`mt-[8px] break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>필요한 항목을 골라 보관하세요. 건강정보는 들어 있지 않아요.</p>
-                    {isEnded && (
+                    {needsPassword && (
                         <div className="mt-[16px] max-w-[320px]">
                             <label htmlFor={passwordId} className={modalFieldLabelClassName}>비밀번호 다시 확인</label>
                             <input id={passwordId} type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} className={`px-[14px] ${modalInputClassName}`}/>
