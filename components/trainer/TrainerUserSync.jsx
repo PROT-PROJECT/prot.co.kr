@@ -16,7 +16,7 @@ import {refetchStaleActiveQueries} from "@/lib/util/utils";
  *   처음 맞추기에 실패하면(응답 없음 등) 다음 화면 이동이나 앱 복귀 때 다시 맞춘다
  * 앱이 다시 앞으로 오면 맞춘 뒤(맞출 때가 아니면 바로) 지금 화면의 쿼리 중 staleTime 이 지난 것을 다시 받는다 (회원앱의 AppResumeRefetch 와 같은 기준)
  *   맞추기 전에 받으면 지워진 센터로 센터 API 를 불러 알림이 뜬다. 맞춘 뒤 받을 때 센터 API 는 아직 멈춰 있어 걸러지고, 맞추기가 끝나 다시 켜질 때 TanStack Query 가 다시 받는다
- * 저장된 정보가 없으면(로그인, 가입 화면) 부르지 않는다. 401 은 axios 가 세션 만료 모달로, 응답 없음과 5xx 는 오류 화면으로 보낸다
+ * 토큰이 없으면(로그인, 가입 화면) 부르지 않는다. 토큰만 있고 저장된 정보가 비었으면 다시 받는다. 401 은 axios 가 세션 만료 모달로, 응답 없음과 5xx 는 오류 화면으로 보낸다
  * 지금 센터 고르기(useSelectTrainerCenterMutation)와 겹치지 않게 한다. 고르기 전 센터로 받은 내 정보가 고르기 응답보다 늦게 오면 고른 센터를 덮어서다
  *   고르는 동안은 맞추지 않고, 고르기는 맞추는 중이면 끝난 뒤 보낸다 (waitForSync). 고르기 응답도 서버 값이라 맞춘 것으로 본다 (markSynced)
  *   고르기에 실패하면 고르는 동안 건너뛴 맞추기를 그때 한다. 앱을 연 순간 고르기가 먼저 시작되면 처음 맞추기를 건너뛰어 맞춘 적 없는 채(스켈레톤)로 남아서다
@@ -31,7 +31,7 @@ const TrainerUserSyncContext = createContext({isChecked: false, isRefreshing: fa
 const SYNC_INTERVAL = 1000 * 30;
 
 export default function TrainerUserSync({children}) {
-    const {user, isAuthenticated, refreshUser} = useAuth('trainer');
+    const {user, hasToken, refreshUser} = useAuth('trainer');
     const queryClient = useQueryClient();
     const pathname = usePathname();
     const [isChecked, setIsChecked] = useState(false);
@@ -100,23 +100,23 @@ export default function TrainerUserSync({children}) {
     }), [queryClient]);
 
     useEffect(() => {
-        if (isAuthenticated) syncUser();
+        if (hasToken) syncUser();
     // 로그인 정보를 읽은 뒤와 화면을 옮길 때 맞춘다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isAuthenticated, pathname]);
+    }, [hasToken, pathname]);
 
     useEffect(() => {
         const syncWhenVisible = () => {
-            if (document.visibilityState === 'visible' && isAuthenticated) syncUser(() => refetchStaleActiveQueries(queryClient));
+            if (document.visibilityState === 'visible' && hasToken) syncUser(() => refetchStaleActiveQueries(queryClient));
         };
         document.addEventListener('visibilitychange', syncWhenVisible);
         return () => document.removeEventListener('visibilitychange', syncWhenVisible);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isAuthenticated]);
+    }, [hasToken]);
 
     useEffect(() => {
         const retry = () => {
-            if (isAuthenticated) syncUser();
+            if (hasToken) syncUser();
         };
         window.addEventListener(APP_NETWORK_RETRY_EVENT, retry);
         return () => window.removeEventListener(APP_NETWORK_RETRY_EVENT, retry);

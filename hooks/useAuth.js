@@ -33,6 +33,8 @@ export default function useAuth(guard = 'api') {
     const dispatch = useDispatch();
     const hydrated = useHydrated();
     const isAuthenticated = hydrated && !!user?.id && !!token;
+    // 토큰만 있고 저장된 내 정보가 비었을 수 있다 (다른 탭이 localStorage 를 덮어쓴 경우 등). 내 정보 맞추기는 이 값을 본다
+    const hasToken = hydrated && !!token;
 
     // nextPath: 로그인 정보를 지운 뒤 갈 화면 (기본은 로그인 화면)
     // replace: 기록을 바꿔(replace) 간다. 탈퇴처럼 뒤로가기로 끝난 흐름에 돌아오면 안 될 때 준다 (퍼블리싱 결정 흐름을 끝내는 이동)
@@ -98,6 +100,7 @@ export default function useAuth(guard = 'api') {
     }
     return {
         isAuthenticated,
+        hasToken,
         user,
         login,
         logout,
