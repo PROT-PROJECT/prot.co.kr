@@ -26,7 +26,7 @@ const tabs = [
     {key: settingsTabs.settlement, label: '트레이너 정산', href: '/owner/settings/settlement'},
     {key: settingsTabs.exercises, label: '보유 기구', href: '/owner/settings/exercises'},
     {key: settingsTabs.billing, label: '요금 결제', href: OWNER_BILLING_PATH, isBilling: true},
-    {key: settingsTabs.account, label: '계정 관리', href: '/owner/settings/account', isAlwaysShown: true},
+    {key: settingsTabs.account, label: '계정 관리', href: '/owner/settings/account'},
 ];
 
 // selectedTab: 지금 화면의 탭 (settingsTabs)
