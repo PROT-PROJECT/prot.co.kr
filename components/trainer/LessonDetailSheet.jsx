@@ -20,6 +20,7 @@ import {FormatLessonStatus, LessonStatus} from "@/enums/statuses";
 import {FormatLessonRecordStatus, LessonRecordStatus} from "@/enums/types";
 import {LESSON_RECORDS_PATH} from "@/lib/util/constants";
 import {formatBookingTimeRange, formatMonthDayWeekday, isToday} from "@/lib/util/utils";
+import {getJournalAction} from "@/components/trainer/ScheduleRow";
 
 /*
  * 트레이너앱 수업 상세 바텀시트. 일정 시간표의 수업 칸, 홈 오늘의 일정과 전체 일정의 일정 행을 누르면 띄운다 (여닫는 값은 useLessonDetailSheet)
@@ -45,7 +46,7 @@ const getStatusLabel = (lesson) => (lesson.is_start_missed === 1 ? FormatLessonR
 // 수업 상태별 주 버튼. href 가 없으면 수업시작확정 모달을 띄우는 버튼이다. 오늘이 아닌 예정 수업은 null
 const getPrimaryAction = (lesson) => {
     if (lesson.status === LessonStatus.IN_PROGRESS) return {label: '수업 계속', href: `/trainer/lessons/${lesson.id}`};
-    if (lesson.status === LessonStatus.COMPLETED) return {label: '수업일지 보기', href: `/trainer/lessons/${lesson.id}/journal`};
+    if (lesson.status === LessonStatus.COMPLETED) return getJournalAction(lesson);
     if (lesson.is_start_missed === 1) return {label: '지난 수업 기록', href: LESSON_RECORDS_PATH};
     if (isToday(lesson.scheduled_started_at)) return {label: '수업 시작', href: null};
 
