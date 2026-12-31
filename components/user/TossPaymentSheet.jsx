@@ -6,6 +6,7 @@ import {ANONYMOUS, loadTossPayments} from "@tosspayments/tosspayments-sdk";
 import BottomSheet from "@/components/app/BottomSheet";
 import SheetHandle from "@/components/app/SheetHandle";
 import Skeleton from "@/components/app/Skeleton";
+import useAuth from "@/hooks/useAuth";
 import {disabledPrimaryButtonClassName, labelClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import {TOSS_CARD_REJECTED_CODE, TOSS_USER_CANCEL_CODE} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
@@ -29,6 +30,7 @@ const secondaryTextClassName = 'text-[color:var(--prot-light-text-secondary)] da
 
 export default function TossPaymentSheet({isOpen, onClose, order, productPriceLabel, periodNotice, isOrderPending, successUrl, failUrl, children}) {
     const titleId = useId();
+    const seller = useAuth().user?.center;
     const widgetsRef = useRef(null);
     const [widgetAmount, setWidgetAmount] = useState(null);
     const [isRequesting, setIsRequesting] = useState(false);
@@ -146,6 +148,12 @@ export default function TossPaymentSheet({isOpen, onClose, order, productPriceLa
             {children}
 
             <p className={`mt-[12px] font-bold break-keep text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${primaryTextClassName}`}>{periodNotice && <>{periodNotice}<br/></>}{PT_ENTRY_NOTICE}</p>
+
+            {/* 판매자와 통신판매중개자 표시 (이용약관의 문장 그대로) */}
+            <p className={`mt-[12px] font-normal break-keep wrap-anywhere text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>
+                {seller && <>판매 헬스장: {[seller.name, seller.address, seller.contact].filter(Boolean).join(' · ')}<br/></>}
+                프로티는 통신판매중개자로서 이 상품의 판매계약 당사자가 아닙니다.
+            </p>
 
             <p className={`mt-[12px] font-normal break-keep text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>카드, 계좌이체, 간편결제로 결제할 수 있어요</p>
 

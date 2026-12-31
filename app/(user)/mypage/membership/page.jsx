@@ -2,12 +2,13 @@ import BackButton from "@/components/app/BackButton";
 import UserTabBar from "@/components/user/UserTabBar";
 import MembershipInfo from "@/components/user/MembershipInfo";
 import AutoConfirmedLessons from "@/components/user/AutoConfirmedLessons";
+import MyPaymentsLink from "@/components/user/MyPaymentsLink";
 
 // 회원앱 회원권 정보. Figma 회원권정보_회원(1:5260), 다크 회원권정보_회원(31:25799) 390x844 기준
 // 좌표는 상태바(44px) 아래 본문 컨테이너(y 47) 기준이다
 // 잔여 PT 카드와 이용 중인 회원권 카드는 MembershipInfo 가 GET /api/pt-tickets/current, GET /api/memberships/current 로 그린다
 // 뒤로가기는 Figma 연결대로 마이(1:5194)로 돌아가고, 기록이 없으면 /mypage 로 간다
-// 시안의 PT 예약 취소 규정 카드와 구매 내역과 계약서 카드는 회원용 API 가 없어 값 없이(-, 비활성) 자리만 둔다
+// 시안의 PT 예약 취소 규정 카드는 회원용 API 가 없어 값 없이(-, 비활성) 자리만 둔다. 구매 내역과 계약서 카드는 결제·환불 내역만 잇고 연장, 계약서는 비활성이다
 // Figma 수정본 탭바는 마이가 고른 탭(Bottom Navigation, Selected=마이)이다. 하위 화면이라 고른 마이 탭은 마이로 가는 링크다
 const cardClassName = 'rounded-[20px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] px-[22px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]';
 const rowClassName = 'flex items-center justify-between gap-[12px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
@@ -35,9 +36,12 @@ export default function Page() {
                     </div>
                     <p className="mt-[10px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">-</p>
                 </section>
-                <section className={`${cardClassName} ${rowClassName} mt-[20px] py-[16px]`}>
-                    <h2 className={titleClassName}>구매 내역과 계약서</h2>
-                    <button type="button" disabled className={disabledActionClassName}>회원권 연장하기</button>
+                <section className={`${cardClassName} mt-[20px] py-[16px]`}>
+                    <div className={rowClassName}>
+                        <h2 className={titleClassName}>구매 내역과 계약서</h2>
+                        <button type="button" disabled className={disabledActionClassName}>회원권 연장하기</button>
+                    </div>
+                    <MyPaymentsLink className="mt-[10px] block font-bold text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]"/>
                 </section>
             </div>
 
