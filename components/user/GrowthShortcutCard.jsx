@@ -4,7 +4,7 @@ import Link from "next/link";
 import ThemeImg from "@/components/ThemeImg";
 import Skeleton from "@/components/app/Skeleton";
 import useGrowthQuery from "@/hooks/useGrowthQuery";
-import {formatNumber} from "@/lib/util/utils";
+import {formatNumber, getTitleDays} from "@/lib/util/utils";
 
 const mypageCardClassName = 'flex h-[64px] items-center gap-[12px] rounded-[18px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] px-[16px] py-[12px] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]';
 
@@ -37,7 +37,7 @@ export default function GrowthShortcutCard({variant = 'mypage', className = ''})
         <Link href="/mypage/growth" className={`cursor-pointer ${cardClassName} ${className}`}>
             <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
                 <span className="font-bold whitespace-nowrap text-[length:var(--prot-body-fontsize)] leading-[19px] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">나의 성장</span>
-                <span className="truncate font-normal text-[length:var(--prot-caption-fontsize)] leading-[15px] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{`누적 ${formatNumber(growth.attendance_count)}일 · 칭호 ${growth.earned_title_count} / ${growth.title_count}개`}</span>
+                <span className="truncate font-normal text-[length:var(--prot-caption-fontsize)] leading-[15px] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{`누적 ${formatNumber(getTitleDays(growth))}일 · 칭호 ${growth.earned_title_count} / ${growth.title_count}개`}</span>
             </span>
             <ChevronRightIcon/>
         </Link>

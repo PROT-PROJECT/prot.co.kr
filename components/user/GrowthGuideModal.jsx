@@ -3,7 +3,7 @@
 import {useId} from "react";
 import CenterModal from "@/components/app/CenterModal";
 import {primaryTextClassName, secondaryTextClassName} from "@/components/user/GrowthScreenParts";
-import {formatNumber, formatRewardAmounts} from "@/lib/util/utils";
+import {formatNumber, formatRewardAmounts, getRequiredDays} from "@/lib/util/utils";
 import {FormatMemberTitle} from "@/enums/types";
 
 // 서버 MemberGrowth, PointHistory 의 적립 값
@@ -28,7 +28,7 @@ function RuleRow({label, value}) {
     );
 }
 
-// 칭호는 서버가 경험치로 주어 시안의 일수 대신 XP 로 적는다. isPointEnabled: 포인트를 쓰는 지점만 포인트를 적는다
+// isPointEnabled: 포인트를 쓰는 지점만 포인트를 적는다
 export default function GrowthGuideModal({isOpen, onClose, xpTitles, isPointEnabled}) {
     const titleId = useId();
 
@@ -43,9 +43,9 @@ export default function GrowthGuideModal({isOpen, onClose, xpTitles, isPointEnab
         >
             <h2 id={titleId} className={`font-bold whitespace-nowrap text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>출석과 칭호</h2>
             <section className="flex flex-col gap-[8px]">
-                <h3 className={sectionTitleClassName}>누적 XP별 칭호</h3>
+                <h3 className={sectionTitleClassName}>누적 출석일별 칭호</h3>
                 <ul className={ruleListClassName}>
-                    {xpTitles.map(xpTitle => <RuleRow key={xpTitle.title} label={FormatMemberTitle[xpTitle.title]} value={`${formatNumber(xpTitle.threshold)} XP`}/>)}
+                    {xpTitles.map((xpTitle, index) => <RuleRow key={xpTitle.title} label={FormatMemberTitle[xpTitle.title]} value={`${formatNumber(getRequiredDays(xpTitle))}일${index === xpTitles.length - 1 ? ' 이상' : ''}`}/>)}
                 </ul>
                 <p className={noteClassName}>인증한 날은 하루 한 번만 쌓여요.{isPointEnabled && <><br/>포인트를 써도 출석일과 경험치는 유지돼요.</>}</p>
             </section>

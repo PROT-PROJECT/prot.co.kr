@@ -22,7 +22,7 @@ import useCheckInRewardQuery from "@/hooks/useCheckInRewardQuery";
 import useGrowthQuery from "@/hooks/useGrowthQuery";
 import usePointSummaryQuery from "@/hooks/usePointSummaryQuery";
 import {POINT_HISTORY_PATH, WEEKLY_GOAL_DAYS} from "@/lib/util/constants";
-import {formatNumber, formatPoint, formatRewardAmounts, getNextXpTitleProgress} from "@/lib/util/utils";
+import {formatEscapeRemaining, formatNumber, formatPoint, formatRewardAmounts, getNextMilestone, getRequiredDays, getTitleDays} from "@/lib/util/utils";
 import {FormatMemberTitle, MemberTitle} from "@/enums/types";
 
 const cardTitleClassName = 'text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)]';
@@ -121,21 +121,26 @@ function RepresentativeTitleBanner({growth, isFirstVisit}) {
 const formatMilestone = (growth, isFirstVisit) => {
     if (isFirstVisit) return `첫 출석 시 ${FormatMemberTitle[MemberTitle.STARTER]}, 3일 출석 시 ${FormatMemberTitle[MemberTitle.HELLINI]}예요.`;
     if (growth.goal_title === null) return '모든 칭호를 얻었어요.';
+    if (growth.goal_title === MemberTitle.NOVICE) return formatEscapeRemaining(growth.remaining_check_ins);
 
-    const milestone = (Math.floor(growth.attendance_count / 10) + 1) * 10;
+    const titleText = `${FormatMemberTitle[growth.goal_title]}까지 ${formatNumber(growth.remaining_check_ins)}일`;
+    if (growth.remaining_check_ins < 6) return titleText;
 
-    return `${formatNumber(milestone)}일 출석까지 ${milestone - growth.attendance_count}일 · ${FormatMemberTitle[growth.goal_title]}까지 ${formatNumber(growth.remaining_check_ins)}일`;
+    const days = getTitleDays(growth);
+    const milestone = getNextMilestone(days);
+
+    return `${formatNumber(milestone)}일 출석까지 ${milestone - days}일 · ${titleText}`;
 };
 
 function AttendanceCard({growth, isFirstVisit}) {
     const goal = growth.xp_titles.find(title => title.title === growth.goal_title);
-    const percent = goal === undefined ? 100 : growth.xp / goal.threshold * 100;
+    const percent = goal === undefined ? 100 : getTitleDays(growth) / getRequiredDays(goal) * 100;
 
     return (
         <section className={`mt-[16px] min-h-[118px] rounded-[18px] px-[17px] pt-[13px] pb-[22px] ${growthCardClassName}`}>
             <div className="flex items-center justify-between gap-[12px]">
                 <h2 className={`font-semibold whitespace-nowrap ${bodySmallClassName} ${primaryTextClassName}`}>누적 출석</h2>
-                <p className={`text-right font-bold whitespace-nowrap ${cardTitleClassName} ${primaryTextClassName}`}>{formatNumber(growth.attendance_count)}일</p>
+                <p className={`text-right font-bold whitespace-nowrap ${cardTitleClassName} ${primaryTextClassName}`}>{formatNumber(getTitleDays(growth))}일</p>
             </div>
             <div className="mt-[13px] h-[6px] overflow-hidden rounded-[3px] bg-[var(--prot-color-border-default)] dark:bg-[var(--prot-dark-border-default)]">
                 <div className="h-full rounded-[3px] bg-[var(--prot-color-brand-primary)]" style={{width: `${percent}%`}}/>
@@ -222,7 +227,7 @@ function PointRow({balance, isExchangeable}) {
 function StreakCard({growth}) {
     const count = growth.this_week_attendance_count;
     const remaining = WEEKLY_GOAL_DAYS - count;
-    const progress = getNextXpTitleProgress(growth);
+    const next = growth.xp_titles.find(title => title.title === growth.next_xp_title);
 
     return (
         <section className={`mt-[12px] rounded-[18px] px-[17px] pt-[14px] pb-[14px] ${growthCardClassName}`}>
@@ -235,7 +240,7 @@ function StreakCard({growth}) {
                 {`이번 주 ${count}/${WEEKLY_GOAL_DAYS}일, ${remaining > 0 ? `${remaining}일 더 출석하면 목표 달성이에요.` : '목표를 달성했어요.'}`}
             </p>
             <p className={`mt-[4px] font-medium break-keep ${captionClassName} ${secondaryTextClassName}`}>
-                {`${growth.xp_title === null ? '칭호 획득 전' : `현재 칭호 ${FormatMemberTitle[growth.xp_title]}`} · ${progress === null ? '모든 칭호를 얻었어요.' : `${FormatMemberTitle[growth.next_xp_title]}까지 ${formatNumber(progress.remainingXp)} XP 남았어요.`}`}
+                {`${growth.xp_title === null ? '칭호 획득 전' : `현재 칭호 ${FormatMemberTitle[growth.xp_title]}`} · ${next === undefined ? '모든 칭호를 얻었어요.' : `${FormatMemberTitle[next.title]}까지 ${formatNumber(getRequiredDays(next) - getTitleDays(growth))}일 남았어요.`}`}
             </p>
         </section>
     );

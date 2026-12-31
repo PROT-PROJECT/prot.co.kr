@@ -18,7 +18,7 @@ import TitleNameplate from "@/components/user/TitleNameplate";
 import useGrowthQuery, {growthQueryKey} from "@/hooks/useGrowthQuery";
 import growthApi from "@/lib/api/growthApi";
 import {showConfirm} from "@/lib/util/dialog";
-import {formatNumber, getDirectionParticle} from "@/lib/util/utils";
+import {formatNumber, getDirectionParticle, getRequiredDays, getTitleDays} from "@/lib/util/utils";
 import {FormatMemberTitle} from "@/enums/types";
 
 const mainClassName = 'px-[20px] pb-[calc(100px+env(safe-area-inset-bottom))]';
@@ -43,10 +43,10 @@ export default function TitleVault() {
         },
     });
 
-    // 아직 못 얻은 칭호를 누르면 남은 XP 를 알려 준다
+    // 아직 못 얻은 칭호를 누르면 남은 출석일을 알려 준다
     const showLockedTitle = (title) => showConfirm({
-        title: `${FormatMemberTitle[title.title]}까지 ${formatNumber(title.threshold - growth.xp)} XP`,
-        description: `지금까지 ${formatNumber(growth.xp)} XP를 모았어요.\n${formatNumber(title.threshold)} XP를 채우면 이 칭호를 쓸 수 있어요.`,
+        title: `${FormatMemberTitle[title.title]}까지 ${formatNumber(getRequiredDays(title) - getTitleDays(growth))}일`,
+        description: `지금까지 ${formatNumber(getTitleDays(growth))}일 출석했어요.\n${formatNumber(getRequiredDays(title))}일을 채우면 이 칭호를 얻을 수 있어요.`,
         cancelLabel: null, confirmLabel: '확인',
     });
 
@@ -113,7 +113,7 @@ function TitleList({titles, representativeTitle, selectedTitle, onSelect, onSele
                     <TitleNameplate title={title.title}/>
                     <span className={`flex min-w-0 flex-1 flex-col items-end gap-[3px] text-right whitespace-nowrap ${captionClassName}`}>
                         <TitleStatus isEarned={title.is_earned === 1} isSelected={isSelected}/>
-                        <span className={`font-medium ${secondaryTextClassName}`}>{`${formatNumber(title.threshold)} XP`}</span>
+                        <span className={`font-medium ${secondaryTextClassName}`}>{`${formatNumber(getRequiredDays(title))}일`}</span>
                     </span>
                 </button>
             </li>
