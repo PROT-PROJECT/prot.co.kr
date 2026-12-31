@@ -120,6 +120,7 @@ export default function ConsultationDetailPanel({consultation, isOpen, onClose})
         <>
             <SidePanel
                 isOpen={isOpen}
+                onClose={onClose}
                 dimClassName="bg-[rgba(0,0,0,0.45)] dark:bg-[rgba(19,19,19,0.45)]"
                 labelledBy="consultation-detail-title"
                 panelClassName="w-[317.19px] border-r-[0.688px] border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]"

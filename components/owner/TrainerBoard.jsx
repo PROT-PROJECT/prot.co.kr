@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
 import EmptyNotice from "@/components/app/EmptyNotice";
@@ -74,7 +74,7 @@ import {
 //   행 메시지 아이콘 → 그 트레이너와의 대화 패널. Figma 에 시안이 없어 회원 관리 메시지 패널과 같은 틀(OwnerConversationPanel)로 띄운다 (12 화면별 API 115)
 //     제목은 "{이름} 트레이너" 이고 부제와 빠른 답장이 없다. 메시지가 없으면 '{이름} 트레이너와 주고받은 메시지가 없어요'
 //     앱을 탈퇴한 트레이너는 지난 대화만 보이고 입력칸이 막힌다. 입력칸에 '앱을 탈퇴한 트레이너에게는 보낼 수 없어요' 를 둔다
-// 회원 리스트 패널은 Figma 에 닫는 요소가 없어서, 패널 밖(딤)을 누르거나 Esc 를 누르면 닫는다 (SidePanel closeOnDimClick)
+// 회원 리스트 패널은 Figma 에 닫는 요소가 없어서, 패널 밖(딤)을 누르거나 Esc 를 누르면 닫는다 (SidePanel)
 // 표 행끼리 다르게 그린 것
 //   아바타: 박서연 행만 분홍 그라데이션이다. 다른 행(avatar/background #646464)과 같게 맞춘다 (다크 시안은 모든 행이 같다)
 //   상태 뱃지: 정태우 행 활동중만 바탕이 다르다(밝은 시안 #f2f2f2, 다크 surface/elevated). 많은 쪽 값으로 맞춘다
@@ -217,17 +217,6 @@ export default function TrainerBoard({className = ''}) {
         setIsDetailOpen(true);
     };
 
-    // 상세 패널만 열려 있을 때 Esc 로 닫는다
-    const isOnlyDetailOpen = isDetailOpen && !isUserListOpen && !isEditModalOpen && !isSatisfactionOpen;
-    useEffect(() => {
-        if (!isOnlyDetailOpen) return;
-        const closeOnEscape = event => {
-            if (event.key === 'Escape') setIsDetailOpen(false);
-        };
-        document.addEventListener('keydown', closeOnEscape);
-        return () => document.removeEventListener('keydown', closeOnEscape);
-    }, [isOnlyDetailOpen]);
-
     const openUserDetail = trainerUser => {
         setSelectedTrainerUser(trainerUser);
         setIsUserDetailOpen(true);
@@ -257,17 +246,6 @@ export default function TrainerBoard({className = ''}) {
     // 대화 패널은 열 수 없으면 스스로 닫아서 닫기 함수가 그릴 때마다 바뀌지 않게 둔다
     const closeMessagePanel = useCallback(() => setIsMessagePanelOpen(false), []);
     const closeTrainerMessage = useCallback(() => setIsTrainerMessageOpen(false), []);
-
-    // 회원 리스트 패널만 열려 있을 때 Esc 로 닫는다 (위에 다른 패널이 있으면 그 패널이 먼저다)
-    const isOnlyUserListOpen = isUserListOpen && !isUserDetailOpen && !isMessagePanelOpen && !isRoutinesOpen;
-    useEffect(() => {
-        if (!isOnlyUserListOpen) return;
-        const closeOnEscape = event => {
-            if (event.key === 'Escape') setIsUserListOpen(false);
-        };
-        document.addEventListener('keydown', closeOnEscape);
-        return () => document.removeEventListener('keydown', closeOnEscape);
-    }, [isOnlyUserListOpen]);
 
     const tabs = statusTabs.map(tab => ({
         key: tab.key,

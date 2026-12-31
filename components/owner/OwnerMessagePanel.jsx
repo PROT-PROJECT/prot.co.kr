@@ -60,6 +60,8 @@ export default function OwnerMessagePanel({isOpen, onClose, title, subtitle, qui
     return (
         <SidePanel
             isOpen={isOpen}
+            onClose={onClose}
+            closeOnDimClick={isTextEmpty}
             dimClassName="bg-[rgba(0,0,0,0.45)]"
             labelledBy={titleId}
             panelClassName="w-[439.94px] bg-[var(--prot-color-supporting-fcfcfc)] drop-shadow-[-14.365px_0px_23.941px_rgba(23,23,23,0.18)] dark:bg-[var(--prot-dark-background-main)] dark:drop-shadow-none"

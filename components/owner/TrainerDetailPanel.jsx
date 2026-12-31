@@ -53,7 +53,7 @@ export default function TrainerDetailPanel({isOpen, onClose, centerTrainer, onOp
     const satisfaction = satisfactionQuery.data?.trainers.find(trainer => trainer.id === id);
 
     return (
-        <SidePanel isOpen={isOpen} onClose={onClose} closeOnDimClick dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={detailPanelClassName} resetScrollOnOpen>
+        <SidePanel isOpen={isOpen} onClose={onClose} dimClassName="bg-[rgba(0,0,0,0.45)]" labelledBy={titleId} panelClassName={detailPanelClassName} resetScrollOnOpen>
             {centerTrainer !== null && (
                 <div className={detailPanelBodyClassName}>
                     <OwnerPanelTitleRow titleId={titleId} title="트레이너 상세" onBack={onClose}/>

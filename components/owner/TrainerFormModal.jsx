@@ -22,14 +22,14 @@ import {formatDate, toSelectOptions} from "@/lib/util/utils";
 //   이름: 트레이너 계정 이름이라 다른 센터와 트레이너앱에서도 바뀐다. 50자까지
 //   연락처: 트레이너 로그인 번호라 보기만 한다
 //   이메일: 트레이너 계정에 이메일 칸이 없어 비활성 칸에 '-' 로 둔다
-//   근무 정보: 입사일은 고치는 API 가 없어 보기만 하고, 근무 상태(활동중, 휴직, 퇴사)만 저장한다
+//   근무 정보: 입사일(오늘까지, 바꿨을 때만 보낸다)과 근무 상태(활동중, 휴직, 퇴사)를 저장한다
 // 입력칸은 고른 트레이너 값으로 시작한다. 밝은 시안은 값 글자를 안내 문구 색(#666)으로, 다크 시안은 입력 값 색으로 그렸다. 입력 값이라 입력 값 색으로 그린다
-// 변경사항 저장: PATCH /api/owner/center-trainers/{centerTrainer} (name, status). 이름을 비우면 누를 수 없다
+// 변경사항 저장: PATCH /api/owner/center-trainers/{centerTrainer} (name, status, joined_on). 이름을 비우면 누를 수 없다
 //   예정된 수업이나 대기 중인 예약 신청이 있는 트레이너를 퇴사로 바꾸면 서버 문구가 알림으로 뜨고 모달에 머문다
 //   저장하면 트레이너 표와 숫자를, 이름이 바뀌어 보이는 회원 표 담당 트레이너, 대시보드 카드를 다시 받고 닫는다. 저장하는 동안은 닫지 않는다
 // Figma 저장 버튼은 고정 폭(110.36px)이다. 글자 폭을 따르게 안쪽 여백(13px)으로 그린다 (Figma 글자에서는 같은 폭)
 
-const emptyValues = {name: '', contact: '', status: CenterTrainerStatus.ACTIVE};
+const emptyValues = {name: '', contact: '', status: CenterTrainerStatus.ACTIVE, joinedOn: ''};
 
 // 칸 이름(formFieldLabelClassName) 아래 입력칸은 3.78px 떨어져 있다
 
@@ -44,7 +44,7 @@ const selectClassName = `mt-[3.78px] flex h-[35.08px] w-full items-center rounde
 const statusOptions = toSelectOptions(Object.values(CenterTrainerStatus), FormatCenterTrainerStatus);
 
 // 수정은 고른 트레이너 행(CenterTrainer) 값으로 시작한다
-const getFormValues = centerTrainer => (centerTrainer === null ? emptyValues : {name: centerTrainer.trainer.name, contact: centerTrainer.trainer.contact, status: centerTrainer.status});
+const getFormValues = centerTrainer => (centerTrainer === null ? emptyValues : {name: centerTrainer.trainer.name, contact: centerTrainer.trainer.contact, status: centerTrainer.status, joinedOn: centerTrainer.joined_on});
 
 // isOpen: 열림, onClose: 닫기
 // centerTrainer: 수정할 트레이너 (트레이너 표 행 CenterTrainer. 처음 열기 전이면 null), onSaved: 저장한 행을 받는다
@@ -53,10 +53,17 @@ export default function TrainerFormModal({isOpen, onClose, centerTrainer, onSave
     const queryClient = useQueryClient();
     const {control, register, reset, handleSubmit} = useForm({defaultValues: emptyValues});
     const name = useWatch({control, name: 'name'});
+    const joinedOn = useWatch({control, name: 'joinedOn'});
+    // 서버는 빈 입사일을 받으면 그대로 두므로, 있던 입사일을 지우고는 저장하지 못하게 한다
+    const isJoinedOnCleared = joinedOn === '' && Boolean(centerTrainer?.joined_on);
     const titleId = `${fieldId}-title`;
 
     const saveMutation = useMutation({
-        mutationFn: values => ownerCenterTrainersApi.update(centerTrainer.id, {name: values.name.trim(), status: values.status}),
+        mutationFn: values => ownerCenterTrainersApi.update(centerTrainer.id, {
+            name: values.name.trim(),
+            status: values.status,
+            ...(values.joinedOn !== '' && values.joinedOn !== centerTrainer.joined_on && {joined_on: values.joinedOn}),
+        }),
         onSuccess: async response => {
             onSaved?.(response.data.data);
             await Promise.all([
@@ -67,7 +74,7 @@ export default function TrainerFormModal({isOpen, onClose, centerTrainer, onSave
             onClose();
         },
     });
-    const isSubmitDisabled = name.trim() === '' || saveMutation.isPending;
+    const isSubmitDisabled = name.trim() === '' || isJoinedOnCleared || saveMutation.isPending;
 
     // 저장하는 동안은 X, 취소, Esc 로 닫지 않는다 (닫고 다른 트레이너를 열면 앞 저장이 끝나며 새 모달을 닫는다)
     const closeModal = () => {
@@ -117,13 +124,10 @@ export default function TrainerFormModal({isOpen, onClose, centerTrainer, onSave
                 </div>
                 <OwnerFormSectionTitle className="mt-[15.35px] gap-[5.85px]">근무 정보</OwnerFormSectionTitle>
                 <div className="mt-[5.1px] grid grid-cols-2 gap-x-[11.69px]">
-                    {/* 입사일은 고치는 API 가 없어 보기만 한다 */}
                     <div className="min-w-0">
                         <label htmlFor={`${fieldId}-joined`} className={formFieldLabelClassName}>입사일</label>
-                        <div className="relative">
-                            <input id={`${fieldId}-joined`} type="text" value={centerTrainer ? formatDate(centerTrainer.joined_on, '.') : ''} disabled readOnly className={`pr-[41.15px] pl-[10.34px] opacity-40 ${inputBoxClassName} ${inputTextClassName}`}/>
-                            <ThemeImg className={`pointer-events-none absolute top-[calc(50%+1.89px)] right-[11.57px] size-[18px] -translate-y-1/2 opacity-40 ${selectChevronClassName}`} src="/images/owner-common/icon_select.svg" darkSrc="/images/owner-common/icon_select_dark.svg" width={18} height={18} alt=""/>
-                        </div>
+                        <input id={`${fieldId}-joined`} type="date" max={formatDate(new Date())} {...register('joinedOn')} className={`px-[10.34px] dark:[color-scheme:dark] ${inputBoxClassName} ${inputTextClassName}`}/>
+                        {isJoinedOnCleared && <p role="alert" className={`mt-[4px] ${captionClassName} text-[color:var(--prot-color-brand-primary)]`}>입사일을 선택해 주세요</p>}
                     </div>
                     <div className="min-w-0">
                         <label htmlFor={`${fieldId}-status`} className={formFieldLabelClassName}>근무 상태</label>

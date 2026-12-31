@@ -52,6 +52,7 @@ export default function SettingsPreviewPanel({isOpen, onClose, preview}) {
     return (
         <SidePanel
             isOpen={isOpen}
+            onClose={onClose}
             dimClassName="bg-[rgba(0,0,0,0.65)]"
             labelledBy={titleId}
             panelClassName="w-[390px] bg-[var(--prot-color-supporting-fcfcfc)] dark:bg-[var(--prot-dark-background-main)]"
