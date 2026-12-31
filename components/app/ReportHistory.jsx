@@ -1,10 +1,12 @@
 'use client';
 
-import {useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import Link from "next/link";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import FlowScreen, {FlowRow, FlowSection, flowAccentClassName, flowBoxClassName, flowPrimaryClassName, flowSecondaryClassName, flowSubClassName} from "@/components/app/FlowScreen";
 import Skeleton from "@/components/app/Skeleton";
+import useLeaveConfirm from "@/hooks/useLeaveConfirm";
+import {confirmLeave, pushOverlayClose} from "@/lib/util/overlayStack";
 import {formatDate, formatMonthDayOrFullDate, formatTime} from "@/lib/util/utils";
 
 const reasonLabels = {ABUSE: '욕설·비방', SEXUAL: '성적인 내용', SPAM: '광고성 전송', FRAUD: '사기 의심', ETC: '기타'};
@@ -37,6 +39,8 @@ function Appeal({report, onAppeal, queryKey, isOpen, onOpenChange, hasOpenButton
         mutationFn: () => onAppeal(report.id, {reason: reason.trim(), ...(report.type === 'REVIEW' && {target: 'REVIEW'})}),
         onSettled: () => queryClient.invalidateQueries({queryKey}),
     });
+    // 쓰던 이의 사유가 있으면 화면을 떠나기 전에 묻는다
+    useLeaveConfirm(isOpen && reason.trim() !== '' && !mutation.isPending && !mutation.isSuccess);
 
     // 접수는 됐는데 내역을 다시 받지 못하면 예전 값이 남는다. 다시 보내지 못하게 한다
     if (mutation.isSuccess && report.can_appeal) {
@@ -152,9 +156,15 @@ export default function ReportHistory({query, queryKey, onAppeal, backHref, back
         ...(data.pages[0].review_reports ?? []).map(report => ({...report, type: 'REVIEW', key: `review-${report.id}`})),
     ].sort((a, b) => b.created_at.localeCompare(a.created_at));
     const opened = reports?.find(report => report.key === openedKey);
+    const isDetailOpen = opened !== undefined;
+    const closeDetail = useCallback(() => confirmLeave().then(isConfirmed => isConfirmed && setOpenedKey(null)), []);
+    // 상세는 목록과 같은 주소라 기기 뒤로가기를 따로 받아 목록으로 돌아간다
+    useEffect(() => {
+        if (isDetailOpen) return pushOverlayClose(closeDetail);
+    }, [isDetailOpen, closeDetail]);
 
     if (opened) {
-        return <ReportDetail report={opened} onAppeal={onAppeal} queryKey={queryKey} backHref={backHref} onClose={() => setOpenedKey(null)}/>;
+        return <ReportDetail report={opened} onAppeal={onAppeal} queryKey={queryKey} backHref={backHref} onClose={closeDetail}/>;
     }
 
     return (
@@ -174,7 +184,7 @@ export default function ReportHistory({query, queryKey, onAppeal, backHref, back
                     title={report.type === 'REVIEW' ? getReviewTitle(report) : reasonLabels[report.reason] ?? '기타'}
                     onAppeal={onAppeal}
                     queryKey={queryKey}
-                    onOpenDetail={hasDetail ? () => setOpenedKey(report.key) : null}
+                    onOpenDetail={hasDetail ? () => confirmLeave().then(isConfirmed => isConfirmed && setOpenedKey(report.key)) : null}
                 />
             ))}
             {hasNextPage && <button type="button" disabled={isFetchingNextPage} onClick={() => fetchNextPage()} className={`self-center ${flowAccentClassName}`}>이전 내역 더 보기</button>}
