@@ -14,7 +14,7 @@ const reasonLabels = {ABUSE: '욕설·비방', SEXUAL: '성적인 내용', SPAM:
 const statuses = {
     RECEIVED: {label: '확인 대기', description: '신고를 접수했어요. 결과는 따로 알려 드려요.'},
     CHECKED: {label: '조사 중', description: '최초 확인을 마쳤어요. 조치 여부를 검토하고 있어요.'},
-    HANDLED: {label: '조치 완료', description: '콘텐츠 운영정책에 따라 조치했어요.'},
+    HANDLED: {label: '조치 완료', description: '확인과 처리를 마쳤어요.'},
 };
 const appealedStatus = {label: '이의제기 확인 중', description: '이의제기를 접수했어요. 다시 확인해요.'};
 const REASON_MAX_LENGTH = 1000;
@@ -84,6 +84,8 @@ function Appeal({report, onAppeal, queryKey, isOpen, onOpenChange}) {
 // 목록 카드는 시안처럼 상태만 보여 주고, 결과·사유·이의제기는 상세에서 본다
 function ReportCard({report, title, onOpenDetail}) {
     const status = isReopened(report) ? appealedStatus : statuses[report.status === 'RECEIVED' && report.first_checked_at ? 'CHECKED' : report.status];
+    // 조치 완료 줄은 고정 문구 대신 실제 안내를 보인다. 조치 없이 끝난 신고(삭제된 후기 등)도 있다
+    const description = (report.status === 'HANDLED' && (report.appeal_result_message ?? report.result_message)) || status?.description;
 
     return (
         <article className={flowBoxClassName}>
@@ -91,7 +93,7 @@ function ReportCard({report, title, onOpenDetail}) {
                 <p className="min-w-0 wrap-anywhere">{`${formatMonthDayOrFullDate(report.created_at)} · ${title}`}</p>
                 <p className="flex-none">{status?.label}</p>
             </div>
-            <p className={`mt-[4px] ${flowSubClassName}`}>{status?.description}</p>
+            <p className={`mt-[4px] line-clamp-2 break-words ${flowSubClassName}`}>{description}</p>
             {(report.status === 'HANDLED' || report.result_notified_at) && (
                 <button type="button" onClick={onOpenDetail} className={`mt-[4px] block ${flowAccentClassName}`}>{report.can_appeal ? '처리 결과에 이의제기 ›' : '처리 결과 자세히 보기 ›'}</button>
             )}

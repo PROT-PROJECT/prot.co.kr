@@ -46,7 +46,7 @@ export default function TitleVault() {
     // 아직 못 얻은 칭호를 누르면 남은 출석일을 알려 준다
     const showLockedTitle = (title) => showConfirm({
         title: `${FormatMemberTitle[title.title]}까지 ${formatNumber(getRequiredDays(title) - getTitleDays(growth))}일`,
-        description: `지금까지 ${formatNumber(getTitleDays(growth))}일 출석했어요.\n${formatNumber(getRequiredDays(title))}일을 채우면 이 칭호를 얻을 수 있어요.`,
+        description: `지금까지 ${formatNumber(getTitleDays(growth))}일 출석했어요.\n${formatNumber(getRequiredDays(title))}일을 채우면 이 칭호를 쓸 수 있어요.`,
         cancelLabel: null, confirmLabel: '확인',
     });
 
