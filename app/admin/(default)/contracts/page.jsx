@@ -1,6 +1,7 @@
 'use client';
 
-import {useId, useState} from "react";
+import {Suspense, useId, useState} from "react";
+import {useSearchParams} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import ConfirmModal from "@/components/app/ConfirmModal";
 import {AdminCard, AdminInfoRow, AdminNote, MetaSlash, bodySmallClassName, caseCancelButtonClassName, caseInputClassName, caseLabelClassName, casePrimaryButtonClassName, caseSelectClassName} from "@/components/admin/AdminCaseParts";
@@ -61,8 +62,14 @@ const pillClassName = `h-[40px] rounded-[12px] border font-bold enabled:cursor-p
 const selectedPillClassName = 'border-transparent bg-[var(--prot-color-surface-brand-subtle)] text-[#c52f25] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[#ff8075]';
 const idlePillClassName = `${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`;
 
+// 주소의 ?center= 로 지점을 골라 연다 (대시보드). useSearchParams 라 Suspense 로 감싼다
 export default function Page() {
+    return <Suspense><ContractPage/></Suspense>;
+}
+
+function ContractPage() {
     const fieldId = useId();
+    const linkedCenterId = useSearchParams().get('center');
     const queryClient = useQueryClient();
     const [gymValue, setGymValue] = useState(null);
     const [centerId, setCenterId] = useState(null);
@@ -77,8 +84,9 @@ export default function Page() {
     });
 
     const gyms = toGyms(centers);
-    const gym = gyms.find(item => item.value === gymValue) ?? gyms[0];
-    const center = gym?.centers.find(item => String(item.id) === centerId) ?? gym?.centers[0];
+    const wantedCenterId = centerId ?? linkedCenterId;
+    const gym = gyms.find(item => item.value === gymValue) ?? gyms.find(item => item.centers.some(branch => String(branch.id) === wantedCenterId)) ?? gyms[0];
+    const center = gym?.centers.find(item => String(item.id) === wantedCenterId) ?? gym?.centers[0];
     const subscription = center?.subscription ?? null;
     // 계약 조건을 모르는 예전 서버에서는 조건이 없는 것으로 둔다
     const {data: contract = null, isPending: isContractPending} = useQuery({
@@ -90,6 +98,47 @@ export default function Page() {
         placeholderData: undefined,
     });
     const isContractLoading = center !== undefined && isContractPending;
+    // 처리위탁 합의. 전자서명이 생기기 전까지는 여기서 표시해야 새 지점이 회원을 등록할 수 있다. 모르는 예전 서버에서는 '-' 로 둔다
+    const agreementKey = ['/api/admin/centers', center?.id, 'processing-agreement'];
+    const {data: agreement = null, error: agreementError, refetch: refetchAgreement} = useQuery({
+        queryKey: agreementKey,
+        queryFn: () => axiosInstance.get(`/api/admin/centers/${center.id}/processing-agreement`, {skipErrorPage: true, skipAlert: true}).then(response => response.data.data),
+        enabled: center !== undefined,
+        retry: false,
+        placeholderData: undefined,
+    });
+    const isAgreementWaiting = agreement?.processing_agreement_required && !agreement.processing_agreed_at;
+    // 모르는 예전 서버(404)는 안내하지 않는다
+    const isAgreementUnknown = Boolean(agreementError) && agreementError.response?.status !== 404;
+    const {data: waitingCenters = []} = useQuery({
+        queryKey: ['/api/admin/processing-agreements'],
+        queryFn: () => axiosInstance.get('/api/admin/processing-agreements', {skipErrorPage: true, skipAlert: true}).then(response => response.data.data),
+        retry: false,
+    });
+    const agreementMutation = useMutation({
+        mutationFn: ({id, agreed}) => axiosInstance.put(`/api/admin/centers/${id}/processing-agreement`, {agreed}),
+        onSuccess: (response, {id}) => {
+            // 다시 불러오지 못해도 저장한 상태가 남게 응답을 먼저 넣는다
+            queryClient.setQueryData(['/api/admin/centers', id, 'processing-agreement'], response.data.data);
+            return Promise.all([
+                queryClient.invalidateQueries({queryKey: ['/api/admin/centers']}),
+                queryClient.invalidateQueries({queryKey: ['/api/admin/processing-agreements']}),
+            ]);
+        },
+    });
+    const changeAgreement = async (agreed) => {
+        const id = center.id;
+        const isConfirmed = await showConfirm({
+            title: agreed ? `${center.name} 센터를 합의 완료로 표시할까요?` : `${center.name} 센터의 합의 표시를 취소할까요?`,
+            description: agreed
+                ? `처리위탁 합의를 받은 지점만 표시해 주세요.${agreement.processing_agreement_required ? ' 표시하면 바로 회원을 등록할 수 있어요.' : ''}`
+                : agreement.processing_agreement_required ? '취소하면 이 지점은 새 회원을 등록할 수 없어요.' : null,
+            confirmLabel: agreed ? '합의 완료' : '표시 취소',
+            isDestructive: !agreed,
+        });
+
+        if (isConfirmed) agreementMutation.mutate({id, agreed});
+    };
     const savedTerms = contract === null ? null : toTerms(contract);
     const termsForm = terms ?? savedTerms;
     const isContractMode = termsForm !== null;
@@ -285,7 +334,26 @@ export default function Page() {
                         )}
                     </AdminNote>
                     <h3 className={`mt-[49px] text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] font-bold ${primaryTextClassName}`}>개인정보 처리위탁 부속합의서</h3>
-                    <p className={`mt-[15px] ${bodySmallClassName} ${secondaryTextClassName}`}>-<MetaSlash/>- 체결</p>
+                    <p className={`mt-[15px] ${bodySmallClassName} ${secondaryTextClassName}`}>{center?.name ?? '-'}<MetaSlash/>{agreement?.processing_agreed_at ? formatDate(agreement.processing_agreed_at, '.') : '-'} 체결</p>
+                    {isAgreementWaiting && <p className={`mt-[6px] ${bodySmallClassName} ${secondaryTextClassName}`}>합의 전이라 이 지점은 회원을 등록할 수 없어요.</p>}
+                    {agreement !== null && (
+                        <button type="button" onClick={() => changeAgreement(!agreement.processing_agreed_at)} disabled={agreementMutation.isPending} className={`mt-[12px] ${caseCancelButtonClassName} h-[40px]!`}>
+                            {agreement.processing_agreed_at ? '합의 표시 취소' : '합의 완료로 표시'}
+                        </button>
+                    )}
+                    {isAgreementUnknown && (
+                        <p role="alert" className={`mt-[6px] ${bodySmallClassName} ${secondaryTextClassName}`}>
+                            합의 상태를 불러오지 못했어요. <button type="button" onClick={() => refetchAgreement()} className="cursor-pointer underline underline-offset-2">다시 불러오기</button>
+                        </p>
+                    )}
+                    {waitingCenters.length > 0 && (
+                        <p className={`mt-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>
+                            합의 대기 {waitingCenters.length}곳
+                            {waitingCenters.map(waiting => (
+                                <button key={waiting.id} type="button" onClick={() => { setGymValue(null); setCenterId(String(waiting.id)); resetForm(); }} className="ml-[10px] cursor-pointer underline underline-offset-2">{waiting.name}</button>
+                            ))}
+                        </p>
+                    )}
                     <div className="mt-[49px] grid grid-cols-2 gap-[13px]">
                         <button type="button" disabled className={`${caseCancelButtonClassName} h-[40px]!`}>서명본 보기</button>
                         <button type="button" disabled className={`${caseCancelButtonClassName} h-[40px]!`}>다운로드</button>

@@ -405,6 +405,7 @@ export const NotificationType = {
     OWNER_LESSON_RESTORED: 'OWNER_LESSON_RESTORED',
     POINT_EXPIRING: 'POINT_EXPIRING',
     COUPON_EXPIRING: 'COUPON_EXPIRING',
+    REPORT_RESULT: 'REPORT_RESULT',
 };
 
 export const FormatNotificationType = {
@@ -439,6 +440,7 @@ export const FormatNotificationType = {
     [NotificationType.OWNER_LESSON_RESTORED]: '회차 복구',
     [NotificationType.POINT_EXPIRING]: '포인트 소멸 예정',
     [NotificationType.COUPON_EXPIRING]: '쿠폰 만료 예정',
+    [NotificationType.REPORT_RESULT]: '신고 처리 결과',
 };
 
 export const PaymentMethod = {

@@ -25,6 +25,8 @@ const types = [
     ['attendance', '출석', '출석 내역'],
     ['payments', '결제', '결제·환불 내역'],
     ['lessons', '수업(정산)', '수업·정산 내역'],
+    ['contracts', 'PROT이용계약', 'PROT 이용 계약'],
+    ['settlements', '마감정산', '마감한 정산'],
 ];
 
 // 자료, 형식, 파일

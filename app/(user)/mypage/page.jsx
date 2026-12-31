@@ -9,6 +9,7 @@ import ThemeModeMenuButton from "@/components/app/ThemeModeMenuButton";
 import GrowthShortcutCard from "@/components/user/GrowthShortcutCard";
 import MypageProfileCard from "@/components/user/MypageProfileCard";
 import MypageRewardMenus from "@/components/user/MypageRewardMenus";
+import UserReportHistoryLink from "@/components/user/UserReportHistoryLink";
 import UserTabBar from "@/components/user/UserTabBar";
 import {USER_POLICY_PATH, WITHDRAW_PATH} from "@/lib/util/constants";
 import {SOCIAL_PROVIDERS} from "@/lib/util/socialLogin";
@@ -28,6 +29,8 @@ import {SOCIAL_PROVIDERS} from "@/lib/util/socialLogin";
 // 약관 및 정책 행도 Figma 에 없다. 가입한 뒤에 약관과 개인정보 처리방침을 다시 볼 곳이 없어 트레이너앱 마이와 같이 고객센터 아래에 둔다 (사용자 지시 12-14, /policy)
 const menus = [
     {key: 'membership', label: '회원권 정보', href: '/mypage/membership'},
+    // 루틴 화면으로 들어가는 자리는 시안에 없다 (마이피티 + 메뉴의 마이루틴은 시안에서 투명)
+    {key: 'routine', label: '트레이너 작성 루틴', href: '/routine'},
     {key: 'health', label: 'PT 건강정보', href: '/mypage/health'},
     {key: 'chat', label: '채팅 설정', href: '/mypage/chat-settings'},
     {key: 'notification', label: '알림 설정', href: '/mypage/notification-settings'},
@@ -61,6 +64,7 @@ export default function Page() {
                                 <MenuRowContent label={menu.label}/>
                             </Link>
                             {menu.key === 'membership' && <MypageRewardMenus/>}
+                            {menu.key === 'inquiry' && <UserReportHistoryLink/>}
                             {menu.key === 'notification' && (
                                 <>
                                     <ThemeModeMenuButton/>
