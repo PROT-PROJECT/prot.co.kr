@@ -15,7 +15,7 @@ import {formatMonthDayTime, formatReceivedTime} from "@/lib/util/utils";
 const columnsClassName = 'grid grid-cols-[86px_minmax(0,1fr)_148px_198px_150px_72px] pl-[12px]';
 
 // 행 오른쪽 버튼 모양 라벨 (PROT / Button Kind=Secondary, Size=Small, 수정본 글자 LabelSmall SemiBold 12px). 키보드로 행에 초점이 오면 Figma Focus 상태(테두리 brand primary 40%)가 된다
-const actionLabelClassName = 'flex h-[30px] w-[50.08px] items-center justify-center rounded-[10px] border text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)] font-semibold whitespace-nowrap group-focus-visible:border-[rgba(245,67,54,0.4)]';
+const actionLabelClassName = 'flex h-[30px] min-w-[50.08px] items-center justify-center justify-self-start rounded-[10px] border text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)] font-semibold whitespace-nowrap group-focus-visible:border-[rgba(245,67,54,0.4)]';
 const answerableLabelColorClassName = 'border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] text-[color:var(--prot-color-text-primary)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]';
 
 // 상태별 라벨. 미응답 [확인], 수락 [완료] 는 Figma 대로다
@@ -27,6 +27,9 @@ const actionLabels = {
     // 회원이 취소한 상담 (Figma 에 없어 반려와 같은 모양)
     [ConsultationStatus.CANCELED]: {label: FormatConsultationStatus[ConsultationStatus.CANCELED], className: `border-transparent ${badgeTones.inactive.className}`},
 };
+
+// 상담을 완료하고 결과를 적지 않은 행. Figma 에 없는 상태라 예비 시안이다 (완료, 결과 값은 Spring 응답에만 있다)
+const missingResultLabel = {label: '결과 미입력', className: 'border-[rgba(245,67,54,0.4)] px-[4px] text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]'};
 
 // 받기 전 스켈레톤 행 수 (한 페이지 10개)
 const skeletonRowCount = 10;
@@ -77,7 +80,8 @@ export default function ConsultationList({consultations, isLoading, isUnanswered
             <ul className="mt-[2px] flex flex-col gap-[var(--prot-shared-itemspacing-4,4px)] pr-[20px] pb-[13px] pl-[19px]">
                 {consultations.map(consultation => {
                     const isUnanswered = consultation.status === ConsultationStatus.PENDING;
-                    const actionLabel = actionLabels[consultation.status];
+                    const actionLabel = consultation.status === ConsultationStatus.ACCEPTED && consultation.completed_at && consultation.result === null
+                        ? missingResultLabel : actionLabels[consultation.status];
                     return (
                     // Figma 는 두 번째 행만 69px 이라 다른 행(68px)과 같게 맞췄다
                     <li key={consultation.id} className={rowClassName}>

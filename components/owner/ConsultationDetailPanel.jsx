@@ -5,6 +5,7 @@ import {flushSync} from "react-dom";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import SidePanel from "@/components/owner/SidePanel";
 import ConsultationRejectModal from "@/components/owner/ConsultationRejectModal";
+import ConsultationResultModal from "@/components/owner/ConsultationResultModal";
 import UserMessagePanel from "@/components/owner/UserMessagePanel";
 import ThemeImg from "@/components/ThemeImg";
 import PanelBackButton from "@/components/owner/PanelBackButton";
@@ -13,7 +14,7 @@ import ownerConsultationsApi from "@/lib/api/owner/ownerConsultationsApi";
 import {ConsultationStatus, FormatConsultationStatus} from "@/enums/statuses";
 import {FormatConsultationPurpose} from "@/enums/types";
 import {CONSULTATION_ALREADY_ANSWERED_MESSAGE} from "@/lib/util/constants";
-import {formatMinutesOfDay, formatMonthDayWeekday, formatReceivedTime, formatTime, getMinutesOfDay, isRejectedWith} from "@/lib/util/utils";
+import {formatMinutesOfDay, formatMonthDayWeekday, formatReceivedTime, formatTime, getMinutesOfDay, isRejectedWith, isTodayOrPast} from "@/lib/util/utils";
 import {showToast} from "@/lib/util/toast";
 import {showConfirm, showAlert} from "@/lib/util/dialog";
 
@@ -31,6 +32,10 @@ import {showConfirm, showAlert} from "@/lib/util/dialog";
 //   처리하는 중에 패널을 닫고 다른 신청을 열었으면, 앞 신청의 처리가 끝나도 지금 띄운 패널은 닫지 않는다
 // 이미 처리한 신청(수락, 반려)은 Figma 에 없는 모습이라 처리 결과 줄('상태 수락', 반려면 '반려 사유')을 더하고 수락하기, 반려하기를 누를 수 없게 둔다. 이대로 정했다 (사용자 지시 12-01, 확정된 것 대표연동-8 일부)
 
+// 상담 완료와 결과 (completed_at, result 는 Spring 응답에만 있다. 없으면 아래 버튼과 줄은 예전 그대로다). Figma 에 시안이 없는 예비 시안이다
+//   수락한 상담은 방문일부터 아래 버튼이 '상담 완료'이고, 누르면 결과 입력 모달이 한 번 뜬다. 완료한 상담은 '결과 입력' 또는 '결과 수정'이다
+//   방문 시각이 지나거나 수락, 반려할 때는 모달을 열지 않는다
+
 // 상담 한 건의 길이 (분). 상담 신청 시간 칸은 정각에 시작하는 1시간이다
 const consultationMinutes = 60;
 
@@ -43,7 +48,8 @@ const getDetails = (consultation) => {
         {label: '시간', value: `${visitTime} - ${formatMinutesOfDay(getMinutesOfDay(visitTime) + consultationMinutes)}`},
         {label: '방문 목적', value: FormatConsultationPurpose[consultation.purpose]},
         ...(consultation.description === null ? [] : [{label: '요청사항', value: consultation.description}]),
-        ...(consultation.status === ConsultationStatus.PENDING ? [] : [{label: '상태', value: FormatConsultationStatus[consultation.status]}]),
+        ...(consultation.status === ConsultationStatus.PENDING ? [] : [{label: '상태', value: consultation.completed_at ? '상담 완료' : FormatConsultationStatus[consultation.status]}]),
+        ...(consultation.completed_at ? [{label: '상담 결과', value: consultation.result ?? '결과 미입력'}] : []),
         ...(consultation.status === ConsultationStatus.REJECTED ? [{label: '반려 사유', value: consultation.reject_reason}] : []),
     ];
 };
@@ -52,7 +58,11 @@ const getDetails = (consultation) => {
 const footerButtonClassName = 'flex h-[52px] min-w-0 cursor-pointer items-center justify-center rounded-[115.327px] whitespace-nowrap';
 
 // consultation: 띄운 상담 신청 (처음 열기 전에는 null), isOpen: 열림 여부, onClose: 닫기
-export default function ConsultationDetailPanel({consultation, isOpen, onClose}) {
+export default function ConsultationDetailPanel({consultation: selected, isOpen, onClose}) {
+    // 완료, 결과 저장 뒤에 서버가 돌려준 값. 패널은 누를 때의 행 값을 써서 덮어 보여 준다
+    const [saved, setSaved] = useState(null);
+    const consultation = saved !== null && selected !== null && saved.id === selected.id ? {...selected, ...saved} : selected;
+    const [isResultOpen, setIsResultOpen] = useState(false);
     // 상담 신청한 회원과의 메시지 패널 (회원 관리와 같은 패널)
     const [isMessageOpen, setIsMessageOpen] = useState(false);
     const [isRejectOpen, setIsRejectOpen] = useState(false);
@@ -96,6 +106,29 @@ export default function ConsultationDetailPanel({consultation, isOpen, onClose})
         },
         onError: (error, {consultationId}) => handleAnswerError(error, consultationId),
     });
+
+    const completeMutation = useMutation({
+        mutationFn: (consultationId) => ownerConsultationsApi.complete(consultationId),
+        onSuccess: (response) => {
+            setSaved(response.data.data);
+            setIsResultOpen(true);
+            refreshConsultations();
+        },
+    });
+
+    const resultMutation = useMutation({
+        mutationFn: ({consultationId, result}) => ownerConsultationsApi.saveResult(consultationId, {result}),
+        onSuccess: (response) => {
+            setSaved(response.data.data);
+            setIsResultOpen(false);
+            showToast('상담 결과를 저장했어요.');
+            refreshConsultations();
+        },
+    });
+
+    const isAccepted = consultation !== null && consultation.status === ConsultationStatus.ACCEPTED;
+    const canComplete = isAccepted && consultation.completed_at === null && isTodayOrPast(consultation.visited_at);
+    const canWriteResult = isAccepted && Boolean(consultation.completed_at);
 
     // 지금 띄운 신청을 처리하는 중인지. 다른 신청을 처리하는 중이면 이 패널의 버튼은 막지 않는다
     const isAccepting = acceptMutation.isPending && consultation !== null && acceptMutation.variables === consultation.id;
@@ -154,6 +187,11 @@ export default function ConsultationDetailPanel({consultation, isOpen, onClose})
                         <button type="button" aria-haspopup="dialog" onClick={() => setIsMessageOpen(true)} aria-label="메시지" className={`${footerButtonClassName} border-[1.153px] border-[var(--prot-color-supporting-eeeeef)] bg-[var(--prot-color-surface-default)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]`}>
                             <ThemeImg className="size-[22.004px] flex-none" src="/images/owner-consultations/icon_message.svg" darkSrc="/images/owner-consultations/icon_message_dark.svg" width={22} height={22} alt=""/>
                         </button>
+                        {canComplete || canWriteResult ? (
+                        <button type="button" onClick={() => canComplete ? completeMutation.mutate(consultation.id) : setIsResultOpen(true)} disabled={completeMutation.isPending} className={`col-span-2 ${footerButtonClassName} disabled:cursor-default disabled:opacity-40 ${labelClassName} font-semibold border border-transparent bg-[var(--prot-color-brand-primary)] px-[8px] text-[color:var(--prot-color-text-inverse)] outline-none focus-visible:border-[rgba(245,67,54,0.4)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)]`}>
+                            {canComplete ? '상담 완료' : consultation.result === null ? '결과 입력' : '결과 수정'}
+                        </button>
+                        ) : (<>
                         {/* PROT / Button (Kind=Secondary). 상담 반려 모달을 띄운다 */}
                         <button type="button" aria-haspopup="dialog" onClick={() => setIsRejectOpen(true)} disabled={!isAnswerable || isPending} className={`${footerButtonClassName} disabled:cursor-default disabled:opacity-40 ${labelClassName} font-semibold border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] px-[8px] outline-none focus-visible:border-[rgba(245,67,54,0.4)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] ${primaryTextClassName}`}>
                             반려하기
@@ -162,12 +200,14 @@ export default function ConsultationDetailPanel({consultation, isOpen, onClose})
                         <button type="button" onClick={confirmAccept} disabled={!isAnswerable || isPending} className={`${footerButtonClassName} disabled:cursor-default disabled:opacity-40 ${labelClassName} font-semibold border border-transparent bg-[var(--prot-color-brand-primary)] px-[8px] text-[color:var(--prot-color-text-inverse)] drop-shadow-[0px_6px_8px_rgba(245,67,54,0.2)] outline-none focus-visible:border-[rgba(245,67,54,0.4)] dark:bg-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-onAction)] dark:drop-shadow-none`}>
                             수락하기
                         </button>
+                        </>)}
                     </div>
                 </div>
                 )}
             </SidePanel>
             {/* 상담 반려 사유 입력. Figma 에 시안이 없어 기존 대표 웹 부품으로 새로 만든 화면이다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면") */}
             <ConsultationRejectModal userName={consultation === null ? '' : consultation.center_user.name} isOpen={isRejectOpen} isPending={isRejecting} onClose={() => setIsRejectOpen(false)} onReject={rejectReason => rejectMutation.mutate({consultationId: consultation.id, rejectReason})}/>
+            <ConsultationResultModal isOpen={isResultOpen} isPending={resultMutation.isPending} initialResult={consultation?.result ?? null} onClose={() => setIsResultOpen(false)} onSave={result => resultMutation.mutate({consultationId: consultation.id, result})}/>
             {/* 상담 신청한 회원과의 메시지 패널. 상담 패널 위에 뜬다 */}
             <UserMessagePanel isOpen={isMessageOpen} onClose={() => setIsMessageOpen(false)} centerUser={consultation === null ? null : consultation.center_user}/>
         </>
