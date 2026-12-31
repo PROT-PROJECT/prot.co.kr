@@ -9,6 +9,7 @@ import {useMutation} from "@tanstack/react-query";
 import NameField from "@/components/app/NameField";
 import ContactField from "@/components/app/ContactField";
 import InfoCard from "@/components/app/InfoCard";
+import LocationTermsPolicy from "@/components/app/LocationTermsPolicy";
 import MarketingPolicy from "@/components/app/MarketingPolicy";
 import SignUpAgreements from "@/components/app/SignUpAgreements";
 import VerificationCodeButton from "@/components/app/VerificationCodeButton";
@@ -34,6 +35,7 @@ export const agreements = [
     {key: 'terms', tag: '[필수]', label: '서비스 이용약관 동의', isRequired: true, rowClassName: 'py-[6px]', Policy: UserTermsPolicy},
     {key: 'privacy', tag: '[필수]', label: '개인정보 처리 안내 확인', isRequired: true, rowClassName: 'py-[6px]', Policy: UserSignUpPrivacyNotice},
     {key: 'marketing', tag: '[선택]', label: '마케팅 정보 수신 동의', isRequired: false, rowClassName: 'py-[6px]', Policy: MarketingPolicy},
+    {key: 'location', tag: '[선택]', label: '위치기반서비스 이용약관 동의', isRequired: false, rowClassName: 'py-[6px]', Policy: LocationTermsPolicy, hint: '위치에 동의하지 않아도 가입하고 헬스장 이름으로 검색할 수 있어요.'},
 ];
 
 const requiredAgreements = agreements.filter(agreement => agreement.isRequired);
@@ -52,7 +54,7 @@ export default function SignUpForm() {
             name: '',
             contact: '',
             code: '',
-            agrees: {age: false, terms: false, privacy: false, marketing: false},
+            agrees: {age: false, terms: false, privacy: false, marketing: false, location: false},
         },
     });
     const name = watch('name');
@@ -116,8 +118,8 @@ export default function SignUpForm() {
                 <VerificationCodeField id="sign-up-code" control={control} name="code" remainingSeconds={verification.remainingSeconds} isVerified={verification.isVerified} onResend={verification.sendCode} isResending={verification.isSending} className="mt-[14px]"/>
             )}
 
-            {/* PROT / Card / Patterns (Kind=Content 39). 전체 동의는 네 항목을 한 번에 켜고 끈다 */}
-            <SignUpAgreements agreements={agreements} register={register} setValue={setValue} agrees={agrees}/>
+            {/* PROT / Card / Patterns (Kind=Content 39). 전체 동의는 선택 항목까지 한 번에 켜고 끈다. 위치 동의는 약관 동의일 뿐 휴대폰 위치 권한은 묻지 않는다 */}
+            <SignUpAgreements agreements={agreements} register={register} setValue={setValue} agrees={agrees} allLabel="전체 동의 (선택 항목 포함)"/>
 
             {/* PROT / Card / Patterns (Kind=Content 15). Figma 의 아래 여백 20px 은 페이지 아래 여백에 합쳤다 */}
             <InfoCard>

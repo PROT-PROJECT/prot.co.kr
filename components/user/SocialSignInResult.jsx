@@ -68,7 +68,7 @@ export default function SocialSignInResult({provider}) {
     const isStartedRef = useRef(false);
     // 마이에서 계정을 잇다가 돌아온 것인지
     const [isLinking, setIsLinking] = useState(false);
-    const {register, setValue, watch, handleSubmit} = useForm({defaultValues: {agrees: {age: false, terms: false, privacy: false, marketing: false}}});
+    const {register, setValue, watch, handleSubmit} = useForm({defaultValues: {agrees: {age: false, terms: false, privacy: false, marketing: false, location: false}}});
     const agrees = watch('agrees');
 
     const finish = (user, token, isNew) => login(user, token, isNew ? '/sign-up/nickname' : getSignedInPath(user, null), {replace: true, provider});
@@ -202,7 +202,7 @@ export default function SocialSignInResult({provider}) {
             signInMutation.mutate({signup_ticket: signupTicket, agrees: form.agrees});
         })} className="px-[24px] pt-[40px]">
             <h1 className="font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">약관에 동의해 주세요</h1>
-            <SignUpAgreements agreements={agreements} register={register} setValue={setValue} agrees={agrees}/>
+            <SignUpAgreements agreements={agreements} register={register} setValue={setValue} agrees={agrees} allLabel="전체 동의 (선택 항목 포함)"/>
             <button type="submit" disabled={isDisabled} className={`mt-[24px] h-[52px] w-full ${isDisabled ? disabledPrimaryButtonClassName : `cursor-pointer ${primaryButtonClassName}`}`}>가입하기</button>
             {/* 다른 방법으로 이미 가입한 회원. 쓰던 방법으로 로그인하면 지금 계정을 거기에 잇는다. 시안이 없는 예비 버튼이다 */}
             <button type="button" disabled={signInMutation.isPending || isLeaving} onClick={() => {
