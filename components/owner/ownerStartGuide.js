@@ -64,7 +64,7 @@ export const startGuideTasks = [
             target: 'user-add',
             placement: 'bottom',
             spotlightRadius: 18,
-            body: '회원 추가 버튼으로 기존 회원을 등록해주세요. 등록한 회원을 선택하고 일괄 연동 버튼을 누르면 PROT 앱 연동 요청 문자가 발송돼요.',
+            body: '회원 추가 버튼으로 기존 회원을 등록해주세요. 등록한 회원을 선택하고 일괄 연동 버튼을 누르면 정보 제공에 동의한 회원은 바로 연동되고, 앱에 가입하지 않은 회원에게는 연동 요청 문자를 보낼 수 있어요.',
         },
     },
     {

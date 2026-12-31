@@ -16,6 +16,8 @@ import {
     secondaryTextClassName,
 } from "@/components/user/GrowthScreenParts";
 import TitleNameplate from "@/components/user/TitleNameplate";
+import useAuth from "@/hooks/useAuth";
+import useCenterQuery from "@/hooks/useCenterQuery";
 import useCheckInRewardQuery from "@/hooks/useCheckInRewardQuery";
 import useGrowthQuery from "@/hooks/useGrowthQuery";
 import usePointSummaryQuery from "@/hooks/usePointSummaryQuery";
@@ -49,6 +51,10 @@ export default function GrowthOverview() {
     const isPointEnabled = (reward ?? pointSummary)?.is_point_enabled === 1;
     // 첫 출석 전. 출석 횟수는 지점별이라 칭호(계정 단위)로 본다
     const isFirstVisit = growth?.earned_title_count === 0;
+    const {user} = useAuth();
+    // 첫 출석 적립량은 지점 설정이다. 값을 주지 않는 서버에서는 기본값 100
+    const {data: center} = useCenterQuery(user?.center_id, {enabled: isFirstVisit && user?.center_id != null, config: optionalQueryConfig});
+    const firstCheckInPoint = isPointEnabled ? center?.check_in_point ?? 100 : 0;
 
     return (
         <div className={growthScreenClassName}>
@@ -69,7 +75,7 @@ export default function GrowthOverview() {
                     <main className={mainClassName}>
                         <RepresentativeTitleBanner growth={growth} isFirstVisit={isFirstVisit}/>
                         <AttendanceCard growth={growth} isFirstVisit={isFirstVisit}/>
-                        <BestTitleCard growth={growth} isFirstVisit={isFirstVisit} isPointEnabled={isPointEnabled}/>
+                        <BestTitleCard growth={growth} isFirstVisit={isFirstVisit} firstCheckInPoint={firstCheckInPoint}/>
                         {reward?.today_reward && <TodayRewardCard todayReward={reward.today_reward}/>}
                         {!isFirstVisit && pointSummary?.is_menu_visible === 1 && <PointRow balance={pointSummary.balance} isExchangeable={pointSummary.is_point_enabled !== 0}/>}
                         <StreakCard growth={growth}/>
@@ -139,7 +145,7 @@ function AttendanceCard({growth, isFirstVisit}) {
     );
 }
 
-function BestTitleCard({growth, isFirstVisit, isPointEnabled}) {
+function BestTitleCard({growth, isFirstVisit, firstCheckInPoint}) {
     const columnClassName = 'flex min-w-0 flex-col gap-[4px]';
     const labelClassName = `font-medium whitespace-nowrap ${captionClassName} ${secondaryTextClassName}`;
     const valueClassName = `font-bold whitespace-nowrap ${cardTitleClassName} ${primaryTextClassName}`;
@@ -160,7 +166,7 @@ function BestTitleCard({growth, isFirstVisit, isPointEnabled}) {
             {isFirstVisit && (
                 <>
                     <hr className={`mt-[10px] ${dividerClassName}`}/>
-                    <p className={`mt-[9px] px-[9px] font-medium break-keep ${captionClassName} ${secondaryTextClassName}`}>{isPointEnabled ? '첫 인증에 100 P와 10 XP를 받을 수 있어요.' : '첫 인증에 10 XP를 받을 수 있어요.'}</p>
+                    <p className={`mt-[9px] px-[9px] font-medium break-keep ${captionClassName} ${secondaryTextClassName}`}>{firstCheckInPoint > 0 ? `첫 인증에 ${formatNumber(firstCheckInPoint)} P와 10 XP를 받을 수 있어요.` : '첫 인증에 10 XP를 받을 수 있어요.'}</p>
                 </>
             )}
         </section>

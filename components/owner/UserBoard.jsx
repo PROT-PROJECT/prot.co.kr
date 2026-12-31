@@ -59,11 +59,13 @@ import {
 // 가입일 ↓(정렬)은 고르는 목록이 Figma 에 없고 서버 정렬도 하나라 누를 수 없는 표시로 둔다 (사용자 지시 12-01)
 // 회원 고르기 칸(머리, 행)은 Figma 에 고른 모습이 없어 시안 A(브랜드 색 바탕에 흰 체크, 고른 행은 옅은 브랜드 색 바탕)로 그린다 (사용자 결정 12-10, OwnerTableParts)
 //   전체 고르기 칸은 지금 페이지 회원을 모두 고르고 풀며, 일부만 고르면 일부 선택 모습이다. 탭, 검색어, 페이지를 바꾸면 고른 회원을 비운다
-// 일괄 연동: 고른 회원 가운데 연동필요(앱 계정과 이어지지 않은) 회원에게 앱 연동 요청 문자를 보낸다. POST /api/owner/center-users/link-requests (ids)
-//   보내기 전에 공용 확인 모달로 인원을 알리고 묻는다. 고른 회원에 연동필요 회원이 없으면 묻지 않고 알림만 띄운다
+// 일괄 연동 (Figma 14 회원 / 일괄 연동, 일부 연동 실패): 고른 회원 가운데 연동필요(앱 계정과 이어지지 않은) 회원을 확인 모달로 묻고 바로 잇는다. POST /api/owner/center-users/link-now (ids)
+//   서버는 연락처가 같고 이 헬스장에 정보 제공 동의를 한 앱 회원만 잇는다. 못 이은 회원이 있으면 첫 회원의 이유를 알리고 [회원 정보 확인] 으로 그 회원 수정 모달을 연다
+//   그 창을 닫으면 바로 잇지 못한 회원(NEED_REQUEST: 가입이나 동의가 없음)에게 연동 요청 문자를 보낼지 묻는다. POST /api/owner/center-users/link-requests (ids)
+//   고른 회원에 연동필요 회원이 없으면 묻지 않고 알림만 띄운다. 바로 잇는 경로가 없는 서버에서는 문자 발송만 한다
 //   서버는 같은 회원에게 24시간에 한 번만 보내고(정해야할것 11-M) 보낼 때 연동 여부를 다시 봐서, 보낸 인원(sent_count)이 연동필요 인원보다 적으면 빠진 인원을 알림에 적는다
 //   모두 빠지면 서버 거절 문구('연동 요청을 보낼 회원이 없습니다.')가 알림으로 뜬다
-//   명부 행은 바뀌지 않아 다시 받는 목록은 없고, 보내면 고른 회원을 비운다
+//   문자를 보내도 명부 행은 바뀌지 않아 다시 받는 목록은 없고, 보내면 고른 회원을 비운다
 // 표 칸 값 (설계 11 프론트 연동 7)
 //   회원: 이름. 연락처: 이메일. 이메일이 없으면 가운데를 가린 휴대폰(010-****-3728)을 둔다. 전체 번호는 회원 수정 모달에서 본다
 //   회원권 / 가입일: PT 이용권이 있으면 그 이름, 없으면 회원권 이름, 둘 다 없으면 '—', 아래 줄 '24.11.02 가입'
@@ -171,23 +173,73 @@ export default function UserBoard({className = ''}) {
         },
     });
 
-    // 연동필요 회원 수를 알리고 한 번 묻는다. 확인 화면은 Figma 에 없다
-    const requestLink = async () => {
-        const linkNeededCount = selection.selectedRows.filter(centerUser => centerUser.user_id === null).length;
+    // 문자를 보낼 회원을 알리고 한 번 묻는다. 확인 화면은 Figma 에 없다
+    const requestLink = async (centerUsersToRequest) => {
+        const isConfirmed = await showConfirm({
+            title: '연동 요청 문자를 발송할까요?',
+            description: `연동이 필요한 ${centerUsersToRequest.length}명에게 PROT 앱 연동 요청 문자가 발송돼요. 같은 회원에게는 24시간에 한 번만 발송돼요.`,
+            detail: `대상 ${centerUsersToRequest.length}명 · ${centerUsersToRequest.map(centerUser => centerUser.name).join(', ')}`,
+            confirmLabel: '발송하기',
+        });
 
-        if (linkNeededCount === 0) {
-            showAlert({title: '연동이 필요한 회원을 선택해주세요', description: '연동필요로 표시된 회원에게만 연동 요청 문자가 발송돼요.'});
+        if (isConfirmed) linkMutation.mutate({ids: centerUsersToRequest.map(centerUser => centerUser.id), linkNeededCount: centerUsersToRequest.length});
+    };
+
+    // 바로 잇기. 실패 문구는 아래에서 직접 띄운다
+    const linkNowMutation = useMutation({
+        mutationFn: (centerUsersToLink) => ownerCenterUsersApi.linkNow({ids: centerUsersToLink.map(centerUser => centerUser.id)}, {skipAlert: true}).then(response => response.data.data),
+        onSuccess: async (result, centerUsersToLink) => {
+            selection.clear();
+            invalidateOwnerCenterUsers(queryClient);
+            const failures = result.results.filter(row => !['LINKED', 'ALREADY'].includes(row.status));
+            const title = `${result.linked_count}명을 연동했습니다`;
+
+            if (failures.length === 0) {
+                showAlert({title});
+                return;
+            }
+
+            const first = failures[0];
+            const opensEdit = await showConfirm({
+                title,
+                description: `${first.name} 회원: ${first.message}${failures.length > 1 ? `\n그 밖에 ${failures.length - 1}명도 연동하지 못했어요.` : ''}`,
+                confirmLabel: '회원 정보 확인',
+            });
+
+            if (opensEdit) {
+                openEditModal(centerUsersToLink.find(centerUser => centerUser.id === first.id));
+                return;
+            }
+
+            const requestable = failures.filter(row => row.status === 'NEED_REQUEST').map(row => centerUsersToLink.find(centerUser => centerUser.id === row.id));
+            if (requestable.length > 0) requestLink(requestable);
+        },
+        onError: (error, centerUsersToLink) => {
+            if ([404, 405].includes(error.response?.status)) {
+                requestLink(centerUsersToLink);
+                return;
+            }
+            showAlert({title: error.response?.data?.message ?? '연동하지 못했습니다. 잠시 후 다시 시도해 주세요.'});
+        },
+    });
+
+    const linkSelected = async () => {
+        const centerUsersToLink = selection.selectedRows.filter(centerUser => centerUser.user_id === null);
+
+        if (centerUsersToLink.length === 0) {
+            showAlert({title: '연동이 필요한 회원을 선택해주세요', description: '연동필요로 표시된 회원만 연동할 수 있어요.'});
             return;
         }
 
         const isConfirmed = await showConfirm({
-            title: '연동 요청 문자를 발송할까요?',
-            description: `선택하신 회원 중 연동이 필요한 ${linkNeededCount}명에게 PROT 앱 연동 요청 문자가 발송돼요. 같은 회원에게는 24시간에 한 번만 발송돼요.`,
-            detail: `선택 ${linkNeededCount}명 · ${selection.selectedRows.filter(centerUser => centerUser.user_id === null).map(centerUser => centerUser.name).join(', ')}`,
-            confirmLabel: '발송하기',
+            title: '선택한 회원을 연동할까요?',
+            description: '연락처가 같고 정보 제공에 동의한 회원 계정에 센터 이용 정보를 연결합니다.',
+            detail: `선택 ${centerUsersToLink.length}명 · ${centerUsersToLink.map(centerUser => centerUser.name).join(', ')}`,
+            confirmLabel: '연동하기',
+            cancelLabel: '취소',
         });
 
-        if (isConfirmed) linkMutation.mutate({ids: selection.selectedIds, linkNeededCount});
+        if (isConfirmed) linkNowMutation.mutate(centerUsersToLink);
     };
 
     // 회원을 지우면 회원 수, 표와 왼쪽 메뉴 회원 수, 대시보드 KPI 를 다시 받는다. 예정된 수업이 있으면 서버 문구가 알림으로 뜬다
@@ -274,8 +326,8 @@ export default function UserBoard({className = ''}) {
                             type="button"
                             data-owner-guide="user-add"
                             aria-haspopup="dialog"
-                            disabled={linkMutation.isPending}
-                            onClick={requestLink}
+                            disabled={linkMutation.isPending || linkNowMutation.isPending}
+                            onClick={linkSelected}
                             className={`flex h-[39px] flex-none cursor-pointer items-center justify-center rounded-[10px] border border-[var(--prot-color-brand-primary)] px-[15px] font-semibold whitespace-nowrap ${labelSmallClassName} text-[color:var(--prot-light-brand-cta-accessible)] disabled:cursor-default dark:border-[var(--prot-dark-brand-primary)] dark:text-[color:var(--prot-dark-text-primary)] ${surfaceClassName}`}
                         >
                             일괄 연동

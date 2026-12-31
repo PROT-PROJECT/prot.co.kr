@@ -58,7 +58,7 @@ const targetOptions = toSelectOptions(Object.values(CouponTarget), FormatCouponT
 
 const emptyValues = {name: '', requiredPoint: '', discountAmount: '', target: CouponTarget.ALL, ptProductIds: [], minPaymentAmount: '', validDays: '', monthlyLimit: '', isVisible: true};
 
-const getFormValues = coupon => {
+export const getFormValues = coupon => {
     if (coupon === null) return emptyValues;
 
     return {
@@ -76,7 +76,7 @@ const getFormValues = coupon => {
 
 const getExistingPtProductIds = (ptProductIds, ptProducts) => ptProductIds.filter(ptProductId => ptProducts.some(ptProduct => ptProduct.id === ptProductId));
 
-const toCouponParams = ({name, requiredPoint, discountAmount, target, ptProductIds, minPaymentAmount, validDays, monthlyLimit, isVisible}) => ({
+export const toCouponParams = ({name, requiredPoint, discountAmount, target, ptProductIds, minPaymentAmount, validDays, monthlyLimit, isVisible}) => ({
     name,
     required_point: requiredPoint,
     discount_amount: discountAmount,
@@ -88,7 +88,7 @@ const toCouponParams = ({name, requiredPoint, discountAmount, target, ptProductI
     is_visible: isVisible ? 1 : 0,
 });
 
-const getRangeError = (text, min, max, formatValue) => {
+export const getRangeError = (text, min, max, formatValue) => {
     if (text === '') return null;
     const value = Number(text);
     if (value >= min && value <= max) return null;
