@@ -70,6 +70,8 @@ export default function OwnerNotificationPanel({isOpen, onClose, summary}) {
         },
         onSuccess: (_, notification) => {
             refresh();
+            // 같은 지점이면 대시보드의 승인 요청 카드를 다시 받아야 새 요청이 보인다
+            queryClient.invalidateQueries({queryKey: ['owner', 'lesson-requests']});
             setIsHistoryOpen(false);
             onClose();
             if (notification.url !== null) router.push(notification.url);

@@ -22,7 +22,7 @@ export default function DashboardLessonRequestCard() {
     const queryClient = useQueryClient();
     const [rejecting, setRejecting] = useState(null);
     const [reason, setReason] = useState('');
-    const {data: requests} = useQuery({
+    const {data: requests, error, refetch} = useQuery({
         queryKey: ['owner', 'lesson-requests'],
         // 승인 요청을 받지 않는 서버에서는 카드를 그리지 않는다
         queryFn: () => ownerLessonRequestsApi.index({skipAlert: true, skipErrorPage: true}).then(response => response.data.data),
@@ -43,6 +43,16 @@ export default function DashboardLessonRequestCard() {
         if (isConfirmed) decideMutation.mutate({id: request.id});
     };
 
+    // 조회 실패를 '요청 없음' 으로 보이지 않는다. 404 는 승인 요청이 없는 서버다
+    if (requests === undefined && error && error.response?.status !== 404) {
+        return (
+            <section className={`min-w-0 px-[19.67px] py-[16.67px] ${cardClassName}`}>
+                <h2 className={`font-extrabold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] ${primaryTextClassName}`}>승인 요청</h2>
+                <p className={`mt-[10px] ${bodySmallClassName} ${secondaryTextClassName}`}>승인 요청을 불러오지 못했어요.</p>
+                <button type="button" onClick={() => refetch()} className={`mt-[10px] ${settingsCardButtonClassName}`}>다시 시도</button>
+            </section>
+        );
+    }
     if (requests === undefined || requests.length === 0) return null;
 
     return (
