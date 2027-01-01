@@ -17,6 +17,8 @@ export function useOwnerContractsQuery(centerUserId, enabled = true) {
         queryKey: [...ownerContractsQueryKey, centerUserId],
         queryFn: () => contractsApi.ownerIndex(centerUserId).then(response => response.data.data),
         enabled: enabled && centerUserId !== undefined,
+        // 앞 회원의 목록을 보여 주지 않는다
+        placeholderData: undefined,
         retry: false,
     });
 }
@@ -28,6 +30,7 @@ export function OwnerContractModal({contractId, onClose}) {
         queryKey: [...ownerContractsQueryKey, 'detail', contractId],
         queryFn: () => contractsApi.ownerShow(contractId).then(response => response.data.data),
         enabled: contractId !== null,
+        placeholderData: undefined,
         retry: false,
     });
 

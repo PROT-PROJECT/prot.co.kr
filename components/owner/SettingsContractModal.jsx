@@ -159,6 +159,8 @@ export default function SettingsContractModal({isOpen, onClose}) {
         queryKey: ['owner', 'product-contracts', selected],
         queryFn: () => contractsApi.productShow(type, productId).then(response => response.data.data),
         enabled: isOpen && selected !== '',
+        // 앞 상품의 응답을 잠깐이라도 보여 주면 그 조건으로 입력칸이 만들어져 새 상품에 저장된다
+        placeholderData: undefined,
         retry: false,
         gcTime: 0,
     });

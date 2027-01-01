@@ -4,6 +4,7 @@ import {useState} from "react";
 import {useMutation} from "@tanstack/react-query";
 import ContractBody from "@/components/contract/ContractBody";
 import SignaturePad from "@/components/contract/SignaturePad";
+import useLeaveConfirm from "@/hooks/useLeaveConfirm";
 import {formatWon} from "@/lib/util/utils";
 
 // 계약서 한 건: 판매자와 중개자, 상품, 본문, 서명. 회원앱과 대표 웹이 같이 쓴다
@@ -17,6 +18,8 @@ export default function ContractDocument({contract, onSign, onSigned, atCenter =
         mutationFn: () => onSign({document_hash: contract.document_hash, signature, is_adult: checks.adult, ...(atCenter && {identity_checked: checks.identity})}),
         onSuccess: () => onSigned?.(),
     });
+    // 회원 앱에서 서명을 그려 둔 채 뒤로 가면 먼저 묻는다
+    useLeaveConfirm(!atCenter && Boolean(onSign) && contract.signed_at === null && signature !== null && !signMutation.isPending && !signMutation.isSuccess);
     const canSign = signature !== null && checks.read && checks.adult && (!atCenter || checks.identity) && !signMutation.isPending;
 
     const check = (key, label) => (

@@ -110,7 +110,7 @@ export default function UserDetailPanel({isOpen, onClose, centerUser, onOpenMess
                             <button type="button" aria-haspopup="dialog" onClick={() => setIsPauseOpen(true)} className={secondaryButtonClassName}>휴회 직접 등록</button>
                         </section>
 
-                        <OwnerContractList centerUserId={centerUser.id} cardClassName={cardClassName} titleClassName={cardTitleClassName}/>
+                        <OwnerContractList key={centerUser.id} centerUserId={centerUser.id} cardClassName={cardClassName} titleClassName={cardTitleClassName}/>
 
                         <section className={cardClassName}>
                             <h3 className={cardTitleClassName}>최근 출석</h3>
