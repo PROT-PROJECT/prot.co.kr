@@ -54,6 +54,25 @@ function ReportHandle({review, onHandled}) {
     );
 }
 
+// 처리한 신고에 알린 결과와 사유를 다시 본다
+function HandledReports({reports}) {
+    return (
+        <div className="flex flex-col gap-[8px]">
+            <h3 className={adminFieldLabelClassName}>처리한 신고 {reports.length}건</h3>
+            <ul className={`flex flex-col gap-[6px] ${tableMainTextClassName}`}>
+                {reports.map(report => (
+                    <li key={report.id} className="break-words whitespace-pre-line">
+                        {report.reporter_type === 'user' ? '회원' : '트레이너'} 신고 · {formatDateTime(report.created_at, '.')} · {formatDateTime(report.handled_at, '.')} 처리
+                        {report.result_message && `\n처리 결과: ${report.result_message}\n처리 사유: ${report.result_reason}`}
+                        {report.appeal_reason && `\n이의제기: ${report.appeal_reason}`}
+                        {report.appeal_result_message && `\n이의제기 답: ${report.appeal_result_message}\n답 사유: ${report.appeal_result_reason}`}
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
 const reportOptions = [{value: '1', label: '신고된 리뷰'}, {value: '0', label: '신고 없는 리뷰'}];
 
 const columns = [
@@ -90,6 +109,7 @@ const panel = {
             ],
         },
         {type: 'custom', key: 'report_handle', isHidden: review => !review.pending_report_count, render: (review, changeItem) => <ReportHandle key={review.id} review={review} onHandled={changeItem}/>},
+        {type: 'custom', key: 'handled_reports', isHidden: review => !review.handled_reports?.length, render: review => <HandledReports reports={review.handled_reports}/>},
         {type: 'textarea', key: 'content', label: '리뷰 내용', required: true, maxLength: REVIEW_MAX_LENGTH},
         {type: 'textarea', key: 'reply', label: '답글', maxLength: REVIEW_MAX_LENGTH, hint: '비우고 저장하면 답글이 지워지고 답글 대기로 돌아가요.'},
         {type: 'switch', key: 'is_private', label: '나만 보기', hint: '켜면 회원앱 트레이너 프로필과 리뷰 전체보기에서 이 리뷰가 빠져요.'},

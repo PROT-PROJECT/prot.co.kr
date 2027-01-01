@@ -31,7 +31,8 @@ const getSalesChangeNote = (summary) => {
 };
 
 // 순매출은 환불이 결제보다 많은 기간이면 음수다
-const formatSignedWon = amount => (amount < 0 ? `-${formatWon(-amount)}` : formatWon(amount));
+// 0 을 뒤집은 -0 은 '-0' 으로 찍혀 0 으로 바꾼다
+const formatSignedWon = amount => (amount < 0 ? `-${formatWon(-amount)}` : formatWon(amount || 0));
 
 const totalItem = {key: 'sales', label: '총결제액', getValue: summary => formatWon(summary.sales_amount), getNote: getSalesChangeNote};
 

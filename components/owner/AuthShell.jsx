@@ -20,7 +20,7 @@ export default function AuthShell({hero, heroClassName = '', formAreaClassName =
                     {hero}
                 </div>
                 <div className="flex flex-none flex-wrap gap-x-[16px] gap-y-[4px] pr-[24px] pl-[56px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-normal text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]">
-                    <p>© 2026 PROT Inc.</p>
+                    <p>© {new Date().getFullYear()} PROT Inc.</p>
                     <Link href={OWNER_TERMS_PATH} target="_blank">서비스 이용약관</Link>
                     <Link href={OWNER_PRIVACY_PATH} target="_blank" className="font-bold">개인정보처리방침</Link>
                 </div>
