@@ -79,7 +79,7 @@ export default function ConsentCenterDialogs({action, onClose}) {
                 isOpen
                 onClose={withdraw.isPending ? () => {} : onClose}
                 title={<><span className="wrap-anywhere">{centerName}</span> 동의를 철회할까요?</>}
-                description={'이 지점과의 연결이 바로 끊겨 이용권 조회, 예약, 출석을 할 수 없어요.\n지점에 남은 이용 기록은 지워지지 않고, 이미 맺은 계약은 자동으로 해지되지 않아요.'}
+                description={'이 지점과의 연결이 바로 끊겨 이용권 조회, 예약, 출석을 할 수 없어요.\n이 지점의 PT 건강정보는 삭제돼요. 다른 이용 기록은 지워지지 않고, 이미 맺은 계약은 자동으로 해지되지 않아요.'}
                 cancelLabel="취소"
                 onCancel={withdraw.isPending ? () => {} : onClose}
                 confirmLabel="철회하기"
