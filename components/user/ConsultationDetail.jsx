@@ -33,6 +33,8 @@ const views = {
 
 // 센터가 답하지 않은 채 방문 시각이 지난 신청. 서버가 더 수락하지 않아(Consultation::isPast) 다시 신청하게 한다
 export const isVisitPassed = ({status, visited_at: visitedAt}) => status === ConsultationStatus.PENDING && visitedAt.slice(0, 16) <= formatDateTime(new Date());
+// 센터가 상담을 완료한 뒤 (completed_at). 결과 화면은 시안이 없는 예비 시안이다
+const completedView = {chip: '상담 완료', title: '상담이 끝났어요', description: '센터가 남긴 내용을 확인해 주세요.', section: '받은 상담', result: '상담 신청 결과'};
 const passedView = {chip: '미승인', title: '신청 시간이 지났어요', description: '센터가 방문 시간까지 승인하지 않았어요.', section: '신청한 상담', result: '접수 현황'};
 
 const getResultRows = ({status, center, visited_at: visitedAt, reject_reason: rejectReason, created_at: createdAt}, isPassed) => {
@@ -94,7 +96,9 @@ export default function ConsultationDetail({consultationId}) {
     if (consultation === undefined) return header;
 
     const isPassed = isVisitPassed(consultation);
-    const view = isPassed ? passedView : views[consultation.status];
+    // 결과를 나중에 적기로 한 상담은 아직 읽을 내용이 없다
+    const finishedView = consultation.result ? completedView : {...completedView, description: '센터가 아직 상담 결과를 적지 않았어요.'};
+    const view = isPassed ? passedView : consultation.completed_at ? finishedView : views[consultation.status];
     // 아래 버튼은 모두 지금 센터 화면이라, 다른 센터의 상담(알림으로 열 수 있다)에는 두지 않는다
     const isCurrentCenter = consultation.center.id === me?.center?.id;
     const isCancelable = consultation.status === ConsultationStatus.PENDING && !isPassed;
@@ -128,6 +132,10 @@ export default function ConsultationDetail({consultationId}) {
                         productName={ConsultationPurposeCounselLabel[consultation.purpose]}
                     />
                 </BookingSection>
+
+                {consultation.result && <BookingSection title="상담 결과">
+                    <p className="whitespace-pre-wrap wrap-anywhere text-[14px] leading-[21px]">{consultation.result}</p>
+                </BookingSection>}
 
                 <BookingSection title={view.result}>
                     <BookingInfoRows rows={getResultRows(consultation, isPassed)}/>

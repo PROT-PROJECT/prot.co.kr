@@ -26,11 +26,20 @@ import {
 
 // 해지·환불 진행 기록 (수정 요청서 11: 접수, 검토, 공제 근거 이력). Figma 25 / 현장 결제와 전자계약의 계약 해지 / 환불 처리 기록 (2186-45298) 틀이다
 // 금액을 계산하거나 결제를 바꾸지 않고 기록만 쌓는다. 환불 처리는 '환불하기'가 한다
-// 시안에 있어도 서버에 없는 값은 그리지 않았다: 실제 반환액과 반환일 칸, "구매 당시" 규정(서버는 지금의 지점 규정만 준다), 회원 안내 미리보기와 다음 안내 예정일, 처리 결과가 회원에게 전달된다는 문구
+// 실제 반환액, 반환일, 산정 근거는 시안의 이름을 쓴다. 접수일, 담당 지점, 검토 결과, 사용분은 시안에 없는 예비 시안이다
+// 추가 칸은 목록 응답에 extended 가 있을 때만 그린다 (없는 서버는 받은 값을 버린다). 모두 비워 저장할 수 있다
+// 시안에 있어도 서버에 없는 값은 그리지 않았다: "구매 당시" 규정(서버는 지금의 지점 규정만 준다), 회원 안내 미리보기와 다음 안내 예정일, 처리 결과가 회원에게 전달된다는 문구
 // 시안에 없지만 서버가 받는 이용 지점(통합 회원권)은 그대로 둔다
 export const refundRecordStatusLabels = {RECEIVED: '접수', REVIEWING: '검토 중', DONE: '처리 완료', REJECTED: '환불 불가'};
 
 const memoMaxLength = 1000;
+const emptyDetails = {received_on: '', charge_center_id: '', review_result: '', used_portion: '', refund_amount: '', processed_on: '', deduction_basis: ''};
+const detailRows = [['received_on', '접수일'], ['charge_center', '담당 지점'], ['review_result', '검토 결과'], ['used_portion', '사용분'], ['refund_amount', '실제 반환액'], ['processed_on', '반환일'], ['deduction_basis', '산정 근거']];
+const formatDetail = (key, value) => {
+    if (key === 'charge_center') return value.name;
+    if (key === 'refund_amount') return `${value.toLocaleString()}원`;
+    return String(value);
+};
 
 const historyCardClassName = 'mt-[8px] rounded-[18px] bg-[rgba(15,23,42,0.03)] px-[18px] py-[6px] dark:bg-[rgba(255,255,255,0.04)]';
 
@@ -42,28 +51,39 @@ export default function PaymentRefundRecordModal({payment, isOpen, onClose}) {
     const [usedCenterId, setUsedCenterId] = useState('');
     const [memo, setMemo] = useState('');
     const [isPolicyOpen, setIsPolicyOpen] = useState(false);
+    const [details, setDetails] = useState(emptyDetails);
+    const setDetail = key => event => setDetails(previous => ({...previous, [key]: event.target.value}));
     const {data: center} = useOwnerCenterQuery();
     const centersQuery = useOwnerCentersQuery({enabled: isOpen});
     const paymentId = payment === null ? null : payment.id;
 
     const recordsQuery = useQuery({
         queryKey: ['owner', 'payments', paymentId, 'refund-records'],
-        queryFn: () => ownerPaymentsApi.refundRecords(paymentId).then(response => response.data.data),
+        queryFn: () => ownerPaymentsApi.refundRecords(paymentId).then(response => response.data),
         enabled: isOpen && paymentId !== null,
     });
+    const records = recordsQuery.data?.data;
+    const isExtended = recordsQuery.data?.extended === true;
 
     useEffect(() => {
         if (!isOpen) return;
         setStatus('RECEIVED');
         setUsedCenterId('');
         setMemo('');
+        setDetails(emptyDetails);
         setIsPolicyOpen(false);
     }, [isOpen, paymentId]);
 
     const addMutation = useMutation({
-        mutationFn: () => ownerPaymentsApi.addRefundRecord(paymentId, {status, memo: memo.trim(), used_center_id: usedCenterId === '' ? null : Number(usedCenterId)}),
+        mutationFn: () => ownerPaymentsApi.addRefundRecord(paymentId, {
+            status,
+            memo: memo.trim(),
+            used_center_id: usedCenterId === '' ? null : Number(usedCenterId),
+            ...(isExtended ? Object.fromEntries(Object.entries(details).map(([key, value]) => [key, value.trim() === '' ? null : value.trim()])) : {}),
+        }),
         onSuccess: async () => {
             setMemo('');
+            setDetails(emptyDetails);
             await queryClient.invalidateQueries({queryKey: ['owner', 'payments']});
         },
     });
@@ -96,9 +116,9 @@ export default function PaymentRefundRecordModal({payment, isOpen, onClose}) {
                 <div className="mt-[16px]">
                     <p className={modalFieldLabelClassName}>처리 이력</p>
                     {recordsQuery.isLoading && <Skeleton className="mt-[8px] h-[36px] w-full rounded-[8px]"/>}
-                    {recordsQuery.data?.length === 0 && <EmptyNotice className="mt-[8px]">아직 남긴 기록이 없어요</EmptyNotice>}
-                    <ul className={recordsQuery.data?.length > 0 ? historyCardClassName : ''}>
-                        {(recordsQuery.data ?? []).map(record => (
+                    {records?.length === 0 && <EmptyNotice className="mt-[8px]">아직 남긴 기록이 없어요</EmptyNotice>}
+                    <ul className={records?.length > 0 ? historyCardClassName : ''}>
+                        {(records ?? []).map(record => (
                             <li key={record.id} className={`border-b border-[var(--prot-color-supporting-0f172a-alpha-7)] py-[10px] last:border-b-0 dark:border-[var(--prot-dark-border-default)] ${bodySmallClassName}`}>
                                 <div className="flex items-center justify-between gap-[12px]">
                                     <span className={secondaryTextClassName}>{formatDateTime(record.created_at, '.')}</span>
@@ -106,6 +126,9 @@ export default function PaymentRefundRecordModal({payment, isOpen, onClose}) {
                                 </div>
                                 {record.used_center && <p className={`mt-[2px] ${secondaryTextClassName}`}>이용 지점 {record.used_center.name}</p>}
                                 <p className={`mt-[2px] whitespace-pre-line wrap-anywhere ${primaryTextClassName}`}>{record.memo}</p>
+                                {detailRows.filter(([key]) => record[key] !== undefined && record[key] !== null).map(([key, label]) => (
+                                    <p key={key} className={`mt-[2px] wrap-anywhere ${secondaryTextClassName}`}>{label} {formatDetail(key, record[key])}</p>
+                                ))}
                             </li>
                         ))}
                     </ul>
@@ -128,7 +151,35 @@ export default function PaymentRefundRecordModal({payment, isOpen, onClose}) {
                         </div>
                     )}
                 </div>
-                <label htmlFor={`${fieldId}-memo`} className={`mt-[12px] ${modalFieldLabelClassName}`}>신청 근거 (사유, 공제 근거)</label>
+                {isExtended && (
+                    <div className="mt-[12px] grid grid-cols-2 gap-x-[16px] gap-y-[12px]">
+                        <label className={`min-w-0 ${modalFieldLabelClassName}`}>접수일
+                            <input type="date" value={details.received_on} onChange={setDetail('received_on')} className={`block px-[8px] ${modalInputClassName}`}/>
+                        </label>
+                        <label className={`min-w-0 ${modalFieldLabelClassName}`}>담당 지점
+                            <select value={details.charge_center_id} onChange={setDetail('charge_center_id')} className={`block px-[8px] ${modalInputClassName}`}>
+                                <option value="">선택 안 함</option>
+                                {(centersQuery.data ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                            </select>
+                        </label>
+                        <label className={`min-w-0 ${modalFieldLabelClassName}`}>검토 결과
+                            <input value={details.review_result} maxLength={500} onChange={setDetail('review_result')} className={`block px-[8px] ${modalInputClassName}`}/>
+                        </label>
+                        <label className={`min-w-0 ${modalFieldLabelClassName}`}>사용분
+                            <input value={details.used_portion} maxLength={500} onChange={setDetail('used_portion')} className={`block px-[8px] ${modalInputClassName}`}/>
+                        </label>
+                        <label className={`min-w-0 ${modalFieldLabelClassName}`}>실제 반환액 (원)
+                            <input type="number" min="0" step="1" inputMode="numeric" value={details.refund_amount} onChange={setDetail('refund_amount')} className={`block px-[8px] ${modalInputClassName}`}/>
+                        </label>
+                        <label className={`min-w-0 ${modalFieldLabelClassName}`}>반환일
+                            <input type="date" value={details.processed_on} onChange={setDetail('processed_on')} className={`block px-[8px] ${modalInputClassName}`}/>
+                        </label>
+                        <label className={`col-span-2 min-w-0 ${modalFieldLabelClassName}`}>산정 근거
+                            <textarea value={details.deduction_basis} maxLength={1000} rows={2} onChange={setDetail('deduction_basis')} className={`block h-auto! px-[11.863px] py-[8px] ${modalInputClassName}`}/>
+                        </label>
+                    </div>
+                )}
+                <label htmlFor={`${fieldId}-memo`} className={`mt-[12px] ${modalFieldLabelClassName}`}>{isExtended ? '신청 사유' : '신청 근거 (사유, 공제 근거)'}</label>
                 <textarea id={`${fieldId}-memo`} value={memo} maxLength={memoMaxLength} rows={3} onChange={event => setMemo(event.target.value)} className={`mb-[4px] h-auto! px-[11.863px] py-[8px] ${modalInputClassName}`}/>
                 <p className={`mt-[8px] break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>환불이 끝난 경우에만 처리 완료로 저장해 주세요.</p>
             </div>

@@ -33,7 +33,7 @@ import {
 } from "@/components/owner/ownerClassNames";
 
 // 센터 관리 보유 기구 탭 (Figma 2017:38612): 왼쪽 보유 기구 목록, 오른쪽 고른 기구의 수량 수정과 삭제
-// 기구 이름과 분류는 모든 센터가 같이 쓰는 값이라 읽기만 한다
+// 기구 이름은 모든 센터가 같이 쓰는 값이라 읽기만 한다. 분류는 이 센터에서 보일 값을 고른다 (서버가 default_part 를 줄 때만)
 // [기구 추가] 는 전체 운동 표(SettingsExerciseBoard)를 아래에 펼친다. 표에서 담고 빼는 기존 기능은 그대로다 (예비 시안)
 
 // ponytail: 보유 기구를 한 번에 받는다. 500개를 넘는 센터가 생기면 페이지를 나눈다
@@ -106,19 +106,27 @@ function EquipmentForm({exercise}) {
     const queryClient = useQueryClient();
     // 고치기 전에는 null 이고 저장된 수량을 보여 준다
     const [draft, setDraft] = useState(null);
+    const [draftPart, setDraftPart] = useState(null);
     const hasQuantity = exercise.quantity !== undefined;
+    // 예전 서버는 분류를 저장하지 않는다
+    const canEditPart = hasQuantity && exercise.default_part !== undefined;
+    const part = draftPart ?? exercise.part;
     const value = draft ?? String(exercise.quantity ?? '');
     const isInvalid = draft !== null && (draft === '' || Number(draft) < 1);
-    const isDirty = draft !== null && draft !== String(exercise.quantity);
+    const isDirty = (draft !== null && draft !== String(exercise.quantity)) || part !== exercise.part;
+    const reset = () => {
+        setDraft(null);
+        setDraftPart(null);
+    };
     const refresh = () => queryClient.invalidateQueries({queryKey: ['owner', 'exercises']});
 
     // 실패 문구는 axiosInstance 가 띄운다
     const saveMutation = useMutation({
-        mutationFn: () => ownerCenterExercisesApi.update(exercise.id, {quantity: Number(draft)}),
+        mutationFn: () => ownerCenterExercisesApi.update(exercise.id, {quantity: Number(value), ...(canEditPart && {part})}),
         onSuccess: async () => {
             await refresh();
-            setDraft(null);
-            showToast('보유 수량을 저장했습니다.');
+            reset();
+            showToast('기구 정보를 저장했습니다.');
         },
         onError: refresh,
     });
@@ -142,13 +150,24 @@ function EquipmentForm({exercise}) {
         <div>
             <section aria-labelledby={`${fieldId}-title`} className={`p-[24px] ${cardClassName}`}>
                 <h2 id={`${fieldId}-title`} className={settingsCardTitleClassName}>기구 수정</h2>
-                <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>선택한 기구의 보유 수량을 변경합니다. 기구 이름과 분류는 모든 헬스장이 함께 써서 바꿀 수 없어요.</p>
+                <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>{canEditPart ? '선택한 기구의 분류와 보유 수량을 변경합니다. 분류는 이 헬스장에만 적용되고, 기구 이름은 모든 헬스장이 함께 써서 바꿀 수 없어요.' : '선택한 기구의 보유 수량을 변경합니다. 기구 이름과 분류는 모든 헬스장이 함께 써서 바꿀 수 없어요.'}</p>
 
                 <p className={`mt-[20px] ${modalFieldLabelClassName}`}>기구 이름</p>
                 <p className={readOnlyClassName}>{exercise.name}</p>
 
-                <p className={`mt-[14px] ${modalFieldLabelClassName}`}>분류</p>
-                <p className={readOnlyClassName}>{FormatBodyPart[exercise.part]}</p>
+                {canEditPart ? (
+                    <>
+                        <label htmlFor={`${fieldId}-part`} className={`mt-[14px] ${modalFieldLabelClassName}`}>분류</label>
+                        <select id={`${fieldId}-part`} value={part} onChange={event => setDraftPart(event.target.value)} className={`px-[8px] ${modalInputClassName}`}>
+                            {Object.entries(FormatBodyPart).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                        </select>
+                    </>
+                ) : (
+                    <>
+                        <p className={`mt-[14px] ${modalFieldLabelClassName}`}>분류</p>
+                        <p className={readOnlyClassName}>{FormatBodyPart[exercise.part]}</p>
+                    </>
+                )}
 
                 {hasQuantity && (
                     <>
@@ -181,7 +200,7 @@ function EquipmentForm({exercise}) {
 
             {hasQuantity && (
                 <div className="mt-[20px] flex justify-end gap-[8px]">
-                    <button type="button" disabled={draft === null || isPending} onClick={() => setDraft(null)} className={`min-w-[130px] ${settingsCardButtonClassName}`}>취소</button>
+                    <button type="button" disabled={(draft === null && draftPart === null) || isPending} onClick={reset} className={`min-w-[130px] ${settingsCardButtonClassName}`}>취소</button>
                     <button type="button" disabled={!isDirty || isInvalid || isPending} onClick={() => saveMutation.mutate()} className={`min-w-[167px] ${modalSaveButtonClassName}`}>변경 사항 저장</button>
                 </div>
             )}

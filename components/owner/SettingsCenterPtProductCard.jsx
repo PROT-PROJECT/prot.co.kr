@@ -49,11 +49,12 @@ const iconButtonClassName = `flex size-[30px] flex-none cursor-pointer items-cen
 
 export default function SettingsCenterPtProductCard({className = ''}) {
     const queryClient = useQueryClient();
-    const {data: products, error, refetch} = useQuery({
+    const {data: payload, error, refetch} = useQuery({
         queryKey: centerPtProductsQueryKey,
-        queryFn: () => ownerCenterPtProductsApi.index({}, {skipAlert: true}).then(response => response.data.data),
+        queryFn: () => ownerCenterPtProductsApi.index({}, {skipAlert: true}).then(response => response.data),
         retry: false,
     });
+    const products = payload?.data;
     const [modal, setModal] = useState({isOpen: false, product: null});
 
     const refresh = () => queryClient.invalidateQueries({queryKey: centerPtProductsQueryKey});
@@ -134,7 +135,7 @@ export default function SettingsCenterPtProductCard({className = ''}) {
                                     <p className={`font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] ${primaryTextClassName}`}>{formatWon(price)}</p>
                                     <p className={`flex-none font-bold ${bodySmallClassName} ${primaryTextClassName}`}>{count}</p>
                                 </div>
-                                <p className={`${bodySmallClassName} ${secondaryTextClassName}`}>{detail}</p>
+                                <p className={`${bodySmallClassName} ${secondaryTextClassName}`}>{detail}{product.lesson_minutes ? ` · 1회 ${product.lesson_minutes}분` : ''}</p>
                                 <div className={`mt-[4px] flex items-center gap-[8px] border-t pt-[10px] ${borderColorClassName}`}>
                                     <button type="button" role="switch" aria-checked={Boolean(product.is_visible)} aria-label={`${product.name} 공개`} disabled={isBusy(product.id)} onClick={() => toggleVisibility(product)} className="flex-none cursor-pointer rounded-full disabled:cursor-default">
                                         <SwitchTrack isOn={Boolean(product.is_visible)} size="small"/>
@@ -153,7 +154,7 @@ export default function SettingsCenterPtProductCard({className = ''}) {
                 </ul>
             </section>
 
-            <SettingsCenterPtProductModal isOpen={modal.isOpen} onClose={() => setModal(current => ({...current, isOpen: false}))} product={modal.product}/>
+            <SettingsCenterPtProductModal isOpen={modal.isOpen} onClose={() => setModal(current => ({...current, isOpen: false}))} product={modal.product} hasLessonMinutes={Boolean(payload.extended)}/>
         </>
     );
 }

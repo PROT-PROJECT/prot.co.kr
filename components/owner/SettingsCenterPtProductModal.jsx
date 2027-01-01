@@ -38,7 +38,7 @@ const maxUnitPrice = 100000000;
 
 export const eventStatusLabels = {SCHEDULED: '예정', ACTIVE: '진행 중', ENDED: '이벤트 종료'};
 
-const emptyValues = {name: '', validMonths: '', lessonCount: '', unitPrice: '', eventEnabled: false, startedOn: '', endedOn: '', bonusCount: ''};
+const emptyValues = {name: '', validMonths: '', lessonCount: '', unitPrice: '', lessonMinutes: '', eventEnabled: false, startedOn: '', endedOn: '', bonusCount: ''};
 
 const getFormValues = product => {
     if (!product) return emptyValues;
@@ -48,6 +48,7 @@ const getFormValues = product => {
         validMonths: String(product.valid_months),
         lessonCount: String(product.lesson_count),
         unitPrice: String(product.unit_price),
+        lessonMinutes: String(product.lesson_minutes ?? ''),
         eventEnabled: event !== null && event.status !== 'ENDED',
         startedOn: event?.started_on ?? '',
         endedOn: event?.ended_on ?? '',
@@ -55,12 +56,13 @@ const getFormValues = product => {
     };
 };
 
-const toParams = (values, product) => {
+const toParams = (values, product, hasLessonMinutes) => {
     const params = {
         name: values.name.trim(),
         valid_months: Number(values.validMonths),
         lesson_count: Number(values.lessonCount),
         unit_price: Number(values.unitPrice),
+        ...(hasLessonMinutes && {lesson_minutes: Number(values.lessonMinutes)}),
     };
     if (values.eventEnabled) {
         return {...params, event_enabled: 1, event_started_on: values.startedOn, event_ended_on: values.endedOn, bonus_count: Number(values.bonusCount)};
@@ -69,7 +71,7 @@ const toParams = (values, product) => {
     return product?.event?.status === 'SCHEDULED' ? {...params, event_enabled: 0} : params;
 };
 
-export default function SettingsCenterPtProductModal({isOpen, onClose, product}) {
+export default function SettingsCenterPtProductModal({isOpen, onClose, product, hasLessonMinutes}) {
     const fieldId = useId();
     const queryClient = useQueryClient();
     const {control, register, reset, setValue, handleSubmit} = useForm({defaultValues: emptyValues});
@@ -86,8 +88,8 @@ export default function SettingsCenterPtProductModal({isOpen, onClose, product})
 
     const saveMutation = useMutation({
         mutationFn: async formValues => {
-            if (!isEdit) return ownerCenterPtProductsApi.store(toParams(formValues, null), {skipAlert: true});
-            await ownerCenterPtProductsApi.update(product.id, toParams(formValues, product), {skipAlert: true});
+            if (!isEdit) return ownerCenterPtProductsApi.store(toParams(formValues, null, hasLessonMinutes), {skipAlert: true});
+            await ownerCenterPtProductsApi.update(product.id, toParams(formValues, product, hasLessonMinutes), {skipAlert: true});
             if (!formValues.eventEnabled && product.event?.status === 'ACTIVE') {
                 await ownerCenterPtProductsApi.endEvent(product.id, {skipAlert: true}).catch(error => {
                     throw Object.assign(error, {isEndEventFailed: true});
@@ -139,6 +141,11 @@ export default function SettingsCenterPtProductModal({isOpen, onClose, product})
         if (Number(formValues.unitPrice) > maxUnitPrice) {
             await showAlert({title: '회당 단가를 확인해 주세요', description: `회당 단가는 ${formatNumber(maxUnitPrice)}원까지 입력할 수 있어요.`, buttonLabel: '단가 입력'});
             focusField('unitPrice');
+            return;
+        }
+        if (hasLessonMinutes && !(Number(formValues.lessonMinutes) >= 1)) {
+            await showAlert({title: '1회 수업 시간을 입력해 주세요', description: '수업 한 번이 몇 분인지 분 단위로 입력해 주세요.', buttonLabel: '시간 입력'});
+            focusField('lessonMinutes');
             return;
         }
         if (formValues.eventEnabled && (formValues.startedOn === '' || formValues.endedOn === '' || formValues.endedOn < formValues.startedOn || !(Number(formValues.bonusCount) >= 1))) {
@@ -201,12 +208,14 @@ export default function SettingsCenterPtProductModal({isOpen, onClose, product})
                     </div>
                     {countField('validMonths', '이용 기간', '개월', 3)}
                 </div>
-                <div className="mt-[13px] grid grid-cols-[120px_minmax(0,1fr)] gap-[12px]">
+                {/* 1회 수업 시간은 시안에 없는 예비 시안 */}
+                <div className={`mt-[13px] grid gap-[12px] ${hasLessonMinutes ? 'grid-cols-[120px_minmax(0,1fr)_120px]' : 'grid-cols-[120px_minmax(0,1fr)]'}`}>
                     {countField('lessonCount', '기본 횟수', '회', 3)}
                     <div className="min-w-0">
                         <label htmlFor={`${fieldId}-unitPrice`} className={modalFieldLabelClassName}>회당 단가</label>
                         <OwnerPriceInput control={control} name="unitPrice" id={`${fieldId}-unitPrice`}/>
                     </div>
+                    {hasLessonMinutes && countField('lessonMinutes', '1회 수업 시간', '분', 3)}
                 </div>
 
                 <div className={`mt-[18px] border-t pt-[14px] ${borderColorClassName}`}>

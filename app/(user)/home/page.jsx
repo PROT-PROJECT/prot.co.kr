@@ -5,6 +5,7 @@ import UserTabBar from "@/components/user/UserTabBar";
 import AttendanceAdModal from "@/components/user/AttendanceAdModal";
 import CancelRuleChangePrompt from "@/components/user/CancelRuleChangePrompt";
 import LessonConfirmPrompt from "@/components/user/LessonConfirmPrompt";
+import ConsultationResultPrompt from "@/components/user/ConsultationResultPrompt";
 import HomeNotices, {homeNoticeParams} from "@/components/user/HomeNotices";
 import HomeGrowthCard from "@/components/user/HomeGrowthCard";
 import UserHeaderIcons from "@/components/user/UserHeaderIcons";
@@ -126,6 +127,7 @@ function HomeContent({serverMe = null, serverNotices = null, serverTodayWorkout 
 
             <LessonConfirmPrompt/>
             <CancelRuleChangePrompt/>
+            <ConsultationResultPrompt/>
         </div>
     );
 }
