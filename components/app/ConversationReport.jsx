@@ -9,7 +9,7 @@ import PolicyOverlay from "@/components/app/PolicyOverlay";
 import ReasonRadioGroup from "@/components/app/ReasonRadioGroup";
 import SheetHandle from "@/components/app/SheetHandle";
 import {disabledPrimaryButtonClassName, labelClassName, policyLinkButtonClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
-import {FormatConversationReportReason} from "@/enums/types";
+import {FormatConversationReportReason, getReportReceivedText} from "@/enums/types";
 import {showAlert} from "@/lib/util/dialog";
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
@@ -41,8 +41,8 @@ export function ConversationReportSheet({isOpen, onClose, api, conversationId, o
             queryClient.invalidateQueries({queryKey: ['trainer', 'conversation-reports']});
             queryClient.invalidateQueries({queryKey: ['user', 'conversation-reports']});
             onClose();
-            if (onReported) onReported(new Date());
-            else showAlert({title: '신고를 접수했어요', description: '일반 신고는 영업일 기준 24시간 이내에 먼저 확인해요.'});
+            if (onReported) onReported(new Date(), reason);
+            else showAlert({title: '신고를 접수했어요', description: getReportReceivedText(reason)});
         },
     });
     const isSubmitDisabled = reason === null || reportMutation.isPending;

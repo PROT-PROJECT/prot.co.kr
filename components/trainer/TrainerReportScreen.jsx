@@ -10,7 +10,7 @@ import ReasonRadioGroup from "@/components/app/ReasonRadioGroup";
 import {labelClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import TitledBottomSheet from "@/components/trainer/TitledBottomSheet";
 import TrainerReportGuideSheet from "@/components/trainer/TrainerReportGuideSheet";
-import {FormatConversationReportReason, FormatMessageType, MessageType} from "@/enums/types";
+import {FormatConversationReportReason, FormatMessageType, getReportReceivedText, MessageType} from "@/enums/types";
 import {getLatestMessagesQueryKey, getTrainerConversationQueryKey} from "@/hooks/useConversationQueries";
 import trainerConversationsApi from "@/lib/api/trainer/trainerConversationsApi";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
@@ -109,7 +109,7 @@ export default function TrainerReportScreen({conversationId, messagesQuery, onCl
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: ['trainer', 'conversation-reports']});
             onClose();
-            showAlert({title: '신고를 접수했어요', description: '일반 신고는 영업일 기준 24시간 이내에 먼저 확인해요.'});
+            showAlert({title: '신고를 접수했어요', description: getReportReceivedText(reason)});
         },
     });
 
