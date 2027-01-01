@@ -86,7 +86,7 @@ export default function MembershipInfo() {
             <section className="mt-[30.66px]">
                 <h2 className={sectionTitleClassName}>이용 중인 회원권</h2>
                 <MembershipCard/>
-                {membership?.unsigned_contract_id && <SignFirstLink contractId={membership.unsigned_contract_id} className="mt-[8px]"/>}
+                {membership?.is_active === 1 && membership.unsigned_contract_id && <SignFirstLink contractId={membership.unsigned_contract_id} className="mt-[8px]"/>}
                 <div className="mt-[12px] flex gap-[8px]">
                     {/* 해지·환불 신청은 회원용 API 가 없어 자리만 둔다 */}
                     <button type="button" disabled className="flex h-[44px] flex-1 items-center justify-center rounded-full border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] font-bold text-[length:var(--prot-bodysmall-fontsize)] text-[color:var(--prot-color-text-primary)] opacity-40 dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]">해지·환불</button>
@@ -151,7 +151,7 @@ function MembershipCard() {
                     <p className="-mt-[1.33px] font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{membership.name}</p>
                 </div>
                 {/* 상태 문구가 바뀌어서 뱃지 폭을 고정하지 않는다. Figma 뱃지는 글자가 양옆 5.615px 안쪽에 있다 */}
-                <span className={`mt-[3px] flex-none rounded-[var(--prot-shared-cornerradius-8,8px)] px-[5.615px] py-[1.335px] text-center font-extrabold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${membership.is_active === 1 ? activeBadgeColorClassName : expiredBadgeColorClassName}`}>{membership.unsigned_contract_id ? '서명 필요' : membership.is_active === 1 ? '이용중' : '만료'}</span>
+                <span className={`mt-[3px] flex-none rounded-[var(--prot-shared-cornerradius-8,8px)] px-[5.615px] py-[1.335px] text-center font-extrabold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${membership.is_active === 1 ? activeBadgeColorClassName : expiredBadgeColorClassName}`}>{membership.is_active !== 1 ? '만료' : membership.unsigned_contract_id ? '서명 필요' : '이용중'}</span>
             </div>
             <div className="mt-[8px] h-[6px] overflow-clip rounded-[var(--prot-shared-cornerradius-6,6px)] bg-[var(--prot-color-supporting-eef1f7)] dark:bg-[var(--prot-dark-surface-elevated)]">
                 <div className="h-full rounded-[var(--prot-shared-cornerradius-6,6px)] bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]" style={{width: `${getElapsedPercent(membership)}%`}}/>

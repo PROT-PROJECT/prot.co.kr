@@ -39,6 +39,8 @@ export default function TrainerDirectLesson({centerUserId}) {
     const {data} = useQuery({
         queryKey: ['trainer', 'direct-lesson', centerUserId],
         queryFn: async () => (await trainerUsersApi.directLessonOptions(centerUserId)).data.data,
+        // 회원이 방금 서명했을 수 있어 화면을 열 때마다 다시 받는다
+        staleTime: 0,
     });
     const ticket = data?.tickets.find(row => row.id === ticketId) ?? data?.tickets.find(row => !row.is_unsigned) ?? data?.tickets[0];
     // 회원 상세를 replace 로 다시 열면 기록에 같은 화면이 두 번 남아 뒤로가기를 두 번 눌러야 한다
