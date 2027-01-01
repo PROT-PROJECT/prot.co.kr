@@ -134,11 +134,11 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
     const [view, setView] = useState('main');
     const [dialog, setDialog] = useState(null);
     const queryClient = useQueryClient();
-    const {data: records, isPending, isError} = useQuery({
+    const {data: records, isPending, isError, isFetching} = useQuery({
         queryKey: source.queryKey,
         queryFn: () => source.queryFn().then(response => response.data.data),
     });
-    const {data: centerTrainers = []} = useTrainerCenterTrainersQuery(isTrainer);
+    const centerTrainersQuery = useTrainerCenterTrainersQuery(isTrainer);
     const {data: pending = []} = useQuery({
         queryKey: [...source.queryKey, 'pending'],
         queryFn: () => source.pendingFn().then(response => response.data.data),
@@ -210,8 +210,12 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
     const withdrawable = (record) => record.document === 'CENTER_THIRD_PARTY' && record.center_id != null && !record.withdrawn_at && isLatest(record);
 
     // 지점 동의 기록이 생기기 전에 등록한 근무 센터는 철회 버튼을 붙일 기록이 없다
-    const unrecordedCenters = centerTrainers.filter(item => item.center && !centerRecords.some(record => record.document === 'CENTER_THIRD_PARTY'
-        && (record.center_id === item.center_id || record.center_name === item.center.name)));
+    // 한쪽만 새로 받은 사이에는 견주지 않는다. 지점 번호가 없는 응답만 이름으로 견주고, 같은 이름의 근무 센터가 둘이면 어느 쪽 기록인지 몰라 안내를 남긴다
+    const centerTrainers = isFetching || centerTrainersQuery.isFetching ? [] : (centerTrainersQuery.data ?? []).filter(item => item.center);
+    const isSameCenter = (record, item) => record.center_id != null
+        ? record.center_id === item.center_id
+        : record.center_name === item.center.name && centerTrainers.filter(other => other.center.name === item.center.name).length === 1;
+    const unrecordedCenters = centerTrainers.filter(item => !centerRecords.some(record => record.document === 'CENTER_THIRD_PARTY' && isSameCenter(record, item)));
 
     const offered = pending.filter(item => canReagree(item, variant));
     const generalItems = offered.filter(item => item.center_id === null);
