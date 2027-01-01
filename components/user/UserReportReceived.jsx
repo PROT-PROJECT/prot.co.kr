@@ -4,13 +4,14 @@ import {useState} from "react";
 import Link from "next/link";
 import FlowScreen, {FlowRow, FlowSection, flowAccentClassName, flowPrimaryClassName, flowSubClassName} from "@/components/app/FlowScreen";
 import PolicyOverlay from "@/components/app/PolicyOverlay";
+import {getReportReceivedText} from "@/enums/types";
 import {formatMonthDayOrFullDate, formatTime} from "@/lib/util/utils";
 
 const historyLink = label => <Link href="/mypage/reports" className={flowPrimaryClassName}>{label}</Link>;
 
 // 신고 직후 화면. '신고 / 접수와 최초 확인 안내' (회원 Figma 2186:52003) 와 거기서 여는 '콘텐츠 운영정책 / 신고 처리 안내'
 // 후기 신고는 시안이 없어 '신고 대상' 만 바꿔 같은 화면을 쓴다
-export default function UserReportReceived({target, reportedAt, onClose}) {
+export default function UserReportReceived({target, reason, reportedAt, onClose}) {
     const [isGuideOpen, setIsGuideOpen] = useState(false);
     const closeGuide = () => setIsGuideOpen(false);
 
@@ -22,7 +23,7 @@ export default function UserReportReceived({target, reportedAt, onClose}) {
                     onBack={onClose}
                     badge="접수 완료"
                     heading="신고를 접수했어요"
-                    description="일반 신고는 영업일 기준 24시간 이내에 먼저 확인해요."
+                    description={getReportReceivedText(reason)}
                     footer={historyLink('신고 처리 내역 보기')}
                 >
                     <FlowSection title="접수 정보">

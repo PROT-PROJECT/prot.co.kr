@@ -616,6 +616,12 @@ export const FormatConversationReportReason = {
     [ConversationReportReason.ETC]: '기타',
 };
 
+// 서버 ConversationReport::URGENT_REASONS 와 같다. 접수 안내 문구가 유형에 맞게 갈린다
+export const isUrgentReportReason = (reason) => reason === ConversationReportReason.SEXUAL || reason === ConversationReportReason.FRAUD;
+export const getReportReceivedText = (reason) => isUrgentReportReason(reason)
+    ? '긴급 신고로 접수해 일반 신고보다 먼저 확인해요.'
+    : '일반 신고는 영업일 기준 24시간 이내에 먼저 확인해요.';
+
 export const WithdrawReason = {
     UNSUPPORTED_GYM: 'UNSUPPORTED_GYM',
     PRICE: 'PRICE',

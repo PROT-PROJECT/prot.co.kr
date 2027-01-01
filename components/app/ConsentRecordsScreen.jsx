@@ -9,6 +9,7 @@ import ConsentCenterDialogs from "@/components/user/ConsentCenterDialogs";
 import useConsentMutation from "@/hooks/useConsentMutation";
 import useLocationAgreement from "@/hooks/useLocationAgreement";
 import useReloadTrainerCenterData from "@/hooks/useReloadTrainerCenterData";
+import useTrainerCenterTrainersQuery from "@/hooks/useTrainerCenterTrainersQuery";
 import consentRecordsApi from "@/lib/api/consentRecordsApi";
 import archivedVersions from "@/lib/policies/archive/versions";
 import {PROT_EMAIL, PROT_PHONE} from "@/lib/util/constants";
@@ -137,6 +138,7 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
         queryKey: source.queryKey,
         queryFn: () => source.queryFn().then(response => response.data.data),
     });
+    const {data: centerTrainers = []} = useTrainerCenterTrainersQuery(isTrainer);
     const {data: pending = []} = useQuery({
         queryKey: [...source.queryKey, 'pending'],
         queryFn: () => source.pendingFn().then(response => response.data.data),
@@ -206,6 +208,10 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
     const isLatest = (record) => records.find(other => other.document === record.document && centerKey(other) === centerKey(record)) === record;
     const stateLabel = (record) => (record.withdrawn_at ? '철회 완료' : isLatest(record) ? '동의 중' : '이전 동의');
     const withdrawable = (record) => record.document === 'CENTER_THIRD_PARTY' && record.center_id != null && !record.withdrawn_at && isLatest(record);
+
+    // 지점 동의 기록이 생기기 전에 등록한 근무 센터는 철회 버튼을 붙일 기록이 없다
+    const unrecordedCenters = centerTrainers.filter(item => item.center && !centerRecords.some(record => record.document === 'CENTER_THIRD_PARTY'
+        && (record.center_id === item.center_id || record.center_name === item.center.name)));
 
     const offered = pending.filter(item => canReagree(item, variant));
     const generalItems = offered.filter(item => item.center_id === null);
@@ -336,6 +342,11 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
                         헬스장별 정보 제공 동의 관리<span aria-hidden>›</span>
                     </button>
                 )}
+                {unrecordedCenters.map(item => (
+                    <Card key={item.id} title={`${item.center.name} 개인정보 제공`}>
+                        저장된 동의 기록이 없어 여기서는 철회할 수 없어요. 철회하려면 프로티 고객센터({PROT_EMAIL}, {PROT_PHONE})에 요청해 주세요.
+                    </Card>
+                ))}
                 <h3 className="font-extrabold">{offered.length > 0 && !isUpcoming ? '다시 동의가 필요한 약관' : '시행 예정'}</h3>
                 {offered.length > 0 ? pendingCards : <Card title="트레이너 이용약관" action="-">-</Card>}
                 {/* 처리방침은 동의를 받는 문서가 아니라 서버에 개정 예정이 없다 */}
