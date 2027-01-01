@@ -233,7 +233,8 @@ function HistoryCard({conversation, latest, isUnknown}) {
     const checkedAt = getFirstCheckedAt(conversation.reports);
     const due = getFirstCheckDue(conversation.reports);
     const contact = conversation.center_user && formatNullableContact((conversation.center_user.user ?? conversation.center_user).contact);
-    const needsAssignee = conversation.assigned_admin === null && conversation.reports.some(report => report.handled_at === null);
+    // 처음 열 때만 정한다. 담당자를 지정해 값이 바뀌어도 접히지 않게 한다
+    const [isOpen] = useState(() => conversation.reports.some(report => report.handled_at === null));
 
     return (
         <AdminCard title="승인 요청 내역" description="승인 전에는 대화 원문을 열 수 없어요." className="flex flex-col pb-[33px]!">
@@ -248,8 +249,8 @@ function HistoryCard({conversation, latest, isUnknown}) {
             </div>
             <AdminNote className="mt-[55px] py-[23px]!">원문 열람 승인은 신고 처리와 별도로 진행됩니다.</AdminNote>
 
-            {/* 시안에 없는 대화 정보, 신고 사유, 담당자 배정, 바로 처리는 접어 둔다. 담당자를 정해야 하면 펼친다 */}
-            <details key={conversation.id} open={needsAssignee} className="mt-[16px]">
+            {/* 시안에 없는 대화 정보, 신고 사유, 담당자 배정, 바로 처리는 접어 둔다. 처리 전 신고가 있으면 펼친다 */}
+            <details open={isOpen} className="mt-[16px]">
                 <summary className={`cursor-pointer font-bold ${bodySmallClassName} ${secondaryTextClassName}`}>신고 내용과 담당자</summary>
                 <AdminInfoRow label="지점">{conversation.center.name}</AdminInfoRow>
                 <AdminInfoRow label="대화">{FormatConversationType[conversation.type]} · 메시지 {formatNumber(conversation.message_count)}개</AdminInfoRow>
@@ -402,7 +403,7 @@ export default function Page() {
                     ) : (
                         <>
                             <RequestCard conversation={conversation} approved={approved} isUnknown={isUnknown} onOpen={setOpened}/>
-                            <HistoryCard conversation={conversation} latest={requests[0]} isUnknown={requestsQuery.data === undefined || (me.role !== AdminRole.SUPER && conversation.assigned_admin?.id !== me.id)}/>
+                            <HistoryCard key={conversation.id} conversation={conversation} latest={requests[0]} isUnknown={requestsQuery.data === undefined || (me.role !== AdminRole.SUPER && conversation.assigned_admin?.id !== me.id)}/>
                         </>
                     )}
                 </div>

@@ -8,7 +8,7 @@ import {formatReceivedTime} from "@/lib/util/utils";
 // 운동 부위 칩은 Figma 가 80.11px 고정 폭으로 그렸는데 글자가 API 값이라 글자 폭을 따르게 한다. 오른쪽 여백은 Figma 칩 4개 중 2개가 쓰는 1.11px 이면 글자 끝이 칩 끝에 붙어 보여서 왼쪽과 같은 8px 로 둔다 (사용자 지시 11-30)
 // 작성 시간은 Figma 처럼 행 오른쪽 46.74px 칸 왼쪽에 맞춘다. 칸은 Figma 폭(46.74px)을 최소로 두고 '23시간 전' 처럼 더 긴 글자면 늘어난다
 // 값 (03 화면별 API 97)
-//   칩은 일지 부위와 첫 운동 이름을 '하체, 스쿼트' 처럼 쉼표로 잇고, 둘 중 없는 값은 뺀다. 둘 다 없으면 칩을 그리지 않는다
+//   칩은 일지 부위와 첫 운동 이름을 '하체 · 스쿼트' 처럼 가운뎃점으로 잇고, 둘 중 없는 값은 뺀다. 둘 다 없으면 칩을 그리지 않는다
 //   '김민수 트레이너 → 박서연 회원' 은 수업 트레이너와 회원 이름, 시간은 작성한 때('12분 전', '어제'), 아래 줄은 오늘 총평이다
 //   이름 줄은 Figma 수정본 대로 이름 SemiBold 와 '트레이너', '회원' Regular 사이를 2px, 화살표 아이콘(14px) 양옆을 6px 로 둔다 (12-10 대조)
 // 행을 누르면 그 수업의 수업일지 패널을 연다. Figma 에 연결이 없어 정한 기본안이다 (사용자 지시 12-10, 정해야할것 대표-15)
@@ -18,11 +18,11 @@ const journalRowClassName = 'flex h-[69.42px] w-full flex-col rounded-[var(--pro
 // 행 목록 (행 사이 간격)
 export const journalRowListClassName = 'flex flex-col gap-[10px]';
 
-// 칩 글자 '하체, 스쿼트'. 부위를 고르지 않았거나 운동 기록이 없으면 그 값을 뺀다
+// 칩 글자 '하체 · 스쿼트'. 부위를 고르지 않았거나 운동 기록이 없으면 그 값을 뺀다
 const getJournalChipLabel = (journal) => [
     journal.body_part === null ? null : FormatBodyPart[journal.body_part],
     journal.exercises.length === 0 ? null : journal.exercises[0].exercise.name,
-].filter(label => label !== null).join(', ');
+].filter(label => label !== null).join(' · ');
 
 // 수업 일지 행
 // journal: 대시보드 수업 일지 응답 행 (lesson.trainer, lesson.center_user, exercises), onSelect(journal): 누를 때

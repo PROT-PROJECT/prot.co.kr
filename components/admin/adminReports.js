@@ -78,9 +78,8 @@ export const getConversationRow = (conversation, reports, requests, me) => {
     else if (isChecked) remainingLabel = '확인 완료';
     else if (due !== null) remainingLabel = remaining ?? '기한 지남';
 
-    let dueLabel = '-';
-    if (isPending && isUrgent) dueLabel = '즉시 확인';
-    else if (due !== null) dueLabel = formatShortDateTime(due);
+    // 긴급 신고도 약관과 서버의 기한(운영시간 1시간)을 상세와 같이 날짜로 보여 준다
+    const dueLabel = due === null ? '-' : formatShortDateTime(due);
 
     return {
         id: conversation.id,
