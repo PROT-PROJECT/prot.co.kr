@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Img from "@/components/Img";
 import {
-    POINT_COIN_IMAGE_SRC,
+    STAMP_IMAGE_SRC,
     rewardAccentTextClassName,
     rewardCardClassName,
     rewardPrimaryTextClassName,
@@ -33,10 +33,10 @@ export default function CheckInRewardTab({reward}) {
         <div className="mx-[20px] mt-[16px] flex flex-col gap-[12px]">
             <Link href="/check-in/reward" className="relative flex min-h-[140px] flex-col items-start rounded-[20px] bg-[#f9f0ee] px-[18px] py-[18px] dark:bg-[var(--prot-dark-brand-tint)]">
                 <span className={`rounded-full bg-[var(--prot-color-surface-default)] px-[8px] py-[3px] font-bold text-[12px] leading-[14px] dark:bg-[var(--prot-dark-surface-elevated)] ${rewardAccentTextClassName}`}>{`이번 주 ${Math.min(reward.this_week_attendance_count, WEEKLY_GOAL_DAYS)} / ${WEEKLY_GOAL_DAYS}회`}</span>
-                <span className={`mt-[10px] max-w-[68%] font-bold break-keep text-[18px] leading-[22px] ${rewardPrimaryTextClassName}`}>{title}</span>
-                <span className={`mt-[4px] max-w-[68%] break-keep text-[13px] leading-[17px] ${rewardSecondaryTextClassName}`}>{sub}</span>
+                <span className={`mt-[10px] max-w-[52%] font-bold break-keep text-[18px] leading-[22px] ${rewardPrimaryTextClassName}`}>{title}</span>
+                <span className={`mt-[4px] max-w-[52%] break-keep text-[13px] leading-[17px] ${rewardSecondaryTextClassName}`}>{sub}</span>
                 {amounts !== null && <span className={`mt-[8px] font-bold text-[16px] leading-[19px] ${rewardAccentTextClassName}`}>{amounts}</span>}
-                <Img src={POINT_COIN_IMAGE_SRC} width={104} height={78} className="pointer-events-none absolute right-[10px] bottom-[14px] h-[78px] w-[104px] object-contain" alt=""/>
+                <Img src={STAMP_IMAGE_SRC} width={154} height={116} className="pointer-events-none absolute top-[18px] right-[11px] h-[115.5px] w-[154px] max-w-none object-contain" alt=""/>
             </Link>
 
             {reward.is_point_enabled === 1 && (

@@ -26,6 +26,7 @@ export const rewardAmountClassName = 'flex-none font-semibold whitespace-nowrap 
 export const rewardMainClassName = 'pb-[calc(96px+env(safe-area-inset-bottom))]';
 
 export const POINT_COIN_IMAGE_SRC = '/images/user-reward/point_coin_3d.png';
+export const STAMP_IMAGE_SRC = '/images/user-reward/stamp_3d.png';
 
 export const COUPON_TICKET_IMAGE_SRC = '/images/user-reward/coupon_ticket_3d.png';
 

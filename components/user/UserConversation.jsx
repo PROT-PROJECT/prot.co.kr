@@ -7,6 +7,7 @@ import ThemeImg from "@/components/ThemeImg";
 import BackButton from "@/components/app/BackButton";
 import ConversationMessageContent, {UnsentMessageContent} from "@/components/app/ConversationMessageContent";
 import {ConversationReportButton, ConversationReportSheet} from "@/components/app/ConversationReport";
+import UserReportReceived from "@/components/user/UserReportReceived";
 import {mediumButtonClassName, mediumPrimaryButtonColorClassName, mediumSecondaryButtonColorClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import {unreadConversationCountQueryKey} from "@/components/user/HomeMessageDot";
@@ -77,6 +78,7 @@ export default function UserConversation({conversationId}) {
     const {data: conversation, isLoading} = conversationQuery;
     const isTrainerBlocked = Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null;
     const [isReportOpen, setIsReportOpen] = useState(false);
+    const [reportedAt, setReportedAt] = useState(null);
     const [failedSend, setFailedSend] = useState(null);
     // 입력 줄의 글을 다루는 함수 {restore(text), clearIfSame(text)}
     const bodyHandleRef = useRef(null);
@@ -157,7 +159,8 @@ export default function UserConversation({conversationId}) {
             {/* 차단한 대화는 입력 줄 자리에 차단 안내와 [차단 해제] 를 둔다 (1837:44352). 입력 줄은 숨겨 두어 쓰던 글이 남는다 */}
             {isTrainerBlocked && <BlockButton conversation={conversation} conversationId={conversationId} isBar/>}
 
-            <ConversationReportSheet isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} api={conversationsApi} conversationId={conversationId}/>
+            <ConversationReportSheet isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} api={conversationsApi} conversationId={conversationId} onReported={setReportedAt}/>
+            {reportedAt && <UserReportReceived target="대화 메시지" reportedAt={reportedAt} onClose={() => setReportedAt(null)}/>}
 
             {/* 시안의 전송 실패 창. 닫아도 말풍선 아래의 다시 보내기와 삭제는 남는다 */}
             <StateModal isOpen={failedSend !== null} onClose={() => setFailedSend(null)} title="메시지를 보내지 못했어요" cancelLabel="대화로 이동" onCancel={() => {

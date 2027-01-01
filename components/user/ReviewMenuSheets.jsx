@@ -1,8 +1,10 @@
 'use client';
 
+import {useState} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import ReviewMenuSheet from "@/components/app/ReviewMenuSheet";
+import UserReportReceived from "@/components/user/UserReportReceived";
 import reviewsApi from "@/lib/api/reviewsApi";
 import {showConfirm} from "@/lib/util/dialog";
 import useReviewReport from "@/hooks/useReviewReport";
@@ -18,7 +20,8 @@ export default function ReviewMenuSheets({review, sheet, onSheetChange}) {
         onSuccess: () => queryClient.invalidateQueries({queryKey: ['trainers']}),
     });
 
-    const {confirmReport, isReporting} = useReviewReport((reviewId) => reviewsApi.report(reviewId));
+    const [reportedAt, setReportedAt] = useState(null);
+    const {confirmReport, isReporting} = useReviewReport((reviewId) => reviewsApi.report(reviewId), setReportedAt);
 
     const editReview = () => {
         closeSheet();
@@ -41,15 +44,18 @@ export default function ReviewMenuSheets({review, sheet, onSheetChange}) {
     const isDeleting = review !== null && (deleteMutation.isPending || (deleteMutation.isSuccess && deleteMutation.variables === review.id));
 
     return (
-        <ReviewMenuSheet
-            isOpen={sheet === 'menu'}
-            onClose={closeSheet}
-            isMine={review !== null && review.is_mine === 1}
-            onEdit={editReview}
-            onDelete={confirmDelete}
-            isDeleting={isDeleting}
-            onReport={reportReview}
-            isReporting={isReporting}
-        />
+        <>
+            <ReviewMenuSheet
+                isOpen={sheet === 'menu'}
+                onClose={closeSheet}
+                isMine={review !== null && review.is_mine === 1}
+                onEdit={editReview}
+                onDelete={confirmDelete}
+                isDeleting={isDeleting}
+                onReport={reportReview}
+                isReporting={isReporting}
+            />
+            {reportedAt && <UserReportReceived target="트레이너 후기" reportedAt={reportedAt} onClose={() => setReportedAt(null)}/>}
+        </>
     );
 }
