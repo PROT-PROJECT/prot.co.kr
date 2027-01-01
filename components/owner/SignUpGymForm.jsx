@@ -16,6 +16,7 @@ import {extractNumber, limitString} from "@/lib/util/utils";
 import {bodySmallClassName} from "@/components/owner/ownerClassNames";
 import useContactVerification, {verificationCodeLength} from "@/hooks/useContactVerification";
 import useAddress from "@/hooks/useAddress";
+import {todayText} from "@/lib/util/pause";
 import ownerAuthApi from "@/lib/api/owner/ownerAuthApi";
 import ownerContactVerificationsApi from "@/lib/api/owner/ownerContactVerificationsApi";
 import {BUSINESS_NUMBER_LENGTH, CENTER_ADDRESS_MAX_LENGTH, CENTER_NAME_MAX_LENGTH} from "@/lib/util/constants";
@@ -43,6 +44,8 @@ export default function SignUpGymForm() {
     // 사업자 등록번호는 10자리, 휴대폰은 10자리 이상을 다 채워야 한다. 인증번호 6자리는 인증 단계(useContactVerification 의 canSubmit)가 본다
     const isFilled = values.gymName.trim() !== ''
         && values.businessNumber.length === BUSINESS_NUMBER_LENGTH
+        && values.openedOn !== ''
+        && values.openedOn <= todayText()
         && values.contact.length >= contactMinLength
         && values.address.trim() !== '';
 
@@ -93,6 +96,10 @@ export default function SignUpGymForm() {
             <BusinessNumberInput control={control} name="businessNumber" id={`${fieldId}-business`} labelClassName="mt-[4.33px] block" className={authInputClassName}/>
             <p className={`mt-[2px] ${authHintClassName}`}>사업자 진위 확인 후 가입이 완료됩니다.</p>
 
+            {/* 피그마에 없는 칸 (예비 시안). 국세청 진위확인에 사업자 등록증의 개업연월일이 필요하다 */}
+            <label htmlFor={`${fieldId}-opened`} className={`mt-[11px] ${authLabelClassName}`}>개업일</label>
+            <input id={`${fieldId}-opened`} type="date" max={todayText()} {...register('openedOn')} className={`mt-[4.33px] dark:[color-scheme:dark] ${authInputClassName}`}/>
+
             {/* Figma 01: 휴대폰 칸 옆에 따로 선 [인증번호 받기]. 인증번호 칸은 시안에 없어 보낸 뒤 아래 줄에 둔다 */}
             <div className="mt-[8.34px] flex flex-wrap items-end gap-[10px]">
                 <div className="min-w-0 flex-[1_1_180px]">
@@ -132,7 +139,7 @@ export default function SignUpGymForm() {
 
             <div onClick={() => {
                 if (isFilled && verification.isCodeStep) return;
-                showAlert({title: '입력하지 않은 정보가 있습니다', description: '센터명과 주소를 입력하고 대표자 휴대폰 인증을 완료해 주세요.', buttonLabel: '정보 입력하기'});
+                showAlert({title: '입력하지 않은 정보가 있습니다', description: '센터명, 사업자 등록번호, 개업일, 주소를 입력하고 대표자 휴대폰 인증을 완료해 주세요.', buttonLabel: '정보 입력하기'});
             }} className="mt-[24px]">
                 <button type="submit" disabled={isNextDisabled} className={`disabled:pointer-events-none ${authSubmitClassName}`}>다음으로</button>
             </div>

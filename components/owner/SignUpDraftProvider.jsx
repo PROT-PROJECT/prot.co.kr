@@ -11,7 +11,7 @@ import {createContext, useContext, useState} from "react";
 const SignUpDraftContext = createContext(null);
 
 // 1단계 헬스장 정보 입력값 (SignUpGymForm 의 칸). 숫자 칸은 숫자만 든 문자열이다
-export const emptyGymInfo = {gymName: '', businessNumber: '', contact: '', verifyCode: '', address: ''};
+export const emptyGymInfo = {gymName: '', businessNumber: '', openedOn: '', contact: '', verifyCode: '', address: ''};
 
 export default function SignUpDraftProvider({children}) {
     const [gymInfo, setGymInfo] = useState(emptyGymInfo);

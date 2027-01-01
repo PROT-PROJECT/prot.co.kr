@@ -25,6 +25,9 @@ import {addHyphen, isRejectedWith} from "@/lib/util/utils";
 //   새로고침이나 주소로 바로 열어 1단계 값이 없으면 가입할 수 없어 1단계로 기록을 바꿔(replace) 보낸다
 
 
+// 서버 BusinessNumberChecker 의 불일치 문구 첫머리
+const BUSINESS_MISMATCH_PREFIX = '사업자 등록 정보가 일치하지 않습니다.';
+
 const emptyValues = {
     name: '',
     password: '',
@@ -68,6 +71,7 @@ export default function SignUpAccountForm() {
             const response = await ownerAuthApi.signUp({
                 center_name: gymInfo.gymName.trim(),
                 business_number: gymInfo.businessNumber,
+                opened_on: gymInfo.openedOn,
                 contact: gymInfo.contact,
                 address,
                 latitude: location.latitude,
@@ -95,6 +99,12 @@ export default function SignUpAccountForm() {
             if (error.response.data.message === '이미 등록된 센터입니다.') {
                 showConfirm({title: '이미 등록된 센터입니다', description: '기존 대표 계정으로 로그인해 센터 정보를 확인해 주세요. 사업자등록번호를 잘못 입력했다면 수정할 수 있습니다.', cancelLabel: '정보 수정', confirmLabel: '로그인'})
                     .then(isLogin => (isLogin ? router.push('/owner/login') : router.back()));
+                return;
+            }
+            // 진위확인 불일치(대표자 이름은 이 화면, 사업자 등록번호와 개업일은 1단계)
+            if (error.response.data.message?.startsWith(BUSINESS_MISMATCH_PREFIX)) {
+                showConfirm({title: '사업자 정보를 확인해 주세요', description: error.response.data.message, cancelLabel: '이름 수정', confirmLabel: '헬스장 정보 수정'})
+                    .then(isBack => isBack && router.back());
                 return;
             }
             showAlert({title: error.response.data.message});
