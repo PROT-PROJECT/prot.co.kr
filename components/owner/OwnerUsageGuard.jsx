@@ -28,6 +28,10 @@ export default function OwnerUsageGuard({children}) {
     const {data: center} = useOwnerCenterQuery();
     const isCenterUsable = useOwnerCenterUsable();
     const isBillingPage = pathname === OWNER_BILLING_PATH;
+    // 계정 관리(탈퇴)와 고객센터는 이용이 끝난 센터에서도 연다
+    const isAccountPage = pathname === '/owner/settings/account' || pathname === '/owner/settings/support';
+    // 탈퇴를 막는 남은 일(월 정산 마감, 환불)을 하는 화면도 연다. 서버도 그 API 만 열어 둔다
+    const isClosingPage = ['/owner/settlements', '/owner/settings/settlement', '/owner/payments'].includes(pathname);
 
     // 화면의 요청 여러 개가 한꺼번에 거절돼도 센터 정보는 한 번만 다시 받는다 (cancelRefetch: false)
     useEffect(() => {
@@ -40,7 +44,7 @@ export default function OwnerUsageGuard({children}) {
 
     // 옮겨야 할 화면. 지금 화면에 있어도 되면 null
     let redirectPath = null;
-    if (center !== undefined && center.is_usable === 0 && !isBillingPage) redirectPath = OWNER_BILLING_PATH;
+    if (center !== undefined && center.is_usable === 0 && !isBillingPage && !isAccountPage && !isClosingPage) redirectPath = OWNER_BILLING_PATH;
     if (center !== undefined && isBillingPage && hasNoBilling(center.subscription)) redirectPath = OWNER_DASHBOARD_PATH;
 
     useEffect(() => {

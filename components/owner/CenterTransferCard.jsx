@@ -27,7 +27,7 @@ import {
 /*
  * 같은 사업자 안의 지점 대표 이관. Figma 대표 계정 / 지점 이관·자료실 (2186-49235)의 대표자 변경 카드와 지점별 이관 내역 표다
  * 시안에 있어도 서버에 없는 것은 그리지 않았다: 사업자 변경(본사 검토, 개인정보 이전), 대표 탈퇴 전 확인, 지점별 업무 확인
- * 설정 헬스장 정보에는 요청 칸과 기록을 두고, 요금 결제 화면(receivedOnly)에는 받은 요청만 둔다
+ * 설정 헬스장 정보에는 요청 칸과 기록을 두고, 요금 결제 화면(receivedOnly)에는 받은 요청만 둔다. 이용이 끝난 지점은 기록도 둔다
  *   (받는 대표의 지점이 결제 전이면 다른 화면은 열리지 않는다. OwnerUsageGuard)
  */
 const statusLabels = {REQUESTED: '새 대표 확인 중', ACCEPTED: '이관 완료', DECLINED: '거절', CANCELED: '취소'};
@@ -78,11 +78,11 @@ export default function CenterTransferCard({receivedOnly = false, className = ''
     });
 
     const received = transfers.filter(transfer => transfer.status === 'REQUESTED' && transfer.is_received === 1);
-    // 받는 화면(요금 결제)에는 답할 요청만 둔다
-    const rows = receivedOnly ? received : transfers;
+    // 받는 화면(요금 결제)에는 답할 요청만 둔다. 이용이 끝난 지점은 설정 화면이 열리지 않아, 보낸 요청의 취소와 내역도 여기서 한다
+    const rows = receivedOnly && center?.is_usable !== 0 ? received : transfers;
     const isBusy = requestMutation.isPending || closeMutation.isPending || acceptMutation.isPending;
 
-    if (receivedOnly && received.length === 0) return null;
+    if (receivedOnly && rows.length === 0) return null;
 
     const request = async (event) => {
         event.preventDefault();
