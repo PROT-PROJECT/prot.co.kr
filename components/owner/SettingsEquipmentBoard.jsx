@@ -217,7 +217,7 @@ function EquipmentForm({exercise}) {
 
             {hasQuantity && (
                 <div className="mt-[20px] flex justify-end gap-[8px]">
-                    <button type="button" disabled={(draft === null && draftPart === null) || isPending} onClick={reset} className={`min-w-[130px] ${settingsCardButtonClassName}`}>취소</button>
+                    <button type="button" disabled={(draft === null && draftPart === null && draftName === null) || isPending} onClick={reset} className={`min-w-[130px] ${settingsCardButtonClassName}`}>취소</button>
                     <button type="button" disabled={!isDirty || isInvalid || isPending} onClick={() => saveMutation.mutate()} className={`min-w-[167px] ${modalSaveButtonClassName}`}>변경 사항 저장</button>
                 </div>
             )}
