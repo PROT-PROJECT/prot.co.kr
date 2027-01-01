@@ -69,7 +69,7 @@ export default function UserCouponRevokeModal({userCoupon, isOpen, onClose}) {
         >
             <div className={`min-h-[77.324px] pb-[16.903px] ${modalTitleBarClassName}`}>
                 <h2 id={titleId} className={`truncate ${dialogTitleClassName}`}>쿠폰 회수</h2>
-                <p className={`break-keep ${modalDescriptionClassName}`}>회수하면 회원이 쿠폰을 사용할 수 없고, 교환에 사용한 포인트는 돌려주지 않아요. 포인트를 돌려주려면 회원별 포인트에서 포인트 조정으로 적립해주세요.</p>
+                <p className={`break-keep ${modalDescriptionClassName}`}>회수하면 회원이 쿠폰을 사용할 수 없고, 교환에 사용한 포인트를 돌려줘요.</p>
             </div>
 
             <div className="pr-[23.81px] pl-[24.02px]">
