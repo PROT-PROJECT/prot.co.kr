@@ -13,7 +13,7 @@ import TrainerReportGuideSheet from "@/components/trainer/TrainerReportGuideShee
 import {FormatConversationReportReason, FormatMessageType, MessageType} from "@/enums/types";
 import {getLatestMessagesQueryKey, getTrainerConversationQueryKey} from "@/hooks/useConversationQueries";
 import trainerConversationsApi from "@/lib/api/trainer/trainerConversationsApi";
-import {showAlert} from "@/lib/util/dialog";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {formatMonthDay, formatTime} from "@/lib/util/utils";
 
 // 트레이너앱 '대화 신고' 전체 화면 (Figma 2186:60357). 구간 고르기와 유형 고르기 시트는 시안이 없어 트레이너앱 시트 틀을 쓴다
@@ -93,6 +93,12 @@ export default function TrainerReportScreen({conversationId, messagesQuery, onCl
     const messages = [...new Map(pages.flatMap(page => page.data).map(message => [message.id, message])).values()].sort((first, second) => first.id - second.id);
     const selected = ends === null ? [] : messages.filter(message => message.id >= ends[0] && message.id <= ends[1]);
     const close = () => setOpenPanel(null);
+    // 고르거나 적은 것이 있으면 뒤로가기, 취소에 한 번 묻는다
+    const requestClose = async () => {
+        const isDirty = ends !== null || reason !== null || detail.trim() !== '';
+        if (isDirty && !await showConfirm({title: '신고를 그만둘까요?', description: '고른 내용과 적은 사유는 저장되지 않아요.', confirmLabel: '나가기', cancelLabel: '계속 작성하기', isDestructive: true})) return;
+        onClose();
+    };
 
     const reportMutation = useMutation({
         mutationFn: () => trainerConversationsApi.report(conversationId, {
@@ -108,10 +114,10 @@ export default function TrainerReportScreen({conversationId, messagesQuery, onCl
     });
 
     return (
-        <PolicyOverlay label="대화 신고" onClose={onClose}>
+        <PolicyOverlay label="대화 신고" onClose={requestClose}>
             <div className="pb-[120px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">
                 <header className="grid grid-cols-[1fr_auto_1fr] items-start px-[20px] pt-[8.33px]">
-                    <BackButton onBack={onClose} className="mt-[1.67px]"/>
+                    <BackButton onBack={requestClose} className="mt-[1.67px]"/>
                     <h1 className="font-bold whitespace-nowrap text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)]">대화 신고</h1>
                 </header>
 
@@ -136,7 +142,7 @@ export default function TrainerReportScreen({conversationId, messagesQuery, onCl
                 </main>
 
                 <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[var(--app-max-width)] gap-[8px] bg-[var(--prot-color-surface-default)] px-[20px] pt-[12px] pb-[calc(16px+env(safe-area-inset-bottom))] dark:bg-[var(--prot-dark-background-main)]">
-                    <button type="button" onClick={onClose} className={flowSecondaryClassName}>취소</button>
+                    <button type="button" onClick={requestClose} className={flowSecondaryClassName}>취소</button>
                     <button type="button" onClick={() => reportMutation.mutate()} disabled={reason === null || reportMutation.isPending} className={flowPrimaryClassName}>신고하기</button>
                 </div>
             </div>

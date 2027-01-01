@@ -8,6 +8,7 @@ import Skeleton from "@/components/app/Skeleton";
 import ConsentCenterDialogs from "@/components/user/ConsentCenterDialogs";
 import useConsentMutation from "@/hooks/useConsentMutation";
 import useLocationAgreement from "@/hooks/useLocationAgreement";
+import useReloadTrainerCenterData from "@/hooks/useReloadTrainerCenterData";
 import consentRecordsApi from "@/lib/api/consentRecordsApi";
 import archivedVersions from "@/lib/policies/archive/versions";
 import {PROT_EMAIL, PROT_PHONE} from "@/lib/util/constants";
@@ -158,10 +159,11 @@ export default function ConsentRecordsScreen({fallbackHref, variant}) {
         <button type="button" onClick={withdrawLocation} disabled={withdrawMutation.isPending} className={flowAccentClassName}>위치서비스 동의 철회</button>
     );
 
+    const reloadTrainerCenterData = useReloadTrainerCenterData();
     const withdrawCenterMutation = useMutation({
         mutationFn: consentRecordsApi.trainerWithdraw,
-        // 퇴사가 돼 지금 센터, 근무 센터 목록, 일정이 함께 바뀐다
-        onSuccess: () => queryClient.invalidateQueries({queryKey: ['trainer']}),
+        // 퇴사가 돼 지금 센터가 바뀔 수 있다. 내 정보를 먼저 받고 센터마다 다른 값을 다시 받는다 (근무 센터 삭제와 같다)
+        onSuccess: reloadTrainerCenterData,
     });
     const withdrawCenter = async (record) => {
         const isConfirmed = await showConfirm({
