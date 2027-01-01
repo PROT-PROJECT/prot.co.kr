@@ -4,6 +4,7 @@ import {useId, useState} from "react";
 import Link from "next/link";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 import {RegisterModal} from "@/components/owner/MembershipPauseModals";
+import OwnerContractList from "@/components/owner/OwnerContracts";
 import OwnerPanelTitleRow from "@/components/owner/OwnerPanelTitleRow";
 import SidePanel from "@/components/owner/SidePanel";
 import {badgeClassName, cardClassName, cardTitleClassName, secondaryButtonClassName} from "@/components/owner/TrainerDetailPanel";
@@ -108,6 +109,8 @@ export default function UserDetailPanel({isOpen, onClose, centerUser, onOpenMess
                             </dl>
                             <button type="button" aria-haspopup="dialog" onClick={() => setIsPauseOpen(true)} className={secondaryButtonClassName}>휴회 직접 등록</button>
                         </section>
+
+                        <OwnerContractList key={centerUser.id} centerUserId={centerUser.id} cardClassName={cardClassName} titleClassName={cardTitleClassName}/>
 
                         <section className={cardClassName}>
                             <h3 className={cardTitleClassName}>최근 출석</h3>

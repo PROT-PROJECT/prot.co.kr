@@ -1,5 +1,6 @@
 'use client';
 
+import Link from "next/link";
 import {Suspense, useId, useState} from "react";
 import {useSearchParams} from "next/navigation";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
@@ -235,6 +236,7 @@ function ContractPage() {
     return (
         <>
             <AdminPageHeader title="센터 계약" description="사업자와 지점을 확인한 뒤 계약 조건을 설정하세요."/>
+            <Link href="/admin/contracts/templates" className={`mt-[12px] inline-block underline underline-offset-2 ${bodySmallClassName} ${primaryTextClassName}`}>회원 계약서 표준 양식 관리</Link>
             <div inert={saveMutation.isPending || isChecking} className="mt-[41px] grid grid-cols-2 gap-[20px]">
                 <AdminCard title="계약 조건" description={`월 정가는 지점당 ${won(LIST_PRICE)}이며 부가세는 별도예요.`} className="flex min-h-[700px] flex-col p-[24px]! pt-[22px]!">
                     {isError && <p role="alert" className={`mt-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>지점 목록을 불러오지 못했어요.</p>}
