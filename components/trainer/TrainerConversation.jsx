@@ -6,8 +6,8 @@ import ThemeImg from "@/components/ThemeImg";
 import InfinitePagination from "@/components/InfinitePagination";
 import BackButton from "@/components/app/BackButton";
 import ConversationMessageContent, {UnsentMessageContent} from "@/components/app/ConversationMessageContent";
-import {ConversationReportButton, ConversationReportSheet} from "@/components/app/ConversationReport";
-import TrainerReportGuideSheet from "@/components/trainer/TrainerReportGuideSheet";
+import {ConversationReportButton} from "@/components/app/ConversationReport";
+import TrainerReportScreen from "@/components/trainer/TrainerReportScreen";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import UnsentMessageActions, {sendingMessageClassName} from "@/components/app/UnsentMessageActions";
@@ -80,7 +80,6 @@ export default function TrainerConversation({conversationId}) {
     const {conversationQuery, messagesQuery} = useConversationQueries({api: trainerConversationsApi, conversationId, conversationQueryKey: getTrainerConversationQueryKey(conversationId)});
     const {data: conversation, isLoading} = conversationQuery;
     const [isReportOpen, setIsReportOpen] = useState(false);
-    const [isGuideOpen, setIsGuideOpen] = useState(false);
     const [failedSend, setFailedSend] = useState(null);
     // 입력 줄이 보내고, 메시지 목록이 보내지 못한 메시지를 다시 보내거나 지운다
     const messageSender = useSendConversationMessage({
@@ -139,8 +138,7 @@ export default function TrainerConversation({conversationId}) {
             {/* 대표와의 대화에는 block_id 가 오지 않는다 */}
             {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={messageSender.send}/>}
 
-            <ConversationReportSheet isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} api={trainerConversationsApi} conversationId={conversationId} onOpenGuide={() => setIsGuideOpen(true)}/>
-            <TrainerReportGuideSheet isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)}/>
+            {isReportOpen && <TrainerReportScreen conversationId={conversationId} messagesQuery={messagesQuery} onClose={() => setIsReportOpen(false)}/>}
 
             {/* 시안의 전송 실패 창. 닫아도 말풍선 아래의 다시 보내기와 삭제는 남는다 */}
             <StateModal isOpen={failedSend !== null} onClose={() => setFailedSend(null)} title="메시지를 보내지 못했어요" cancelLabel="대화로 돌아가기" onCancel={() => setFailedSend(null)} confirmLabel="다시 보내기" onConfirm={() => {
