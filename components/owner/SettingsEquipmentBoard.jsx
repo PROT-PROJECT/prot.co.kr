@@ -157,7 +157,7 @@ function EquipmentForm({exercise}) {
         <div>
             <section aria-labelledby={`${fieldId}-title`} className={`p-[24px] ${cardClassName}`}>
                 <h2 id={`${fieldId}-title`} className={settingsCardTitleClassName}>기구 수정</h2>
-                <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>{canEditName ? '선택한 기구의 이름, 분류, 보유 수량을 변경합니다. 이름과 분류는 이 헬스장에만 적용돼요.' : '선택한 기구의 보유 수량을 변경합니다. 기구 이름과 분류는 모든 헬스장이 함께 써서 바꿀 수 없어요.'}</p>
+                <p className={`mt-[6px] ${settingsCardDescriptionClassName}`}>{canEditName ? '선택한 기구의 이름, 분류, 보유 수량을 변경합니다. 이름과 분류는 이 헬스장에만 적용돼요.' : canEditPart ? '선택한 기구의 분류와 보유 수량을 변경합니다. 분류는 이 헬스장에만 적용돼요.' : '선택한 기구의 보유 수량을 변경합니다. 기구 이름과 분류는 모든 헬스장이 함께 써서 바꿀 수 없어요.'}</p>
 
                 {canEditName ? (
                     <>
