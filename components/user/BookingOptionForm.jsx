@@ -1,6 +1,7 @@
 'use client';
 
 import UserEmptyState from "@/components/user/UserEmptyState";
+import SignFirstLink from "@/components/contract/SignFirstLink";
 import {useState} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
@@ -99,7 +100,10 @@ export default function BookingOptionForm({trainerId}) {
 
     if (isError) return null;
 
+    // 서명 전인 이용권이 있으면 서명을 안내하고, 같은 PT 를 다시 사지 않게 결제 묶음은 그리지 않는다
+    const unsignedTickets = bookingOptions?.unsigned_tickets ?? [];
     const groups = isLoading ? [] : groupLayouts
+        .filter(layout => unsignedTickets.length === 0 || layout.key === 'ticket' || layout.key === 'trial')
         .map(layout => ({...layout, options: getGroupOptions(bookingOptions, layout.key)}))
         .filter(group => group.options.length > 0);
     // 다시 받은 옵션에 고른 상품이 없으면(그 사이 무료 체험을 신청한 경우) 고르지 않은 것으로 본다
@@ -116,13 +120,24 @@ export default function BookingOptionForm({trainerId}) {
             <p className={`mt-[10px] pl-[4px] break-keep font-normal ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>{PT_ENTRY_NOTICE}</p>
             {isLoading ? (
                 <BookingOptionGroupsSkeleton/>
-            ) : groups.length === 0 ? (
+            ) : groups.length === 0 && unsignedTickets.length === 0 ? (
                 <UserEmptyState className="mt-[120px]" title="지금은 예약할 수업이 없어요" description={'다른 선생님의 수업을 살펴보거나\n트레이너에게 가능한 시간을 물어보세요.'} secondaryLabel="다른 트레이너" secondaryHref="/trainers" actionLabel="메시지 보내기" onAction={() => openConversation.mutate(trainerId)} actionDisabled={openConversation.isPending || openConversation.isSuccess}/>
             ) : (
                 <div role="radiogroup" aria-label="수업">
+                    {unsignedTickets.length > 0 && (
+                        <section>
+                            <h3 className={`${groupTitleClassName} ${firstGroupTitleClassName}`}>서명 필요</h3>
+                            {unsignedTickets.map(ticket => (
+                                <div key={ticket.id} className="mt-[4px]">
+                                    <p className={`pl-[4px] font-bold wrap-anywhere text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)] ${bodySmallClassName}`}>{`${ticket.name} · 잔여 ${ticket.remaining_count}회`}</p>
+                                    <SignFirstLink contractId={ticket.contract_id} className="mt-[4px]"/>
+                                </div>
+                            ))}
+                        </section>
+                    )}
                     {groups.map((group, index) => (
                         <section key={group.key}>
-                            <h3 className={`${groupTitleClassName} ${index === 0 ? firstGroupTitleClassName : nextGroupTitleClassName}`}>{group.title}</h3>
+                            <h3 className={`${groupTitleClassName} ${index === 0 && unsignedTickets.length === 0 ? firstGroupTitleClassName : nextGroupTitleClassName}`}>{group.title}</h3>
                             <div className={group.listClassName}>
                                 {group.options.map(option => {
                                     const isSelected = option.key === selectedOptionKey;

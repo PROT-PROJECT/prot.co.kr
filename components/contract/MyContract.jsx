@@ -18,7 +18,7 @@ export default function MyContract({id}) {
             </header>
             <div className="mt-[20px]">
                 {isError && <p>계약서를 불러오지 못했어요.</p>}
-                {data && <ContractDocument contract={data} onSign={params => contractsApi.sign(id, params)} onSigned={() => queryClient.invalidateQueries({queryKey: myContractsQueryKey})}/>}
+                {data && <ContractDocument contract={data} onSign={params => contractsApi.sign(id, params)} onSigned={() => queryClient.invalidateQueries()}/>}
             </div>
         </div>
     );

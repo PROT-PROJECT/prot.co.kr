@@ -8,6 +8,7 @@ import EmptyNotice from "@/components/app/EmptyNotice";
 import Skeleton from "@/components/app/Skeleton";
 import UserEmptyState from "@/components/user/UserEmptyState";
 import useCurrentMembershipQuery from "@/hooks/useCurrentMembershipQuery";
+import SignFirstLink from "@/components/contract/SignFirstLink";
 import ptTicketsApi from "@/lib/api/ptTicketsApi";
 import {showConfirm} from "@/lib/util/dialog";
 import {countDaysBetween, formatDate} from "@/lib/util/utils";
@@ -79,11 +80,13 @@ export default function MembershipInfo() {
             <section className="mt-[16.67px]">
                 <h2 className={sectionTitleClassName}>잔여 PT</h2>
                 <PtTicketCard/>
+                {ptTicket?.unsigned_contract_id && <SignFirstLink contractId={ptTicket.unsigned_contract_id} className="mt-[8px]"/>}
             </section>
 
             <section className="mt-[30.66px]">
                 <h2 className={sectionTitleClassName}>이용 중인 회원권</h2>
                 <MembershipCard/>
+                {membership?.unsigned_contract_id && <SignFirstLink contractId={membership.unsigned_contract_id} className="mt-[8px]"/>}
                 <div className="mt-[12px] flex gap-[8px]">
                     {/* 해지·환불 신청은 회원용 API 가 없어 자리만 둔다 */}
                     <button type="button" disabled className="flex h-[44px] flex-1 items-center justify-center rounded-full border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] font-bold text-[length:var(--prot-bodysmall-fontsize)] text-[color:var(--prot-color-text-primary)] opacity-40 dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:text-[color:var(--prot-dark-text-primary)]">해지·환불</button>
@@ -120,7 +123,7 @@ function PtTicketCard() {
             <div className="mt-[13.67px] h-[6px] overflow-clip rounded-[6px] bg-[var(--prot-color-surface-default-alpha-18)] dark:bg-[var(--prot-dark-surface-elevated)]">
                 <div className="h-full rounded-[6px] bg-[var(--prot-color-surface-default)] dark:bg-[var(--prot-dark-surface-elevated)]" style={{width: `${ptTicket.remaining_count / ptTicket.lesson_count * 100}%`}}/>
             </div>
-            <p className={`mt-[7px] font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:opacity-90 ${ptTextClassName}`}>{hasNoEnd(ptTicket.expired_on) ? '기간 없음' : formatPeriod(ptTicket.started_on, ptTicket.expired_on)}{ptTicket.bookable_count !== undefined && ` · 예약 가능 ${ptTicket.bookable_count}회`}</p>
+            <p className={`mt-[7px] font-normal text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] dark:opacity-90 ${ptTextClassName}`}>{hasNoEnd(ptTicket.expired_on) ? '기간 없음' : formatPeriod(ptTicket.started_on, ptTicket.expired_on)}{ptTicket.bookable_count !== undefined && !ptTicket.unsigned_contract_id && ` · 예약 가능 ${ptTicket.bookable_count}회`}</p>
         </div>
     );
 }

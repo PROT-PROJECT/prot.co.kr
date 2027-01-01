@@ -40,7 +40,7 @@ export default function TrainerDirectLesson({centerUserId}) {
         queryKey: ['trainer', 'direct-lesson', centerUserId],
         queryFn: async () => (await trainerUsersApi.directLessonOptions(centerUserId)).data.data,
     });
-    const ticket = data?.tickets.find(row => row.id === ticketId) ?? data?.tickets[0];
+    const ticket = data?.tickets.find(row => row.id === ticketId) ?? data?.tickets.find(row => !row.is_unsigned) ?? data?.tickets[0];
     // 회원 상세를 replace 로 다시 열면 기록에 같은 화면이 두 번 남아 뒤로가기를 두 번 눌러야 한다
     const goBack = useGoBack(`/trainer/users/${centerUserId}`);
 
@@ -94,11 +94,12 @@ export default function TrainerDirectLesson({centerUserId}) {
                     {data.tickets.length > 1 && (
                         <label className="font-bold">이용권
                             <select value={ticket.id} onChange={event => setTicketId(Number(event.target.value))} className={fieldClassName}>
-                                {data.tickets.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+                                {data.tickets.map(row => <option key={row.id} value={row.id}>{row.is_unsigned ? `${row.name} (서명 필요)` : row.name}</option>)}
                             </select>
                         </label>
                     )}
-                    {ticket && <>
+                    {ticket?.is_unsigned === 1 && <p className="font-bold text-[color:var(--prot-color-brand-primary)] dark:text-[color:var(--prot-dark-brand-primary)]">회원이 계약서에 서명한 뒤 등록할 수 있어요.</p>}
+                    {ticket && !ticket.is_unsigned && <>
                         <label className={`relative block ${rowClassName}`}>
                             <span className="flex justify-between gap-[12px] font-bold"><span>날짜와 시간</span><span>{startedAt === '' ? '선택' : '변경'} ›</span></span>
                             <span className={`mt-[2px] block ${secondaryTextClassName}`}>{startedAt === '' ? '날짜와 시간을 선택해 주세요' : describeSchedule(startedAt, ticket.lesson_minutes)}</span>
@@ -118,7 +119,7 @@ export default function TrainerDirectLesson({centerUserId}) {
 
             <div className="fixed inset-x-0 bottom-0 mx-auto grid max-w-[var(--app-max-width)] grid-cols-[145fr_197fr] gap-[8px] bg-[var(--prot-color-surface-default)] px-[20px] pt-[12px] pb-[calc(16px+env(safe-area-inset-bottom))] dark:bg-[var(--prot-dark-background-main)]">
                 <button type="button" onClick={goBack} className="h-[48px] min-w-0 cursor-pointer rounded-full border border-[var(--prot-color-supporting-0f172a-alpha-7)] font-bold dark:border-[var(--prot-dark-border-default)]">취소</button>
-                <button type="button" onClick={() => storeMutation.mutate(startedAt, {onSuccess: goBack})} disabled={!ticket || startedAt === '' || storeMutation.isPending} className="h-[48px] min-w-0 cursor-pointer rounded-full bg-[var(--prot-color-brand-primary)] font-bold text-white disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">수업 등록하기</button>
+                <button type="button" onClick={() => storeMutation.mutate(startedAt, {onSuccess: goBack})} disabled={!ticket || ticket.is_unsigned === 1 || startedAt === '' || storeMutation.isPending} className="h-[48px] min-w-0 cursor-pointer rounded-full bg-[var(--prot-color-brand-primary)] font-bold text-white disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">수업 등록하기</button>
             </div>
             <TrainerDialog {...dialogProps}/>
         </div>

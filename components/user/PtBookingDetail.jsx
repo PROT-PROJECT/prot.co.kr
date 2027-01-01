@@ -71,7 +71,7 @@ const getPolicyRows = (ptBooking) => {
     const rescheduleValue = ptBooking.cancel_deadline_at === null ? '예약 후 24시간 이내 1회 가능' : <LineChunks chunks={['예약 후 24시간 이내,', '취소 마감 전 1회 가능']}/>;
 
     return [
-        {key: 'reschedule', label: '일정 변경', value: ptBooking.trainer_allows_reschedule === 1 ? rescheduleValue : '트레이너가 일정 변경을 받지 않아요'},
+        {key: 'reschedule', label: '일정 변경', value: ptBooking.rescheduled_at ? '1회 변경을 이미 사용했어요' : ptBooking.trainer_allows_reschedule === 1 ? rescheduleValue : '트레이너가 일정 변경을 받지 않아요'},
         {key: 'cancel', label: '예약 취소', value: getCancelValue(ptBooking)},
     ];
 };
