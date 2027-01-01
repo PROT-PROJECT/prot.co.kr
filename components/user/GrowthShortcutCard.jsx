@@ -3,6 +3,7 @@
 import Link from "next/link";
 import ThemeImg from "@/components/ThemeImg";
 import Skeleton from "@/components/app/Skeleton";
+import {FormatMemberTitle, MemberTitle} from "@/enums/types";
 import useGrowthQuery from "@/hooks/useGrowthQuery";
 import {formatNumber, getTitleDays} from "@/lib/util/utils";
 
@@ -37,7 +38,9 @@ export default function GrowthShortcutCard({variant = 'mypage', className = ''})
         <Link href="/mypage/growth" className={`cursor-pointer ${cardClassName} ${className}`}>
             <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
                 <span className="font-bold whitespace-nowrap text-[length:var(--prot-body-fontsize)] leading-[19px] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">나의 성장</span>
-                <span className="truncate font-normal text-[length:var(--prot-caption-fontsize)] leading-[15px] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{`누적 ${formatNumber(getTitleDays(growth))}일 · 칭호 ${growth.earned_title_count} / ${growth.title_count}개`}</span>
+                <span className="truncate font-normal text-[length:var(--prot-caption-fontsize)] leading-[15px] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">{getTitleDays(growth) > 0
+                    ? `누적 ${formatNumber(getTitleDays(growth))}일 · 칭호 ${growth.earned_title_count} / ${growth.title_count}개`
+                    : `첫 출석 시 ${FormatMemberTitle[MemberTitle.STARTER]} · ${growth.earned_title_count} / ${growth.title_count}개`}</span>
             </span>
             <ChevronRightIcon/>
         </Link>

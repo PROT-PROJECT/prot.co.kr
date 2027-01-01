@@ -42,7 +42,7 @@ const getIllustrationTitle = (todayReward) => {
 const formatHoldings = (reward) => {
     const xpLabel = `${formatNumber(reward.xp)} XP`;
 
-    return reward.is_point_enabled === 1 ? `${formatPoint(reward.point_balance)}, ${xpLabel}` : xpLabel;
+    return reward.is_point_enabled === 1 ? `${formatPoint(reward.point_balance)} · ${xpLabel}` : xpLabel;
 };
 
 export default function CheckInRewardDetail() {
@@ -105,12 +105,12 @@ function RewardDetailCard({reward}) {
                 <dl className="mt-[22px] flex flex-col gap-[16px]">
                     <div className="flex items-start justify-between gap-[12px]">
                         <dt className={detailNameClassName}>오늘 첫 체크인</dt>
-                        <dd className={detailValueClassName}>{formatRewardAmounts(todayReward.check_in_point, todayReward.check_in_xp)}</dd>
+                        <dd className={detailValueClassName}>{formatRewardAmounts(todayReward.check_in_point, todayReward.check_in_xp, ' · ')}</dd>
                     </div>
                     {todayReward.bonus_weeks !== null && (
                         <div className="flex items-start justify-between gap-[12px]">
                             <dt className={detailNameClassName}>{`${todayReward.bonus_weeks}주 연속 보너스`}</dt>
-                            <dd className={detailValueClassName}>{formatRewardAmounts(todayReward.bonus_point, todayReward.bonus_xp)}</dd>
+                            <dd className={detailValueClassName}>{formatRewardAmounts(todayReward.bonus_point, todayReward.bonus_xp, ' · ')}</dd>
                         </div>
                     )}
                 </dl>
@@ -126,12 +126,12 @@ function RewardDetailCard({reward}) {
 
 function NextBonusCard({reward}) {
     const progressPercent = Math.min(100, reward.next_bonus_progress_weeks / reward.next_bonus_weeks * 100);
-    const bonusAmounts = formatRewardAmounts(reward.next_bonus_point, reward.next_bonus_xp);
+    const bonusAmounts = formatRewardAmounts(reward.next_bonus_point, reward.next_bonus_xp, ' · ');
 
     return (
         <section className={`mx-[20px] mt-[17px] rounded-[20px] pt-[15px] pr-[19px] pb-[17px] pl-[17px] ${rewardCardClassName}`}>
             <div className="flex items-start justify-between gap-[12px]">
-                <h2 className={`min-w-0 font-bold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] ${rewardPrimaryTextClassName}`}>{`다음 보너스 (${reward.next_bonus_weeks}주 연속)`}</h2>
+                <h2 className={`min-w-0 font-bold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] ${rewardPrimaryTextClassName}`}>{`다음 보너스 · ${reward.next_bonus_weeks}주 연속`}</h2>
                 {bonusAmounts !== null && <span className={`mt-[1px] ${rewardAmountClassName}`}>{bonusAmounts}</span>}
             </div>
             <div className="mt-[5px] grid grid-cols-[55px_minmax(0,1fr)] items-start pr-[7px]">

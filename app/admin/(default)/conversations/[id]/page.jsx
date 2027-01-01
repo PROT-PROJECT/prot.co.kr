@@ -379,7 +379,7 @@ export default function Page() {
         <>
             {isOpened
                 ? <AdminPageHeader title="신고 처리" description={<>{number}<MetaSlash/>승인한 대화 구간만 확인할 수 있어요.</>}/>
-                : <AdminPageHeader title="신고 상세" description={conversation ? <>{number}<MetaSlash/>최초 확인 {getFirstCheckedAt(conversation.reports) ? formatShortDateTime(getFirstCheckedAt(conversation.reports)) : '-'}<MetaSlash/>{getReportStatus(conversation)}</> : ' '}/>}
+                : <AdminPageHeader title="신고 상세" description={conversation ? <>{number}<MetaSlash/>최초 확인 {getFirstCheckedAt(conversation.reports) ? '완료' : '대기'}<MetaSlash/>{getReportStatus(conversation)}</> : ' '}/>}
             {itemQuery.isError && <p className={`py-[60px] text-center ${bodySmallClassName} ${secondaryTextClassName}`}>신고를 불러오지 못했어요.</p>}
             {itemQuery.isLoading && <Skeleton className="h-[690px] w-full rounded-[18px]"/>}
             {conversation && (
