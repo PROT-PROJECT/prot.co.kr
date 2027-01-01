@@ -301,7 +301,7 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
                                 <div className={`flex justify-end ${message.isSendFailed ? '' : sendingMessageClassName}`}>
                                     <UnsentMessageContent params={message.params} bubbleClassName={sentBubbleClassName} photoRoundClassName={sentBubbleRoundClassName}/>
                                 </div>
-                                {message.isSendFailed && <UnsentMessageActions className="mt-[6px]" isRetryDisabled={conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onRetry={() => onRetry(message)} onDiscard={() => onDiscard(message)}/>}
+                                {message.isSendFailed && <UnsentMessageActions className="mt-[6px]" isRetryDisabled={(conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null) || conversation.is_trainer_resigned === 1} onRetry={() => onRetry(message)} onDiscard={() => onDiscard(message)}/>}
                             </div>
                         ) : message.is_mine ? (
                             // 보낸 메시지. Figma 는 보낸 말풍선에 시각을 그리지 않았다
