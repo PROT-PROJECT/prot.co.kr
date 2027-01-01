@@ -46,8 +46,13 @@ const hintClassName = `mt-[10px] ${bodySmallClassName} ${secondaryTextClassName}
 const toServerDateTime = (value, seconds = '00') => `${value.replace('T', ' ')}:${seconds}`;
 const toInputDateTime = date => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 const getDefaultUntil = () => toInputDateTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
-// 담당자가 처음 확인한 시각 (신고 중 가장 이른 것)
-const getFirstCheckedAt = reports => reports.map(report => report.first_checked_at).filter(Boolean).sort()[0];
+// 담당자가 처음 확인한 시각 (가장 이른 것). 처리 전 신고가 있으면 그 신고들만 보고, 하나라도 아직 확인 전이면 없다
+const getFirstCheckedAt = reports => {
+    const pending = reports.filter(report => report.handled_at === null);
+    if (pending.some(report => !report.first_checked_at)) return undefined;
+
+    return (pending.length > 0 ? pending : reports).map(report => report.first_checked_at).filter(Boolean).sort()[0];
+};
 const RESULT_MAX_LENGTH = 1000;
 
 // 승인받은(또는 요청한) 항목
@@ -256,6 +261,8 @@ function HistoryCard({conversation, latest, isUnknown}) {
                         <li key={report.id} className={`${bodySmallClassName} ${primaryTextClassName}`}>
                             <p className="font-bold break-words">{report.is_urgent && <span className={`mr-[6px] ${accentTextClassName}`}>긴급</span>}{FormatConversationReportReason[report.reason]}</p>
                             <p className={secondaryTextClassName}>{report.reporter_name} {senderTitles[report.reporter_type]} · {formatDateTime(report.created_at, '.')} · {report.handled_at === null ? '처리 전' : '처리 완료'}</p>
+                            {report.range_started_at && <p>신고 구간: {formatDateTime(report.range_started_at, '.')} ~ {formatDateTime(report.range_ended_at, '.')} · 메시지 {report.range_message_count}개</p>}
+                            {report.has_detail && <p>직접 적은 사유가 있어요. 원문 열람 승인을 받으면 대화 확인에서 볼 수 있어요.</p>}
                             {report.result_message && <p className="break-words whitespace-pre-line">안내: {report.result_message}</p>}
                             {report.result_reason && <p className="break-words whitespace-pre-line">사유: {report.result_reason}</p>}
                             {report.appeal_reason && <p className={`break-words whitespace-pre-line ${accentTextClassName}`}>이의제기: {report.appeal_reason}</p>}
@@ -305,6 +312,9 @@ function MessagesCard({opened, approvals, onClose}) {
                 </div>
             )}
             {isPartial && <AdminNote className="mt-[53px]">이전 대화는 열람 범위 밖입니다.</AdminNote>}
+            {opened.reports.filter(report => report.detail).map(report => (
+                <p key={report.id} className={`mt-[24px] break-words whitespace-pre-line ${bodySmallClassName} ${primaryTextClassName}`}>신고자가 적은 사유: {report.detail}</p>
+            ))}
             <ol className="mt-[46px] flex max-h-[420px] flex-col gap-[62px] overflow-y-auto">
                 {opened.messages.map(message => (
                     <li key={message.id} className={`min-w-0 ${primaryTextClassName}`}>
