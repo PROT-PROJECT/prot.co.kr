@@ -337,11 +337,11 @@ function ResultCard({opened, onClose}) {
             <textarea id="result-message" value={message} maxLength={RESULT_MAX_LENGTH} onChange={event => setMessage(event.target.value)} className={`mt-[8px] ${caseTextareaClassName} h-[153px]! flex-none`}/>
             <label htmlFor="result-reason" className={`mt-[16px] ${caseLabelClassName}`}>처리 사유</label>
             <textarea id="result-reason" value={reason} maxLength={RESULT_MAX_LENGTH} onChange={event => setReason(event.target.value)} className={`mt-[8px] ${caseTextareaClassName} h-[72px]! flex-none`}/>
-            <label className={`mt-[24px] flex items-center gap-[10px] font-bold opacity-40 ${bodySmallClassName}`}><input type="checkbox" checked disabled readOnly className={caseCheckboxClassName}/>이의제기 경로 포함</label>
+            <label className={`mt-[24px] flex items-center gap-[10px] font-bold ${bodySmallClassName} ${primaryTextClassName}`}><input type="checkbox" checked disabled readOnly className={caseCheckboxClassName}/>이의제기 경로 포함</label>
             <p className={hintClassName}>이번에 처리하는 신고를 한 사람 모두에게 같은 안내 내용과 사유를 보내요.</p>
             <div className="mt-auto flex gap-[10px] pt-[24px]">
                 <button type="button" onClick={onClose} className={`w-[174px] flex-none ${caseCancelButtonClassName}`}>취소</button>
-                <button type="button" onClick={() => handle(message, reason)} disabled={isPending || message.trim() === '' || reason.trim() === ''} className={`flex-1 ${casePrimaryButtonClassName}`}>신고 처리 완료</button>
+                <button type="button" onClick={() => handle(message, reason)} disabled={isPending || message.trim() === '' || reason.trim() === ''} className={`flex-1 ${casePrimaryButtonClassName}`}>결과 안내 보내기</button>
             </div>
         </AdminCard>
     );
