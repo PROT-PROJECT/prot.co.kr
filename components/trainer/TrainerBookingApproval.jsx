@@ -1,19 +1,21 @@
 'use client';
 
-import {useQuery} from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import EmptyNotice from "@/components/app/EmptyNotice";
 import {getTrainerBookingStatusLabel} from "@/components/trainer/BookingRequestList";
-import TrainerDialog from "@/components/trainer/TrainerDialog";
-import {formatApprovalDeadlineNotice, formatTrainerProduct, formatTrainerTimeRange} from "@/components/trainer/trainerBookingFormat";
+import TrainerDialog, {useTrainerDialog} from "@/components/trainer/TrainerDialog";
+import {formatApprovalDeadlineNotice, formatMemberSchedule, formatTrainerProduct, formatTrainerTimeRange} from "@/components/trainer/trainerBookingFormat";
 import Skeleton from "@/components/app/Skeleton";
 import {disabledPrimaryButtonClassName, fixedBottomClassName} from "@/components/app/commonClassNames";
 import {purposeChipClassName} from "@/components/trainer/trainerClassNames";
 import useTrainerBookingResponse from "@/hooks/useTrainerBookingResponse";
+import useTrainerChangeRequestsQuery, {findPendingChangeRequest} from "@/hooks/useTrainerChangeRequestsQuery";
+import trainerChangeRequestsApi from "@/lib/api/trainer/trainerChangeRequestsApi";
 import trainerPtBookingsApi from "@/lib/api/trainer/trainerPtBookingsApi";
 import {PtBookingStatus} from "@/enums/statuses";
 import {FormatPtPurpose} from "@/enums/types";
 import {DELETED_PT_BOOKING_NOTICE, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
-import {formatMonthDay, isNotFoundError} from "@/lib/util/utils";
+import {formatMinutesOfDay, formatMonthDay, formatMonthDayTime, formatMonthDayWeekday, formatTime, getMinutesOfDay, isNotFoundError} from "@/lib/util/utils";
 
 /*
  * 트레이너앱 수업 예약 승인. Figma 수업 예약 승인 · 승인 대기(997:19968), 다크(997:20020) 390x844 기준
@@ -27,7 +29,21 @@ import {formatMonthDay, isNotFoundError} from "@/lib/util/utils";
  * 관리자가 지운 신청(404)은 다시시도 화면으로 보내지 않고 헤더 아래에 지운 신청이라고 안내한다. PT 예약 신청, 변경, 취소 알림과 푸시는 신청을 지운 뒤에도 이 화면을 연다
  *   보는 중에 지워진 신청의 [거절], [예약 승인]을 누르면 지운 신청 알림을 띄우고 이 안내로 바뀐다 (useTrainerBookingResponse)
  *   Figma 에 지운 신청 화면이 없어 빈 목록 안내와 같은 안내 한 줄로 그렸다 (퍼블리싱 결정 트레이너앱.md)
+ *
+ * 이 예약에 기다리는 시간 변경 요청이 있으면 Figma 예약 변경 요청(1837:41568) 모양이다: 제목, 현재 예약 카드, 변경 요청 카드, [변경 거절], [변경 승인]
+ *   승인 확인 창은 예약 변경 / 승인 확인(1836:36763). 거절 확인 창은 시안이 없어 예약 거절 확인 모양을 쓴다 (예비 시안)
+ *   시안에 없는 승인 기한 줄과 회원 요청 카드는 아래에 남긴다. 요청 API 가 없는 서버(404)에서는 예약 화면 그대로다
  */
+
+// 머리줄 제목. 페이지(app/trainer/schedule/requests/[id])가 그린다
+export function TrainerApprovalTitle({bookingId}) {
+    const {data} = useTrainerChangeRequestsQuery();
+
+    return findPendingChangeRequest(data, bookingId) ? '예약 변경 요청' : '수업 예약 승인';
+}
+
+// '15:00로', '15:30으로'
+const withDirectionParticle = (dateTime) => `${formatMonthDayTime(dateTime)}${formatTime(dateTime).endsWith(':00') ? '로' : '으로'}`;
 
 // 대기 신청을 수락, 반려할 수 없을 때 승인 줄 안내 (한 줄에 들어가게 짧게 쓴다)
 const getBlockedNotice = (booking) => (booking.is_start_passed === 1 ? '예약 시간이 지나 승인할 수 없어요.' : '지금 근무 센터의 신청만 승인할 수 있어요.');
@@ -58,6 +74,10 @@ const acceptButtonClassName = `${actionButtonClassName} min-w-0 flex-1 cursor-po
 // 지금 근무 센터의 신청이 아니거나 예약 시각이 지나 누를 수 없는 버튼. Figma 에 비활성 모습이 없어 주 버튼의 비활성(PROT / Button, State=Disabled) 모양을 두 버튼에 쓴다
 const disabledButtonClassName = `${disabledPrimaryButtonClassName} h-[52px] ${labelClassName}`;
 
+const responseBarClassName = `${fixedBottomClassName} flex flex-col items-center gap-[10px] border-t border-[var(--prot-color-border-default)] bg-[var(--prot-color-surface-default)] px-[20px] pt-[10px] pb-[calc(24px+env(safe-area-inset-bottom))] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-background-secondary)]`;
+
+const responseNoticeClassName = `text-center font-medium text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`;
+
 // bookingId: 주소의 신청 id
 export default function TrainerBookingApproval({bookingId}) {
     const {data: booking, isLoading, isError, error} = useQuery({
@@ -66,8 +86,17 @@ export default function TrainerBookingApproval({bookingId}) {
         staleTime: 0,
     });
     const response = useTrainerBookingResponse();
+    const changes = useTrainerChangeRequestsQuery();
+    const changeDialog = useTrainerDialog();
+    const queryClient = useQueryClient();
+    const changeMutation = useMutation({
+        mutationFn: ({id, isApproval}) => trainerChangeRequestsApi[isApproval ? 'approve' : 'reject'](id, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG),
+        // 거절 문구(시간이 찼어요 등)는 axiosInstance 가 알린다. 성공, 실패 모두 다시 받는다
+        onSettled: () => queryClient.invalidateQueries({queryKey: ['trainer']}),
+    });
 
-    if (isLoading) return <TrainerBookingApprovalSkeleton/>;
+    // 변경 요청을 받기 전에 예약 모습을 그렸다가 바꾸지 않는다
+    if (isLoading || changes.isLoading) return <TrainerBookingApprovalSkeleton/>;
 
     // 지운 신청은 보는 중에 지워져 다시 받기가 404 여도 받아둔 신청 대신 안내한다
     if (isError && isNotFoundError(error)) {
@@ -84,20 +113,35 @@ export default function TrainerBookingApproval({bookingId}) {
     const isPending = booking.status === PtBookingStatus.PENDING;
     const canRespond = isPending && booking.is_current_center === 1 && booking.is_start_passed === 0;
     const purposes = booking.purposes ?? [];
+    const change = findPendingChangeRequest(changes.data, bookingId);
+    const isChangeLoadFailed = changes.data === undefined && changes.isError && ![403, 404].includes(changes.error.response?.status);
+
+    const confirmChange = (isApproval) => changeDialog.openDialog({
+        title: isApproval ? '예약 시간을 변경할까요?' : '변경 요청을 거절할까요?',
+        description: isApproval
+            ? `${booking.center_user.name} 회원 · ${formatMonthDayTime(booking.scheduled_started_at)}에서\n${withDirectionParticle(change.requested_started_at)} 변경해요.`
+            : `${formatMemberSchedule(booking)}\n원래 시간에 그대로 수업해요.`,
+        confirmLabel: isApproval ? '변경 승인' : '변경 거절',
+        cancelLabel: '요청 다시 보기',
+        onConfirm: () => changeMutation.mutate({id: change.id, isApproval}),
+    });
 
     return (
-        <div className={isPending ? 'pb-[126px]' : 'pb-[24px]'}>
+        <div className={isPending || change ? 'pb-[126px]' : 'pb-[24px]'}>
             <main className={contentClassName}>
+                {isChangeLoadFailed && (
+                    <p className={`${bodySmallClassName} ${secondaryTextClassName}`}>시간 변경 요청을 불러오지 못했어요. <button type="button" onClick={() => changes.refetch()} className="cursor-pointer font-semibold underline">다시 시도</button></p>
+                )}
                 <section className={cardClassName}>
                     <div className="flex items-center justify-between gap-[12px]">
-                        <span className="flex-none rounded-[8px] bg-[var(--prot-color-surface-brand-subtle)] px-[9px] py-[4px] font-bold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)]">{getTrainerBookingStatusLabel(booking)}</span>
-                        <span className={`font-medium whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>{`${formatMonthDay(booking.created_at)} 신청`}</span>
+                        <span className="flex-none rounded-[8px] bg-[var(--prot-color-surface-brand-subtle)] px-[9px] py-[4px] font-bold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)]">{change ? '승인 대기' : getTrainerBookingStatusLabel(booking)}</span>
+                        <span className={`font-medium whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>{`${formatMonthDay((change ?? booking).created_at)} 신청`}</span>
                     </div>
                     {/* 회원 이름은 API 값이라 길면 줄을 바꾼다 */}
                     <h2 className={`font-bold wrap-anywhere ${headingClassName} ${primaryTextClassName}`}>{`${booking.center_user.name} 회원`}</h2>
                     <hr className="h-px border-0 bg-[var(--prot-color-border-default)] dark:bg-[var(--prot-dark-border-default)]"/>
                     <div className={`flex flex-col gap-[4px] font-bold ${primaryTextClassName}`}>
-                        <p className={labelClassName}>{formatMonthDay(booking.scheduled_started_at)}</p>
+                        <p className={labelClassName}>{change ? `현재 예약 · ${formatMonthDayWeekday(booking.scheduled_started_at)}` : formatMonthDay(booking.scheduled_started_at)}</p>
                         <p className={headingClassName}>{formatTrainerTimeRange(booking)}</p>
                     </div>
                     <dl className={`flex flex-col gap-[8px] ${bodySmallClassName}`}>
@@ -111,6 +155,30 @@ export default function TrainerBookingApproval({bookingId}) {
                         </div>
                     </dl>
                 </section>
+
+                {change && (
+                    <section className={cardClassName}>
+                        <h2 className={`font-bold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>변경 요청</h2>
+                        <div className={`flex flex-col gap-[4px] font-bold ${primaryTextClassName}`}>
+                            <p className={labelClassName}>{`변경 후 · ${formatMonthDayWeekday(change.requested_started_at)}`}</p>
+                            <p className={headingClassName}>{`${formatTime(change.requested_started_at)}–${formatMinutesOfDay(getMinutesOfDay(formatTime(change.requested_started_at)) + change.lesson_minutes)}`}</p>
+                        </div>
+                        <div className="flex flex-col gap-[7px]">
+                            <h3 className={`font-bold ${labelClassName} ${primaryTextClassName}`}>변경 사유</h3>
+                            {change.reason ? (
+                                <p className={`select-text font-normal whitespace-pre-line wrap-anywhere ${bodySmallClassName} ${primaryTextClassName}`}>{change.reason}</p>
+                            ) : (
+                                <EmptyNotice>없음</EmptyNotice>
+                            )}
+                        </div>
+                        <dl className={bodySmallClassName}>
+                            <div className="flex items-start justify-between gap-[12px]">
+                                <dt className={`flex-none font-normal ${secondaryTextClassName}`}>승인 기한</dt>
+                                <dd className={`min-w-0 text-right font-semibold ${primaryTextClassName}`}>{formatMonthDayTime(change.approval_deadline_at)}</dd>
+                            </div>
+                        </dl>
+                    </section>
+                )}
 
                 <section className={cardClassName}>
                     <h2 className={`font-bold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`}>회원 요청</h2>
@@ -143,10 +211,20 @@ export default function TrainerBookingApproval({bookingId}) {
                 </section>
             </main>
 
+            {change && (
+                <div className={responseBarClassName}>
+                    <p className={responseNoticeClassName}>승인하면 수업 시간이 변경돼요.</p>
+                    <div className="flex w-full gap-[8px]">
+                        <button type="button" onClick={() => confirmChange(false)} disabled={changeMutation.isPending} className={rejectButtonClassName}>변경 거절</button>
+                        <button type="button" onClick={() => confirmChange(true)} disabled={changeMutation.isPending} className={acceptButtonClassName}>변경 승인</button>
+                    </div>
+                </div>
+            )}
+
             {isPending && (
                 // 승인 처리 줄. Figma 는 화면 아래 116px 높이(위 11px, 아래 24px)에 위쪽 1px 선을 두었다. 아래 안전 영역만큼 더 올린다
-                <div className={`${fixedBottomClassName} flex flex-col items-center gap-[10px] border-t border-[var(--prot-color-border-default)] bg-[var(--prot-color-surface-default)] px-[20px] pt-[10px] pb-[calc(24px+env(safe-area-inset-bottom))] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-background-secondary)]`}>
-                    <p className={`text-center font-medium text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>
+                <div className={responseBarClassName}>
+                    <p className={responseNoticeClassName}>
                         {canRespond ? formatApprovalDeadlineNotice(booking) : getBlockedNotice(booking)}
                     </p>
                     {canRespond ? (
@@ -164,6 +242,7 @@ export default function TrainerBookingApproval({bookingId}) {
                 </div>
             )}
             <TrainerDialog {...response.dialogProps}/>
+            <TrainerDialog {...changeDialog.dialogProps}/>
         </div>
     );
 }

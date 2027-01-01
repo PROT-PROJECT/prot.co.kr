@@ -23,7 +23,7 @@ export default function Page() {
             <SignUpCompleteSummary/>
 
             <div className="mt-[27.77px] grid grid-cols-[233.67fr_236.33fr] gap-[10px]">
-                {/* PROT / Controls (Kind=Share). Figma 연결이 없어 트레이너에게 보낼 안내 문구와 헬스장 가입 코드를 복사한다 (SignUpShareButton) */}
+                {/* PROT / Controls (Kind=Share). Figma 연결이 없어 트레이너 초대 창을 띄운다 (SignUpShareButton) */}
                 <SignUpShareButton/>
                 {/* PROT / Controls (Kind=Continue). 이용요금을 결제해야 하는 센터는 대시보드 대신 요금 결제 화면으로 간다 (SignUpStartLink) */}
                 <SignUpStartLink/>

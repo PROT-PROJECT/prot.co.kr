@@ -1,7 +1,7 @@
 'use client';
 
 import {LessonStatus} from "@/enums/statuses";
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
@@ -23,6 +23,7 @@ import {formatElapsedClock, formatHourMinutes, getMinutesUntil} from "@/lib/util
 //   끝나면 수업, 회원 상세(오늘의 PT), 홈, 이번달 수업 수(정산), 대화(수업 종료 카드가 생긴다) 쿼리를 무효화한다. 이미 끝난 수업이면 서버 문구가 알림으로 뜬다
 //   이 화면의 수업은 다시 받지 않고 다음에 열 때 받는다 (떠나기 전에 끝난 수업 안내가 잠깐 보이지 않게)
 //   보낸 수업 메모 저장이 끝난 뒤에 종료한다 (종료된 수업에는 메모가 남지 않는다)
+// 예정 종료 시각이 되면 수업마다 한 번 '종료 후 일지 작성 / 계속 진행' 을 묻는다. 물은 수업은 기기에 남겨 다시 묻지 않는다
 // 모달 둘째 줄은 예정 종료 시각(scheduled_ended_at)까지 남은 시간이다. 지났으면 넘긴 시간을 쓰고 아래 버튼은 '예정 시간까지 대기' 대신 '닫기' 다 (정해야할것 트레이너연동-18)
 
 // 수업 시간 '48:20'. 서버가 잰 수업 시간(elapsed_seconds)에서 받은 뒤로 1초마다 더하고, 멈춘 동안은 서 있다
@@ -45,8 +46,8 @@ function EndTimeNotice({scheduledEndedAt}) {
 // lesson: 수업 상세 API 의 수업 (진행 중), measuredAt: 수업 상세를 받은 시각(밀리초, 수업 시간을 센다)
 // onBeforeEnd: 수업종료 모달을 열 때와 종료하기 전에 할 일 (수업 메모 저장). 끝날 때 풀리는 Promise 를 돌려준다
 // onTogglePause: 일시정지, 계속하기를 누를 때, isPauseDisabled: 일시정지 요청이나 세트 완료 요청 중
-// openDialog: 창은 LessonProgress 가 그린다 (이 띠가 내려가도 남는다)
-export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onTogglePause, isPauseDisabled, openDialog}) {
+// openDialog: 창은 LessonProgress 가 그린다 (이 띠가 내려가도 남는다), isDialogOpen: 그 창이 열려 있는지
+export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onTogglePause, isPauseDisabled, openDialog, isDialogOpen}) {
     const isPaused = lesson.paused_at !== null;
     const [isOpen, setIsOpen] = useState(false);
     const router = useRouter();
@@ -96,9 +97,10 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
             await onBeforeEnd();
             return trainerLessonsApi.end(lesson.id, {}, {skipErrorPage: true});
         },
-        onSuccess: () => {
+        onSuccess: (response, isWritingJournal) => {
             setIsOpen(false);
-            openDoneDialog();
+            if (isWritingJournal) router.replace(`/trainer/lessons/${lesson.id}/journal/new`);
+            else openDoneDialog();
             return invalidateEnded();
         },
         // 서버가 거절한 요청(4xx)은 그 문구가 알림으로 뜬다
@@ -114,6 +116,32 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
         onBeforeEnd();
         setIsOpen(true);
     };
+
+    const askAtEndRef = useRef(null);
+    useEffect(() => {
+        askAtEndRef.current = () => {
+            const key = `prot:lesson-end-asked:${lesson.id}`;
+            // 예정 종료 시각이 지난 뒤에 시작한 수업은 시작하자마자 묻지 않는다
+            const isStartedLate = Boolean(lesson.started_at) && lesson.started_at >= lesson.scheduled_ended_at;
+            // 일시정지, 나가기 확인 창이 떠 있거나 그 요청 중이면 덮지 않고 닫힌 뒤에 묻는다
+            if (isStartedLate || isOpen || isDialogOpen || isPauseDisabled || endMutation.isPending || endMutation.isSuccess || getMinutesUntil(lesson.scheduled_ended_at) > 0 || localStorage.getItem(key) !== null) return;
+            localStorage.setItem(key, '1');
+            openDialog({
+                title: '예약한 수업 시간이 끝났어요',
+                description: `${lesson.center_user.name} 회원 · ${lesson.round}회차 PT\n수업을 마칠까요?`,
+                confirmLabel: '종료 후 일지 작성',
+                cancelLabel: '계속 진행',
+                onConfirm: () => endMutation.mutate(true),
+            });
+        };
+    });
+    // 앱이 뒤에 있으면 타이머가 늦어져서 시각을 주기적으로 다시 본다
+    useEffect(() => {
+        const check = () => askAtEndRef.current();
+        check();
+        const timer = setInterval(check, 5000);
+        return () => clearInterval(timer);
+    }, []);
 
     // 일시정지하면 다시 시작할지 묻는다 (Figma 11 수업 일시정지 / 재개 1836:36958)
     const togglePause = () => onTogglePause(isPaused, {
@@ -163,7 +191,7 @@ export default function LessonEndBar({lesson, measuredAt, onBeforeEnd, onToggleP
                 onClose={() => setIsOpen(false)}
                 title="수업을 종료할까요?"
                 confirmLabel="수업 종료하기"
-                onConfirm={() => endMutation.mutate()}
+                onConfirm={() => endMutation.mutate(false)}
                 cancelLabel={getMinutesUntil(lesson.scheduled_ended_at) <= 0 ? '닫기' : undefined}
                 isConfirmDisabled={endMutation.isPending || endMutation.isSuccess}
             >

@@ -51,7 +51,7 @@ const lessonRowStates = {
 /*
  * 트레이너 수업 목록(GET /api/trainer/lessons)의 수업 한 건을 일정 행 값으로 바꾼다. 홈 오늘의 일정과 전체일정이 같이 쓴다 (설계 08 화면별 API 71)
  * 내용은 일지의 부위와 회차다. 시작 전 수업은 일지가 없어 회차만 쓰고, 첫 회차는 '신규' 와 NEW 뱃지다
- * 체크 표시는 일지를 저장했을 때(journal.saved_at)다. 지난 수업 기록에서 저장만 하고 회원에게 보내지 않은 일지도 트레이너에게는 작성한 일지다
+ * 체크 표시는 일지를 회원에게 보냈을 때(journal.written_at)다. 저장, 임시저장만 한 일지는 미발송이라 체크하지 않는다
  * 첫 글자 원은 Figma 에서 체크 표시가 있는 행에만 있다
  */
 export const toScheduleRow = (lesson) => ({
@@ -63,10 +63,22 @@ export const toScheduleRow = (lesson) => ({
         lesson.round === 1 ? '신규' : `${lesson.round}회차`,
     ].filter(Boolean).join(' · '),
     isNew: lesson.round === 1,
-    hasCheckBadge: lesson.journal !== null && lesson.journal.saved_at !== null,
-    initial: lesson.journal !== null && lesson.journal.saved_at !== null ? getNameInitial(lesson.center_user.name) : null,
+    hasCheckBadge: Boolean(lesson.journal?.written_at),
+    initial: lesson.journal?.written_at ? getNameInitial(lesson.center_user.name) : null,
     state: lessonRowStates[lesson.status],
 });
+
+// 끝난 수업의 일지 작업. isUnsent 는 회원에게 아직 보내지 않음. 일지를 함께 받지 않은 수업(journal 없음이 아니라 값이 안 온 것)은 상태를 알 수 없다
+export const getJournalAction = (lesson) => {
+    const href = `/trainer/lessons/${lesson.id}/journal`;
+    const {journal} = lesson;
+    if (journal === undefined) return {label: '수업일지 보기', href, isUnsent: false};
+    if (journal?.written_at) return {label: '보낸 일지 보기', href, isUnsent: false};
+    // 저장만 했거나 보내지 못한 일지. 서버는 둘을 구분해 남기지 않는다
+    if (journal?.saved_at) return {label: '회원에게 보내기', href, isUnsent: true};
+
+    return {label: journal?.drafts_count > 0 ? '이어서 작성' : '일지 작성', href: `${href}/new`, isUnsent: true};
+};
 
 // schedule: {time, name, detail, initial, isNew, alertBadge, hasCheckBadge, state}, onClick: 행을 눌렀을 때 (수업 상세 시트 열기)
 //   initial: 첫 글자 원에 쓰는 글자 (없으면 원을 그리지 않는다)

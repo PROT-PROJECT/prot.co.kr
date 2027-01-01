@@ -42,19 +42,25 @@ const statusChipClassNames = {
     brand: 'bg-[var(--prot-color-surface-brand-subtle)] text-[color:var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-brand-primary)]',
 };
 
-// 대표 승인을 기다리는 변경·취소 요청이 있는지. 승인 흐름이 없는 서버는 change_request 를 내려주지 않는다
+// 트레이너 승인을 기다리는 시간 변경 요청이 있는지. 승인 흐름이 없는 서버는 change_request 를 내려주지 않는다
 export const isChangeRequestPending = (ptBooking) => ptBooking.change_request?.status === 'PENDING';
 
-// 가장 최근 변경·취소 요청의 안내. 승인된 요청은 예약에 반영되어 안내가 없다
+const changeRequestResults = {
+    REJECTED: '이 거절됐어요. 원래 시간에 수업해요.',
+    WITHDRAWN: '을 철회했어요. 원래 시간에 수업해요.',
+    EXPIRED: '은 승인 기한이 지나 끝났어요. 원래 시간에 수업해요.',
+};
+
+// 가장 최근 시간 변경 요청의 안내. 승인된 요청은 예약에 반영되어 안내가 없다
 export const getChangeRequestNotice = (ptBooking) => {
     const request = ptBooking.change_request;
-    if (!request || request.status === 'APPROVED') return null;
+    if (!request) return null;
 
-    const label = request.type === 'CANCEL' ? '예약 취소' : `일정 변경(${formatMonthDayTime(request.requested_started_at)})`;
+    const label = `시간 변경(${formatMonthDayTime(request.requested_started_at)}) 요청`;
+    if (request.status === 'PENDING') return `${label}을 보냈어요. 트레이너가 승인하기 전까지는 지금 예약이 유지돼요.`;
+    if (!changeRequestResults[request.status]) return null;
 
-    return request.status === 'PENDING'
-        ? `${label} 요청을 보냈어요. 센터에서 승인하면 반영돼요.`
-        : `${label} 요청이 반려됐어요.${request.reject_reason ? ` 사유: ${request.reject_reason}` : ''}`;
+    return `${label}${changeRequestResults[request.status]}${request.reject_reason ? ` 사유: ${request.reject_reason}` : ''}`;
 };
 
 /*

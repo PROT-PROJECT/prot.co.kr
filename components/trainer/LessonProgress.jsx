@@ -46,7 +46,7 @@ export default function LessonProgress({lessonId}) {
 
     return (
         <>
-            <LessonProgressScreen lessonId={lessonId} openDialog={openDialog} showToast={toast.show}/>
+            <LessonProgressScreen lessonId={lessonId} openDialog={openDialog} isDialogOpen={dialogProps.isOpen} showToast={toast.show}/>
             <TrainerDialog {...dialogProps}/>
             {/* 메모 저장 실패. 수업 종료 창(z-50) 위에도 보이게 둔다 */}
             <Toast toast={toast} hasCheckIcon={false} className="z-[60] bottom-[calc(136px+env(safe-area-inset-bottom))]"/>
@@ -54,7 +54,7 @@ export default function LessonProgress({lessonId}) {
     );
 }
 
-function LessonProgressScreen({lessonId, openDialog, showToast}) {
+function LessonProgressScreen({lessonId, openDialog, isDialogOpen, showToast}) {
     const {data: lesson, isError, dataUpdatedAt} = useTrainerLessonQuery(lessonId);
 
     // 남의 수업처럼 서버가 거절하면 그 문구가 알림으로 뜨고, 닫기로 나갈 수 있게 머리줄만 둔다
@@ -71,7 +71,7 @@ function LessonProgressScreen({lessonId, openDialog, showToast}) {
         );
     }
 
-    return <InProgressLesson lesson={lesson} lessonId={lessonId} measuredAt={dataUpdatedAt} openDialog={openDialog} showToast={showToast}/>;
+    return <InProgressLesson lesson={lesson} lessonId={lessonId} measuredAt={dataUpdatedAt} openDialog={openDialog} isDialogOpen={isDialogOpen} showToast={showToast}/>;
 }
 
 // Figma 제목(수업 진행 중)은 화면 가운데보다 2.29px 오른쪽에 있어 다른 화면처럼 가운데에 둔다
@@ -94,7 +94,7 @@ const getSetStatus = (routineSet, recordedSets, currentRoutineSetId) => {
 };
 
 // measuredAt: 수업 상세를 받은 시각(밀리초, 아래 고정 띠의 수업 시간을 센다)
-function InProgressLesson({lesson, lessonId, measuredAt, openDialog, showToast}) {
+function InProgressLesson({lesson, lessonId, measuredAt, openDialog, isDialogOpen, showToast}) {
     const queryClient = useQueryClient();
     const router = useRouter();
     const {journal} = lesson;
@@ -188,6 +188,7 @@ function InProgressLesson({lesson, lessonId, measuredAt, openDialog, showToast})
                 onTogglePause={(isPaused, options) => pauseMutation.mutate(isPaused, options)}
                 isPauseDisabled={isRequestingLessonChange}
                 openDialog={openDialog}
+                isDialogOpen={isDialogOpen}
             />
         </div>
     );

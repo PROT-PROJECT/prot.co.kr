@@ -1,4 +1,5 @@
 import {useQuery} from "@tanstack/react-query";
+import useTrainerChangeRequestsQuery from "@/hooks/useTrainerChangeRequestsQuery";
 import trainerPtBookingsApi from "@/lib/api/trainer/trainerPtBookingsApi";
 
 // 트레이너가 받은 승인 대기 신청 수 (GET /api/trainer/pt-bookings?is_responded=0 의 meta.total). 홈 승인 대기 카드와 일정 화면 수업 예약 승인 아이콘의 점이 같이 쓴다
@@ -8,10 +9,15 @@ import trainerPtBookingsApi from "@/lib/api/trainer/trainerPtBookingsApi";
 const pendingBookingForm = {is_responded: 0, per_page: 1};
 
 export default function useTrainerPendingBookingCountQuery(canLoadCenterData) {
-    return useQuery({
+    const {data: bookingCount, isError} = useQuery({
         queryKey: ['trainer', 'pt-bookings', pendingBookingForm],
         queryFn: () => trainerPtBookingsApi.index(pendingBookingForm).then(response => response.data.meta.total),
         enabled: canLoadCenterData,
         staleTime: 0,
     });
+    // 확정 수업의 시간 변경 요청도 승인할 것이라 같이 센다. 받지 못하면 예약 신청 수만 쓴다
+    const {data: changeRequests} = useTrainerChangeRequestsQuery(canLoadCenterData);
+    const changeCount = changeRequests?.filter(request => request.status === 'PENDING').length ?? 0;
+
+    return {data: bookingCount === undefined ? undefined : bookingCount + changeCount, isError};
 }
