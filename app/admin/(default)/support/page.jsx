@@ -10,7 +10,7 @@ import axiosInstance from "@/lib/util/axiosInstance";
 import {PROT_EMAIL, PROT_PHONE} from "@/lib/util/constants";
 
 // 본사 고객센터 채널 설정 (Figma 본사 '공식 문의 채널 관리'). GET, PUT /api/admin/support-channels 는 Spring 에만 있다
-// 저장한 설정은 대표 웹 고객센터(/owner/settings/support)에 반영된다. 아래에서 대표 문의에 답한다
+// 저장한 설정은 대표 웹 고객센터(/owner/settings/support)와 회원앱·트레이너앱 고객센터 시트에 반영된다. 아래에서 대표 문의에 답한다
 const url = '/api/admin/support-channels';
 
 const DEPARTMENTS = {CENTER_SUPPORT: '센터 운영지원팀'};
@@ -54,7 +54,7 @@ export default function Page() {
                 <AdminCard title="공식 문의 채널" description="연결하지 않은 채널은 이용자에게 보이지 않아요." className="flex min-h-[700px] flex-col p-[24px]! pt-[22px]!">
                     {isError && <p role="alert" className={`mt-[12px] ${bodySmallClassName} ${secondaryTextClassName}`}>설정을 불러오지 못했어요.</p>}
                     <label className={`mt-[38px] block ${caseLabelClassName}`}>표시 대상
-                        <select disabled className={`mt-[8px] font-normal ${caseSelectClassName}`}><option>대표 웹</option></select>
+                        <select disabled className={`mt-[8px] font-normal ${caseSelectClassName}`}><option>대표 웹 · 회원앱 · 트레이너앱</option></select>
                     </label>
                     <div className="mt-[42px]"><Channel label="프로티 내 문의 등록" name="inquiry_enabled" form={form} disabled={isDisabled} onChange={update}/></div>
                     <label className={`mt-[37px] block ${caseLabelClassName}`}>담당 부서

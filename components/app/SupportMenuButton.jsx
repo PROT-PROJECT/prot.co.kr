@@ -1,12 +1,14 @@
 'use client';
 
 import {useId, useState} from "react";
+import {useQuery} from "@tanstack/react-query";
 import ThemeImg from "@/components/ThemeImg";
 import BottomSheet from "@/components/app/BottomSheet";
 import MenuRowContent from "@/components/app/MenuRowContent";
 import SheetHandle from "@/components/app/SheetHandle";
 import {menuRowClassName} from "@/components/app/commonClassNames";
-import {PROT_KAKAO_CHAT_URL, PROT_PHONE} from "@/lib/util/constants";
+import supportApi from "@/lib/api/supportApi";
+import {PROT_EMAIL, PROT_KAKAO_CHAT_URL, PROT_PHONE} from "@/lib/util/constants";
 
 const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
 
@@ -39,7 +41,8 @@ function SupportRow({icon, label, detail, href, linkProps}) {
     );
 }
 
-function SupportSheet({isOpen, onClose}) {
+// channels: 본사가 저장한 채널. 저장한 적이 없거나 받지 못하면 전화와 카카오톡을 보여 준다
+function SupportSheet({isOpen, onClose, channels}) {
     const titleId = useId();
 
     return (
@@ -58,16 +61,31 @@ function SupportSheet({isOpen, onClose}) {
             </div>
 
             <div className="mx-[20px] mt-[16px] flex flex-col gap-[8px]">
-                <SupportRow
-                    icon={(
-                        <span className={`${iconBoxClassName} bg-[var(--prot-color-surface-brand-subtle)] dark:bg-[var(--prot-dark-surface-selected)]`}>
-                            <ThemeImg src="/images/user-center-sheet/icon_phone.svg" darkSrc="/images/user-center-sheet/icon_phone_dark.svg" width={20} height={20} alt=""/>
-                        </span>
-                    )}
-                    label="전화 문의"
-                    detail={PROT_PHONE}
-                    href={`tel:${PROT_PHONE}`}
-                />
+                {channels?.phone_enabled !== 0 && (
+                    <SupportRow
+                        icon={(
+                            <span className={`${iconBoxClassName} bg-[var(--prot-color-surface-brand-subtle)] dark:bg-[var(--prot-dark-surface-selected)]`}>
+                                <ThemeImg src="/images/user-center-sheet/icon_phone.svg" darkSrc="/images/user-center-sheet/icon_phone_dark.svg" width={20} height={20} alt=""/>
+                            </span>
+                        )}
+                        label="전화 문의"
+                        detail={PROT_PHONE}
+                        href={`tel:${PROT_PHONE}`}
+                    />
+                )}
+                {/* 예비 시안: 고객센터 시트의 이메일 줄은 Figma 에 없어 전화 줄과 같은 모양을 쓴다 */}
+                {channels?.email_enabled === 1 && (
+                    <SupportRow
+                        icon={(
+                            <span className={`${iconBoxClassName} bg-[var(--prot-color-surface-brand-subtle)] dark:bg-[var(--prot-dark-surface-selected)]`}>
+                                <ThemeImg src="/images/owner-common/icon_mail.svg" darkSrc="/images/owner-common/icon_mail_dark.svg" width={20} height={20} alt=""/>
+                            </span>
+                        )}
+                        label="이메일 문의"
+                        detail={PROT_EMAIL}
+                        href={`mailto:${PROT_EMAIL}`}
+                    />
+                )}
                 <SupportRow
                     icon={(
                         <span className={`${iconBoxClassName} bg-[var(--prot-color-surface-brand-subtle)] dark:bg-[var(--prot-dark-surface-selected)]`}>
@@ -84,15 +102,16 @@ function SupportSheet({isOpen, onClose}) {
     );
 }
 
-export default function SupportMenuButton() {
+export default function SupportMenuButton({isTrainer = false}) {
     const [isSheetOpen, setIsSheetOpen] = useState(false);
+    const {data: channels} = useQuery({queryKey: ['support-channels', isTrainer], queryFn: () => supportApi.channels(isTrainer).then(response => response.data.data), retry: false});
 
     return (
         <>
             <button type="button" aria-haspopup="dialog" aria-expanded={isSheetOpen} onClick={() => setIsSheetOpen(true)} className={menuRowClassName}>
                 <MenuRowContent label="고객센터"/>
             </button>
-            <SupportSheet isOpen={isSheetOpen} onClose={() => setIsSheetOpen(false)}/>
+            <SupportSheet isOpen={isSheetOpen} onClose={() => setIsSheetOpen(false)} channels={channels}/>
         </>
     );
 }
