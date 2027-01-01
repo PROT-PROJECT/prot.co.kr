@@ -1,3 +1,4 @@
+import SettingsContractButton from "@/components/owner/SettingsContractButton";
 import SettingsCenterPtProductCard from "@/components/owner/SettingsCenterPtProductCard";
 import SettingsHeader, {settingsTabs} from "@/components/owner/SettingsHeader";
 import SettingsMembershipCard from "@/components/owner/SettingsMembershipCard";
@@ -20,11 +21,10 @@ export default function Page() {
         <div className="px-[28.02px] pt-[22.019px] pb-[78.435px]">
             <div className="relative">
                 <SettingsHeader selectedTab={settingsTabs.products}/>
-                {/* 시안(설정02)의 오른쪽 버튼. 센터 공통 전자계약과 휴회 조건은 서버에 없어 비활성 (휴회 조건은 회원권 수정 창에서 상품별로 설정) */}
+                {/* 시안(설정02)의 오른쪽 버튼. 휴회 조건 버튼은 서버에 없어 비활성 (휴회 조건은 회원권 수정 창에서 상품별로 설정) */}
                 <div className="absolute right-0 bottom-0 flex gap-[8.017px]">
-                    {['상품별 전자계약', '휴회 조건 설정'].map(label => (
-                        <button key={label} type="button" disabled className={`${controlClassName} ${defaultControlClassName} cursor-default opacity-40`}>{label}</button>
-                    ))}
+                    <SettingsContractButton className={`${controlClassName} ${defaultControlClassName}`}/>
+                    <button type="button" disabled className={`${controlClassName} ${defaultControlClassName} cursor-default opacity-40`}>휴회 조건 설정</button>
                 </div>
             </div>
             <SettingsMembershipCard className="mt-[20.002px]"/>

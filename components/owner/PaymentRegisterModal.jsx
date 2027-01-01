@@ -7,6 +7,7 @@ import OwnerSelect from "@/components/owner/OwnerSelect";
 import ownerCenterUsersApi from "@/lib/api/owner/ownerCenterUsersApi";
 import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
 import ownerPaymentsApi from "@/lib/api/owner/ownerPaymentsApi";
+import {OwnerContractModal, ownerContractsQueryKey, useOwnerContractsQuery} from "@/components/owner/OwnerContracts";
 import {invalidateOwnerCenterUsers} from "@/hooks/useOwnerCenterUserSummaryQuery";
 import useOwnerPtProductsQuery from "@/hooks/useOwnerPtProductsQuery";
 import {CenterTrainerStatus} from "@/enums/statuses";
@@ -33,7 +34,7 @@ import {PT_ENTRY_NOTICE, formatPtPeriod} from "@/lib/util/ptPeriod";
 
 // 현장 결제 등록. Figma 25 / 현장 결제와 전자계약 (2186-41865)의 회원 검색 → 새 이용권 판매 → 완료 순서다. POST /api/owner/center-users/{id}/pt-sales
 // '기존 이용권에 결제 기록'은 회원의 지금 PT 이용권에 결제가 없을 때만 고를 수 있다. POST /api/owner/payments (판매·발급은 하지 않는다)
-// 서버에 없는 것은 시안 자리에 비활성으로 두고 값은 '-' 다: 이용 시작일·만료일 고르기, 전자계약·서명
+// 서버에 없는 것은 시안 자리에 비활성으로 두고 값은 '-' 다: 이용 시작일·만료일 고르기. 전자계약을 연결한 상품은 완료 단계에서 서명을 받는다
 // 회원권 판매는 이 창이 쓰는 API 에 없어 비활성이다. 시안의 '서명을 마치면 이용할 수 있어요' 안내는 사실이 아니라 두지 않는다
 
 const trainerListParams = {status: CenterTrainerStatus.ACTIVE, per_page: 100};
@@ -95,6 +96,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
     const [sellerId, setSellerId] = useState('');
     const [method, setMethod] = useState('');
     const [isRecord, setIsRecord] = useState(false);
+    const [contractId, setContractId] = useState(null);
     const unpaidTicket = member?.pt_ticket && member.pt_ticket.payment === null && member.pt_ticket.price > 0 ? member.pt_ticket : null;
 
     const searchParams = {word: word.trim(), per_page: 5};
@@ -124,10 +126,14 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
             invalidateOwnerCenterUsers(queryClient),
             queryClient.invalidateQueries({queryKey: ['owner', 'payments']}),
             queryClient.invalidateQueries({queryKey: ['owner', 'dashboard']}),
+            queryClient.invalidateQueries({queryKey: ownerContractsQueryKey}),
         ]),
     });
     const sold = saveMutation.isSuccess ? saveMutation.data.data.data : null;
     const resetSale = saveMutation.reset;
+    // 방금 판 이용권의 계약서 (상품에 전자계약을 연결한 경우에만 있다)
+    const contractsQuery = useOwnerContractsQuery(member?.id, sold !== null);
+    const contract = sold === null ? undefined : contractsQuery.data?.find(item => item.pt_ticket_id === sold.pt_ticket_id);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -138,6 +144,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
         setSellerId('');
         setMethod('');
         setIsRecord(false);
+        setContractId(null);
         resetSale();
     }, [isOpen, resetSale]);
 
@@ -184,8 +191,8 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                     <Card title={sold.product_name} rows={[
                         ['결제 상태', '결제 완료'],
                         ['결제 금액', formatWon(sold.amount)],
-                        ['계약 상태', '-'],
-                        ['이용 상태', '-'],
+                        ['계약 상태', contract === undefined ? '-' : contract.signed_at === null ? '서명 대기' : '서명 완료'],
+                        ['이용 상태', contract?.is_required && contract.signed_at === null ? '서명 후 이용' : '-'],
                     ]}/>
                 )}
 
@@ -288,7 +295,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                 {sold !== null && (
                     <>
                         <button type="button" onClick={onClose} className={`${modalCancelButtonClassName} !w-auto px-[18px]`}>내역 보기</button>
-                        <button type="button" disabled className={modalSaveButtonClassName}>서명 요청</button>
+                        <button type="button" aria-haspopup="dialog" disabled={contract === undefined} onClick={() => setContractId(contract.id)} className={`${modalSaveButtonClassName} disabled:cursor-default disabled:opacity-40`}>서명 요청</button>
                     </>
                 )}
                 {sold === null && !isSaleStep && (
@@ -304,6 +311,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                     </>
                 )}
             </div>
+            <OwnerContractModal contractId={contractId} onClose={() => setContractId(null)}/>
         </CenterModal>
     );
 }
