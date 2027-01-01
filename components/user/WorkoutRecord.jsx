@@ -51,7 +51,7 @@ const getRemovedSetRecordsByRoutineExerciseId = (workout) => {
 // 운동 카드의 표 줄 {key, label: 줄 이름, target: 목표 세트(지운 세트면 null), record: 실제 기록(없으면 undefined)}
 const getSetRows = (routineExercise, recordsByRoutineSetId, removedSetRecords) => [
     ...routineExercise.routine_sets.map(routineSet => ({key: routineSet.id, label: `SET ${routineSet.order}`, target: routineSet, record: recordsByRoutineSetId.get(routineSet.id)})),
-    ...removedSetRecords.map(workoutSet => ({key: `removed-${workoutSet.id}`, label: '지운 세트', target: null, record: workoutSet})),
+    ...removedSetRecords.map(workoutSet => ({key: `removed-${workoutSet.id}`, label: '지운 세트', target: null, record: workoutSet, name: workoutSet.exercise_name === routineExercise.exercise.name ? null : workoutSet.exercise_name})),
 ];
 
 // 가장 무거운 기록, 같으면 횟수가 많은 기록 ('최고 90kg × 2회'). 0회 기록(들지 못한 세트)은 다른 기록이 있으면 고르지 않는다. 기록이 없으면 undefined
@@ -147,7 +147,11 @@ export default function WorkoutRecord({workout}) {
                                     <tbody>
                                         {setRows.map(setRow => (
                                             <tr key={setRow.key} className="border-b-[0.571px] border-dashed border-[var(--prot-color-supporting-0f172a-alpha-7)] last:border-b-0 dark:border-[var(--prot-dark-border-default)]">
-                                                <th scope="row" className={`font-extrabold ${tableCellClassName} ${captionClassName} ${secondaryTextClassName}`}>{setRow.label}</th>
+                                                <th scope="row" className={`font-extrabold ${tableCellClassName} ${captionClassName} ${secondaryTextClassName}`}>
+                                                    {setRow.label}
+                                                    {/* 뺐다가 다시 담은 운동은 카드 이름이 바뀌었을 수 있어 기록한 때의 이름을 함께 둔다 */}
+                                                    {setRow.name && <span className="block font-normal whitespace-normal break-keep">{setRow.name}</span>}
+                                                </th>
                                                 <td className={`font-normal ${tableCellClassName} ${tertiaryTextClassName}`}>{setRow.target === null ? '없음' : formatSetRecord(setRow.target)}</td>
                                                 {setRow.record === undefined ? (
                                                     <td className={`font-normal ${tableCellClassName} ${tertiaryTextClassName}`}>기록 없음</td>
