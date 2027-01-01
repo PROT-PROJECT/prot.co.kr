@@ -68,7 +68,7 @@ export default function AdminLoginScreen() {
 
                     <form onSubmit={handleSubmit(() => loginMutation.mutate())} className="mt-[46px]">
                         <label htmlFor={`${fieldId}-email`} className={adminAuthLabelClassName}>업무 이메일</label>
-                        <input id={`${fieldId}-email`} type="email" autoComplete="username" placeholder="admin@example.com" {...register('email')} className={`mt-[8px] ${adminAuthInputClassName}`}/>
+                        <input id={`${fieldId}-email`} type="email" autoComplete="username" placeholder="admin@example.com" {...register('email', {onChange: () => setCode('')})} className={`mt-[8px] ${adminAuthInputClassName}`}/>
 
                         <label htmlFor={`${fieldId}-password`} className={`mt-[30px] ${adminAuthLabelClassName}`}>비밀번호</label>
                         <PasswordInput id={`${fieldId}-password`} autoComplete="current-password" {...register('password')} wrapperClassName="mt-[8px]" className={adminAuthInputClassName}/>
