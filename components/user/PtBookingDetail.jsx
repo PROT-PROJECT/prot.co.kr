@@ -146,8 +146,8 @@ export default function PtBookingDetail({ptBookingId}) {
     // 시간 변경 요청을 기다리는 동안은 Figma 일정 변경 / 요청 상세(1836:37709) 모양이다. 목록, 취소 화면도 view 를 쓰므로 여기서만 바꾼다
     const isChangeWaiting = view.kind === 'confirmed' && isChangeRequestPending(ptBooking);
     const isChangeRejected = view.kind === 'confirmed' && ptBooking.change_request?.status === 'REJECTED';
-    // 변경이 승인된 수업은 Figma 일정 변경 / 승인 상세(1836:37761) 모양이다. 이전 일정을 주지 않는 서버에서는 예약 관리 그대로다
-    const isChangeApproved = view.kind === 'confirmed' && !isManaging && Boolean(ptBooking.change_request?.previous_started_at);
+    // 변경이 승인된 수업은 Figma 일정 변경 / 승인 상세(1836:37761) 모양이다. 수업 시작이 지났거나 이전 일정을 주지 않는 서버에서는 예약 관리 그대로다
+    const isChangeApproved = view.kind === 'confirmed' && !isManaging && ptBooking.is_start_passed === 0 && Boolean(ptBooking.change_request?.previous_started_at);
     const isManageView = view.kind === 'confirmed' && !isChangeApproved;
     const intro = isChangeWaiting
         ? {chip: {label: '변경 승인 대기', tone: 'neutral'}, title: '일정 변경을 신청했어요', description: '승인될 때까지 기존 수업을 유지해요.'}
