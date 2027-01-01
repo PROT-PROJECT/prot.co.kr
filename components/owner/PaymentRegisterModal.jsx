@@ -139,6 +139,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
         enabled: isOpen && productId !== '',
         placeholderData: undefined,
         retry: false,
+        gcTime: 0,
     });
     const contractSetting = contractSettingQuery.data;
     const contractsQuery = useOwnerContractsQuery(member?.id, sold !== null);

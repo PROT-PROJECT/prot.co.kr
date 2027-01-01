@@ -151,7 +151,7 @@ function MembershipCard() {
                     <p className="-mt-[1.33px] font-extrabold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]">{membership.name}</p>
                 </div>
                 {/* 상태 문구가 바뀌어서 뱃지 폭을 고정하지 않는다. Figma 뱃지는 글자가 양옆 5.615px 안쪽에 있다 */}
-                <span className={`mt-[3px] flex-none rounded-[var(--prot-shared-cornerradius-8,8px)] px-[5.615px] py-[1.335px] text-center font-extrabold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${membership.is_active === 1 ? activeBadgeColorClassName : expiredBadgeColorClassName}`}>{membership.is_active === 1 ? '이용중' : '만료'}</span>
+                <span className={`mt-[3px] flex-none rounded-[var(--prot-shared-cornerradius-8,8px)] px-[5.615px] py-[1.335px] text-center font-extrabold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${membership.is_active === 1 ? activeBadgeColorClassName : expiredBadgeColorClassName}`}>{membership.unsigned_contract_id ? '서명 필요' : membership.is_active === 1 ? '이용중' : '만료'}</span>
             </div>
             <div className="mt-[8px] h-[6px] overflow-clip rounded-[var(--prot-shared-cornerradius-6,6px)] bg-[var(--prot-color-supporting-eef1f7)] dark:bg-[var(--prot-dark-surface-elevated)]">
                 <div className="h-full rounded-[var(--prot-shared-cornerradius-6,6px)] bg-[var(--prot-color-brand-primary)] dark:bg-[var(--prot-dark-brand-primary)]" style={{width: `${getElapsedPercent(membership)}%`}}/>
