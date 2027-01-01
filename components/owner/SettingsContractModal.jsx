@@ -77,7 +77,7 @@ function ContractForm({type, productId, data, onClose}) {
     };
 
     const canSave = !saveMutation.isPending && !isReading && (form === 'NONE' || (form === 'STANDARD' ? template !== undefined : pages.length > 0));
-    const preview = (template?.body ?? '').replace(/\{\{\s*([^{}]+?)\s*}}/g, (match, name) => terms[name] || match);
+    const preview = (template?.body ?? '').replace(/\{\{\s*([^{}]+?)\s*}}/g, (match, name) => ['금액', '기간', '판매자'].includes(name) ? '(판매할 때 채워져요)' : terms[name] || match);
 
     return (
         <>

@@ -1,7 +1,8 @@
 'use client';
 
 import {useRouter} from "next/navigation";
-import {showConfirm} from "@/lib/util/dialog";
+import {showAlert, showConfirm} from "@/lib/util/dialog";
+import contractsApi from "@/lib/api/contractsApi";
 import {useEffect, useId, useState} from "react";
 import {useForm, useWatch} from "react-hook-form";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
@@ -171,13 +172,20 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
             const config = {skipAlertMessages: [DUPLICATE_CONTACT_MESSAGE], noResend: params.membership_product_id !== null || params.pt_product_id !== null};
             return isEdit ? ownerCenterUsersApi.update(centerUser.id, params, config) : ownerCenterUsersApi.store(params, config);
         },
-        onSuccess: async () => {
+        onSuccess: async (response, values) => {
             await Promise.all([
                 invalidateOwnerCenterUsers(queryClient),
                 queryClient.invalidateQueries({queryKey: ['owner', 'center-trainers']}),
                 queryClient.invalidateQueries({queryKey: ['owner', 'payments']}),
             ]);
             onClose();
+            // 서명해야 쓰는 상품을 넣었으면 서명 요청을 안내한다. 확인에 실패하면 안내 없이 넘어간다
+            const settings = await Promise.all([['MEMBERSHIP', values.membershipProductId], ['PT', values.ptProductId]]
+                .filter(([, productId]) => productId !== '')
+                .map(([type, productId]) => contractsApi.productShow(type, productId).then(result => result.data.data.current).catch(() => null)));
+            if (settings.some(setting => setting?.is_used && setting.is_required)) {
+                showAlert({title: '계약서 서명이 필요해요', description: '회원 상세의 계약서에서 서명을 받아 주세요.\n서명하기 전에는 이용할 수 없어요.'});
+            }
         },
         // 화면을 연 사이 상품의 이용 지점이 바뀌어 거절될 수 있어 상품을 다시 받아 지금 지점으로 동의를 다시 받는다
         onError: async (error, values) => {

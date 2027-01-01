@@ -7,6 +7,7 @@ import OwnerSelect from "@/components/owner/OwnerSelect";
 import ownerCenterUsersApi from "@/lib/api/owner/ownerCenterUsersApi";
 import ownerCenterTrainersApi from "@/lib/api/owner/ownerCenterTrainersApi";
 import ownerPaymentsApi from "@/lib/api/owner/ownerPaymentsApi";
+import contractsApi from "@/lib/api/contractsApi";
 import {OwnerContractModal, ownerContractsQueryKey, useOwnerContractsQuery} from "@/components/owner/OwnerContracts";
 import {invalidateOwnerCenterUsers} from "@/hooks/useOwnerCenterUserSummaryQuery";
 import useOwnerPtProductsQuery from "@/hooks/useOwnerPtProductsQuery";
@@ -132,6 +133,15 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
     const sold = saveMutation.isSuccess ? saveMutation.data.data.data : null;
     const resetSale = saveMutation.reset;
     // 방금 판 이용권의 계약서 (상품에 전자계약을 연결한 경우에만 있다)
+    const contractSettingQuery = useQuery({
+        queryKey: ['owner', 'product-contracts', `PT:${productId}`],
+        queryFn: () => contractsApi.productShow('PT', productId).then(response => response.data.data),
+        enabled: isOpen && productId !== '',
+        placeholderData: undefined,
+        retry: false,
+        gcTime: 0,
+    });
+    const contractSetting = contractSettingQuery.data;
     const contractsQuery = useOwnerContractsQuery(member?.id, sold !== null);
     const contract = sold === null ? undefined : contractsQuery.data?.find(item => item.pt_ticket_id === sold.pt_ticket_id);
 
@@ -283,7 +293,7 @@ export default function PaymentRegisterModal({isOpen, onClose}) {
                                 ['수업', `${product.lesson_count}회 × ${formatWon(Math.round(product.price / product.lesson_count))}`],
                                 ['담당 트레이너', product.trainer.name],
                                 ['동시 휴회', product.valid_days === 0 ? '남은 횟수 유지' : '회원권과 함께 멈춤'],
-                                ['현장 전자계약', '-'],
+                                ['현장 전자계약', contractSetting === undefined ? '-' : !contractSetting.current?.is_used ? '사용 안 함' : contractSetting.current.is_required ? '서명 후 이용' : '서명 선택'],
                             ]}/>
                         )}
                         <p className={`break-keep ${bodySmallClassName} ${secondaryTextClassName}`}>{PT_ENTRY_NOTICE}</p>
