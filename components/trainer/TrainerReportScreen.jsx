@@ -1,7 +1,7 @@
 'use client';
 
 import {useState} from "react";
-import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import BackButton from "@/components/app/BackButton";
 import ContentPolicy, {CONTENT_POLICY_TITLE} from "@/components/app/ContentPolicy";
 import {flowBoxClassName, flowPrimaryClassName, flowSecondaryClassName, flowSubClassName} from "@/components/app/FlowScreen";
@@ -11,9 +11,10 @@ import {labelClassName, primaryButtonClassName} from "@/components/app/commonCla
 import TitledBottomSheet from "@/components/trainer/TitledBottomSheet";
 import TrainerReportGuideSheet from "@/components/trainer/TrainerReportGuideSheet";
 import {FormatConversationReportReason, FormatMessageType, MessageType} from "@/enums/types";
+import {getLatestMessagesQueryKey, getTrainerConversationQueryKey} from "@/hooks/useConversationQueries";
 import trainerConversationsApi from "@/lib/api/trainer/trainerConversationsApi";
 import {showAlert} from "@/lib/util/dialog";
-import {formatMonthDay, formatTwelveHourTime} from "@/lib/util/utils";
+import {formatMonthDay, formatTime} from "@/lib/util/utils";
 
 // 트레이너앱 '대화 신고' 전체 화면 (Figma 2186:60357). 구간 고르기와 유형 고르기 시트는 시안이 없어 트레이너앱 시트 틀을 쓴다
 
@@ -24,9 +25,9 @@ const formatRange = (messages) => {
     const first = messages[0];
     const last = messages[messages.length - 1];
     const day = (message) => formatMonthDay(message.created_at);
-    const end = day(first) === day(last) ? formatTwelveHourTime(last.created_at) : `${day(last)} ${formatTwelveHourTime(last.created_at)}`;
+    const end = day(first) === day(last) ? formatTime(last.created_at) : `${day(last)} ${formatTime(last.created_at)}`;
 
-    return `${day(first)} ${formatTwelveHourTime(first.created_at)}–${end} · 메시지 ${messages.length}개`;
+    return `${day(first)} ${formatTime(first.created_at)}–${end} · 메시지 ${messages.length}개`;
 };
 
 function PickerCard({title, action, onClick, children}) {
@@ -59,7 +60,7 @@ function RangeSheet({isOpen, onClose, messages, ends, onChange, hasNextPage, isF
                         return (
                             <li key={message.id}>
                                 <button type="button" aria-pressed={isSelected} onClick={() => handleClick(message.id)} className={`${flowBoxClassName} block w-full cursor-pointer text-left ${isSelected ? '!border-[var(--prot-color-brand-primary)] dark:!border-[var(--prot-dark-brand-primary)]' : ''}`}>
-                                    <span className={`block ${flowSubClassName}`}>{message.is_mine ? '나' : '상대'} · {formatMonthDay(message.created_at)} {formatTwelveHourTime(message.created_at)}</span>
+                                    <span className={`block ${flowSubClassName}`}>{message.is_mine ? '나' : '상대'} · {formatMonthDay(message.created_at)} {formatTime(message.created_at)}</span>
                                     <span className="line-clamp-2 wrap-anywhere">{message.type === MessageType.TEXT ? message.body : FormatMessageType[message.type]}</span>
                                 </button>
                             </li>
@@ -82,7 +83,14 @@ export default function TrainerReportScreen({conversationId, messagesQuery, onCl
     const [openPanel, setOpenPanel] = useState(null);
     const queryClient = useQueryClient();
 
-    const messages = (messagesQuery.data?.pages ?? []).flatMap(page => page.data).sort((first, second) => first.id - second.id);
+    // 대화를 연 뒤에 온 메시지는 최신 페이지 쿼리에만 있다 (useConversationMessages 가 받아 둔다). 페이지에 겹쳐 실린 메시지는 id 로 하나만 남긴다
+    const {data: latestPage} = useQuery({
+        queryKey: getLatestMessagesQueryKey(getTrainerConversationQueryKey(conversationId)),
+        queryFn: () => trainerConversationsApi.messages(conversationId, {page: 1}).then(response => response.data),
+        enabled: false,
+    });
+    const pages = [...(messagesQuery.data?.pages ?? []), ...(latestPage ? [latestPage] : [])];
+    const messages = [...new Map(pages.flatMap(page => page.data).map(message => [message.id, message])).values()].sort((first, second) => first.id - second.id);
     const selected = ends === null ? [] : messages.filter(message => message.id >= ends[0] && message.id <= ends[1]);
     const close = () => setOpenPanel(null);
 
