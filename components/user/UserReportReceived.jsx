@@ -53,7 +53,7 @@ export default function UserReportReceived({target, reportedAt, onClose}) {
                             <p className={flowSubClassName}>최초 확인은 조치 완료와 달라요. 조사 후 필요한 조치를 결정하면 신고 내역과 알림으로 결과를 전해요.</p>
                         </FlowSection>
                         <FlowSection title="재검토 요청">
-                            <p className={flowSubClassName}>신고 처리 내역에서 결과를 확인한 뒤 이의를 제기할 수 있어요.</p>
+                            <p className={flowSubClassName}>결과를 안내받은 뒤 7일 안에 한 번, 신고 처리 내역에서 이의를 제기할 수 있어요. 삭제된 후기의 신고는 이의를 제기할 수 없어요.</p>
                         </FlowSection>
                     </FlowScreen>
                 </PolicyOverlay>

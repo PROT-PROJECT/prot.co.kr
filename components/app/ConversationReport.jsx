@@ -46,6 +46,8 @@ export function ConversationReportSheet({isOpen, onClose, api, conversationId, o
         },
     });
     const isSubmitDisabled = reason === null || reportMutation.isPending;
+    // 링크가 두 줄이면 터치 영역(44px)이 서로 겹쳐, 줄 간격 8px 안으로 줄인다
+    const linkClassName = `mt-[8px] block ${policyLinkButtonClassName}${onOpenGuide ? ' before:min-h-[28px]' : ''}`;
 
     useEffect(() => {
         if (isOpen) setReason(null);
@@ -59,8 +61,8 @@ export function ConversationReportSheet({isOpen, onClose, api, conversationId, o
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[22px]">
                     <h2 id={titleId} className={`font-extrabold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>신고하는 이유를 알려주세요</h2>
                     <p className={`mt-[4px] font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>신고하면 운영자가 이 대화의 메시지를 확인해요. 상대에게는 신고한 사실을 알리지 않아요.</p>
-                    <button type="button" aria-haspopup="dialog" onClick={() => setIsPolicyOpen(true)} className={`mt-[8px] block ${policyLinkButtonClassName}`}>{CONTENT_POLICY_TITLE} 보기</button>
-                    {onOpenGuide && <button type="button" aria-haspopup="dialog" onClick={onOpenGuide} className={`mt-[8px] block ${policyLinkButtonClassName}`}>신고 접수와 처리 기준 보기</button>}
+                    <button type="button" aria-haspopup="dialog" onClick={() => setIsPolicyOpen(true)} className={linkClassName}>{CONTENT_POLICY_TITLE} 보기</button>
+                    {onOpenGuide && <button type="button" aria-haspopup="dialog" onClick={onOpenGuide} className={linkClassName}>신고 접수와 처리 기준 보기</button>}
 
                     <ReasonRadioGroup labels={FormatConversationReportReason} value={reason} onChange={setReason} labelledBy={titleId} className="mt-[20px] gap-[24px]" optionClassName="before:-inset-y-[12px]"/>
                 </div>
