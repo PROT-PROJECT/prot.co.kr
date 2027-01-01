@@ -9,6 +9,7 @@ import {borderColorClassName, primaryTextClassName, secondaryTextClassName, surf
 import useAuth from "@/hooks/useAuth";
 import adminAuthApi from "@/lib/api/admin/adminAuthApi";
 import PasswordInput from "@/components/app/PasswordInput";
+import {extractNumber, limitString} from "@/lib/util/utils";
 
 export const adminAuthInputClassName = `block h-[46px] w-full rounded-[12px] border px-[16px] text-[length:var(--prot-bodysmall-fontsize)] outline-none read-only:opacity-70 ${borderColorClassName} ${surfaceClassName} ${primaryTextClassName}`;
 export const adminAuthLabelClassName = `block text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] font-bold ${primaryTextClassName}`;
@@ -18,18 +19,28 @@ export const adminAuthPrimaryButtonClassName = `${adminAuthButtonClassName} bord
 const smallTextClassName = `text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`;
 
 // 본사 로그인 (Figma 본사 / 관리자 로그인). 비밀번호 재설정 창도 이 화면 위에 뜬다
-// 로그인: POST /api/admin/login (email, password). 로그인 전에 보던 화면이나 첫 메뉴로 기록을 바꿔(replace) 간다 (useAuth.login)
+// 로그인: POST /api/admin/login (email, password, code). 2단계 인증을 등록한 계정이면 two_factor_required 가 와서 코드 칸을 띄운다. 로그인 전에 보던 화면이나 첫 메뉴로 기록을 바꿔(replace) 간다 (useAuth.login)
 export default function AdminLoginScreen() {
     const fieldId = useId();
     const {login} = useAuth('admin');
     const {register, handleSubmit, control} = useForm({defaultValues: {email: '', password: ''}});
     const [email, password] = useWatch({control, name: ['email', 'password']});
     const [isLeaving, setIsLeaving] = useState(false);
+    const [code, setCode] = useState('');
+    // 코드가 필요하다고 답을 받은 이메일. 다른 이메일로 바꾸면 코드 칸이 사라진다
+    const [codeEmail, setCodeEmail] = useState(null);
+    const needsCode = codeEmail !== null && codeEmail === email.trim();
 
     const loginMutation = useMutation({
-        mutationFn: () => adminAuthApi.login({email: email.trim(), password}),
+        mutationFn: () => adminAuthApi.login({email: email.trim(), password, ...(needsCode && {code})}),
         onSuccess: (response) => {
-            const {token, admin} = response.data.data;
+            const {token, admin, two_factor_required: isCodeRequired} = response.data.data;
+
+            if (isCodeRequired) {
+                setCode('');
+                setCodeEmail(email.trim());
+                return;
+            }
 
             setIsLeaving(true);
             return login(admin, token, null, {replace: true});
@@ -62,7 +73,14 @@ export default function AdminLoginScreen() {
                         <label htmlFor={`${fieldId}-password`} className={`mt-[30px] ${adminAuthLabelClassName}`}>비밀번호</label>
                         <PasswordInput id={`${fieldId}-password`} autoComplete="current-password" {...register('password')} wrapperClassName="mt-[8px]" className={adminAuthInputClassName}/>
 
-                        <button type="submit" disabled={email.trim() === '' || password === '' || loginMutation.isPending || isLeaving} className={`mt-[54px] h-[50px] w-full ${adminAuthPrimaryButtonClassName}`}>로그인</button>
+                        {needsCode && (
+                            <>
+                                <label htmlFor={`${fieldId}-code`} className={`mt-[30px] ${adminAuthLabelClassName}`}>인증 앱의 6자리 코드</label>
+                                <input id={`${fieldId}-code`} inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={event => setCode(limitString(extractNumber(event.target.value), 6))} className={`mt-[8px] ${adminAuthInputClassName}`}/>
+                            </>
+                        )}
+
+                        <button type="submit" disabled={(needsCode && code.length !== 6) || email.trim() === '' || password === '' || loginMutation.isPending || isLeaving} className={`mt-[54px] h-[50px] w-full ${adminAuthPrimaryButtonClassName}`}>로그인</button>
                     </form>
 
                     <Link href="/admin/login/password-reset" className={`mt-[37px] block text-center font-semibold ${smallTextClassName}`}>비밀번호 재설정</Link>
@@ -72,7 +90,7 @@ export default function AdminLoginScreen() {
                 </div>
             </div>
 
-            <p className={`flex-none pb-[55px] ${smallTextClassName}`}>© 2026 PROT Inc.</p>
+            <p className={`flex-none pb-[55px] ${smallTextClassName}`}>© 2027 PROT Inc.</p>
         </div>
     );
 }

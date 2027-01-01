@@ -25,7 +25,7 @@ const maskEmail = email => {
 };
 
 // 창이 맨 위 층에 떠서 공용 알림은 뒤에 가려진다. 알림을 끄고 오류를 창 안에 적는다
-const getErrorText = error => {
+export const getErrorText = error => {
     if (!error) return null;
     if (!error.response) return '인터넷 연결이 끊겼어요. 연결을 확인한 뒤 다시 시도해 주세요.';
     const {status, data} = error.response;
