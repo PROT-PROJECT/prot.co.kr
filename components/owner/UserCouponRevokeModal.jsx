@@ -36,7 +36,8 @@ export default function UserCouponRevokeModal({userCoupon, isOpen, onClose}) {
         if (isOpen) setReason('');
     }
 
-    const refreshUserCoupons = () => queryClient.invalidateQueries({queryKey: ['owner', 'user-coupons']});
+    // 회수하면 포인트가 돌아가 회원별 포인트 화면도 함께 받는다
+    const refreshUserCoupons = () => Promise.all([['owner', 'user-coupons'], ['owner', 'points']].map(queryKey => queryClient.invalidateQueries({queryKey})));
 
     const revokeMutation = useMutation({
         mutationFn: () => ownerUserCouponsApi.revoke(userCoupon.id, {reason: reason.trim()}),
