@@ -12,7 +12,7 @@ import {
     modalSaveButtonClassName,
 } from "@/components/owner/ownerClassNames";
 import ownerMembershipPausesApi from "@/lib/api/owner/ownerMembershipPausesApi";
-import {addDays, countDays, daysLabel, countLabel, getMaxDays, kindLabel, shortDate, todayText} from "@/lib/util/pause";
+import {addDays, countDays, daysLabel, countLabel, getMaxDays, kindLabel, shortDate, dateChange, todayText} from "@/lib/util/pause";
 
 const pausesQueryKey = ['owner', 'membership-pauses'];
 
@@ -53,7 +53,7 @@ function Preview({preview}) {
     return (
         <>
             {preview.tickets.length > 0 && <PauseBox title="만료일 변경 예정">
-                {preview.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={`${shortDate(ticket.ended_on)} → ${shortDate(ticket.new_ended_on)}`}/>)}
+                {preview.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={dateChange(ticket.ended_on, ticket.new_ended_on)}/>)}
             </PauseBox>}
             <PauseBox title={preview.cancellations.length > 0 ? `자동 취소될 PT 예약 ${preview.cancellations.length}건` : '취소할 PT 예약이 없습니다'}>
                 {preview.cancellations.map(row => <PauseRow key={row.scheduled_started_at} label={`${shortDate(row.scheduled_started_at)} ${row.scheduled_started_at.slice(11, 16)}`} value={`${row.trainer_name} 트레이너`}/>)}
@@ -192,7 +192,7 @@ export function HistoryModal({pause, onClose}) {
                 {isReleased && <PauseRow label="반환 일수" value={`${pause.returned_days}일`}/>}
                 {pause.retro_reason && <PauseRow label="소급 사유" value={pause.retro_reason}/>}
                 {pause.reject_reason && <PauseRow label="거절 사유" value={pause.reject_reason}/>}
-                {pause.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={`${kindLabel(ticket.kind)} 만료일`} value={`${shortDate(ticket.ended_on)} → ${shortDate(ticket.new_ended_on)}`}/>)}
+                {pause.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={`${kindLabel(ticket.kind)} 만료일`} value={dateChange(ticket.ended_on, ticket.new_ended_on)}/>)}
             </PauseBox>
             {isReleased && (
                 <PauseBox title="이용이 재개됐습니다">

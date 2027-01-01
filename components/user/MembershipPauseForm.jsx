@@ -10,7 +10,7 @@ import useCurrentMembershipQuery from "@/hooks/useCurrentMembershipQuery";
 import membershipPausesApi from "@/lib/api/membershipPausesApi";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {pushOverlayClose} from "@/lib/util/overlayStack";
-import {addDays, countDays, daysLabel, countLabel, getMaxDays, isBlocked, kindLabel, monthDay, shortDate, todayText} from "@/lib/util/pause";
+import {addDays, countDays, daysLabel, countLabel, getMaxDays, isBlocked, kindLabel, monthDay, dateAgainst, dateChange, todayText} from "@/lib/util/pause";
 
 /*
  * 회원의 이용권 휴회 (Figma '회원 / 동시 휴회와 조기 해제' 2186:50582 ~ 2186:50890, '휴회 / 한도 소진' 2186:65125)
@@ -168,7 +168,7 @@ export default function MembershipPauseForm() {
                             {pause.reject_reason && <p className="break-keep wrap-anywhere">{pause.reject_reason}</p>}
                             <FlowRow label={isRejected ? '요청한 기간' : '휴회 기간'} value={period}/>
                             {isRejected && <FlowRow label="만료일" value="변경 없음"/>}
-                            {pause.tickets.length > 0 && <FlowRow label="새 만료일" value={pause.tickets.map(ticket => `${kindLabel(ticket.kind)} ${shortDate(ticket.new_ended_on)}`).join(' · ')}/>}
+                            {pause.tickets.length > 0 && <FlowRow label="새 만료일" value={pause.tickets.map(ticket => `${kindLabel(ticket.kind)} ${dateAgainst(ticket.new_ended_on, ticket.ended_on)}`).join(' · ')}/>}
                         </FlowSection>
                     );
                 })}
@@ -190,7 +190,7 @@ export default function MembershipPauseForm() {
                 footer={<button type="button" onClick={() => releaseMutation.mutate()} disabled={releaseMutation.isPending} className={flowPrimaryClassName}>휴회 해제하고 바로 이용하기</button>}
             >
                 <FlowSection title={`실제로 쉰 ${usedDays}일만 연장해요`}>
-                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={ticket.partner ? '해제 후 확정' : `${shortDate(ticket.ended_on)} → ${shortDate(addDays(ticket.new_ended_on, -Math.min(returnedDays, ticket.pushed_days ?? ticket.days ?? returnedDays)))}`}/>)}
+                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={ticket.partner ? '해제 후 확정' : dateChange(ticket.ended_on, addDays(ticket.new_ended_on, -Math.min(returnedDays, ticket.pushed_days ?? ticket.days ?? returnedDays)))}/>)}
                 </FlowSection>
                 <FlowSection title="남은 휴회 한도">
                     <PauseRow label="돌려받는 일수" value={`${returnedDays}일`} isAccent/>
@@ -214,7 +214,7 @@ export default function MembershipPauseForm() {
             >
                 <FlowSection title="신청한 기간">
                     <PauseRow label={centerName ?? '휴회 기간'} value={`${monthDay(pending.started_on)} – ${monthDay(pending.ended_on)}`}/>
-                    {preview?.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={`${kindLabel(ticket.kind)} 만료 예정일`} value={`${shortDate(ticket.ended_on)} → ${shortDate(ticket.new_ended_on)}`}/>)}
+                    {preview?.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={`${kindLabel(ticket.kind)} 만료 예정일`} value={dateChange(ticket.ended_on, ticket.new_ended_on)}/>)}
                 </FlowSection>
                 {preview && <Cancellations title="승인되면 취소될 수업" rows={preview.cancellations}/>}
             </Screen>
@@ -234,7 +234,7 @@ export default function MembershipPauseForm() {
             >
                 <FlowSection title="함께 중지한 이용권">
                     <PauseRow label="휴회 기간" value={`${monthDay(approved.started_on)} – ${monthDay(approved.ended_on)}`}/>
-                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={`${kindLabel(ticket.kind)} 만료일`} value={`${shortDate(ticket.ended_on)} → ${shortDate(ticket.new_ended_on)}`}/>)}
+                    {approved.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={`${kindLabel(ticket.kind)} 만료일`} value={dateChange(ticket.ended_on, ticket.new_ended_on)}/>)}
                 </FlowSection>
                 <Cancellations title={approved.cancellations.length > 0 ? 'PT 예약이 자동 취소됐어요' : '취소된 PT 예약'} rows={approved.cancellations} isDone/>
             </Screen>
@@ -255,7 +255,7 @@ export default function MembershipPauseForm() {
                 {preview?.rejected_message && <p role="alert" className="font-semibold text-[#E25241]">{preview.rejected_message}</p>}
                 {preview && <>
                     <FlowSection title="만료일 변경 예정">
-                        {preview.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={`${shortDate(ticket.ended_on)} → ${shortDate(ticket.new_ended_on)}`}/>)}
+                        {preview.tickets.map(ticket => <PauseRow key={`${ticket.kind}-${ticket.id}`} label={ticket.name} value={dateChange(ticket.ended_on, ticket.new_ended_on)}/>)}
                     </FlowSection>
                     <Cancellations title={`승인 시 취소될 PT ${preview.cancellations.length}건`} rows={preview.cancellations} isPreview/>
                     <FlowSection title="휴회 기간에는">
