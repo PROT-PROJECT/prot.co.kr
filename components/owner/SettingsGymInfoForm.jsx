@@ -62,7 +62,7 @@ const ownerCentersQueryKey = ['owner', 'centers'];
 // 서버 규칙 최대 길이 (Owner\CenterRequest introduction max:1000. 이름, 주소는 CENTER_NAME_MAX_LENGTH, CENTER_ADDRESS_MAX_LENGTH)
 const introductionMaxLength = 1000;
 
-// 헬스장 사진 최대 장 수. 서버는 장 수를 막지 않아서 한 번에 올리는 파일 수(PHP max_file_uploads)를 넘지 않게 화면에서 막는다
+// 헬스장 사진 최대 장 수. 한 번에 올리는 파일 수(PHP max_file_uploads)를 넘지 않게 화면에서 막는다
 const photoMaxCount = 10;
 
 const photoExceedMessage = `사진은 ${photoMaxCount}장까지 올릴 수 있어요`;

@@ -4,10 +4,12 @@ import {useEffect, useRef, useState} from "react";
 
 export const toastDurationMs = 2500;
 
+// show(문구) 로 띄우고 2.5초 뒤 숨긴다. 숨기는 동안에도 글자를 그리려고 숨긴 뒤에도 문구를 남겨 둔다
 export function useToast() {
     const [toast, setToast] = useState({message: '', isVisible: false});
     const timerRef = useRef(null);
 
+    // 화면을 떠나면 남은 타이머를 지운다
     useEffect(() => () => clearTimeout(timerRef.current), []);
 
     const show = (message, durationMs = toastDurationMs) => {

@@ -57,6 +57,8 @@ export const FormatAvailabilityRepeat = {
     [AvailabilityRepeat.WEEKLY]: '매주',
 };
 
+// 부위 (Routine.body_part, Exercise.part). 회원 일지 작성 대상 부위 칩과 운동추가 부위 칩이 보여 줄 값은 프론트가 고른다
+// 백엔드 App\Enums\BodyPart
 export const BodyPart = {
     LOWER: 'LOWER',
     UPPER: 'UPPER',
@@ -79,6 +81,7 @@ export const FormatBodyPart = {
     [BodyPart.CARDIO]: '유산소',
 };
 
+// 백엔드 App\Enums\MemberTitle
 export const MemberTitle = {
     STARTER: 'STARTER',
     HELLINI: 'HELLINI',
@@ -125,6 +128,8 @@ export const FormatUserCouponStatus = {
     [UserCouponStatus.REVOKED]: '회수',
 };
 
+// 운동 기록의 운동 부위, 유형 (Figma 수정본 운동 기록 · 부위·유형 선택 860:17030). 운동을 끝낼 때 하나 이상 고른다. 순서는 Figma 목록 순서다
+// 백엔드 App\Enums\WorkoutType
 export const WorkoutType = {
     LOWER: 'LOWER',
     UPPER: 'UPPER',
@@ -152,6 +157,7 @@ export const FormatWorkoutTypeRange = {
     [WorkoutType.STRETCHING]: '유연성 · 회복',
 };
 
+// 백엔드 App\Enums\CenterHourType
 export const CenterHourType = {
     OPERATION: 'OPERATION',
     CONSULTATION: 'CONSULTATION',
@@ -162,6 +168,8 @@ export const FormatCenterHourType = {
     [CenterHourType.CONSULTATION]: '상담 시간',
 };
 
+// 체크인 입장 방식. 비콘이 있는 센터는 앱이 감지한 센터 비콘(BEACON), 비콘이 없는 센터는 센터 체크인 QR(QR) 로 입장한다 (사용자 지시 11-30, 12-11)
+// 백엔드 App\Enums\CheckInMethod
 export const CheckInMethod = {
     BEACON: 'BEACON',
     QR: 'QR',
@@ -256,6 +264,8 @@ export const FormatGender = {
     [Gender.FEMALE]: '여',
 };
 
+// 문의 유형 (회원 문의/건의 유형 칩, 문의내역 카드, 대표 문의 패널). 문구는 화면 문구 그대로다 (14)
+// 백엔드 App\Enums\InquiryType
 export const InquiryType = {
     FACILITY: 'FACILITY',
     HYGIENE: 'HYGIENE',
@@ -274,6 +284,8 @@ export const FormatInquiryType = {
     [InquiryType.ETC]: '기타',
 };
 
+// 메시지 종류. 문구는 목록의 마지막 메시지와 메시지 푸시 내용이 글이 아닐 때 쓴다
+// 백엔드 App\Enums\MessageType
 export const MessageType = {
     TEXT: 'TEXT',
     PHOTO: 'PHOTO',
@@ -290,11 +302,14 @@ export const FormatMessageType = {
     [MessageType.JOURNAL_ARRIVED]: '수업일지가 도착했어요',
 };
 
+// 트레이너앱에서 본 수업 안내 카드 문구. 트레이너가 보낸 쪽이라 회원앱 카드 제목 대신 보냈다는 안내다 (대화 가운데 안내, 메시지 목록 마지막 메시지. 정해야할것 트레이너-15)
 export const FormatTrainerLessonNoticeType = {
     [MessageType.LESSON_ENDED]: '수업 종료 알림을 회원에게 보냈어요',
     [MessageType.JOURNAL_ARRIVED]: '수업일지를 회원에게 보냈어요',
 };
 
+// 수업 만족도 응답 (회원앱 수업 만족도 [좋아요], [아쉬워요])
+// 백엔드 App\Enums\LessonSatisfaction
 export const LessonSatisfaction = {
     LIKE: 'LIKE',
     DISLIKE: 'DISLIKE',
@@ -305,6 +320,8 @@ export const FormatLessonSatisfaction = {
     [LessonSatisfaction.DISLIKE]: '아쉬워요',
 };
 
+// 지난 수업 기록 목록의 상태 (트레이너앱 Figma 수정본 1005:7633 행 오른쪽 글자)
+// 백엔드 App\Enums\LessonRecordStatus
 export const LessonRecordStatus = {
     UNCONFIRMED: 'UNCONFIRMED',
     UNWRITTEN: 'UNWRITTEN',
@@ -317,6 +334,7 @@ export const FormatLessonRecordStatus = {
     [LessonRecordStatus.DRAFTED]: '임시저장',
 };
 
+// 백엔드 App\Enums\NoticeAudience
 export const NoticeAudience = {
     ALL: 'ALL',
     PT: 'PT',
@@ -331,6 +349,8 @@ export const FormatNoticeAudience = {
     [NoticeAudience.TRAINER]: '트레이너',
 };
 
+// 소식 분류 (13). 소식 탭, 대표 분류 칩과 분류 탭, 알림 칩 문구다. 행과 상세 뱃지의 짧은 문구 "공지" 는 프론트 뱃지 문구다
+// 백엔드 App\Enums\NoticeType
 export const NoticeType = {
     NOTICE: 'NOTICE',
     EVENT: 'EVENT',
@@ -341,6 +361,8 @@ export const FormatNoticeType = {
     [NoticeType.EVENT]: '이벤트',
 };
 
+// 알림 화면 분류 칩. 칩 "전체" 는 값이 아니라 category 를 보내지 않는 것이다
+// 백엔드 App\Enums\NotificationCategory
 export const NotificationCategory = {
     PT: 'PT',
     NOTICE: 'NOTICE',
@@ -353,6 +375,8 @@ export const FormatNotificationCategory = {
     [NotificationCategory.EVENT]: '이벤트',
 };
 
+// 알림설정 화면 항목. 트레이너앱 MESSAGE 도 화면 문구가 "트레이너 메시지" 라 문구는 하나다
+// 백엔드 App\Enums\NotificationSettingType
 export const NotificationSettingType = {
     PUSH: 'PUSH',
     NEWS: 'NEWS',
@@ -373,6 +397,7 @@ export const FormatNotificationSettingType = {
     [NotificationSettingType.PT_BOOKING]: 'PT 예약 알림',
 };
 
+// 백엔드 App\Enums\NotificationType
 export const NotificationType = {
     LESSON_REMINDER: 'LESSON_REMINDER',
     LESSON_ENDED: 'LESSON_ENDED',
@@ -443,6 +468,7 @@ export const FormatNotificationType = {
     [NotificationType.REPORT_RESULT]: '신고 처리 결과',
 };
 
+// 백엔드 App\Enums\PaymentMethod
 export const PaymentMethod = {
     CARD: 'CARD',
     CASH: 'CASH',
@@ -479,6 +505,8 @@ export const FormatPtProductType = {
     [PtProductType.TRIAL]: '무료 체험',
 };
 
+// PT 예약 신청의 운동 목적. 트레이너 전문분야 칩(06)과 값이 달라 따로 둔다
+// 백엔드 App\Enums\PtPurpose
 export const PtPurpose = {
     BASIC_FITNESS: 'BASIC_FITNESS',
     DIET: 'DIET',
@@ -513,6 +541,7 @@ export const FormatSatisfactionKeyword = {
     [SatisfactionKeyword.FITS_MY_LEVEL]: '내 수준에 맞춰줘요',
 };
 
+// 백엔드 App\Enums\RoutineDifficulty
 export const RoutineDifficulty = {
     BEGINNER: 'BEGINNER',
     NOVICE: 'NOVICE',
@@ -527,6 +556,7 @@ export const FormatRoutineDifficulty = {
     [RoutineDifficulty.ADVANCED]: '상급',
 };
 
+// 백엔드 App\Enums\RoutineSetType
 export const RoutineSetType = {
     WARMUP: 'WARMUP',
     MAIN: 'MAIN',
@@ -537,6 +567,8 @@ export const FormatRoutineSetType = {
     [RoutineSetType.MAIN]: '본세트',
 };
 
+// 센터 구독(월 이용요금)이 끝난 이유. 이용이 끝난 센터에만 있다
+// 백엔드 App\Enums\SubscriptionEndReason
 export const SubscriptionEndReason = {
     CANCELED: 'CANCELED',
     PAYMENT_FAILED: 'PAYMENT_FAILED',
@@ -547,6 +579,8 @@ export const FormatSubscriptionEndReason = {
     [SubscriptionEndReason.PAYMENT_FAILED]: '결제 실패',
 };
 
+// 트레이너 전문분야 (검색필터 전문분야, 트레이너 전체 탐색 분야 칩, 트레이너 카드). 예약 운동 목적(PtPurpose)과 값이 달라 따로 둔다 (정해야할것 06-1)
+// 백엔드 App\Enums\TrainerSpecialty
 export const TrainerSpecialty = {
     CROSSFIT: 'CROSSFIT',
     BODY_PROFILE: 'BODY_PROFILE',
@@ -576,6 +610,7 @@ export const FormatTrainerUserSource = {
     [TrainerUserSource.TICKET]: 'PT 이용권',
 };
 
+// 백엔드 App\Enums\Weekday
 export const Weekday = {
     MON: 'MON',
     TUE: 'TUE',
@@ -587,6 +622,7 @@ export const Weekday = {
     HOLIDAY: 'HOLIDAY',
 };
 
+// 공휴일을 뺀 월 ~ 일 (백엔드 Weekday::getDays). 트레이너 가능시간 요일, 회원 일지 반복 요일 칩 순서다
 export const WeekdayDays = [Weekday.MON, Weekday.TUE, Weekday.WED, Weekday.THU, Weekday.FRI, Weekday.SAT, Weekday.SUN];
 
 export const FormatWeekday = {
@@ -600,6 +636,7 @@ export const FormatWeekday = {
     [Weekday.HOLIDAY]: '공휴일',
 };
 
+// 백엔드 App\Enums\ConversationReportReason
 export const ConversationReportReason = {
     ABUSE: 'ABUSE',
     SEXUAL: 'SEXUAL',

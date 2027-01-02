@@ -70,6 +70,7 @@ export default function GrowthOverview() {
                 )}
             />
 
+            {/* 실패 문구는 axiosInstance 가 알림으로 띄운다. 머리줄의 뒤로가기로 나갈 수 있다 */}
             {isError ? null : isLoading ? <GrowthOverviewSkeleton/> : (
                 <>
                     <main className={mainClassName}>

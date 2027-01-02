@@ -24,8 +24,10 @@ const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading
 
 const notCompletedMessage = '끝난 수업에만 만족도를 남길 수 있어요.';
 
+// 완료된 PT 카드. 트레이너 이름이 길면 줄을 바꾸고 카드가 늘어난다
 const lessonCardClassName = 'mx-[20px] mt-[28px] rounded-[18px] border border-[var(--prot-color-supporting-e6e8ec)] bg-[#f7f7f7] pt-[12px] pr-[15px] pb-[18px] pl-[15px] dark:border-[#383838] dark:bg-[#292929]';
 
+// [좋아요], [아쉬워요] (PROT / Button, Size=Medium). 아쉬워요는 1px 테두리 안쪽 여백이 8px 이다
 const satisfactionButtonClassName = `${mediumButtonClassName} disabled:cursor-default text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)]`;
 
 const sectionTitleClassName = `font-bold text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] ${primaryTextClassName}`;

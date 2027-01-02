@@ -15,10 +15,13 @@ const autoCloseSeconds = 3;
 
 const panelClassName = `relative overflow-x-hidden ${stateModalPanelClassName}`;
 
+// 72px 원 아이콘 (PROT/Color/Composite 붉은 그라데이션, Elevation Level 37)
 const badgeClassName = 'flex size-[72px] flex-none items-center justify-center rounded-[var(--prot-shared-cornerradius-72,72px)] bg-[linear-gradient(135deg,#f54336_0%,#d62c20_100%)] drop-shadow-[0px_4px_14px_rgba(245,67,54,0.33)]';
 
+// 완료 동작 버튼 (PROT / Button, Kind=Primary, Size=Medium). 수정본은 글자가 SemiBold 다
 const actionButtonClassName = `w-full ${modalPrimaryButtonClassName} ${modalButtonClassName}`;
 
+// 열려 있는 동안 3초 뒤 닫는다. 화면이 다시 그려져 onClose 가 바뀌어도 시간을 새로 세지 않게 마지막 onClose 를 ref 로 부른다
 function useAutoClose(isOpen, onClose) {
     const onCloseRef = useRef(onClose);
     onCloseRef.current = onClose;
@@ -205,6 +208,7 @@ export function BeaconNotFoundModal({isOpen, onClose}) {
     );
 }
 
+// 회원권 없음. 다크 시안은 회색 원에 회색 X 다
 export function NoMembershipModal({isOpen, onClose}) {
     return (
         <CheckInResultModal
@@ -217,6 +221,10 @@ export function NoMembershipModal({isOpen, onClose}) {
     );
 }
 
+/*
+ * 운동 시작 모달 (Figma 수정본 1:7406). 홈 [운동 시작]이 운동 시간을 재기 시작하면 띄운다 (홈 버튼 OVERLAY 연결)
+ * [운동 타이머 보기]는 나의 운동(860:17069, /workout)으로 간다. 딤을 누르면 닫히고 홈에 남는다 (홈 카드가 운동 타이머 카드로 바뀌어 있다)
+ */
 export function WorkoutStartModal({isOpen, onClose}) {
     return (
         <CheckInResultModal
@@ -229,7 +237,11 @@ export function WorkoutStartModal({isOpen, onClose}) {
     );
 }
 
+// 입장 결과 모달 두 개와 여는 함수. 입장을 보내는 곳(QR 체크인, 앱 비콘 체크인 AppBeaconCheckIn)이 같이 쓴다
+// QR 체크인은 useCheckIn 의 onCheckedIn 에 showCheckedIn, onNoMembership 에 showNoMembership 을 넘기고 resultModals 를 그린다
+//   앱 비콘 체크인은 두 모달을 요청마다 넘긴 onSuccess, onError 에서 직접 부른다. [운동 시작] 뒤나 운동 중에 비콘이 잡혀 바로 보낸 입장은 출석 완료 모달을 띄우지 않고, 1분마다 다시 보낼 때 회원권 없음 모달은 그날 한 번만 띄운다
 export function useCheckInResultModals() {
+    // 열린 모달 (checkedIn, noMembership). 둘 다 닫혔으면 null
     const [openedModal, setOpenedModal] = useState(null);
     const [checkInReward, setCheckInReward] = useState(null);
     const closeModal = () => setOpenedModal(null);

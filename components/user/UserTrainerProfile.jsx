@@ -13,6 +13,7 @@ import {RECENT_REVIEW_COUNT} from "@/lib/util/constants";
 
 const reviewListClassName = 'mt-[8px] flex flex-col gap-[12px]';
 
+// trainerId: 주소의 트레이너 id
 export default function UserTrainerProfile({trainerId}) {
     return (
         <>
@@ -27,6 +28,7 @@ function TrainerProfileSummary({trainerId}) {
 
     if (isLoading) return <TrainerProfileDetailSkeleton/>;
 
+    // 서버가 막은 경우(이 헬스장의 트레이너가 아닙니다, 403)는 axiosInstance 가 문구를 알림으로 띄운다
     if (isError) return null;
 
     return <TrainerProfileDetail trainer={trainer}/>;

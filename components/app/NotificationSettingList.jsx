@@ -22,6 +22,8 @@ export const notificationSettingSources = {
     trainer: {api: trainerNotificationSettingsApi, queryKey: ['trainer', 'notification-settings'], guard: 'trainer'},
 };
 
+// 이 기기의 알림 권한 쿼리 키. 서버 값이 아니라 기기 값이라 회원앱, 트레이너앱이 하나를 같이 쓴다
+// staleTime 0 이라 화면을 열 때마다 다시 묻고, 앱으로 돌아올 때 지금 화면의 오래된 쿼리를 다시 받는 처리(회원앱 AppResumeRefetch, 트레이너앱 TrainerUserSync)가 다시 묻는다
 const pushPermissionQueryKey = ['device-push-permission'];
 
 // 트레이너앱 Figma 알림설정_트레이너의 이름. 나머지는 FormatNotificationSettingType 그대로다
@@ -61,6 +63,7 @@ export function NotificationSettingRow({label, isEnabled, onToggle, disabled = f
     );
 }
 
+// 설정을 받기 전 자리. rowCount 만큼 항목 이름(16px, 줄 24px)과 스위치(44x26)를 같은 크기의 상자로 그린다
 function NotificationSettingSkeleton({rowCount}) {
     return (
         <NotificationSettingCard isBusy>
@@ -77,6 +80,7 @@ function NotificationSettingSkeleton({rowCount}) {
     );
 }
 
+// variant: 'user', 'trainer' (notificationSettingSources)
 export default function NotificationSettingList({variant}) {
     const source = notificationSettingSources[variant];
     const queryClient = useQueryClient();
@@ -89,6 +93,8 @@ export default function NotificationSettingList({variant}) {
         queryFn: () => source.api.index().then(response => response.data.data),
     });
 
+    // 기기 알림 권한이 허용이면 true, 허용이 아니면(거절, 아직 묻지 않음) false, 기기 알림이 없는 웹이면 null (checkPushPermission)
+    // 화면을 떠나면 바로 버려서(gcTime 0) 다시 들어올 때 지난번 권한으로 먼저 그리지 않는다. 확인이 실패하면 서버 값만으로 그리지 않고 오류 화면으로 보낸다 (throwOnError)
     const {data: isPushPermitted, isLoading: isPushPermissionLoading} = useQuery({
         queryKey: pushPermissionQueryKey,
         queryFn: checkPushPermission,
@@ -101,6 +107,7 @@ export default function NotificationSettingList({variant}) {
         // 오프라인에서도 바로 실패시켜 저장 실패 창을 띄운다
         networkMode: 'always',
         mutationFn: async (params) => {
+            // 푸시 알림 허용을 켤 때만 기기 알림 권한을 받는다. 권한을 받았으면 true, 거절이면 false, 기기 알림이 없는 웹이면 null
             const isPushTurningOn = params.type === NotificationSettingType.PUSH && params.is_enabled === 1;
             const isPushGranted = isPushTurningOn ? await registerPush() : null;
 
@@ -110,6 +117,7 @@ export default function NotificationSettingList({variant}) {
         },
         onSuccess: ({changedSettings, isPushGranted}, params) => {
             queryClient.setQueryData(source.queryKey, changedSettings);
+            // 푸시 알림 허용을 켤 때 받은 기기 권한으로 스위치를 바로 맞춘다
             if (isPushGranted !== null) queryClient.setQueryData(pushPermissionQueryKey, isPushGranted);
 
             if (params.type === NotificationSettingType.PROMOTION) {
@@ -122,7 +130,9 @@ export default function NotificationSettingList({variant}) {
                 else showAlert(PUSH_PERMISSION_DENIED_ALERT);
             }
         },
+        // 저장 실패 문구는 axiosInstance 가 알림으로 띄운다. 기기 알림 플러그인이 실패하면 띄우는 곳이 없어 여기서 띄우고 원인은 콘솔에 남긴다
         onError: (error, params) => {
+            // 권한 창에서 허용한 뒤 저장이나 기기 알림 처리가 실패해도 스위치가 지금 기기 권한을 따르게 다시 확인한다
             if (params.type === NotificationSettingType.PUSH) queryClient.invalidateQueries({queryKey: pushPermissionQueryKey});
 
             if (error.isAxiosError) {
@@ -155,6 +165,7 @@ export default function NotificationSettingList({variant}) {
 
     if (isLoading || isPushPermissionLoading) return <NotificationSettingSkeleton rowCount={skeletonRowCount}/>;
 
+    // 실패 문구는 axiosInstance 가 알림으로 띄운다
     if (isError) return null;
 
     return (

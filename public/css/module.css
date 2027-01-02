@@ -106,6 +106,7 @@
     margin:-4px;
 }
 .m-pagination.type02 .m-page-wrap {
+    /* padding:4px; */
     margin-right: 8px;
 }
  .m-pagination.type02 .m-page-wrap:last-child {
@@ -116,6 +117,7 @@
     display: flex; align-items: center; justify-content: center;
     width:32px; height:40px;
     font-size:14px;
+    /* background-color:#fff; color:rgb(120, 130, 157); */
     border-radius:5px;
     transition: all .3s;
     background: #F7F7F7;
@@ -128,6 +130,7 @@
 }
 
 .m-pagination.type02 .m-page:hover {
+    /* transform:translate(-4px, -4px); */
     box-shadow:0px 3px 6px rgb(0,0,0,0.16);
 }
 .m-pagination.type02 .m-page i {
@@ -308,6 +311,7 @@
 .policy-modal-wrap.pageType .modal-box .modal-title-wrap { background-color: #fff; }
 .policy-modal-wrap.pageType .modal-close { display: none; }
 
+/* 동의 팝업 내용 */
 .policy-modal-content h2 { margin-bottom: 4px; font-size: 14px; }
 .policy-modal-content p { font-size: 12px; margin-bottom: 32px; }
 

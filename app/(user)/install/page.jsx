@@ -3,6 +3,7 @@ import {DeviceOs} from "@/enums/types";
 import {getInstallCenterId, getUserAppStoreUrl} from "@/lib/util/appInstall";
 import {APP_INSTALL_CENTER_PARAM} from "@/lib/util/constants";
 
+// 루트 layout 의 틀이 사이트 이름을 붙여 '앱 설치 - PROT' 로 나온다
 export const metadata = {
     title: '앱 설치',
 };

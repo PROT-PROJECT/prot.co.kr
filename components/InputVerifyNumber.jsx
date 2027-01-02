@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Error from "@/components/Error";
 import verifyNumbersApi from '@/lib/api/verifyNumbersApi';
 
+// 리덕스
 import {useDispatch} from "react-redux";
 import {actions} from "@/app/store";
 
@@ -10,12 +11,15 @@ function InputVerifyNumber({ contactValue, authCodeValue, verifyNumberState, set
 
     const dispatch = useDispatch();
 
+    // 번호 보내기
     function store(e) {
         e.preventDefault();
         verifyNumbersApi.store({
             contact: contactValue
         },(response) => {
             setState(2);
+            // 전역 메시지 팝업(components/Message) 대신 alert 사용
+            // dispatch(actions.setMessage(message));
         });
     }
 

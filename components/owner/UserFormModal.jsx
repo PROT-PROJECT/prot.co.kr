@@ -40,19 +40,26 @@ const emptyValues = {
     membershipProductId: '', ptProductId: '', trainerId: '', method: '', installmentMonths: '0',
 };
 
+// 연락처 최소 자리 수 (서버 규칙 10 ~ 11자리)
 const contactMinLength = 10;
 
+// PROT / Input (Kind=Input 5, Input 7, Secondary). 다크 시안은 테두리가 border/control 이다
 const inputBoxClassName = 'rounded-[10px] border border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-[var(--prot-color-surface-default)] dark:border-[var(--prot-dark-border-control)] dark:bg-[var(--prot-dark-surface-elevated)]';
 const inputTextClassName = `min-w-0 bg-transparent font-normal outline-none ${bodySmallClassName} ${primaryTextClassName}`;
 const textInputClassName = `mt-[6px] h-[35.08px] w-full px-[12px] ${inputBoxClassName} ${inputTextClassName} placeholder:text-[color:var(--prot-color-text-muted-contrast)] dark:placeholder:text-[color:var(--prot-dark-text-secondary)]`;
 const dateInputClassName = `h-[44px] min-w-0 flex-1 px-[8px] text-center ${inputBoxClassName} ${inputTextClassName} placeholder:text-[color:var(--prot-color-text-primary)] dark:placeholder:text-[color:var(--prot-dark-text-primary)]`;
 
+// PROT / Badge (Kind=Badge 5, Badge 6) 고르는 칸. 다크 시안은 테두리가 border/default 다
+// Figma 수정본은 고른 값과 화살표를 칸 가운데에 모아 그린다 (사이 Badge 5 12px, Badge 6 9px. 12-10 대조)
 const selectClassName = `mt-[6px] flex w-full items-center rounded-[10px] text-left border border-[var(--prot-color-supporting-0f172a-alpha-13)] bg-[var(--prot-color-surface-default)] font-normal ${captionClassName} ${primaryTextClassName} dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]`;
 
+// 담당 트레이너 고르는 목록: 활동중 소속 트레이너 첫 100명 (PT 상품 모달은 휴직도 받아 쿼리 키가 다르다)
 const trainerListParams = {status: CenterTrainerStatus.ACTIVE, per_page: 100};
 
+// 지금 PT 이용권의 담당 트레이너(trainers id) 글자. 추가 모달과 PT 이용권이 없는 회원은 빈 값이다
 const getCurrentTrainerId = centerUser => (centerUser && centerUser.pt_ticket !== null ? String(centerUser.pt_ticket.trainer_id) : '');
 
+// 수정은 고른 회원(회원 표 행 CenterUser) 값으로 시작한다. 가입일 'YYYY-MM-DD' 는 연, 월, 일 칸으로 나누고, 담당 트레이너는 지금 PT 이용권의 트레이너다
 const getFormValues = centerUser => {
     if (!centerUser) return emptyValues;
 
@@ -60,14 +67,18 @@ const getFormValues = centerUser => {
     return {...emptyValues, name: centerUser.name, contact: centerUser.contact, email: centerUser.email ?? '', joinYear, joinMonth, joinDay, trainerId: getCurrentTrainerId(centerUser)};
 };
 
+// 고른 상품. 고르지 않았거나 목록을 받기 전이면 undefined
 const findProduct = (products, productId) => products.find(product => String(product.id) === productId);
 
+// 고른 회원권, PT 상품 가운데 가격이 있는 상품이 있는지 (0원 무료 체험만 고르면 결제를 남기지 않는다, 정해야할것 11-P)
 const hasPaidProduct = selectedProducts => selectedProducts.some(product => product !== undefined && product.price > 0);
 
+// 활동중이고 탈퇴하지 않은 소속 트레이너 {value(trainers id 글자), label}. PT 상품을 등록할 수 있는 트레이너다
 const getActiveTrainerOptions = centerTrainers => centerTrainers
     .filter(centerTrainer => centerTrainer.trainer.deleted_at === null)
     .map(centerTrainer => ({value: String(centerTrainer.trainer_id), label: centerTrainer.trainer.name}));
 
+// 담당 트레이너 고르는 목록. 지금 PT 이용권 트레이너가 활동중 목록에 없으면(휴직, 퇴사) 지금 값을 보이게 앞에 더한다
 const getTrainerOptions = (activeTrainerOptions, centerUser) => {
     const currentTrainerId = getCurrentTrainerId(centerUser);
     if (currentTrainerId === '' || activeTrainerOptions.some(option => option.value === currentTrainerId)) return activeTrainerOptions;
@@ -78,6 +89,7 @@ const getTrainerOptions = (activeTrainerOptions, centerUser) => {
 const paymentMethodOptions = Object.values(PaymentMethod).map(method => ({value: method, label: FormatPaymentMethod[method]}));
 const installmentOptions = PAYMENT_INSTALLMENT_MONTHS.map(months => ({value: String(months), label: months === 0 ? '일시불' : `${months}개월`}));
 
+// 가입일 세 칸을 'YYYY-MM-DD' 로 합친다. 세 칸이 다 비었으면 null
 const toJoinedOn = (joinYear, joinMonth, joinDay) => {
     if (joinYear === '' && joinMonth === '' && joinDay === '') return null;
 
@@ -102,16 +114,22 @@ const toCenterUserParams = (values, initialTrainerId, isPaid, consentedCenterId)
     };
 };
 
+// 수정 모달 회원권 칸의 지금 값 (회원 표 행의 회원권, PT 이용권 이름)
 const getRegistrationLabels = centerUser => ({
     membership: centerUser?.membership ? centerUser.membership.name : undefined,
     ptTicket: centerUser?.pt_ticket ? centerUser.pt_ticket.name : undefined,
 });
 
+// id: 목록 id, label: 칸 이름, shownLabel: 칸에 보이는 고른 값 (없으면 화살표만 가운데에 둔다)
+// value: 고른 값, options: 목록 [{value, label}], emptyOptionLabel: 맨 위 빈 값('') 항목 글자 (null 이면 두지 않는다), onChange(value): 고를 때
+// isDisabled: 누를 수 없음, className: 칸 높이, 여백, 값과 화살표 사이 (Badge 5, Badge 6 이 다르다)
 function SelectField({id, label, shownLabel, value, options, emptyOptionLabel, onChange, isDisabled = false, className}) {
     return (
         <div className={`min-w-0 flex-1 ${selectGroupClassName}`}>
             <label htmlFor={id} className={formFieldLabelClassName}>{label}</label>
+            {/* 칸 모양은 Figma 그대로 두고, 누르면 고르는 목록(OwnerSelect)을 펼친다 */}
             <OwnerSelect id={id} label={label} value={value} options={options} emptyOptionLabel={emptyOptionLabel} onChange={onChange} isDisabled={isDisabled} className={`${selectClassName} ${className}`}>
+                {/* Figma 칸은 값과 꺽쇠를 한 묶음으로 가운데 두어 꺽쇠 자리가 값 길이마다 달라져서, 값은 왼쪽에서 시작하고 꺽쇠는 오른쪽 끝에 둔다 (사용자 지시 12-10) */}
                 {shownLabel !== undefined && <span className="min-w-0 truncate">{shownLabel}</span>}
                 <ThemeImg className={`ml-auto size-[18px] flex-none ${selectChevronClassName}`} src="/images/owner-common/icon_select.svg" darkSrc="/images/owner-common/icon_select_dark.svg" width={18} height={18} alt=""/>
             </OwnerSelect>
@@ -134,6 +152,7 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
     const registrationLabels = getRegistrationLabels(centerUser);
     const initialTrainerId = getCurrentTrainerId(centerUser);
 
+    // 고르는 목록은 모달이 열려 있을 때 받는다. 회원권, PT 상품은 설정 헬스장 상품 카드와 같은 쿼리다
     const membershipProductsQuery = useOwnerMembershipProductsQuery({enabled: isOpen});
     const ptProductsQuery = useOwnerPtProductsQuery({enabled: isOpen});
     const trainersQuery = useQuery({
@@ -158,6 +177,7 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
     const isPaid = hasPaidProduct([selectedMembershipProduct, selectedPtProduct]);
 
     const membershipOptions = membershipProducts.map(product => ({value: String(product.id), label: `${product.name} / ${formatWon(product.price)}`}));
+    // 담당 트레이너가 활동중인 상품만 보이고, 담당 트레이너를 골랐으면 그 트레이너 상품만 보인다
     const ptOptions = ptProducts
         .filter(product => activeTrainerOptions.some(option => option.value === String(product.trainer_id)))
         .filter(product => trainerId === '' || String(product.trainer_id) === trainerId)
@@ -199,6 +219,7 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
     });
     const isSubmitDisabled = name.trim() === '' || contact.length < contactMinLength || (joinedOn !== null && !isDateText(joinedOn)) || (isPaid && method === '') || (needsPartnerConsent && !isPartnerConsented) || saveMutation.isPending;
 
+    // 가격이 있는 상품을 모두 풀면 결제 방식, 할부 칸이 사라지므로 처음 값으로 되돌린다
     const resetPaymentIfFree = selectedProducts => {
         if (hasPaidProduct(selectedProducts)) return;
         setValue('method', '');
@@ -208,18 +229,21 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
         setValue('membershipProductId', productId);
         resetPaymentIfFree([findProduct(membershipProducts, productId), selectedPtProduct]);
     };
+    // PT 종류를 고르면 담당 트레이너를 그 상품 트레이너로 채운다
     const changePtProduct = productId => {
         const product = findProduct(ptProducts, productId);
         setValue('ptProductId', productId);
         if (product !== undefined) setValue('trainerId', String(product.trainer_id));
         resetPaymentIfFree([selectedMembershipProduct, product]);
     };
+    // 고른 PT 종류가 다른 트레이너 상품이면 비운다 (서버는 상품의 담당 트레이너와 다른 트레이너를 거절한다)
     const changeTrainer = nextTrainerId => {
         setValue('trainerId', nextTrainerId);
         if (selectedPtProduct === undefined || String(selectedPtProduct.trainer_id) === nextTrainerId) return;
         setValue('ptProductId', '');
         resetPaymentIfFree([selectedMembershipProduct, undefined]);
     };
+    // 할부는 카드만 고를 수 있다
     const changeMethod = nextMethod => {
         setValue('method', nextMethod);
         if (nextMethod !== PaymentMethod.CARD) setValue('installmentMonths', '0');
@@ -228,10 +252,12 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
     const closeModal = () => {
         if (!saveMutation.isPending) onClose();
     };
+    // 가입일 칸은 숫자만 남긴다 (PC 에서는 inputMode 가 숫자 자판을 띄우지 않는다)
     const keepNumbers = fieldName => event => setValue(fieldName, extractNumber(event.target.value));
     const {title, submitLabel} = texts[mode];
     const titleId = `${fieldId}-title`;
 
+    // 열 때마다 입력칸을 처음 값으로 되돌린다 (추가는 빈 칸, 수정은 고른 회원 값)
     useEffect(() => {
         if (!isOpen) return;
         reset(getFormValues(centerUser));
@@ -248,6 +274,7 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
         >
             <OwnerFormModalHeader titleId={titleId} title={title} onClose={closeModal}/>
 
+            {/* Figma 는 이 칸을 높이 390px 의 안쪽 스크롤로 그렸고 내용 아래 23.41px 가 빈다 */}
             <div className="flex flex-col gap-[19px] pt-[18.35px] pr-[20.32px] pb-[23.41px] pl-[19.78px]">
                 <section className="flex flex-col gap-[12px]">
                     <OwnerFormSectionTitle className="gap-[6px]">기본 정보</OwnerFormSectionTitle>
@@ -259,6 +286,7 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
                             </div>
                             <div className="min-w-0">
                                 <label htmlFor={`${fieldId}-contact`} className={formFieldLabelClassName}>연락처</label>
+                                {/* 연락처는 숫자만 값으로 두고 하이픈을 붙여 보여 준다. 앱과 이어진 회원은 바꿀 수 없다 */}
                                 <ContactInput
                                     readOnly={isContactLocked}
                                     control={control}
@@ -290,6 +318,8 @@ export default function UserFormModal({mode, isOpen, onClose, centerUser}) {
 
                 <section className="flex flex-col gap-[12px]">
                     <OwnerFormSectionTitle className="gap-[6px]">회원권</OwnerFormSectionTitle>
+                    {/* Figma 담당 트레이너 칸(Badge 6)만 1.08px 높아서 다른 두 칸이 그 줄 가운데에 온다. 고른 값이 길면 칸 양옆 테두리 1px 안쪽 8px(Badge 5), 9px(Badge 6)까지 늘고 말줄임한다 */}
+                    {/* 수정 모달은 고르지 않으면 지금 회원권, PT 이용권 이름이 보이고 목록 맨 위가 '현재 회원권 유지' 다 */}
                     <div className="flex items-center gap-[12px]">
                         <SelectField
                             id={`${fieldId}-membership`}

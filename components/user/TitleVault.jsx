@@ -59,6 +59,7 @@ export default function TitleVault() {
                 paddingTopClassName="pt-[9px]"
             />
 
+            {/* 실패 문구는 axiosInstance 가 알림으로 띄운다. 머리줄의 뒤로가기로 나갈 수 있다 */}
             {isError ? null : isLoading ? <TitleVaultSkeleton/> : (
                 <>
                     <main className={mainClassName}>
@@ -103,6 +104,7 @@ function TitleList({titles, representativeTitle, selectedTitle, onSelect, onSele
 
         return (
             <li key={title.title}>
+                {/* 테두리가 있어서 Figma 안쪽 여백(14px, 8px)에서 테두리 1px 을 뺀다 */}
                 <button
                     type="button"
                     aria-pressed={isSelected}
@@ -131,6 +133,7 @@ function TitleStatus({isEarned, isSelected, isRepresentative}) {
     return <span className={`${weightClassName} ${secondaryTextClassName}`}>{label}</span>;
 }
 
+// 받는 동안 자리. 제목 줄과 칭호 행 일곱 개를 같은 자리와 크기로 그린다
 function TitleVaultSkeleton() {
     return (
         <main aria-busy="true" className={mainClassName}>

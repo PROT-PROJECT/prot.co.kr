@@ -24,6 +24,7 @@ export default function BookingPolicyMenuButton({label}) {
 
     return (
         <>
+            {/* 지금 값을 받기 전에는 시트를 열지 않는다 (마이 프로필 카드와 같은 쿼리라 보통 이미 받아 두었다) */}
             <button type="button" aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setIsOpen(true)} disabled={profile === undefined} className={`${menuRowClassName} disabled:cursor-default`}>
                 <MenuRowContent label={label}/>
             </button>
@@ -32,7 +33,9 @@ export default function BookingPolicyMenuButton({label}) {
     );
 }
 
+// isOpen: 열림 여부, onClose: 닫기 (손잡이, X, 딤, 끌어내리기, 기기 뒤로가기, 저장 뒤), trainerProfile: 내 프로필의 trainer_profile (지금 값)
 function BookingPolicySheet({isOpen, onClose, trainerProfile}) {
+    // 설정 항목 이름 요소 id 의 앞부분 (스위치의 aria-labelledby)
     const itemIdPrefix = useId();
     const queryClient = useQueryClient();
     const [policy, setPolicy] = useState(null);
