@@ -30,6 +30,7 @@ export default function ContractDocument({contract, onSign, onSigned, atCenter =
     );
     const rows = [
         ['상품', product.name],
+        ...(product.shared_center ? [['함께 이용하는 지점', product.shared_center]] : []),
         ['금액', formatWon(product.price)],
         ['이용 기간', `${product.started_on} ~ ${product.ended_on ?? '기간 없음'}`],
         ...(product.lesson_count ? [['수업', `${product.lesson_count}회 × ${product.lesson_minutes}분`], ['담당 트레이너', product.trainer_name]] : []),
