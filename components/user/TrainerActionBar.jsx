@@ -3,6 +3,8 @@
 import Link from "next/link";
 import ThemeImg from "@/components/ThemeImg";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
+import useTrainerQuery from "@/hooks/useTrainerQuery";
+import {BACKGROUND_REQUEST_CONFIG} from "@/lib/util/constants";
 import {boldPrimaryButtonClassName, bottomFadeClassName, fixedBottomClassName, labelLargeClassName} from "@/components/app/commonClassNames";
 
 // 트레이너 프로필(1:7709) 아래 메시지, 예약하기 띠
@@ -16,11 +18,15 @@ export default function TrainerActionBar({trainerId}) {
 
     // 대화 화면으로 옮겨 가기 전까지 다시 누르지 않게 성공한 뒤에도 막아 둔다
     const isOpeningConversation = openConversationMutation.isPending || openConversationMutation.isSuccess;
+    // 담당이 아니고 지난 대화도 없으면 열 수 없다
+    const {data: trainer} = useTrainerQuery(trainerId, BACKGROUND_REQUEST_CONFIG);
+    const isMessageBlocked = trainer?.can_message === 0;
 
     return (
-        <div className={`flex items-center gap-[8px] px-[20px] pt-[14px] pb-[calc(22px+env(safe-area-inset-bottom))] ${fixedBottomClassName} ${bottomFadeClassName}`}>
+        <div className={`flex flex-wrap items-center gap-[8px] px-[20px] pt-[14px] pb-[calc(22px+env(safe-area-inset-bottom))] ${fixedBottomClassName} ${bottomFadeClassName}`}>
+            {isMessageBlocked && <p className="w-full text-center font-normal text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]">담당 트레이너에게만 메시지를 보낼 수 있어요</p>}
             {/* PROT / Icon Button (Kind=Icon Button 27) */}
-            <button type="button" onClick={() => openConversationMutation.mutate(trainerId)} disabled={isOpeningConversation} className="flex size-[48px] flex-none cursor-pointer items-center justify-center rounded-[48px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] disabled:cursor-default dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]">
+            <button type="button" onClick={() => openConversationMutation.mutate(trainerId)} disabled={isOpeningConversation || isMessageBlocked} className={`flex size-[48px] flex-none cursor-pointer ${isMessageBlocked ? 'opacity-40' : ''} items-center justify-center rounded-[48px] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] disabled:cursor-default dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)]`}>
                 <ThemeImg className="flex-none" src="/images/user-trainer-profile/icon_message.svg" darkSrc="/images/user-trainer-profile/icon_message_dark.svg" width={20} height={20} alt="메시지"/>
             </button>
             <Link href={`/trainers/${trainerId}/booking`} className={`h-[48px] min-w-0 flex-1 ${boldPrimaryButtonClassName} ${labelLargeClassName}`}>예약하기</Link>

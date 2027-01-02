@@ -106,6 +106,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
         // 신청내역에 대기 신청이 생기고, 그 시각이 이 트레이너의 시간표와 시간 칸에서 마감되며, 무료 체험 신청 가능 여부가 바뀐다 (07 화면별 API 30)
         // 결제한 신청은 대표 결제 내역, 트레이너 이번달 결제에도 생긴다 (다른 앱 화면이라 그 화면을 열 때 새로 받는다)
         queryClient.invalidateQueries({queryKey: ['pt-bookings']});
+        queryClient.invalidateQueries({queryKey: ['trainers', Number(trainerId)]});
         queryClient.invalidateQueries({queryKey: ['availabilities', Number(trainerId)]});
         // 이 화면은 예약완료 모달 뒤 홈으로 떠난다. 지금 보고 있는 시간 칸과 예약 옵션은 다시 받지 않고 낡은 것으로만 표시한다 (다음에 열 때 새로 받는다)
         queryClient.invalidateQueries({queryKey: ['availability-slots', Number(trainerId)], refetchType: 'none'});
@@ -235,8 +236,13 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
     useEffect(() => {
         // 다시 받는 중인 예전 값이나 신청 중, 완료 창 위로는 띄우지 않는다
         // 시간 충돌 창이 떠 있으면 닫은 뒤에 알린다
-        if (!isAllClosed || isSlotsFetching || isSubmitting || isTimeConflictOpen || hasNoticedAllClosedRef.current) return;
+        if (!isAllClosed || isTrainerLoading || isSlotsFetching || isSubmitting || isTimeConflictOpen || hasNoticedAllClosedRef.current) return;
         hasNoticedAllClosedRef.current = true;
+
+        if (trainer?.can_message === 0) {
+            showAlert({title: '예약 가능한 시간이 없어요', description: '다른 날짜를 선택해 주세요.'});
+            return;
+        }
 
         showConfirm({
             title: '예약 가능한 시간이 없어요',
@@ -244,7 +250,7 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
             cancelLabel: '다른 날짜',
             confirmLabel: '메시지 보내기',
         }).then(isConfirmed => isConfirmed && openConversationRef.current(Number(trainerId)));
-    }, [isAllClosed, isSlotsFetching, isSubmitting, isTimeConflictOpen, trainerId]);
+    }, [isAllClosed, isTrainerLoading, isSlotsFetching, isSubmitting, isTimeConflictOpen, trainerId, trainer]);
 
     if (isFirstLoadFailed) return null;
 

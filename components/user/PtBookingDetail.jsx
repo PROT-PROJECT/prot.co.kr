@@ -27,9 +27,10 @@ import {
 } from "@/components/user/BookingDetailParts";
 import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
+import useTrainerQuery from "@/hooks/useTrainerQuery";
 import usePtBookingQuery, {ptBookingQueryKey} from "@/hooks/usePtBookingQuery";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
-import {SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
+import {BACKGROUND_REQUEST_CONFIG, SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG} from "@/lib/util/constants";
 import {showAlert, showConfirm} from "@/lib/util/dialog";
 import {formatCancelDeadline, formatCancelPolicy, formatMonthDayFullWeekdayMeridiem, formatMonthDayTime, formatMonthDayWeekday, formatTime, getCancelDeadlineChunks, invalidatePtBookingSchedules, isNotFoundError} from "@/lib/util/utils";
 
@@ -262,8 +263,10 @@ export default function PtBookingDetail({ptBookingId}) {
 
 function InquiryButton({trainerId}) {
     const openConversation = useOpenUserConversation();
+    const {data: trainer} = useTrainerQuery(trainerId, BACKGROUND_REQUEST_CONFIG);
+    const isBlocked = trainer?.can_message === 0;
 
-    return <button type="button" onClick={() => openConversation.mutate(trainerId)} disabled={openConversation.isPending || openConversation.isSuccess} className={`${bookingSecondaryButtonClassName} disabled:cursor-default`}>문의하기</button>;
+    return <button type="button" onClick={() => openConversation.mutate(trainerId)} disabled={openConversation.isPending || openConversation.isSuccess || isBlocked} className={`${bookingSecondaryButtonClassName} disabled:cursor-default ${isBlocked ? 'opacity-40' : ''}`}>문의하기</button>;
 }
 
 // 시간 변경 요청을 기다리는 동안의 철회와 수업 취소. 취소는 마감 안이면 그대로 바로 한다

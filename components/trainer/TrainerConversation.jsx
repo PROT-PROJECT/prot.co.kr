@@ -136,7 +136,7 @@ export default function TrainerConversation({conversationId}) {
 
             {/* 처음 불러오기에 실패해 대화가 없으면 보낼 곳이 없어 입력 줄을 그리지 않는다. 받는 동안은 고정 요소라 그대로 그린다 */}
             {/* 대표와의 대화에는 block_id 가 오지 않는다 */}
-            {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={messageSender.send}/>}
+            {(isLoading || conversation) && <MessageInputBar blockedText={conversation?.type === ConversationType.USER_TRAINER && conversation.block_id !== null ? '차단한 회원에게는 보낼 수 없어요' : conversation?.is_unassigned ? '담당 회원에게만 보낼 수 있어요' : null} onSend={messageSender.send}/>}
 
             {isReportOpen && <TrainerReportScreen conversationId={conversationId} messagesQuery={messagesQuery} onClose={() => setIsReportOpen(false)}/>}
 
@@ -256,7 +256,7 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
                                 {message.isSendFailed && (
                                     <UnsentMessageActions
                                         className="mt-[6px] pr-[12.35px]"
-                                        isRetryDisabled={conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null}
+                                        isRetryDisabled={(conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null) || conversation.is_unassigned === 1}
                                         onRetry={() => onRetry(message)}
                                         onDiscard={() => onDiscard(message)}
                                     />
@@ -285,13 +285,14 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
 
 // 메시지 입력 줄. 화면에 고정되는 요소라 앱 폭 안에 둔다. Figma 대로 흰 바탕(다크는 elevated)과 위 구분선이 있다
 // 보내기는 회원앱 대화와 같은 useSendConversationMessage 다. 보낸 메시지가 대화에 바로 생겨서 입력칸을 바로 비우고, 보내는 동안에도 이어서 보낼 수 있다 (낙관적 UI)
-// isBlocked: 내가 이 회원을 차단했는지. 차단한 동안은 회원앱 대화와 같이 입력, 보내기를 막고 입력칸에 안내 문구를 둔다
+// blockedText: 보낼 수 없을 때(이 회원을 차단, 담당 아님) 입력칸에 둘 안내. 그동안은 회원앱 대화와 같이 입력, 보내기를 막는다
 //   첨부, 카메라 버튼은 숨겨서 입력칸을 넓힌다. 세 버튼을 두면 입력칸이 좁아 안내 문구(14px 183.5px)가 390px 폭에서도 잘린다 (12-11)
 //   회원이 나를 차단한 것은 알리지 않아서 보내면 서버 문구('메시지를 보낼 수 없는 회원입니다.')가 알림으로 뜨고 그 메시지는 보내지 못한 메시지로 남는다
 // 입력 줄에는 Figma 대로 첨부, 카메라만 두고, 첨부로 고른 사진(jpg, jpeg, png, gif, webp)은 사진(PHOTO)으로 보낸다
 //   첨부로 고른 사진은 사진으로, 그 밖의 파일은 파일(FILE)로 보낸다
 // onSend(params): 보내기
-function MessageInputBar({isBlocked, onSend}) {
+function MessageInputBar({blockedText, onSend}) {
+    const isBlocked = blockedText !== null;
     const [body, setBody] = useState('');
     const inputRef = useRef(null);
     const fileInputRef = useRef(null);
@@ -344,7 +345,7 @@ function MessageInputBar({isBlocked, onSend}) {
                 type="text"
                 enterKeyHint="send"
                 aria-label="메시지"
-                placeholder={isBlocked ? '차단한 회원에게는 보낼 수 없어요' : undefined}
+                placeholder={blockedText ?? undefined}
                 disabled={isBlocked}
                 value={isBlocked ? '' : body}
                 onChange={event => setBody(event.target.value)}
