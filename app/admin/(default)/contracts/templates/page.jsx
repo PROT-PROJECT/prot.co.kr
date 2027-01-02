@@ -32,7 +32,7 @@ export default function Page() {
         <>
             <AdminPageHeader title="회원 계약서 표준 양식" description="헬스장이 상품에 연결하는 양식이에요. 등록한 버전은 고칠 수 없어요."/>
             <AdminCard title="새 버전 등록" description="채울 칸은 {{회원명}} 처럼 두 겹 중괄호로 적어요. {{회원명}}, {{상품명}}, {{금액}}, {{기간}}, {{판매자}} 칸은 자동으로 채워요. {{금액}}은 숫자만 들어가니 {{금액}}원 으로 적어요. 자동 칸이 아닌 이름은 헬스장 대표가 적어요.">
-                <label className={caseLabelClassName}>종류
+                <label className={`mt-[16px] ${caseLabelClassName}`}>종류
                     <select value={form.type} onChange={change('type')} className={caseInputClassName}>
                         {Object.entries(types).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </select>
