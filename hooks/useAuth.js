@@ -21,7 +21,7 @@ const GUARD_ME_API = {
 const centerWrites = {};
 
 // 로그인 정보는 쿠키와 localStorage 에 있어서 서버 렌더에서는 항상 비로그인이다.
-// 하이드레이션이 끝나기 전까지는 서버와 같게 비로그인으로 보고, 서버 HTML 과 어긋나지 않게 한다 (React 의 isHydrated 관용구, 마리오부킹 useAuth 와 같은 방식)
+// 하이드레이션이 끝나기 전까지는 서버와 같게 비로그인으로 보고, 서버 HTML 과 어긋나지 않게 한다 (React 의 isHydrated 관용구)
 const emptySubscribe = () => () => {};
 const useHydrated = () => useSyncExternalStore(emptySubscribe, () => true, () => false);
 

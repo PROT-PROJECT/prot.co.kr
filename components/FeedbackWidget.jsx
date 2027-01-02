@@ -3,9 +3,9 @@
 import Script from "next/script";
 import {useEffect, useState} from "react";
 
-// 고객 피드백 핀 위젯 (어니스트패밀리 대시보드 > 고객 피드백의 프로티 사이트, 12-11)
+// 고객 피드백 핀 위젯 (12-11)
 // 대시보드에 핀을 받는 주소로 등록한 개발 서버에서만 불러온다. dev 를 main 에 합쳐 배포해도 운영 화면에는 뜨지 않는다
-// 고객에게 보내는 링크는 https://app.dev.prot.co.kr/?feedback=on 이다 (열면 피드백 모드가 바로 켜진다)
+// 주소에 ?feedback=on 을 붙여 열면 피드백 모드가 바로 켜진다
 const FEEDBACK_WIDGET_SRC = 'https://honest-family.github.io/feedback-pin-kit/hf-feedback.js';
 const FEEDBACK_WIDGET_KEY = 'fb_nnd5pyytzuspp5kzbamrru4j';
 const FEEDBACK_WIDGET_HOST = 'app.dev.prot.co.kr';
