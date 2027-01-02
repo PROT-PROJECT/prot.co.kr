@@ -33,7 +33,7 @@ export default function RootLayout({children}) {
                 </Provider>
             </QueryProvider>
         </NuqsAdapter>
-        {/* 고객 피드백 핀 위젯. 개발 서버(app.dev.prot.co.kr)에서만 불러온다 */}
+        {/* 고객 피드백 핀 위젯. 개발 서버에서만 불러온다 */}
         <FeedbackWidget/>
         </body>
         </html>

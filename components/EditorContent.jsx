@@ -56,7 +56,7 @@ const SANITIZE_OPTIONS = {
   },
   // 끼워 넣는 영상은 아래 주소에서 오는 것만 남긴다. 다른 주소의 iframe 은 src 가 지워진다
   allowedIframeHostnames: ['www.youtube.com', 'www.youtube-nocookie.com', 'player.vimeo.com'],
-  // style 해석은 서버에서만 동작해 서버와 브라우저의 결과가 달라지므로 끈다 (style 값은 글자 색, 바탕색만 거르고 그대로 통과한다)
+  // style 해석은 서버에서만 동작해 서버와 브라우저의 결과가 달라지므로 끈다
   parseStyleAttributes: false,
   transformTags: {
     '*': removeUnlistedColors,
