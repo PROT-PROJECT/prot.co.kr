@@ -124,8 +124,10 @@ export default function BookingOptionForm({trainerId}) {
             <p className={`mt-[10px] pl-[4px] break-keep font-normal ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>{PT_ENTRY_NOTICE}</p>
             {isLoading ? (
                 <BookingOptionGroupsSkeleton/>
+            ) : groups.length === 0 && unsignedTickets.length === 0 && isMessageBlocked ? (
+                <UserEmptyState className="mt-[120px]" title="지금은 예약할 수업이 없어요" description="다른 선생님의 수업을 살펴보세요." actionLabel="다른 트레이너" href="/trainers"/>
             ) : groups.length === 0 && unsignedTickets.length === 0 ? (
-                <UserEmptyState className="mt-[120px]" title="지금은 예약할 수업이 없어요" description={isMessageBlocked ? '다른 선생님의 수업을 살펴보세요.' : '다른 선생님의 수업을 살펴보거나\n트레이너에게 가능한 시간을 물어보세요.'} secondaryLabel="다른 트레이너" secondaryHref="/trainers" actionLabel="메시지 보내기" onAction={() => openConversation.mutate(trainerId)} actionDisabled={openConversation.isPending || openConversation.isSuccess || isMessageBlocked}/>
+                <UserEmptyState className="mt-[120px]" title="지금은 예약할 수업이 없어요" description={'다른 선생님의 수업을 살펴보거나\n트레이너에게 가능한 시간을 물어보세요.'} secondaryLabel="다른 트레이너" secondaryHref="/trainers" actionLabel="메시지 보내기" onAction={() => openConversation.mutate(trainerId)} actionDisabled={openConversation.isPending || openConversation.isSuccess}/>
             ) : (
                 <div role="radiogroup" aria-label="수업">
                     {unsignedTickets.length > 0 && (
