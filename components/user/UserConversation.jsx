@@ -155,7 +155,7 @@ export default function UserConversation({conversationId}) {
             </main>
 
             {/* 처음 불러오기에 실패해 대화가 없으면(참여하지 않은 대화) 보낼 곳이 없어 입력 줄을 그리지 않는다. 받는 동안은 고정 요소라 그대로 그린다 */}
-            {(isLoading || conversation) && <MessageInputBar isHidden={isTrainerBlocked} onSend={send} onBodyErased={() => { restoredSendRef.current = null; }} handleRef={bodyHandleRef}/>}
+            {(isLoading || conversation) && <MessageInputBar isHidden={isTrainerBlocked} blockedText={conversation?.is_trainer_resigned ? '퇴사해서 메시지를 보낼 수 없어요' : null} onSend={send} onBodyErased={() => { restoredSendRef.current = null; }} handleRef={bodyHandleRef}/>}
             {/* 차단한 대화는 입력 줄 자리에 차단 안내와 [차단 해제] 를 둔다 (1837:44352). 입력 줄은 숨겨 두어 쓰던 글이 남는다 */}
             {isTrainerBlocked && <BlockButton conversation={conversation} conversationId={conversationId} isBar/>}
 
@@ -301,7 +301,7 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
                                 <div className={`flex justify-end ${message.isSendFailed ? '' : sendingMessageClassName}`}>
                                     <UnsentMessageContent params={message.params} bubbleClassName={sentBubbleClassName} photoRoundClassName={sentBubbleRoundClassName}/>
                                 </div>
-                                {message.isSendFailed && <UnsentMessageActions className="mt-[6px]" isRetryDisabled={conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onRetry={() => onRetry(message)} onDiscard={() => onDiscard(message)}/>}
+                                {message.isSendFailed && <UnsentMessageActions className="mt-[6px]" isRetryDisabled={(conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null) || conversation.is_trainer_resigned === 1} onRetry={() => onRetry(message)} onDiscard={() => onDiscard(message)}/>}
                             </div>
                         ) : message.is_mine ? (
                             // 보낸 메시지. Figma 는 보낸 말풍선에 시각을 그리지 않았다
@@ -349,7 +349,8 @@ function LessonNoticeCard({message, trainerName, spacingClassName}) {
 // 보내기는 트레이너앱 대화와 같은 useSendConversationMessage 다. 보낸 메시지가 대화에 바로 생겨서 입력칸을 바로 비우고, 보내는 동안에도 이어서 보낼 수 있다 (낙관적 UI)
 // 사진은 기기의 사진 고르기(갤러리), 카메라는 찍어서 바로 보낸다. Figma 입력 줄에는 사진 버튼만 있어 트레이너앱 대화의 카메라 버튼을 사진 버튼 오른쪽에 더했다 (사용자 지시 12-11, 정해야할것 확정된 것 회원-29)
 // isHidden: 상대 트레이너를 차단해 숨길지, onSend(params): 보내기
-function MessageInputBar({isHidden, onSend, onBodyErased, handleRef}) {
+// blockedText: 보낼 수 없는 상대일 때 입력 줄을 막고 입력칸에 둘 안내. 보낼 수 있으면 null
+function MessageInputBar({isHidden, blockedText, onSend, onBodyErased, handleRef}) {
     const [body, setBody] = useState('');
     useEffect(() => {
         handleRef.current = {
@@ -409,11 +410,11 @@ function MessageInputBar({isHidden, onSend, onBodyErased, handleRef}) {
             {/* 카메라: 앱은 기기 카메라, 웹 브라우저와 플러그인이 없는 예전 앱 빌드는 사진 촬영 입력 (휴대폰 브라우저는 카메라, PC 는 사진 고르기가 열린다) */}
             <input ref={camera.captureInputRef} type="file" accept={IMAGE_UPLOAD_ACCEPT} capture="environment" onChange={handlePhotoChange} className="hidden"/>
             {/* 누르는 영역은 위아래로 44px 까지 넓히고, 옆은 이웃과 겹치지 않게 간격(10px)의 반만 넓힌다 */}
-                <button type="button" aria-label="사진" onClick={() => photoInputRef.current.click()} className="relative mt-[10px] block size-[24px] flex-none cursor-pointer before:absolute before:-inset-y-[10px] before:-left-[10px] before:-right-[5px]">
+                <button type="button" aria-label="사진" disabled={blockedText !== null} onClick={() => photoInputRef.current.click()} className="relative mt-[10px] block size-[24px] flex-none cursor-pointer disabled:cursor-default disabled:opacity-40 before:absolute before:-inset-y-[10px] before:-left-[10px] before:-right-[5px]">
                     <ThemeImg src="/images/user-messages/icon_picture.svg" darkSrc="/images/user-messages/icon_picture_dark.svg" width={24} height={24} alt=""/>
                 </button>
                 {/* 카메라 그림은 트레이너앱 대화 입력 줄의 카메라 그림이다. 기기 카메라를 여는 동안은 누를 수 없다 (카메라가 두 번 뜨지 않게) */}
-                <button type="button" aria-label="카메라" onClick={camera.openCamera} disabled={camera.isCameraOpen} className="relative mt-[10px] block size-[24px] flex-none cursor-pointer disabled:cursor-default before:absolute before:-inset-x-[5px] before:-inset-y-[10px]">
+                <button type="button" aria-label="카메라" onClick={camera.openCamera} disabled={camera.isCameraOpen || blockedText !== null} className={`relative mt-[10px] block size-[24px] flex-none cursor-pointer disabled:cursor-default ${blockedText === null ? '' : 'opacity-40'} before:absolute before:-inset-x-[5px] before:-inset-y-[10px]`}>
                     <ThemeImg src="/images/trainer-messages/icon_camera.svg" darkSrc="/images/trainer-messages/icon_camera_dark.svg" width={24} height={24} alt=""/>
                 </button>
             {/* 입력 안내 문구는 Figma 처럼 가운데에 두고, 입력한 글은 왼쪽부터 쓴다 (PROT / Input / Patterns, Kind=Secondary) */}
@@ -422,8 +423,9 @@ function MessageInputBar({isHidden, onSend, onBodyErased, handleRef}) {
                 type="text"
                 enterKeyHint="send"
                 aria-label="메시지"
-                placeholder="메시지 입력"
-                value={body}
+                placeholder={blockedText ?? '메시지 입력'}
+                disabled={blockedText !== null}
+                value={blockedText === null ? body : ''}
                 onChange={event => {
                     setBody(event.target.value);
                     // 지워서 비우면 되돌려 둔 글의 실패 기록을 잊는다
@@ -434,7 +436,7 @@ function MessageInputBar({isHidden, onSend, onBodyErased, handleRef}) {
             />
             {/* 글이 비어 있으면 보낼 수 없다 (서버 required) */}
             {/* 누를 수 없을 때는 화면 프레임에 없어 Component PROT / Icon Button 의 Disabled 변형대로 불투명도 40% 로 그린다 */}
-            <button type="submit" aria-label="보내기" disabled={body.trim() === ''} className="mt-[0.35px] flex size-[44.002px] flex-none cursor-pointer items-center justify-center rounded-[22.008px] bg-[var(--prot-color-brand-primary)] disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">
+            <button type="submit" aria-label="보내기" disabled={body.trim() === '' || blockedText !== null} className="mt-[0.35px] flex size-[44.002px] flex-none cursor-pointer items-center justify-center rounded-[22.008px] bg-[var(--prot-color-brand-primary)] disabled:cursor-default disabled:opacity-40 dark:bg-[var(--prot-dark-brand-primary)]">
                 <ThemeImg className="flex-none" src="/images/user-messages/icon_send.svg" darkSrc="/images/user-messages/icon_send_dark.svg" width={20.006} height={20.006} alt=""/>
             </button>
         </form>
