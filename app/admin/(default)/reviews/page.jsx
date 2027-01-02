@@ -73,6 +73,7 @@ function HandledReports({reports}) {
     );
 }
 
+// 신고 필터 (서버 is_reported boolean)
 const reportOptions = [{value: '1', label: '신고된 리뷰'}, {value: '0', label: '신고 없는 리뷰'}];
 
 const columns = [
@@ -159,6 +160,7 @@ function ReviewIndex() {
     );
 }
 
+// 조회 조건을 주소에서 읽어(useSearchParams) Suspense 로 감싼다
 export default function Page() {
     return (
         <Suspense>

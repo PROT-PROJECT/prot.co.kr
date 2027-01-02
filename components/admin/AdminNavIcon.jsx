@@ -17,6 +17,7 @@ const iconPaths = {
     chevronLeft: ['M12.5 5l-5 5 5 5'],
 };
 
+// name: 그림 이름, className: 크기와 자리 (기본 20px)
 export default function AdminNavIcon({name, className = 'size-[20px]'}) {
     return (
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round" className={`flex-none ${className}`}>

@@ -17,8 +17,11 @@ const primaryTextClassName = 'text-[color:var(--prot-color-text-primary)] dark:t
 const secondaryTextClassName = 'text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 const tertiaryTextClassName = 'text-[color:var(--prot-light-text-tertiary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
+// 시트 모양은 트레이너앱 바텀시트 틀(TitledBottomSheet)과 같다. 화면이 낮으면 시트 안에서 스크롤한다
 const panelClassName = 'flex flex-col rounded-tl-[33.136px] rounded-tr-[33.136px] bg-[var(--prot-color-surface-default)] pt-[34px] pb-[calc(24px+env(safe-area-inset-bottom))] drop-shadow-[0px_16.568px_27.614px_rgba(23,23,23,0.16)] dark:bg-[var(--prot-dark-background-main)] dark:drop-shadow-none';
 
+// 머리줄의 신고 버튼. 시트(ConversationReportSheet)는 머리줄(sticky, z-10) 안에 두면 아래 입력 줄 밑에 깔려서 화면이 머리줄 밖에 따로 둔다
+// isOpen: 신고 시트 열림 여부, onClick: 신고 시트 열기
 export function ConversationReportButton({isOpen, onClick}) {
     return (
         <button type="button" aria-haspopup="dialog" aria-expanded={isOpen} onClick={onClick} className="relative flex cursor-pointer items-center gap-[4px] touch-target">
@@ -47,6 +50,7 @@ export function ConversationReportSheet({isOpen, onClose, api, conversationId, o
     });
     const isSubmitDisabled = reason === null || reportMutation.isPending;
 
+    // 열 때마다 사유를 고르지 않은 채로 시작한다
     useEffect(() => {
         if (isOpen) setReason(null);
     }, [isOpen]);

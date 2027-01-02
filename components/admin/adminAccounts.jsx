@@ -9,6 +9,7 @@ export const isWithdrawn = account => account.deleted_at !== null;
 
 export const isSuspended = account => account.suspended_at !== null;
 
+// 상태 탭 (목록 API 의 status)
 export const getAccountStatusTabs = label => ({
     key: 'status',
     label,
@@ -21,6 +22,7 @@ const getAccountStatus = account => {
     return {label: FormatAccountStatus[AccountStatus.ACTIVE], tone: badgeTones.success};
 };
 
+// 계정 상태 뱃지. 회원, 트레이너, 트레이너 프로필 목록이 같이 쓴다
 export function AccountStatusBadge({account}) {
     return <OwnerDotBadge {...getAccountStatus(account)} className={adminDotBadgeClassName}/>;
 }
@@ -30,6 +32,7 @@ export const accountStatusColumn = {
     render: account => <AccountStatusBadge account={account}/>,
 };
 
+// 이름이나 코드 뒤에 탈퇴, 정지를 붙인다. 활동 중인 계정은 그대로 둔다 (트레이너 소속, 센터 회원)
 export const withAccountStatus = (text, account) => (isWithdrawn(account) || isSuspended(account) ? `${text} (${FormatAccountStatus[isWithdrawn(account) ? AccountStatus.WITHDRAWN : AccountStatus.SUSPENDED]})` : text);
 
 const formatConsentVersion = version => (version === null ? '버전 기록 전' : `${formatDate(version, '.')} 시행 버전`);
@@ -71,8 +74,13 @@ export const getAccountSorts = form => [
     ...(form.status === AccountStatus.WITHDRAWN ? [{value: 'deleted_at:desc', label: '탈퇴일 ↓'}] : []),
 ];
 
+/*
+ * 수정 패널 왼쪽 아래의 이용 정지, 정지 해제 버튼 (AdminEditPanel 의 secondaryAction). PATCH {url}/{id}/suspension
+ * title: 이름 뒤에 붙는 말 (회원, 트레이너), suspendDescription: 탈퇴하지 않은 계정을 정지할 때의 안내
+ */
 export const getSuspensionAction = ({url, title, suspendDescription}) => ({
     getLabel: account => (isSuspended(account) ? '정지 해제' : '이용 정지'),
+    // 탈퇴하고 7일이 지나 휴대폰 번호까지 지운 계정은 막을 번호가 없어 정지하지 않는다
     isHidden: account => !isSuspended(account) && account.contact === null,
     getUrl: account => `${url}/${account.id}/suspension`,
     getPayload: account => ({is_suspended: isSuspended(account) ? 0 : 1}),

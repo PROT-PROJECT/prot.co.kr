@@ -16,6 +16,8 @@ import {PT_ENTRY_NOTICE} from "@/lib/util/ptPeriod";
 const paymentMethodSelector = 'toss-payment-method';
 const agreementSelector = 'toss-payment-agreement';
 
+// 아이폰 앱(회원앱)의 앱 스킴 (native/user/ios/App/App/Info.plist 의 CFBundleURLTypes). 카드, 간편결제 앱이 인증을 마치면 이 주소로 회원앱을 다시 연다 (결제위젯 card.appScheme. 토스 문서에 적힌 앱은 페이북/ISP, 카카오페이, 페이코, 엘페이)
+// 안드로이드 앱은 아직 이 스킴을 등록하지 않아 넘기지 않는다 (native/README.md 의 토스 결제)
 const IOS_APP_SCHEME = 'protuser://';
 
 // Figma '앱 결제 / 결제 취소', '승인 실패' (1836:39501, 39512). 결제 실패 주소로 돌아온 때(BookingScheduleForm)도 같은 문구를 쓴다
@@ -37,6 +39,7 @@ export default function TossPaymentSheet({isOpen, onClose, order, productPriceLa
     const orderAmountRef = useRef(order.amount);
     orderAmountRef.current = order.amount;
 
+    // 열 때 결제위젯을 그리고 닫을 때 지운다. 주문이 바뀌면(닫고 다시 예약하기) 새 금액으로 다시 그린다
     useEffect(() => {
         if (!isOpen) return;
 
@@ -56,6 +59,7 @@ export default function TossPaymentSheet({isOpen, onClose, order, productPriceLa
                 widgets.renderAgreement({selector: `#${agreementSelector}`, variantKey: AGREEMENT_VARIANT_KEY}),
             ]);
 
+            // 그리는 사이 시트를 닫았으면 그린 위젯을 바로 지운다
             if (isCanceled) {
                 renderedWidgets.forEach(widget => widget.destroy());
                 return;
@@ -65,6 +69,7 @@ export default function TossPaymentSheet({isOpen, onClose, order, productPriceLa
             setWidgetAmount(amount);
         };
 
+        // 결제위젯을 불러오지 못하면(키 오류, 네트워크) 토스 문구를 알리고 시트를 닫는다
         renderWidgets().catch(error => {
             if (isCanceled) return;
             showAlert({title: '결제 화면을 불러오지 못했어요', description: error.message});
@@ -104,6 +109,7 @@ export default function TossPaymentSheet({isOpen, onClose, order, productPriceLa
         setIsRequesting(true);
 
         try {
+            // 결제창으로 넘어가면(리다이렉트) 이 화면을 떠난다. PC 결제창(iframe)을 닫으면 USER_CANCEL 로 돌아온다
             const paymentRequest = {
                 orderId: order.order_id,
                 orderName: order.order_name,
@@ -140,6 +146,7 @@ export default function TossPaymentSheet({isOpen, onClose, order, productPriceLa
             <SheetHandle onClose={onClose} className="top-[0.19px]"/>
 
             <h2 id={titleId} className={`font-extrabold text-[length:var(--prot-title-fontsize)] leading-[var(--prot-title-lineheight)] ${primaryTextClassName}`}>결제하기</h2>
+            {/* 상품명은 API 값이라 길면 줄바꿈된다 */}
             <div className="mt-[8px] flex items-start justify-between gap-[12px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]">
                 <span className={`min-w-0 font-normal wrap-anywhere ${secondaryTextClassName}`}>{order.order_name}</span>
                 <span className={`flex-none font-bold whitespace-nowrap ${primaryTextClassName}`}>{productPriceLabel}</span>
@@ -157,6 +164,7 @@ export default function TossPaymentSheet({isOpen, onClose, order, productPriceLa
 
             <p className={`mt-[12px] font-normal break-keep text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>카드, 계좌이체, 간편결제로 결제할 수 있어요</p>
 
+            {/* 결제위젯을 그리는 동안은 같은 자리에 회색 상자를 둔다. 결제위젯은 자리를 비워두면 그 안에 그린다 */}
             <div className="relative mt-[12px] min-h-[200px] overflow-hidden rounded-[var(--prot-shared-cornerradius-16,16px)] bg-[var(--prot-color-surface-default)]">
                 {!isReady && <Skeleton className="absolute inset-0 rounded-[var(--prot-shared-cornerradius-16,16px)]"/>}
                 <div id={paymentMethodSelector}/>

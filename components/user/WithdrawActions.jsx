@@ -4,6 +4,7 @@ import {useState} from "react";
 import {fixedBottomClassName} from "@/components/app/commonClassNames";
 import WithdrawModal from "@/components/user/WithdrawModal";
 
+// Figma Button (Size=Medium)
 const buttonClassName = 'flex h-[48px] min-w-0 cursor-pointer items-center justify-center rounded-[100px] text-center whitespace-nowrap';
 
 export default function WithdrawActions({withdrawReason}) {

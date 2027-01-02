@@ -19,6 +19,7 @@ const isLinked = centerUser => centerUser.user_id !== null;
 
 const getLinkLabel = centerUser => (isLinked(centerUser) ? '연동됨' : '연동필요');
 
+// 이어진 회원앱 계정. 탈퇴한 계정도 서버가 같이 내려 준다
 const getUserLabel = centerUser => (centerUser.user === null ? '연동필요' : withAccountStatus(centerUser.user.name, centerUser.user));
 
 const columns = [
@@ -110,6 +111,7 @@ function CenterUserIndex() {
     );
 }
 
+// 조회 조건을 주소에서 읽어(useSearchParams) Suspense 로 감싼다
 export default function Page() {
     return (
         <Suspense>

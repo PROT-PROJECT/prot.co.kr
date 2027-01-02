@@ -11,10 +11,12 @@ import {showConfirm} from "@/lib/util/dialog";
 import {getCheckInQrUrl} from "@/lib/util/utils";
 import {settingsCardButtonClassName, settingsCardDescriptionClassName, settingsCardTitleClassName} from "@/components/owner/ownerClassNames";
 
+// className: 바깥 여백
 export default function SettingsCheckInQrCard({className = ''}) {
     const queryClient = useQueryClient();
     const {data: center, isError} = useOwnerCenterQuery();
 
+    // 비콘이 있는 센터는 카드를 그리지 않아 QR 그림도 만들지 않는다
     const isBeaconCenter = center !== undefined && getCenterBeacon(center) !== null;
     const checkInCode = center === undefined || isBeaconCenter ? null : center.check_in_code;
     const qrImage = useQrCodeImage(checkInCode, origin => getCheckInQrUrl(origin, checkInCode));
@@ -35,6 +37,7 @@ export default function SettingsCheckInQrCard({className = ''}) {
         if (isConfirmed) reissueMutation.mutate();
     };
 
+    // 처음 받기에 실패하면 axiosInstance 가 알림을 띄운다. 이 카드는 그리지 않는다. 비콘이 있는 센터도 그리지 않는다
     if (isError || isBeaconCenter) return null;
     if (center === undefined) return <CheckInQrCardSkeleton className={className}/>;
 
@@ -56,12 +59,15 @@ export default function SettingsCheckInQrCard({className = ''}) {
     );
 }
 
+// 센터 정보를 받는 동안의 카드. 카드 높이는 QR 자리(180px)가 정해서 받은 뒤의 카드와 같다
 function CheckInQrCardSkeleton({className}) {
     return (
         <section aria-busy="true" className={`${settingsQrCardClassName} ${className}`}>
             <SettingsQrImageSkeleton/>
             <div className="flex min-w-0 flex-1 flex-col">
+                {/* 제목 줄 (Body 16px, 줄 높이 24px) */}
                 <Skeleton className="my-[4px] h-[16px] w-[88px] rounded-[4px]"/>
+                {/* 설명 두 줄 (Body small 14px, 줄 높이 20px) */}
                 <div className="mt-[6px] flex flex-col">
                     <Skeleton className="my-[3px] h-[14px] w-[80%] rounded-[4px]"/>
                     <Skeleton className="my-[3px] h-[14px] w-[60%] rounded-[4px]"/>

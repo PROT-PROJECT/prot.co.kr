@@ -42,6 +42,7 @@ const CALENDAR_PER_PAGE = 31;
 
 const recentParams = {per_page: 4};
 
+// 달력 카드 (PROT / Card). 다크 시안은 카드 위쪽 안에 흰 5% 1px 선(inset 그림자)이 있다
 const cardClassName = 'rounded-[var(--prot-shared-cornerradius-18,18px)] border border-[var(--prot-color-supporting-0f172a-alpha-7)] bg-[var(--prot-color-surface-default)] drop-shadow-[0px_1px_1px_rgba(23,23,23,0.04)] dark:border-[var(--prot-dark-border-default)] dark:bg-[var(--prot-dark-surface-elevated)] dark:shadow-[inset_0px_1px_0px_0px_rgba(255,255,255,0.05)] dark:drop-shadow-[0px_4px_6px_rgba(20,20,20,0.2)]';
 
 const titleClassName = 'font-extrabold whitespace-nowrap text-[length:var(--prot-titlesmall-fontsize)] leading-[var(--prot-titlesmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
@@ -50,14 +51,17 @@ const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading
 
 const calendarSectionClassName = `mx-[20px] mt-[15.25px] pb-[3.5px] ${cardClassName}`;
 
+// 달 이름 줄. 달 이름은 Figma 에서 두 화살표 사이 가운데보다 2px 오른쪽에 있다
 const monthRowClassName = 'flex items-start justify-between pt-[16px] pr-[16px] pl-[17px]';
 const monthMoveClassName = 'relative mt-[3px] block size-[22px] flex-none touch-target';
 
+// 날짜 칸은 Figma 에서 45px 간격이고 카드 안쪽 좌우에 16.5px 씩 남는다
 const weekdayRowClassName = 'mt-[17px] grid grid-cols-7 px-[16.5px]';
 const dayGridClassName = 'mt-[1.5px] grid grid-cols-7 px-[16.5px]';
 const dayCellClassName = 'flex h-[39px] items-center justify-center';
 const selectedDayClassName = 'ring-2 ring-[var(--prot-color-text-primary)] dark:ring-[var(--prot-dark-text-primary)]';
 
+// 요일 칸 글자 색. 일요일(첫 칸), 토요일(마지막 칸)만 다르다
 const sundayClassName = 'text-[color:var(--prot-color-text-accent-contrast)] dark:text-[color:var(--prot-dark-text-primary)]';
 const saturdayClassName = 'text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 const weekdayClassName = 'text-[color:var(--prot-color-text-primary)] dark:text-[color:var(--prot-dark-text-primary)]';
@@ -68,6 +72,7 @@ const getDayColorClassName = (columnIndex) => {
     return weekdayClassName;
 };
 
+// 요일 이름. Figma 에서 이름마다 날짜 칸 가운데보다 0.5px ~ 1.5px 옆에 놓여 있다
 const weekdayLabels = [
     {label: '일', className: 'left-[0.5px] text-[color:var(--prot-light-brand-cta-accessible)] dark:text-[color:var(--prot-dark-text-primary)]'},
     {label: '월', className: `-left-[0.5px] ${weekdayClassName}`},
@@ -83,10 +88,15 @@ const recentCardClassName = `mx-[20px] mt-[12px] overflow-hidden rounded-[20px] 
 const recentRowClassName = 'border-t border-[#ebe5e0] first:border-t-0 dark:border-[var(--prot-dark-border-default)]';
 const recentRowBodyClassName = 'flex w-full min-h-[64px] flex-col justify-center gap-[6px] px-[16px] py-[12px] text-left';
 
+// 운동 부위, 유형 칩 (Figma 하체 860:19489). #f5f5f5 는 Figma 에 색 이름이 없는 값이다
 const workoutTypeChipClassName = 'flex-none rounded-[5px] bg-[#f5f5f5] px-[6px] py-[2px] font-bold whitespace-nowrap text-[length:var(--prot-labelsmall-fontsize)] leading-[var(--prot-labelsmall-lineheight)] text-[color:var(--prot-color-text-primary)] dark:bg-[var(--prot-color-supporting-333333)] dark:text-[color:var(--prot-dark-text-primary)]';
 
+// 운동 시간 칩 (Figma 운동 시간 칩 988:21452)
 const durationChipClassName = 'flex-none rounded-[5px] bg-[var(--prot-color-brand-primary-alpha-10)] px-[7px] py-[2px] font-bold whitespace-nowrap text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] text-[color:var(--prot-color-text-accent-contrast)] dark:bg-[var(--prot-dark-brand-tint)] dark:text-[color:var(--prot-dark-text-primary)]';
 
+// 시간 칩 글자. 그날 끝낸 운동이 있으면 운동 시간, 없으면 퇴장한 출석의 머문 시간이다. 둘 다 없으면 null (칩을 그리지 않는다)
+// 운동 시간이 1분이 안 되면(바로 끝낸 운동만 있는 날) '0m' 대신 운동이 없는 날처럼 머문 시간을 쓴다
+// 머문 시간은 퇴장 전이거나 자동 퇴장이면 서버가 null 로 준다
 const getDurationLabel = (checkIn) => {
     const seconds = checkIn.workout_seconds ?? 0;
 
@@ -97,6 +107,7 @@ const getDurationLabel = (checkIn) => {
     return null;
 };
 
+// 시간 글자. 실제 퇴장 시각이 있는 출석(운동을 끝내 남은 퇴장, 관리자가 넣었거나 예전 [퇴장] 버튼으로 남긴 퇴장)만 '19:42 - 21:08' 이고, 퇴장 전이거나 자동 퇴장이면 '19:42 입장' 이다
 const getCheckInTimeLabel = (checkIn) => (checkIn.checked_out_at !== null && checkIn.is_auto_checked_out !== 1
     ? formatCheckInTimeRange(checkIn)
     : `${formatTime(checkIn.checked_in_at)} 입장`);
@@ -115,6 +126,9 @@ function WeekdayRow() {
     );
 }
 
+// month: 페이지가 주소에서 읽은 달(?month=). 없으면 오늘이 든 달이다
+//   페이지가 searchParams 를 읽어 동적 렌더가 되므로 첫 HTML 에서도 useSearchParams 로 고른 달의 달력이 그려진다. Suspense 대체 화면도 같은 달로 그려 줄 수가 달라지지 않게 한다
+// checkInCode: 휴대폰 카메라 앱으로 센터 체크인 QR 을 찍어 연 주소의 코드 값(?check_in_code=). QrCheckIn 이 그 값으로 체크인한다
 export default function CheckInBoard({month, checkInCode}) {
     const initialMonth = getValidMonth(month);
     // 달력에서 누른 날. 같은 날을 다시 누르거나 달을 넘기면 null (최근 출석으로 돌아간다)
@@ -167,6 +181,7 @@ function CheckInActions({checkInCode}) {
     const hasCenterBeacon = getCenterBeacon(me.center) !== null;
     const isBeaconApp = isApp && hasCenterBeacon;
     const {data, isError} = useRecentCheckInsQuery();
+    // 최신 입장부터 오고 하루 한 건이라 오늘 출석이 있으면 목록에 있다
     let isCheckInShown = false;
     if (data !== undefined) {
         isCheckInShown = !data.data.some(checkIn => isToday(checkIn.checked_in_on));
@@ -182,6 +197,7 @@ function CheckInActions({checkInCode}) {
     );
 }
 
+// 주소의 달이 'YYYY-MM' 이 아니면(직접 고친 주소 ?month=2026-13 등) 오늘이 든 달로 본다. 그대로 보내면 서버가 422 로 거절해 달력이 사라진다
 const getValidMonth = (month) => (typeof month === 'string' && Regex.YEAR_MONTH.test(month) ? month : getYearMonth(new Date()));
 
 function CheckInCalendar({selectedDate, onSelect}) {
@@ -194,6 +210,7 @@ function CheckInCalendar({selectedDate, onSelect}) {
         queryFn: () => checkInsApi.index(params).then(res => res.data),
     });
 
+    // 실패 문구는 axiosInstance 가 알림으로 띄운다. 선택한 헬스장이 없다는 거절은 CenterGuard 가 내 정보를 다시 받은 뒤 띄우거나 센터 선택으로 보낸다
     if (isError) return null;
 
     const moveMonth = (offset) => {
@@ -201,12 +218,14 @@ function CheckInCalendar({selectedDate, onSelect}) {
         setForm(prev => ({...prev, month: addMonths(getValidMonth(prev.month), offset)}));
     };
 
+    // 처음 받는 중이거나, 다른 달로 넘겨 앞 달 기록이 남아 있는 동안(keepPreviousData)은 출석 표시 없이 날짜 칸만 그린다 (날짜 칸은 데이터가 아니다)
     const isAttendanceLoading = isLoading || isPlaceholderData;
     const attendedDates = isAttendanceLoading ? [] : data.data.map(checkIn => checkIn.checked_in_on);
 
     return <CalendarCard month={month} attendedDates={attendedDates} isBusy={isAttendanceLoading} onMove={moveMonth} selectedDate={selectedDate} onSelect={onSelect}/>;
 }
 
+// 이전 달, 다음 달 버튼. onMove 가 없으면(주소의 달을 읽기 전 대체 화면) 누를 수 없는 같은 크기의 그림으로 그린다
 function MonthMoveButton({label, offset, onMove, iconClassName}) {
     if (!onMove) {
         return (
@@ -263,6 +282,8 @@ function CalendarCard({month, attendedDates, isBusy, onMove, selectedDate, onSel
     );
 }
 
+// 출석한 날 도장. Figma 수정본 PROT / Calendar 의 출석 완료(501:18069 묶음, checkIn_num 496:11956) 32.7px 기준
+// 붉은 원 위에 흰 도장 모양과 왕관을 얹고 날짜를 붉은 글자로 쓴다. 다크 시안에는 도장 모습이 없어 같은 색으로 둔다
 function AttendanceStamp({day}) {
     return (
         <span className="relative flex size-[32.668px] items-center justify-center overflow-hidden rounded-[var(--prot-shared-cornerradius-99,99px)] bg-[var(--prot-color-brand-primary)]">
@@ -273,6 +294,8 @@ function AttendanceStamp({day}) {
     );
 }
 
+// 최근 출석 네 건 (GET /api/check-ins, per_page 4). 최근 출석 목록과 QR 체크인 줄의 오늘 출석 판정이 같이 쓴다
+// 달력과 같은 API 라 실패 문구가 두 번 뜨지 않게 알림을 띄우지 않는다
 function useRecentCheckInsQuery() {
     return useQuery({
         queryKey: ['check-ins', recentParams],
@@ -280,6 +303,7 @@ function useRecentCheckInsQuery() {
     });
 }
 
+// 최근 출석 네 건
 function RecentCheckIns() {
     const {data, isLoading, isError} = useRecentCheckInsQuery();
 
@@ -301,6 +325,7 @@ function DateCheckIns({date}) {
         queryFn: () => checkInsApi.index(params, {skipAlert: true}).then(res => res.data),
     });
 
+    // 달력과 같은 API 라 실패 문구는 달력 쪽 알림으로 뜬다
     if (isError) return null;
 
     return <CheckInList title={`${formatMonthDayOrFullDate(date)} 출석`} checkIns={data?.data.filter(checkIn => checkIn.checked_in_on === date)} isLoading={isLoading} emptyText="이 날은 출석 기록이 없어요" skeletonCount={1}/>;

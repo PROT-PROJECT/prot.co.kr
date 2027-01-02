@@ -21,6 +21,7 @@ export default function GrowthShortcutCard({variant = 'mypage', className = ''})
     const {data: growth, isLoading, isError} = useGrowthQuery();
     const cardClassName = cardClassNames[variant];
 
+    // 실패 문구는 axiosInstance 가 알림으로 띄운다
     if (isError) return null;
 
     if (isLoading) {

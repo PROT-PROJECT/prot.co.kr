@@ -2,7 +2,9 @@ import Img from "@/components/Img";
 import {FormatMemberTitle, MemberTitle} from "@/enums/types";
 
 const plateClassName = {
+    // 홈 출석과 칭호 요약, 칭호 보관함, 마이 (132x38, 글자 Label SemiBold)
     medium: 'h-[38px] w-[132px]',
+    // 나의 성장 대표 칭호 배너 (Figma 204.6x58.9, 글자 21.7px)
     large: 'h-[58.9px] w-[204.6px]',
 };
 
@@ -22,6 +24,7 @@ const plates = {
     [MemberTitle.HELLCHANG]: {background: 'title_routine_master_bg.png', backgroundClassName: 'inset-[7.89%_0_5.26%_12.12%]', illustration: 'title_routine_master.png', illustrationClassName: 'inset-[0_71.97%_0_0]', nameClassName: 'top-[39.47%] bottom-[15.79%] left-[56.06%] text-[color:var(--prot-color-text-inverse)]'},
 };
 
+// title: MemberTitle, size: medium(132x38) 또는 large(204.6x58.9), className: 놓는 자리
 export default function TitleNameplate({title, size = 'medium', className = ''}) {
     const plate = plates[title];
 

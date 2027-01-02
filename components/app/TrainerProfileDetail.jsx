@@ -45,6 +45,8 @@ export default function TrainerProfileDetail({trainer, isShown, isTrainer = fals
     );
 }
 
+// 프로필을 받기 전 자리. 화면 제목은 그대로 두고 사진 카드, 이름 묶음, 소개(3줄과 더보기), 한마디, 자격증과 경력 행을 같은 크기의 상자로 그린다
+// 데이터에 따라 있고 없는 칸과 줄 수는 Figma 예시 모양(프로필확인_회원 1:7709, 김민수)으로 그린다
 export function TrainerProfileDetailSkeleton() {
     return (
         <div aria-busy="true">
