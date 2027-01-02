@@ -10,6 +10,8 @@ import Skeleton from "@/components/app/Skeleton";
 import {bottomFadeClassName, disabledPrimaryButtonClassName, fixedBottomClassName, labelClassName, primaryButtonClassName} from "@/components/app/commonClassNames";
 import useBookingOptionsQuery from "@/hooks/useBookingOptionsQuery";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
+import useTrainerQuery from "@/hooks/useTrainerQuery";
+import {BACKGROUND_REQUEST_CONFIG} from "@/lib/util/constants";
 import {formatDate, formatPtProductPrice} from "@/lib/util/utils";
 import {formatPtPeriod, hasNoEnd, PT_ENTRY_NOTICE} from "@/lib/util/ptPeriod";
 
@@ -96,6 +98,8 @@ export default function BookingOptionForm({trainerId}) {
     const [selectedOptionKey, setSelectedOptionKey] = useState('');
     const {data: bookingOptions, isLoading, isError} = useBookingOptionsQuery(trainerId);
     const openConversation = useOpenUserConversation();
+    const {data: trainer} = useTrainerQuery(trainerId, BACKGROUND_REQUEST_CONFIG);
+    const isMessageBlocked = trainer?.can_message === 0;
     const router = useRouter();
 
     if (isError) return null;
@@ -121,7 +125,7 @@ export default function BookingOptionForm({trainerId}) {
             {isLoading ? (
                 <BookingOptionGroupsSkeleton/>
             ) : groups.length === 0 && unsignedTickets.length === 0 ? (
-                <UserEmptyState className="mt-[120px]" title="지금은 예약할 수업이 없어요" description={'다른 선생님의 수업을 살펴보거나\n트레이너에게 가능한 시간을 물어보세요.'} secondaryLabel="다른 트레이너" secondaryHref="/trainers" actionLabel="메시지 보내기" onAction={() => openConversation.mutate(trainerId)} actionDisabled={openConversation.isPending || openConversation.isSuccess}/>
+                <UserEmptyState className="mt-[120px]" title="지금은 예약할 수업이 없어요" description={isMessageBlocked ? '다른 선생님의 수업을 살펴보세요.' : '다른 선생님의 수업을 살펴보거나\n트레이너에게 가능한 시간을 물어보세요.'} secondaryLabel="다른 트레이너" secondaryHref="/trainers" actionLabel="메시지 보내기" onAction={() => openConversation.mutate(trainerId)} actionDisabled={openConversation.isPending || openConversation.isSuccess || isMessageBlocked}/>
             ) : (
                 <div role="radiogroup" aria-label="수업">
                     {unsignedTickets.length > 0 && (

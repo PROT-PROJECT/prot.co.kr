@@ -137,13 +137,15 @@ export default function TrainerUserDetail({centerUserId}) {
                     <span className={actionLabelClassName}>루틴 작성</span>
                 </Link>
                 {/* 대화로 옮겨 갈 때까지 다시 누르지 못하게 막는다 */}
-                <button type="button" disabled={openConversation.isPending || openConversation.isSuccess} onClick={() => openConversation.mutate(trainerUser.center_user_id)} className={actionCardClassName}>
+                <button type="button" disabled={openConversation.isPending || openConversation.isSuccess || trainerUser.can_message === 0} onClick={() => openConversation.mutate(trainerUser.center_user_id)} className={`${actionCardClassName} ${trainerUser.can_message === 0 ? 'opacity-40' : ''}`}>
                     <span className={actionIconClassName}>
                         <Img className="flex-none" src="/images/trainer-users/icon_message.svg" width={18} height={18} alt=""/>
                     </span>
                     <span className={actionLabelClassName}>메시지</span>
                 </button>
             </div>
+
+            {trainerUser.can_message === 0 && <p className={`mt-[8px] text-center font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>담당 회원에게만 메시지를 보낼 수 있어요</p>}
 
             <Link href={`/trainer/users/${centerUserId}/direct-lesson`} className={`mt-[8px] flex h-[48px] items-center justify-center rounded-full bg-[var(--prot-color-brand-primary)] font-bold text-white dark:bg-[var(--prot-dark-brand-primary)] ${bodySmallClassName}`}>수업 직접 등록</Link>
 

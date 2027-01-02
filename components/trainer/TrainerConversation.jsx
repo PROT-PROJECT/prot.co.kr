@@ -136,7 +136,7 @@ export default function TrainerConversation({conversationId}) {
 
             {/* 처음 불러오기에 실패해 대화가 없으면 보낼 곳이 없어 입력 줄을 그리지 않는다. 받는 동안은 고정 요소라 그대로 그린다 */}
             {/* 대표와의 대화에는 block_id 가 오지 않는다 */}
-            {(isLoading || conversation) && <MessageInputBar isBlocked={Boolean(conversation) && conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null} onSend={messageSender.send}/>}
+            {(isLoading || conversation) && <MessageInputBar blockedText={conversation?.type === ConversationType.USER_TRAINER && conversation.block_id !== null ? '차단한 회원에게는 보낼 수 없어요' : conversation?.is_unassigned ? '담당 회원에게만 보낼 수 있어요' : null} onSend={messageSender.send}/>}
 
             {isReportOpen && <TrainerReportScreen conversationId={conversationId} messagesQuery={messagesQuery} onClose={() => setIsReportOpen(false)}/>}
 
@@ -256,7 +256,7 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
                                 {message.isSendFailed && (
                                     <UnsentMessageActions
                                         className="mt-[6px] pr-[12.35px]"
-                                        isRetryDisabled={conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null}
+                                        isRetryDisabled={(conversation.type === ConversationType.USER_TRAINER && conversation.block_id !== null) || conversation.is_unassigned === 1}
                                         onRetry={() => onRetry(message)}
                                         onDiscard={() => onDiscard(message)}
                                     />
@@ -291,7 +291,8 @@ function ConversationMessages({conversation, conversationId, data, dataUpdatedAt
 // 입력 줄에는 Figma 대로 첨부, 카메라만 두고, 첨부로 고른 사진(jpg, jpeg, png, gif, webp)은 사진(PHOTO)으로 보낸다
 //   첨부로 고른 사진은 사진으로, 그 밖의 파일은 파일(FILE)로 보낸다
 // onSend(params): 보내기
-function MessageInputBar({isBlocked, onSend}) {
+function MessageInputBar({blockedText, onSend}) {
+    const isBlocked = blockedText !== null;
     const [body, setBody] = useState('');
     const inputRef = useRef(null);
     const fileInputRef = useRef(null);
@@ -344,7 +345,7 @@ function MessageInputBar({isBlocked, onSend}) {
                 type="text"
                 enterKeyHint="send"
                 aria-label="메시지"
-                placeholder={isBlocked ? '차단한 회원에게는 보낼 수 없어요' : undefined}
+                placeholder={blockedText ?? undefined}
                 disabled={isBlocked}
                 value={isBlocked ? '' : body}
                 onChange={event => setBody(event.target.value)}

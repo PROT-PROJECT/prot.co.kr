@@ -9,6 +9,8 @@ import Skeleton from "@/components/app/Skeleton";
 import {getPtBookingView, getRefundNotice, isChangeRequestPending} from "@/components/user/BookingDetailParts";
 import useCancelPendingBooking from "@/hooks/useCancelPendingBooking";
 import useOpenUserConversation from "@/hooks/useOpenUserConversation";
+import useTrainerQuery from "@/hooks/useTrainerQuery";
+import {BACKGROUND_REQUEST_CONFIG} from "@/lib/util/constants";
 import ptBookingsApi from "@/lib/api/ptBookingsApi";
 import consultationsApi from "@/lib/api/consultationsApi";
 import {isVisitPassed} from "@/components/user/ConsultationDetail";
@@ -215,6 +217,14 @@ function PtBookingCard({ptBooking}) {
     );
 }
 
+// 반려 카드에서만 트레이너를 읽는다. 담당이 아니고 지난 대화도 없으면 누를 수 없다
+function RejectedInquiryButton({trainerId, isOpening, onOpen}) {
+    const {data: trainer} = useTrainerQuery(trainerId, BACKGROUND_REQUEST_CONFIG);
+    const isBlocked = trainer?.can_message === 0;
+
+    return <button type="button" onClick={onOpen} disabled={isOpening || isBlocked} className={`disabled:cursor-default ${isBlocked ? 'opacity-40' : ''} ${rejectedActionClassName}`}>문의하기</button>;
+}
+
 // ptBooking: 신청 한 건
 function PtBookingAction({ptBooking}) {
     // 대기 카드 취소하기는 예약 상세 [신청 취소]와 같은 확인 모달 뒤 취소다 (useCancelPendingBooking). 승인 카드는 예약 취소 화면이 늦은 취소인지(is_cancel_penalized)를 다시 받아 알린다
@@ -226,7 +236,7 @@ function PtBookingAction({ptBooking}) {
 
     if (ptBooking.status === PtBookingStatus.REJECTED) {
         // 반려 카드 [문의하기] 가 갈 화면은 Figma 에 없어(신청내역 1:6796) 반려한 그 트레이너와의 대화를 연다 (트레이너 화면 아래 메시지 버튼과 같다, 사용자 지시 12-01)
-        return <button type="button" onClick={() => openConversation.mutate(ptBooking.trainer_id)} disabled={isOpeningConversation} className={`disabled:cursor-default ${rejectedActionClassName}`}>문의하기</button>;
+        return <RejectedInquiryButton trainerId={ptBooking.trainer_id} isOpening={isOpeningConversation} onOpen={() => openConversation.mutate(ptBooking.trainer_id)}/>;
     }
 
     return (

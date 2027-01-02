@@ -213,13 +213,18 @@ export default function BookingScheduleForm({trainerId, choiceParams, paymentRet
         if (!isAllClosed || isSlotsFetching || isSubmitting || isTimeConflictOpen || hasNoticedAllClosedRef.current) return;
         hasNoticedAllClosedRef.current = true;
 
+        if (trainer?.can_message === 0) {
+            showAlert({title: '예약 가능한 시간이 없어요', description: '다른 날짜를 선택해 주세요.'});
+            return;
+        }
+
         showConfirm({
             title: '예약 가능한 시간이 없어요',
             description: '다른 날짜를 선택하거나\n트레이너에게 일정을 문의해 주세요.',
             cancelLabel: '다른 날짜',
             confirmLabel: '메시지 보내기',
         }).then(isConfirmed => isConfirmed && openConversationRef.current(Number(trainerId)));
-    }, [isAllClosed, isSlotsFetching, isSubmitting, isTimeConflictOpen, trainerId]);
+    }, [isAllClosed, isSlotsFetching, isSubmitting, isTimeConflictOpen, trainerId, trainer]);
 
     if (isFirstLoadFailed) return null;
 
