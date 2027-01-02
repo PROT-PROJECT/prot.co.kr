@@ -5,6 +5,7 @@ import {PROT_ADDRESS, PROT_BUSINESS_NUMBER, PROT_CEO_NAME, PROT_COMPANY_NAME, PR
 
 const linkClassName = `underline underline-offset-2 ${primaryTextClassName}`;
 
+// 본문 링크. 앱 안 주소와 다른 사이트 주소 모두 새 탭으로 연다
 export function PolicyLink({href, children}) {
     return <Link href={href} target="_blank" rel="noopener noreferrer" className={linkClassName}>{children}</Link>;
 }
@@ -45,6 +46,7 @@ export function PolicyTable({caption, headers, rows, columnClassNames}) {
     );
 }
 
+// title: 약관 제목, effectiveDate: 시행일 글자, children: PolicySection 들
 export default function OwnerPolicyDocument({title, effectiveDate, children}) {
     return (
         <div className={`mx-auto w-full max-w-[848px] px-[24px] py-[55.43px] font-normal ${bodySmallClassName} ${secondaryTextClassName}`}>

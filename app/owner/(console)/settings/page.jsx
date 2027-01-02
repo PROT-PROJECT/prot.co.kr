@@ -16,6 +16,7 @@ export const metadata = {
 
 export default function Page() {
     return (
+        // Figma 아래 버튼 줄은 오른쪽 카드보다 10px 오른쪽(본문 오른쪽 끝에서 22.66px)까지 나와 있고, 그 아래 25.01px 가 빈다
         <div className="pt-[22.019px] pr-[22.66px] pb-[25.01px] pl-[28px]">
             <SettingsHeader selectedTab={settingsTabs.info}/>
             <SettingsGymInfoForm className="mt-[20.002px]"/>

@@ -65,9 +65,12 @@ export default function PtBookingRescheduleForm({ptBookingId}) {
     const [selectedTime, setSelectedTime] = useState(null);
     const [isTimeConflictOpen, setIsTimeConflictOpen] = useState(false);
 
+    // 변경이 거절된 뒤 신청과 시간 칸을 다시 받을 때는 사용자가 누른 요청이 아니라서 알림과 오류 화면 없이 부른다 (실패 알림은 변경 요청이 이미 띄웠다)
+    // 그 밖에는 지운 신청을 이 화면에 안내하려고 없는 항목(404)만 다시시도 화면으로 보내지 않는다
     const isQuietFetchRef = useRef(false);
     const getFetchConfig = () => (isQuietFetchRef.current ? {skipAlert: true, skipErrorPage: true} : SKIP_NOT_FOUND_PAGE_REQUEST_CONFIG);
 
+    // 지금 예약과 바꿀 시간 칸은 바꾼 뒤 다른 회원이 칸을 차지했을 수 있어 늘 새로 받는다
     const {data: ptBooking, isLoading: isBookingLoading, isError: isBookingError, error: bookingError, refetch: refetchBooking} = usePtBookingQuery(ptBookingId, getFetchConfig);
     const isReschedulable = ptBooking !== undefined && ptBooking.is_reschedulable === 1 && !isChangeRequestPending(ptBooking);
     const needsApproval = ptBooking?.change_approval_required === 1;
@@ -86,6 +89,10 @@ export default function PtBookingRescheduleForm({ptBookingId}) {
                 : ptBookingsApi.reschedule(ptBookingId, params, config);
         },
         onSuccess: () => invalidatePtBookingSchedules(queryClient),
+        // 그 사이 다른 회원이 같은 시간을 신청했거나 바꿀 수 있는 때가 지났으면 서버 문구(axios 알림) 뒤 고른 시간을 풀고
+        // 신청과 시간 칸을 다시 받는다. 바꿀 수 없게 됐으면 다시 받은 신청(is_reschedulable 0)으로 바꿀 수 없다는 안내를 그린다
+        // 고른 시간이 마감된 거절이면 알림 대신 예약 시간 충돌 모달(12:20941)을 띄운다
+        // 관리자가 그 사이 지운 신청(404)이면 지운 신청 알림을 띄우고 신청내역 등을 다시 받는다. 다시 받은 신청도 404 라 이 화면이 지운 신청 안내로 바뀐다
         onError: (error) => {
             setSelectedTime(null);
             if (isRejectedWith(error, PT_BOOKING_NOT_FREE_TIME_MESSAGE)) setIsTimeConflictOpen(true);
@@ -105,6 +112,8 @@ export default function PtBookingRescheduleForm({ptBookingId}) {
         },
     });
 
+    // 지운 신청은 헤더 아래에 안내한다. 신청이나 시간 칸을 처음 받을 때와 다시 받을 때(변경 신청 뒤, 시간 새로고침) 404 면 지운 신청이다
+    // 다른 실패로 처음 불러오기가 실패했으면 그릴 것이 없다. 실패 문구(내 신청만 볼 수 있습니다 등)는 axiosInstance 가 알림으로 띄운다. 돌아갈 수 있게 헤더만 둔다
     const isDeleted = (isBookingError && isNotFoundError(bookingError)) || (isSlotsError && isNotFoundError(slotsError));
     if (isDeleted || (isBookingError && ptBooking === undefined)) {
         return (
@@ -115,6 +124,7 @@ export default function PtBookingRescheduleForm({ptBookingId}) {
         );
     }
 
+    // 시간 칸을 다시 받기만 실패했으면 받아 둔 칸으로 계속 그린다. 처음부터 받지 못했으면 날짜 칸을 그리지 않는다 (알림은 axiosInstance 가 띄웠다)
     const isSlotsUnavailable = isSlotsError && slotDays === undefined;
     const isDatesLoading = isBookingLoading || (isSlotsPending && !isSlotsUnavailable);
     const days = isDatesLoading || isSlotsUnavailable ? [] : slotDays;
@@ -124,9 +134,11 @@ export default function PtBookingRescheduleForm({ptBookingId}) {
 
     const selectDate = (date) => {
         setSelectedDate(date);
+        // 날짜를 바꾸면 고른 시간을 비운다 (예약 일정과 같다)
         setSelectedTime(null);
     };
 
+    // 예약 변경 확인은 공용 확인 모달(회원탈퇴 확인 모양)이다. [닫기] 가 왼쪽, [변경하기] 가 오른쪽 주 버튼이다 (사용자 지시 11-23)
     const submit = async () => {
         const slotCancelDeadline = selectedDay.cancel_deadlines.find(cancelDeadline => cancelDeadline.start_time === availableTime);
         const description = getRescheduleConfirmDescription(ptBooking, selectedDay.cancel_policy, slotCancelDeadline);
@@ -177,6 +189,7 @@ export default function PtBookingRescheduleForm({ptBookingId}) {
                         )}
                         <ScheduleTimeSelect times={times} selectedTime={availableTime} onSelect={setSelectedTime} onRefresh={() => refetchSlots()} isRefreshing={!isReschedulable || isSlotsFetching}/>
                         {hasSchedule && (
+                            // Figma 선택한 변경 일정 줄은 양옆 2px 안쪽에 있다
                             <div className="flex items-center justify-between gap-[12px] px-[2px] text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]">
                                 <span className={`flex-none font-medium whitespace-nowrap ${secondaryTextClassName}`}>변경할 일정</span>
                                 <span className={`min-w-0 text-right font-semibold wrap-anywhere ${primaryTextClassName}`}>{`${dateTimeLabel} - ${formatMinutesOfDay(getMinutesOfDay(availableTime) + ptBooking.lesson_minutes)}`}</span>
@@ -195,16 +208,19 @@ export default function PtBookingRescheduleForm({ptBookingId}) {
     );
 }
 
+// 현재 수업 상자 (일시, 트레이너와 상품). ptBooking: 신청 한 건
 function CurrentLesson({ptBooking}) {
     return (
         <div className={`flex flex-col gap-[4px] ${bookingInfoBoxClassName}`}>
             <p className={`font-semibold text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`}>현재 수업</p>
             <p className={`font-semibold text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] ${primaryTextClassName}`}>{`${formatMonthDayWeekday(ptBooking.scheduled_started_at)} ${formatBookingTimeRange(ptBooking)}`}</p>
+            {/* 트레이너 이름과 상품 이름은 API 값이라 길면 줄을 바꾼다 */}
             <p className={`font-normal wrap-anywhere text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)] ${secondaryTextClassName}`}>{`${ptBooking.trainer.name} 트레이너, ${ptBooking.product_name}`}</p>
         </div>
     );
 }
 
+// 받기 전 현재 수업 상자. 글자 세 줄(18px, 24px, 20px 줄)을 같은 크기의 상자로 그린다
 function CurrentLessonSkeleton() {
     return (
         <div aria-busy="true" className={`flex flex-col gap-[4px] ${bookingInfoBoxClassName}`}>

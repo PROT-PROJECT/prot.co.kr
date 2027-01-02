@@ -20,6 +20,7 @@ const tertiaryTextClassName = 'text-[color:var(--prot-light-text-tertiary)] dark
 
 const bodySmallClassName = 'text-[length:var(--prot-bodysmall-fontsize)] leading-[var(--prot-bodysmall-lineheight)]';
 
+// 약관의 조 하나. title: 조 제목
 export function PolicySection({title, children}) {
     return (
         <section>
@@ -77,6 +78,7 @@ export function PolicyCards({rows}) {
     );
 }
 
+// 사업자 정보. title: 조 제목, officerLabel: 책임자 이름표 (개인정보 보호책임자, 위치정보관리책임자. 약관처럼 책임자를 적지 않는 글은 주지 않는다)
 export function PolicyCompanySection({title = '사업자 정보', officerLabel = null, children}) {
     return (
         <PolicySection title={title}>
@@ -105,6 +107,7 @@ export default function PolicyDocument({title, fallbackHref, onClose = null, eff
                 </div>
             </header>
 
+            {/* 약관 글은 길게 눌러 선택할 수 있다 (AppFrame 은 글자 선택을 막는다) */}
             <ContentTag className={`select-text px-[24px] font-normal ${bodySmallClassName} text-[color:var(--prot-light-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]`}>
                 <h1 className={`font-extrabold text-[length:var(--prot-heading-fontsize)] leading-[var(--prot-heading-lineheight)] ${primaryTextClassName}`}>{title}</h1>
                 <p className={`mt-[4px] ${tertiaryTextClassName}`}>시행일 {effectiveDate}</p>

@@ -31,6 +31,8 @@ const getNextBillingDate = (today, billingDay) => {
     return `${nextMonth}-${String(Math.min(billingDay, lastDayOfNextMonth)).padStart(2, '0')}`;
 };
 
+// subscription: 이용요금이 등록됐고 동의가 필요한(new_billing_day 가 있는) 구독
+// isPayNow: 등록한 카드로 바로 결제하는지. 아니면 카드 등록창을 연다, onSubmit: 동의한 조건 {agreed_amount, agreed_billing_day} 를 받는다, isSubmitting: 등록창을 여는 중이거나 열려 있는지
 export default function BillingTermsModal({isOpen, onClose, subscription, isPayNow, onSubmit, isSubmitting}) {
     const titleId = useId();
     const [isAgreed, setIsAgreed] = useState(false);
@@ -44,6 +46,7 @@ export default function BillingTermsModal({isOpen, onClose, subscription, isPayN
     const nextBillingText = formatMonthDayOrFullDate(nextBillingDate);
     const periodText = `${todayText}부터 ${formatMonthDayOrFullDate(addDays(nextBillingDate, -1))}까지`;
 
+    // 열 때마다 동의를 새로 받는다. 열어둔 사이 다시 받은 금액이나 결제일이 바뀌었으면 바뀐 조건에 다시 동의받는다
     useEffect(() => {
         if (isOpen) setIsAgreed(false);
     }, [isOpen, chargeAmount, billingDay]);

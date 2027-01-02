@@ -13,11 +13,15 @@ const closeTransitionMs = 300;
 const emptyAlert = {title: '', description: null};
 const emptyConfirm = {title: '', description: null, confirmLabel: '', cancelLabel: '', isDestructive: false, policy: null};
 
+// 차례로 띄우는 모달의 대기열. 맨 앞 항목(firstItem)을 띄운다
+// 닫으면 열림만 끄고 닫는 전환이 끝난 뒤 항목을 뺀다. 닫히는 동안 내용이 비지 않고, 다음 항목은 바로 바뀌지 않고 다시 서서히 열린다
 function useModalQueue() {
     const [items, setItems] = useState([]);
+    // 닫는 중인 항목. 닫는 전환이 끝나면 items 와 함께 뺀다
     const [closingItems, setClosingItems] = useState([]);
     const firstItem = items.length > 0 ? items[0] : null;
 
+    // isDuplicate: 이미 있는 항목과 같은지 (같은 것이 있으면 넣지 않는다)
     const add = (item, isDuplicate = () => false) => setItems(currentItems => (currentItems.some(isDuplicate) ? currentItems : [...currentItems, item]));
 
     const close = (itemsToClose) => {
@@ -60,12 +64,16 @@ export default function DialogHost() {
             window.removeEventListener(APP_ALERT_EVENT, receiveAlert);
             window.removeEventListener(APP_CONFIRM_EVENT, receiveConfirm);
         };
+        // add 는 setState 만 부르므로 처음 등록한 것을 계속 써도 된다
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // 화면을 옮기면 떠 있거나 기다리는 확인에 모두 닫기로 답한다 (이미 답한 확인에 다시 답해도 바뀌지 않는다)
     useEffect(() => {
         if (confirmQueue.items.length === 0) return;
         confirmQueue.items.forEach(confirm => confirm.resolve(null));
         confirmQueue.close(confirmQueue.items);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pathname]);
 
     // 버튼을 눌러 닫았는지(true) ESC, 바깥 클릭인지 알려 준다

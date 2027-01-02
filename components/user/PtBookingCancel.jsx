@@ -30,6 +30,7 @@ import {showConfirm} from "@/lib/util/dialog";
 
 const penaltyNotice = '수업 시작 24시간 이내라 취소하면 이 수업은 이용한 것으로 처리돼요.';
 
+// 취소 전 확인 문구
 const getCancelNotice = (ptBooking) => {
     const hasCancelDeadline = ptBooking.cancel_deadline_at !== null;
     const deadlineLabel = hasCancelDeadline ? formatCancelDeadline(ptBooking.cancel_deadline_at, ptBooking.cancel_policy) : '';
@@ -43,6 +44,7 @@ const getCancelNotice = (ptBooking) => {
     return '수업 시작 24시간 이내에 취소하면 불이익이 발생할 수 있어요.';
 };
 
+// ptBookingId: 주소의 신청 id
 export default function PtBookingCancel({ptBookingId}) {
     const queryClient = useQueryClient();
     const router = useRouter();
@@ -74,6 +76,8 @@ export default function PtBookingCancel({ptBookingId}) {
         goBack();
     };
 
+    // 누를 때 다시 받은 신청이 늦은 취소가 됐으면 한 번 더 묻는다. 이전 화면으로 돌아가기는 이 화면에 머물 때만 한다 (요청 중에 떠났으면 돌아가지 않는다)
+    // 다시 받기가 실패하면 서버 문구(axios 알림)만 남기고 취소하지 않는다
     const latestBookingMutation = useMutation({
         mutationFn: () => refetch().then(result => (result.isError ? undefined : result.data)),
     });
@@ -104,8 +108,10 @@ export default function PtBookingCancel({ptBookingId}) {
 
     if (isLoading) return <PtBookingCancelSkeleton/>;
 
+    // 처음 불러오기가 실패했으면 그릴 것이 없다. 실패 문구(내 신청만 볼 수 있습니다 등)는 axiosInstance 가 알림으로 띄운다. 돌아갈 수 있게 머리줄만 둔다
     if (isError && ptBooking === undefined) return <BookingPageHeader title="예약 취소" fallbackHref={`/pt/requests/${ptBookingId}`}/>;
 
+    // 취소한 뒤 이전 화면으로 옮겨 가기 전까지 다시 누르지 않게 성공한 뒤에도 막아 둔다
     const isCanceling = latestBookingMutation.isPending || cancelMutation.isPending || cancelMutation.isSuccess;
     const canCancel = ptBooking.is_cancelable === 1;
     const pendingNotice = canCancel && isChangeRequestPending(ptBooking) && '취소하면 기다리던 시간 변경 요청도 끝나요.';
@@ -138,6 +144,7 @@ export default function PtBookingCancel({ptBookingId}) {
     );
 }
 
+// 받기 전 자리. 머리줄 제목, 섹션 제목은 그대로 두고 상태 칩과 제목, 카드, 취소 전 확인 글자를 같은 크기의 상자로 그린다
 function PtBookingCancelSkeleton() {
     return (
         <div aria-busy="true" className={bookingBottomSpaceClassName}>

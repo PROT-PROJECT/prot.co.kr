@@ -19,6 +19,7 @@ const ruleListClassName = `flex flex-col gap-[4px] text-[length:var(--prot-bodys
 
 const noteClassName = `font-medium text-[length:var(--prot-caption-fontsize)] leading-[var(--prot-caption-lineheight)] ${secondaryTextClassName}`;
 
+// 이름과 값 한 줄 (적립 기준, 칭호 기준)
 function RuleRow({label, value}) {
     return (
         <li className="flex items-center justify-between gap-[12px] py-[2px]">
@@ -57,6 +58,7 @@ export default function GrowthGuideModal({isOpen, onClose, xpTitles, isPointEnab
                 </ul>
                 <p className={noteClassName}>월~일 중 3일을 출석하면 한 주를 달성해요.<br/>2·4주째 세 번째 출석에 해당 보너스만 더해요.<br/>4주를 채우거나 한 주를 놓치면 다시 시작해요.</p>
             </section>
+            {/* Figma [확인] 글자는 붉은 바탕 위 짙은 글자다 (라이트 #131313, 다크 #171717) */}
             <button type="button" onClick={onClose} className="flex h-[46px] w-full flex-none cursor-pointer items-center justify-center rounded-[14px] bg-[var(--prot-color-brand-primary)] font-semibold whitespace-nowrap text-[length:var(--prot-body-fontsize)] leading-[var(--prot-body-lineheight)] text-[color:var(--prot-color-text-primary)] dark:text-[#171717]">확인</button>
         </CenterModal>
     );

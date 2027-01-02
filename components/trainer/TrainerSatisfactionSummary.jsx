@@ -12,6 +12,7 @@ import {formatNumber} from "@/lib/util/utils";
 
 const cardClassName = 'mx-[20px] rounded-[18px] border border-[var(--prot-color-supporting-e6e8ec)] bg-[var(--prot-color-surface-default)] pt-[18px] pr-[19px] pb-[19px] pl-[19px] dark:border-[#383838] dark:bg-[#202020]';
 
+// 글자색 토큰이 --prot-color-text-secondary(#646464)라 trainerClassNames 의 secondaryTextClassName(--prot-light-text-secondary, #606060)과 다르다
 const secondaryTextClassName = 'text-[color:var(--prot-color-text-secondary)] dark:text-[color:var(--prot-dark-text-secondary)]';
 
 const cardTitleClassName = `font-bold text-[length:var(--prot-label-fontsize)] leading-[var(--prot-label-lineheight)] ${secondaryTextClassName}`;
@@ -31,12 +32,14 @@ export default function TrainerSatisfactionSummary() {
         onSuccess: () => queryClient.invalidateQueries({queryKey: trainerSatisfactionQueryKey}),
     });
 
+    // 화면을 열 때 한 번 확인한다. 실패 문구는 axiosInstance 가 알림으로 띄운다
     useEffect(() => {
         checkSatisfaction();
     }, [checkSatisfaction]);
 
     return (
         <>
+            {/* 불러오기 실패 문구는 axiosInstance 가 알림으로 띄운다. 카드 자리는 비우고 집계 안내는 그대로 둔다 */}
             {!isError && (
                 <>
                     <section aria-busy={isLoading || undefined} className={`mt-[40px] ${cardClassName}`}>

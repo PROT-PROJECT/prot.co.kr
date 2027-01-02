@@ -10,6 +10,7 @@ import {ONBOARDING_PATH} from "@/lib/util/constants";
 import {showConfirm} from "@/lib/util/dialog";
 import {isNetworkOrServerError} from "@/lib/util/utils";
 
+// isOpen: 열림 여부, onClose: 닫기 (딤을 누르면 부른다), withdrawReason: 고른 탈퇴 사유 (WithdrawReason, 고르지 않았으면 null)
 export default function WithdrawModal({isOpen, onClose, withdrawReason}) {
     const goBack = useGoBack('/mypage');
     const {logout} = useAuth();
@@ -39,6 +40,7 @@ export default function WithdrawModal({isOpen, onClose, withdrawReason}) {
         },
     });
 
+    // 성공한 뒤에도(isSuccess) 온보딩으로 넘어갈 때까지 막는다
     const isWithdrawDisabled = withdrawMutation.isPending || withdrawMutation.isSuccess;
 
     return (

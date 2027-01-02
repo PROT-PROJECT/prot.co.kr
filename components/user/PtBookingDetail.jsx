@@ -125,6 +125,7 @@ const getProgressRows = (view) => [
 // 반려는 신청 결과 아래에 따로 그린다
 const progressViewKinds = Object.keys(progressApprovalValues).filter(kind => kind !== 'rejected');
 
+// ptBookingId: 주소의 신청 id
 export default function PtBookingDetail({ptBookingId}) {
     // 승인 상세의 [예약 관리]는 같은 주소에 view=manage 를 붙여 연다 (뒤로가기가 승인 상세로 돌아온다)
     const isManaging = useSearchParams().get('view') === 'manage';
@@ -133,6 +134,9 @@ export default function PtBookingDetail({ptBookingId}) {
 
     if (isLoading) return <PtBookingDetailSkeleton/>;
 
+    // 지운 신청은 헤더 아래에 안내한다. 보는 중에 지워져 다시 받기가 404 여도 받아둔 예약 대신 안내한다
+    // 다른 실패로 처음 불러오기가 실패했으면 그릴 것이 없다. 실패 문구(내 신청만 볼 수 있습니다 등)는 axiosInstance 가 알림으로 띄운다. 돌아갈 수 있게 헤더만 둔다
+    // 다시 받기만 실패했으면 받아 둔 예약으로 계속 그린다
     if (isDeleted || (isError && ptBooking === undefined)) {
         return (
             <>
@@ -295,6 +299,7 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
 
     const requestsLink = <Link href="/pt/requests" className={bookingPrimaryButtonClassName}>신청 내역</Link>;
 
+    // 예약 시각이 지난 대기 신청도 신청을 취소할 수 있다 (결제한 신청은 취소하면 환불된다)
     if (viewKind === 'pending' || viewKind === 'start_passed') {
         return (
             <>
@@ -350,6 +355,7 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
     }
 
     if (viewKind === 'rejected') {
+        // 대화 화면으로 옮겨 가기 전까지 다시 누르지 않게 막아 둔다 (신청내역 반려 카드 [문의하기] 와 같다)
         return (
             <>
                 <InquiryButton trainerId={ptBooking.trainer_id}/>
@@ -379,6 +385,8 @@ function PtBookingDetailActions({ptBooking, viewKind}) {
     return requestsLink;
 }
 
+// 받기 전 자리. 머리줄, 상태 칩과 제목, 섹션 제목과 카드를 받은 뒤와 같은 자리, 같은 크기의 상자로 그린다
+// 상태에 따라 화면 제목과 섹션 제목(신청한 수업, 예약한 수업)이 달라 글자 대신 상자로 그리고, 아래 정보 상자와 버튼 줄은 상태를 알고 나서 그린다
 function PtBookingDetailSkeleton() {
     return (
         <div aria-busy="true" className={bookingBottomSpaceClassName}>

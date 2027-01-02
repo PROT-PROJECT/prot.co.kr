@@ -44,6 +44,7 @@ const texts = {
 
 const emptyValues = {name: '', lessonCount: '', price: '', validMonths: '', hasPeriod: true, validDays: '', trainerId: ''};
 
+// 수정은 고른 상품(PT 상품 카드 PtProduct) 값으로 시작한다. 숫자 칸과 트레이너 칸은 글자로 둔다
 const getFormValues = product => {
     if (!product) return emptyValues;
     return {name: product.name, lessonCount: String(product.lesson_count), price: String(product.price), validMonths: String(product.valid_months), hasPeriod: product.valid_days !== 0, validDays: product.valid_days ? String(product.valid_days) : '', trainerId: String(product.trainer_id)};
@@ -57,13 +58,16 @@ const toProductParams = (values, isMonthly) => ({
     trainer_id: Number(values.trainerId),
 });
 
+// 담당 트레이너로 고를 수 있는 소속 상태와 상태마다 받는 수
 const trainerStatuses = [CenterTrainerStatus.ACTIVE, CenterTrainerStatus.ON_LEAVE];
 const trainerListPerPage = 100;
 
+// 활동중, 휴직 소속 트레이너를 상태마다 받아 이어 붙인다
 const fetchSelectableTrainers = () => Promise.all(
     trainerStatuses.map(status => ownerCenterTrainersApi.index({status, per_page: trainerListPerPage}).then(response => response.data.data)),
 ).then(centerTrainerLists => centerTrainerLists.flat());
 
+// 담당 트레이너 고르는 목록 {value(trainers id 글자), label(이름)}. 소속 트레이너에서 탈퇴 처리된 트레이너를 빼고, 수정하는 상품의 트레이너가 없으면 더한다
 const getTrainerOptions = (centerTrainers, product) => {
     const options = centerTrainers
         .filter(centerTrainer => centerTrainer.trainer.deleted_at === null)
@@ -73,6 +77,9 @@ const getTrainerOptions = (centerTrainers, product) => {
     return [{value: String(product.trainer_id), label: product.trainer.name}, ...options];
 };
 
+// mode: add, edit (ptProductModalModes), isOpen: 열림, onClose: 닫기
+// product: 수정할 PT 상품 (PT 상품 카드 PtProduct). 추가는 없다
+// Figma 에 시안이 없어 기존 대표 웹 부품으로 새로 만든 화면이다 (퍼블리싱 결정 대표웹.md "Figma 없이 만든 화면")
 export default function SettingsPtProductModal({mode, isOpen, onClose, product}) {
     const fieldId = useId();
     const queryClient = useQueryClient();
@@ -84,12 +91,14 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product})
     // 일수 상품이 생기기 전에 만든 개월 상품은 개월 그대로 고친다. 새 상품은 일수 또는 기간 없음이다
     const isMonthly = isEdit && product !== null && isMonthlyProduct(product);
 
+    // 담당 트레이너 고르는 목록은 모달이 열려 있을 때 받는다
     const trainersQuery = useQuery({
         queryKey: ['owner', 'center-trainers', 'list', {statuses: trainerStatuses, per_page: trainerListPerPage}],
         queryFn: fetchSelectableTrainers,
         enabled: isOpen,
     });
     const trainerOptions = trainersQuery.isSuccess ? getTrainerOptions(trainersQuery.data, isEdit ? product : null) : [];
+    // 고른 트레이너 이름. 목록을 받기 전에는 비워 둔다
     const selectedTrainerLabel = trainerOptions.find(option => option.value === values.trainerId)?.label;
 
     const saveMutation = useMutation({
@@ -109,6 +118,7 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product})
         if (!saveMutation.isPending) onClose();
     };
 
+    // 열 때마다 입력칸을 처음 값으로 되돌린다 (추가는 빈 칸, 수정은 고른 상품 값)
     useEffect(() => {
         if (isOpen) reset(getFormValues(product));
     }, [isOpen, product, reset]);
@@ -179,7 +189,9 @@ export default function SettingsPtProductModal({mode, isOpen, onClose, product})
                     </div>
                     <div className="min-w-0">
                         <label htmlFor={`${fieldId}-trainer`} className={modalFieldLabelClassName}>담당 트레이너</label>
+                        {/* 입력칸과 같은 상자에 고른 트레이너 이름과 회원, 트레이너 수정 모달의 고르는 칸 화살표를 둔다. 누르면 고르는 목록(OwnerSelect)을 펼친다 (사용자 지시 12-10) */}
                         <div className={`relative ${selectGroupClassName}`}>
+                            {/* 목록을 모달을 연 뒤에 받아서 고른 값이 목록보다 먼저 정해진다. 목록이 오면 고른 트레이너 이름이 보인다 */}
                             <OwnerSelect
                                 id={`${fieldId}-trainer`}
                                 label="담당 트레이너"

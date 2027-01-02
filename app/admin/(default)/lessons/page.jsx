@@ -19,6 +19,7 @@ const statusBadgeTones = {
 
 const statusOptions = toSelectOptions(Object.values(LessonStatus), FormatLessonStatus);
 
+// 수업일지는 시작하지 않은 수업이면 없다
 const getJournalLabel = lesson => {
     if (lesson.journal === null) return EMPTY_CELL_LABEL;
     return lesson.journal.written_at === null ? '미작성' : `작성완료 (${formatDateTime(lesson.journal.written_at, '.')})`;
@@ -65,6 +66,7 @@ const panel = {
             type: 'select', key: 'status', label: '상태', required: true, options: statusOptions,
             hint: '취소로 바꾸면 이용권 횟수를 돌려줘요. 늦은 취소는 취소한 수업만 켤 수 있고 횟수를 쓴 것으로 세요. 회원이 취소한 예약의 수업은 상태를 바꿀 수 없어요. 진행 중은 실제 시작 시각이 있는 수업만 고를 수 있어요.',
         },
+        // 서버는 취소가 아닌 수업에 늦은 취소(1)가 오면 거절하고, 0 이면 지운다. 상태를 취소에서 다른 값으로 바꾸면 스위치가 켜져 있어도 0 을 보낸다
         {type: 'switch', key: 'is_late_canceled', label: '늦은 취소', toPayload: (isLateCanceled, values) => (values.status === LessonStatus.CANCELED && isLateCanceled ? 1 : 0)},
         {type: 'datetime', key: 'scheduled_started_at', label: '예정 시작', required: true},
         {type: 'datetime', key: 'scheduled_ended_at', label: '예정 종료', required: true, hint: '예정 시작보다 늦어야 하고, 트레이너의 다른 수업과 겹칠 수 없어요. 예정, 진행 중 수업은 이용권 기간 안이어야 해요.'},
@@ -93,6 +95,7 @@ function LessonIndex() {
     );
 }
 
+// 조회 조건을 주소에서 읽어(useSearchParams) Suspense 로 감싼다
 export default function Page() {
     return (
         <Suspense>

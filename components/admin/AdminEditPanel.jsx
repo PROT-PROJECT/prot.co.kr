@@ -47,6 +47,7 @@ const flattenFields = fields => fields.flatMap(field => (field.type === 'pair' ?
 
 const toKeptImages = images => images.map(image => ({key: `kept-${image.id}`, id: image.id, url: image.url, file: null}));
 
+// 그 행의 서버 값
 const getItemValue = (field, item) => (field.getItemValue ? field.getItemValue(item) : item[field.key]);
 
 const isSameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -62,6 +63,8 @@ const toInputValue = (field, value) => {
     return String(value);
 };
 
+// 서버에 보내는 값. 스위치는 1, 0 이고 시각은 서버가 저장하는 형식 'YYYY-MM-DD HH:mm:ss' 다 (대표 웹 공지 예약 발행 시각과 같다). 비운 시각은 빈 글자라 서버가 null 로 받는다
+// 빈 배열은 FormData 에서 키가 빠져 서버가 그대로 두므로, 고른 것이 없는 칸은 null 을 보내 비운다
 const toPayloadValue = (field, value, formValues) => {
     if (field.toPayload) return field.toPayload(value, formValues);
     if (field.type === 'switch') return value ? 1 : 0;
@@ -71,6 +74,7 @@ const toPayloadValue = (field, value, formValues) => {
     return value;
 };
 
+// 그 칸의 서버 오류 문구. 배열 칸(공지 사진 imgs, 노출 대상 audiences)은 항목 오류(imgs.0)로 오므로 그 칸 이름으로 시작하는 첫 오류를 쓴다
 const getFieldError = (serverErrors, key) => {
     if (serverErrors[key]) return serverErrors[key][0];
 
@@ -81,17 +85,21 @@ const getFieldError = (serverErrors, key) => {
 const isFilledValue = (field, value) => {
     if (field.type === 'switch') return true;
     if (field.type === 'checkboxes' || field.type === 'images') return value.length > 0;
+    // 에디터는 빈 본문도 '<p><br></p>' 같은 HTML 이다
     if (field.type === 'editor') return hasEditorContent(value);
     return value !== '';
 };
 
 const thumbnailClassName = `relative size-[72px] flex-none overflow-hidden rounded-[12px] border ${borderColorClassName}`;
 
+// 여러 장 사진 칸. 사진마다 ✕ 로 빼고, 남은 자리만큼 더한다. 고친 사진 목록은 onChange 로 폼에 넘긴다
 function AdminImagesField({initialImages, maxCount, label, onChange}) {
     const {images, addFiles, removeImage} = useImageAttachments({initialImages, maxCount, exceedMessage: `사진은 ${maxCount}장까지 올릴 수 있어요.`});
 
     useEffect(() => {
         onChange(images);
+        // onChange 는 폼 칸의 값 바꾸기라 사진 목록이 바뀔 때만 부른다
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [images]);
 
     return (
@@ -215,12 +223,14 @@ function AdminField({field, fieldId, register, control, error, isReadonly, item,
     if (field.type === 'textarea') {
         input = <textarea id={inputId} maxLength={field.maxLength} placeholder={field.placeholder} {...register(field.key, registerOptions)} className={error ? adminInvalidTextareaClassName : adminTextareaClassName}/>;
     } else if (field.type === 'editor') {
+        // 서식 줄이 패널 폭에서 두 줄로 접혀도 글 칸이 남게 높이를 둔다. 글자 색은 둘러싼 글을 따른다
         input = (
             <div className={`${primaryTextClassName} ${error ? adminInvalidEditorClassName : ''}`}>
                 <ControlledInputEditor control={control} name={field.key} height={320} labelledBy={`${inputId}-label`}/>
             </div>
         );
     } else if (field.type === 'select') {
+        // 칸 값은 글자라(toInputValue) 고르는 값도 글자로 맞춘다. 필수 칸을 아직 고르지 않았으면 '선택' 을 흐리게 보여 준다
         const selectOptions = field.options.map(option => ({value: String(option.value), label: option.label}));
         input = (
             <span className={`relative flex ${selectGroupClassName}`}>
@@ -263,6 +273,7 @@ function AdminField({field, fieldId, register, control, error, isReadonly, item,
 
     return (
         <div className="min-w-0">
+            {/* 에디터 글 칸은 contenteditable 이라 label 대신 이름 글자의 id 로 잇는다 */}
             {field.type === 'editor' ? <span id={`${inputId}-label`}>{label}</span> : <label htmlFor={inputId}>{label}</label>}
             <div className="mt-[6px]">{input}</div>
             {hint}
@@ -278,6 +289,7 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
     const serverErrors = useSelector(state => state.app.errors);
     const isCreating = itemId === null;
 
+    // 연 차례 (열 때마다 1 씩 는다)와 연 시각, 이번에 열고 받은 행
     const [openSequence, setOpenSequence] = useState(0);
     const [openedAt, setOpenedAt] = useState(0);
     const [shownItem, setShownItem] = useState(null);
@@ -300,6 +312,7 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
         setShownItem(null);
     }, [isOpen, itemId]);
 
+    // 연 뒤에 새로 받은 행만 칸에 쓴다 (전에 받아 둔 행은 쓰지 않는다)
     useEffect(() => {
         if (!isOpen || isCreating || shownItem !== null || openedAt === 0) return;
         if (itemQuery.isSuccess && !itemQuery.isPlaceholderData && itemQuery.dataUpdatedAt >= openedAt) {
@@ -312,6 +325,7 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
     const isItemReady = isCreating || shownItem !== null;
     const isReadonly = !isCreating && isItemReady && (config.isReadonly?.(item) ?? false);
 
+    // 값만 보여 주는 칸과 줄 묶음은 그 행이 있어야 그릴 수 있어 추가할 때는 두지 않는다
     const visibleFields = config.fields
         .filter(field => !(isCreating ? field.isEditOnly || itemOnlyTypes.includes(field.type) : field.isCreateOnly))
         .filter(field => isCreating || !isItemReady || !(field.isHidden?.(item) ?? false))
@@ -321,6 +335,7 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
     const {register, handleSubmit, reset, setValue, control, formState: {isDirty}} = useForm({defaultValues: {}});
     const values = useWatch({control});
 
+    // 패널을 열고 그 행을 받으면 칸을 채우고 지난 서버 오류 문구를 지운다
     useEffect(() => {
         if (!isOpen || !isItemReady) return;
         reset(Object.fromEntries(editableFields.map(field => [field.key, toInputValue(field, isCreating ? field.defaultValue : getItemValue(field, item))])));
@@ -335,6 +350,7 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
         setShownItem(nextItem);
     };
 
+    // 저장이나 처리가 끝나면 패널을 닫고 목록을 다시 받는다
     const finishChange = () => {
         onClose();
         return onChanged();
@@ -392,6 +408,7 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
         if (isConfirmed) onDestroy(itemId, {onSuccess: onClose});
     };
 
+    // 칸을 채우기 전(reset 전)에는 값이 없어 저장을 막는다
     const isFormFilled = editableFields.every(field => values[field.key] !== undefined);
     const isRequiredFilled = isFormFilled && editableFields.every(field => !field.required || isFilledValue(field, values[field.key]));
     const isActionShown = isReadonly && config.action && !config.action.isHidden(item);
@@ -434,6 +451,8 @@ export default function AdminEditPanel({url, name, config, itemId, isOpen, onClo
             </OwnerPanelHeader>
 
             <form onSubmit={handleSubmit(save)} className="flex min-h-0 flex-1 flex-col">
+                {/* 스위치, 여러 개 고르는 칸의 숨긴 체크박스(sr-only)가 패널(SidePanel) 기준으로 놓이면 입력 영역 아래로 나가 패널 전체에 스크롤이 생겨서,
+                    스크롤바가 두 개 붙어 나오고 패널을 내리면 헤더와 하단 버튼 줄이 밀려난다. 입력 영역을 기준(relative)으로 두어 그 안에 놓이게 한다 (사용자 지시 12-01) */}
                 <div className="relative flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto overscroll-contain px-[24px] py-[22px]">
                     {!isItemReady && !itemQuery.isError && Array.from({length: 4}, (_, index) => (
                         <div key={index}>

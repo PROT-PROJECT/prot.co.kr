@@ -3,6 +3,7 @@ import {policyBoxClassName} from "@/components/app/commonClassNames";
 import PolicyList from "@/components/app/PolicyList";
 import {CENTER_SHARING_DETAILS, CHECK_IN_RETENTION_NOTICE, PROT_EMAIL, PROT_PHONE} from "@/lib/util/constants";
 
+// fallbackHref, onClose: PolicyDocument 와 같다
 export default function UserPrivacyPolicy({fallbackHref, onClose}) {
     return (
         <PolicyDocument title="개인정보 처리방침" fallbackHref={fallbackHref} onClose={onClose}>

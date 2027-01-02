@@ -25,6 +25,7 @@ import {formatListCountLabel, formatNumber} from "@/lib/util/utils";
 
 const formatGridColumn = width => (width.endsWith('fr') ? `minmax(0,${width})` : width);
 
+// 칸 하나에 위 글자와 아래 작은 글자를 둘 때 (회원 이름과 닉네임 등)
 export function AdminCellText({main, sub = null}) {
     return (
         <div className="flex min-w-0 flex-col gap-[2px]">
@@ -34,6 +35,7 @@ export function AdminCellText({main, sub = null}) {
     );
 }
 
+// 표의 센터 칸. 행의 center(관리자 응답이 싣는 센터)의 이름을 보여준다. width 는 화면마다 다른 열 크기다
 export const getAdminCenterColumn = width => ({
     key: 'center',
     label: '센터',
@@ -41,6 +43,7 @@ export const getAdminCenterColumn = width => ({
     render: item => <span className={`block ${tableMainTextClassName}`}>{item.center.name}</span>,
 });
 
+// 필터 선택지(센터, 트레이너)는 거의 바뀌지 않아 받은 뒤 5분 동안 화면을 옮겨도 다시 받지 않는다
 const filterOptionsStaleTime = 5 * 60 * 1000;
 
 export const fetchAllAdminPages = async (url, config) => {
@@ -73,6 +76,7 @@ export function AdminFilterSelect({filter, value, onChange}) {
     return <AdminToolSelect label={filter.label} value={value} onChange={onChange} options={[...allOptions, ...options]}/>;
 }
 
+// 목록에서 바로 켜고 끄는 칸 (회원권 상품, PT 상품 노출, 리뷰 나만 보기). 공용 수정 PATCH /api/admin/update 로 그 칸만 0, 1 로 바꾼다 (모델의 ADMIN_TOGGLE_FIELDS)
 function AdminToggleCell({url, item, columnKey, label, onChanged}) {
     const isOn = item[columnKey] === 1;
     const toggleMutation = useMutation({
@@ -98,8 +102,10 @@ function AdminToggleCell({url, item, columnKey, label, onChanged}) {
     );
 }
 
+// 탭 숫자에 같이 보내는 조회 조건. 탭 값은 탭마다 바꾸고, 페이지와 정렬은 수와 상관없어 뺀다
 const getTabCountFilters = (form, tabKey) => Object.fromEntries(Object.entries(form).filter(([key]) => ![tabKey, 'page', 'order_by', 'order_direction'].includes(key)));
 
+// 탭 이름 뒤 수. 지금 고른 다른 조건(filters) 그대로 그 탭 조건으로 목록 API 를 한 행만 받아 전체 수(meta.total)를 쓴다. 센터를 고르면 그 센터 안의 수가 된다
 function AdminTabCount({url, tabKey, value, filters}) {
     const params = {...filters, [tabKey]: value, per_page: 1};
     const countQuery = useQuery({
@@ -137,6 +143,7 @@ export default function AdminIndex({
         order_direction: '',
         ...initialForm,
     });
+    // 수정 패널에 띄운 행. 추가는 {id: null} 이다. 닫으면 null 로 두지 않고 열림만 꺼서 닫는 동안 내용이 비지 않게 한다
     const [panelItem, setPanelItem] = useState({id: null});
     const [isPanelOpen, setIsPanelOpen] = useState(false);
 
@@ -148,6 +155,7 @@ export default function AdminIndex({
         ...(panel ? ['64px'] : []),
     ].join(' ');
     const rowStyle = {gridTemplateColumns};
+    // 체크박스 열이 없는 화면은 첫 칸을 툴바, 푸터와 같은 왼쪽 여백에 둔다 (없으면 첫 칸 글자가 카드 테두리에 붙는다)
     const getColumnPaddingClassName = index => (index === 0 && !isBulkDestroyShown ? 'pr-[12px] pl-[19.48px]' : 'pr-[12px]');
 
     // 탭, 필터, 버튼이 하나도 없는 목록(원문 승인 요청)은 빈 도구줄을 두지 않는다
@@ -161,6 +169,9 @@ export default function AdminIndex({
 
     const destroyMutation = useMutation({
         mutationFn: ids => axiosInstance.delete(url, {params: {ids}}),
+        // 지운 행의 상세(수정 패널의 쿼리)는 다시 받지 않는다
+        // 패널에서 지우면 패널이 닫히기 전에 이 무효화가 먼저 돌아(mutate 에 넘긴 onSuccess 가 나중) 없는 행을 다시 받아 404 알림이 떴다
+        // 고른 행 목록에서는 지운 행만 뺀다. 패널에서 한 행을 지워도 표에서 골라둔 다른 행은 그대로 고른 채로 둔다
         onSuccess: (response, ids) => {
             setSelectedIds(selectedIdList => selectedIdList.filter(selectedId => !ids.includes(selectedId)));
             return invalidateQueries(ids.map(id => hashKey(getAdminItemQueryKey(url, id))));
@@ -177,6 +188,7 @@ export default function AdminIndex({
         setIsPanelOpen(true);
     };
 
+    // 탭을 바꿀 때 지금 정렬이 그 탭의 정렬 선택지에 없으면 기본 정렬로 되돌린다 (회원 탈퇴 탭의 탈퇴일 정렬을 고른 채 활동 중 탭으로 가는 경우)
     const selectTab = value => {
         const currentSort = form.order_by ? `${form.order_by}:${form.order_direction}` : '';
         const nextSortOptions = typeof sorts === 'function' ? sorts({...form, [tabs.key]: value}) : sorts;
@@ -189,6 +201,7 @@ export default function AdminIndex({
         setForm({order_by: orderBy, order_direction: orderDirection, page: 1});
     };
 
+    // 조회 조건을 바꿔 새 목록을 받는 동안(isPlaceholderData)에는 이전 행 대신 스켈레톤을 둔다 (대표 웹 목록과 같다)
     const isListLoading = listQuery.isLoading || listQuery.isPlaceholderData || isPageOutOfRange;
 
     return (

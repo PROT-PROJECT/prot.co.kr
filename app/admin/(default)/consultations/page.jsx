@@ -13,6 +13,7 @@ import {adminCenterFilter} from "@/components/admin/adminFilters";
 
 const destroyDescription = '삭제한 상담 신청은 되돌릴 수 없어요.';
 
+// 미응답은 처리할 일이라 경고 색, 수락은 성공 색, 반려는 회색이다
 const statusBadgeTones = {
     [ConsultationStatus.PENDING]: badgeTones.warning,
     [ConsultationStatus.ACCEPTED]: badgeTones.success,
@@ -58,6 +59,7 @@ const panel = {
         {type: 'select', key: 'purpose', label: '방문 목적', required: true, options: purposeOptions},
         {type: 'datetime', key: 'visited_at', label: '방문 일시', required: true, hint: '상담 시간이나 다른 신청과 겹쳐도 저장돼요.'},
         {type: 'textarea', key: 'description', label: '요청 사항', maxLength: 200},
+        // 대표 반려와 같이 반려는 사유가 있어야 한다 (서버 required_if). 칸의 필수 표시는 상태를 보고 바꿀 수 없어 안내로 적는다
         {type: 'textarea', key: 'reject_reason', label: '반려 사유', maxLength: 200, hint: '반려로 바꾸면 꼭 넣어야 해요.'},
     ],
     destroy: {
@@ -98,6 +100,7 @@ function ConsultationIndex() {
     );
 }
 
+// 조회 조건을 주소에서 읽어(useSearchParams) Suspense 로 감싼다
 export default function Page() {
     return (
         <Suspense>
